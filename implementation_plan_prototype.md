@@ -91,7 +91,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 2: Giao diện Dark Fantasy, Đăng nhập, 5 Slot Save & Intro Cutscene
 > **Checkpoint 2:** Người dùng mở web có Title Screen Dark Fantasy chuẩn WCAG AA, đăng ký bằng email/mật khẩu bất kỳ hợp lệ, quản lý 5 slot Save (`Save I`–`Save V`, xóa có lưu log cho GM), xem trọn Intro Cutscene 12 Vị Thần và đặt tên nhân vật cố định.
 
-- [ ] **Task 2.1 `[CORE]`: Theme Dark Fantasy WCAG AA & Bộ UI Components (`radix-ui`)**
+- [x] **Task 2.1 `[CORE]`: Theme Dark Fantasy WCAG AA & Bộ UI Components (`radix-ui`)**
   - **File tác động:** `src/app/globals.css`, `src/app/layout.tsx`, `src/components/ui/{card,input,label,badge,textarea,dialog,tabs,select,table}.tsx`
   - **Chi tiết thực hiện:**
     - Cấu hình nền tối mặc định (`defaultTheme="dark"`, `lang="vi"`), chữ sáng độ tương phản ≥ 7:1 (đảm bảo Lighthouse Accessibility ≥ 90), màu nguyên tố `--color-flamus` / `--color-aquamus` / `--color-bloomus` / `--color-phantomite`, và class `.pixel-art { image-rendering: pixelated; }`.
