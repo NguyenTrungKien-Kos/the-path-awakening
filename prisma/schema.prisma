@@ -12,16 +12,55 @@ datasource db {
   provider = "postgresql"
 }
 
+enum PathwayType {
+  NONE
+  FLAMUS
+  AQUAMUS
+  BLOOMUS
+}
+
+enum ItemType {
+  WEAPON
+  ARMOR
+  POTION
+  MATERIAL
+  QUEST_ITEM
+  CRYSTAL
+}
+
+enum QuestType {
+  MAIN
+  SIDE
+}
+
+enum QuestStatus {
+  LOCKED
+  AVAILABLE
+  IN_PROGRESS
+  READY_TO_TURN_IN
+  COMPLETED
+}
+
+enum MonsterCategory {
+  WILD_BEAST
+  SLIME
+  GOBLIN
+  BOSS
+}
+
 model User {
-  id            String    @id
+  id            String            @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean           @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  role          String            @default("PLAYER")
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
   sessions      Session[]
   accounts      Account[]
+  saveSlots     SaveSlot[]
+  deletionLogs  SaveDeletionLog[]
 
   @@unique([email])
   @@map("user")
@@ -73,4 +112,189 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model SaveSlot {
+  id                String          @id @default(cuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotNumber        Int
+  characterName     String          @default("")
+  pathway           PathwayType     @default(NONE)
+  level             Int             @default(1)
+  exp               Int             @default(0)
+  hp                Int             @default(100)
+  maxHp             Int             @default(100)
+  mana              Int             @default(60)
+  maxMana           Int             @default(60)
+  baseAtk           Int             @default(10)
+  baseDef           Int             @default(5)
+  coin              Int             @default(0)
+  currentMap        String          @default("shivering_candle")
+  posX              Float           @default(0)
+  posY              Float           @default(0)
+  hasCompletedIntro Boolean         @default(false)
+  isWorldPurified   Boolean         @default(false)
+  title             String?
+  playTimeSeconds   Int             @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  inventories       SaveInventory[]
+  quests            SaveQuest[]
+
+  @@unique([userId, slotNumber])
+  @@index([userId])
+  @@map("save_slot")
+}
+
+model SaveDeletionLog {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotNumber    Int
+  characterName String
+  pathway       PathwayType @default(NONE)
+  level         Int
+  coin          Int
+  title         String?
+  snapshotJson  Json
+  deletedAt     DateTime    @default(now())
+
+  @@index([userId])
+  @@index([deletedAt])
+  @@map("save_deletion_log")
+}
+
+model Item {
+  id               String          @id @default(cuid())
+  slug             String          @unique
+  name             String
+  type             ItemType
+  lore             String
+  iconKey          String
+  buyPrice         Int             @default(0)
+  sellPrice        Int             @default(0)
+  atkBonus         Int             @default(0)
+  defBonus         Int             @default(0)
+  hpRestore        Int             @default(0)
+  manaRestore      Int             @default(0)
+  isShopAvailable  Boolean         @default(false)
+  shopNpcCode      String?
+  isStoryProtected Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  saveInventories  SaveInventory[]
+
+  @@index([type])
+  @@index([isShopAvailable, shopNpcCode])
+  @@map("item")
+}
+
+model SaveInventory {
+  id             String      @id @default(cuid())
+  saveSlotId     String
+  saveSlot       SaveSlot    @relation(fields: [saveSlotId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           Item        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity       Int         @default(1)
+  isEquipped     Boolean     @default(false)
+  slotIndex      Int?
+  infusedPathway PathwayType @default(NONE)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([saveSlotId, itemId, infusedPathway])
+  @@index([saveSlotId])
+  @@index([itemId])
+  @@map("save_inventory")
+}
+
+model Quest {
+  id                    String      @id @default(cuid())
+  code                  String      @unique
+  sortOrder             Int
+  type                  QuestType
+  title                 String
+  summary               String
+  description           String
+  giverNpcCode          String
+  turnInNpcCode         String
+  minLevel              Int         @default(1)
+  prerequisiteQuestCode String?
+  objectiveType         String
+  targetSlug            String?
+  targetCount           Int         @default(1)
+  targetMap             String?
+  rewardCoin            Int         @default(0)
+  rewardExp             Int         @default(0)
+  rewardTitle           String?
+  rewardItemsJson       Json?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  saveQuests            SaveQuest[]
+
+  @@index([type, sortOrder])
+  @@map("quest")
+}
+
+model SaveQuest {
+  id          String      @id @default(cuid())
+  saveSlotId  String
+  saveSlot    SaveSlot    @relation(fields: [saveSlotId], references: [id], onDelete: Cascade)
+  questId     String
+  quest       Quest       @relation(fields: [questId], references: [id], onDelete: Cascade)
+  status      QuestStatus @default(LOCKED)
+  progress    Int         @default(0)
+  completedAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([saveSlotId, questId])
+  @@index([saveSlotId])
+  @@index([questId])
+  @@map("save_quest")
+}
+
+model Monster {
+  id           String          @id @default(cuid())
+  slug         String          @unique
+  name         String
+  category     MonsterCategory
+  lore         String
+  spriteKey    String
+  habitatMap   String
+  level        Int             @default(1)
+  maxHp        Int
+  atk          Int
+  def          Int             @default(0)
+  speed        Float           @default(1)
+  expReward    Int             @default(0)
+  coinMin      Int             @default(0)
+  coinMax      Int             @default(0)
+  dropItemSlug String?
+  dropChance   Float           @default(0)
+  isBoss       Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([category])
+  @@index([habitatMap])
+  @@map("monster")
+}
+
+model NpcDialogue {
+  id          String   @id @default(cuid())
+  npcCode     String
+  npcName     String
+  contextKey  String
+  stepOrder   Int
+  speaker     String
+  portraitKey String
+  text        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([npcCode, contextKey, stepOrder])
+  @@index([npcCode, contextKey])
+  @@map("npc_dialogue")
 }

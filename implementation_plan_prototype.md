@@ -51,7 +51,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 1: Xương sống Cơ sở dữ liệu, Phân quyền & Dữ liệu Thế giới
 > **Checkpoint 1:** Database PostgreSQL có đủ 8 model nghiệp vụ, Better Auth phân biệt rạch ròi `PLAYER` và `GAME_MASTER`, `src/proxy.ts` bảo vệ route chuẩn Next.js 16.4, và `prisma/seed.ts` tạo sẵn toàn bộ dữ liệu gốc + 2 tài khoản Demo.
 
-- [ ] **Task 1.1 `[CORE]`: Khai báo Enums & 8 Model Nghiệp vụ trong `prisma/schema.prisma`**
+- [x] **Task 1.1 `[CORE]`: Khai báo Enums & 8 Model Nghiệp vụ trong `prisma/schema.prisma`**
   - **File tác động:** `prisma/schema.prisma`
   - **Chi tiết thực hiện:**
     - Thêm `role String @default("PLAYER")` cùng quan hệ `saveSlots SaveSlot[]` và `deletionLogs SaveDeletionLog[]` vào model `User`.
