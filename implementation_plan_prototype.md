@@ -67,7 +67,7 @@ Yêu cầu bắt buộc:
       8. `NpcDialogue` (`npcCode`, `npcName`, `contextKey`, `stepOrder`, `speaker`, `portraitKey`, `text`, `@@unique([npcCode, contextKey, stepOrder])`).
   - **Kiểm chứng:** `npx prisma generate` (và `npx prisma migrate dev --name add_game_models` nếu DB đã sẵn sàng), `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 1.2 `[CORE]`: Phân quyền Better Auth 1.7, Nâng cấp `dal.ts` & Tạo `src/proxy.ts`**
+- [x] **Task 1.2 `[CORE]`: Phân quyền Better Auth 1.7, Nâng cấp `dal.ts` & Tạo `src/proxy.ts`**
   - **File tác động:** `src/lib/auth.ts`, `src/lib/auth-client.ts`, `src/lib/dal.ts`, `src/lib/dal.test.ts`, `src/proxy.ts`, `src/proxy.test.ts`
   - **Chi tiết thực hiện:**
     - Trong `src/lib/auth.ts`: Thêm `user.additionalFields.role` (`type: "string"`, `defaultValue: "PLAYER"`, `input: false` để chặn leo thang quyền khi đăng ký). Cập nhật `src/lib/auth-client.ts` với `inferAdditionalFields<typeof auth>()`.
