@@ -98,7 +98,7 @@ Yêu cầu bắt buộc:
     - Tạo các primitive UI chuẩn `shadcn/ui` dùng `radix-ui` và `class-variance-authority` có sẵn trong `package.json` (đủ `aria-label`, focus ring, phím `Esc`/`Tab`).
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 2.2 `[CORE]`: Trang Chủ `/` (Title Screen), Đăng nhập `/login` & Đăng ký `/register`**
+- [x] **Task 2.2 `[CORE]`: Trang Chủ `/` (Title Screen), Đăng nhập `/login` & Đăng ký `/register`**
   - **File tác động:** `src/lib/validations/auth.ts`, `src/lib/validations/auth.test.ts`, `src/components/auth/auth-form.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/components/layout/site-header.tsx`, `src/app/page.tsx`, `e2e/home.spec.ts`
   - **Chi tiết thực hiện:**
     - Validate form bằng Zod 4 (`z.email()`, mật khẩu ≥ 8 ký tự, `z.flattenError()`), ghi chú rõ trên UI cho phép dùng bất kỳ email đúng định dạng và mật khẩu bất kỳ ≥ 8 ký tự để tạo tài khoản ngay.
