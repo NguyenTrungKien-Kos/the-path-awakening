@@ -76,7 +76,7 @@ Yêu cầu bắt buộc:
     - Viết unit test `dal.test.ts` & `proxy.test.ts`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 1.3 `[CORE]`: Tạo Dữ liệu Gốc Thế giới & Script Seed (`prisma/seed.ts`)**
+- [x] **Task 1.3 `[CORE]`: Tạo Dữ liệu Gốc Thế giới & Script Seed (`prisma/seed.ts`)**
   - **File tác động:** `src/lib/game/seed-catalog.ts`, `src/lib/game/seed-dialogues.ts`, `prisma/seed.ts`
   - **Chi tiết thực hiện:**
     - Trong `seed-catalog.ts`: Định nghĩa toàn bộ **16 Vật phẩm** (`rusty-sword`, `iron-longsword`, `knights-blade`, `pathway-blade`, `traveler-tunic`, `leather-armor`, `guardian-plate`, `hp-potion`, `mana-potion`, `plague-antidote`, `forest-herb`, `phantomite-crystal`, `iron-wood`, `empty-flask`, `sacred-water-flask`, `blank-crystal`), **7 Loài Quái & Boss** (`shadow-wolf`, `moss-boar`, `green-slime`, `corrupted-goblin`, `goblin-stalker`, `the-big-wrecker`, `warlordz`), và **7 Nhiệm vụ chính (`MQ1`–`MQ7`) + 4 Nhiệm vụ phụ (`SQ1`–`SQ4`)**.
