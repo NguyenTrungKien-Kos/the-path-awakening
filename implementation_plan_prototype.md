@@ -107,7 +107,7 @@ Yêu cầu bắt buộc:
     - Viết unit test `auth.test.ts` và cập nhật `e2e/home.spec.ts`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 2.3 `[CORE]`: Server Actions & Giao diện 5 Slot Save (`/saves`: Save I – Save V)**
+- [x] **Task 2.3 `[CORE]`: Server Actions & Giao diện 5 Slot Save (`/saves`: Save I – Save V)**
   - **File tác động:** `src/lib/validations/save.ts`, `src/lib/validations/save.test.ts`, `src/app/actions/save-actions.ts`, `src/app/saves/page.tsx`, `src/components/saves/save-slot-list.tsx`
   - **Chi tiết thực hiện:**
     - Server Actions (gọi `requireUser()` + Zod 4):
