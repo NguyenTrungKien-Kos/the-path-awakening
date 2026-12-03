@@ -118,7 +118,7 @@ Yêu cầu bắt buộc:
     - Viết unit test `save.test.ts`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 2.4 `[CORE]`: Intro Cutscene (6 Slideshow Lore 12 Vị Thần, Chữ chạy & Đặt Tên)**
+- [x] **Task 2.4 `[CORE]`: Intro Cutscene (6 Slideshow Lore 12 Vị Thần, Chữ chạy & Đặt Tên)**
   - **File tác động:** `src/lib/game/cutscene-slides.ts`, `src/components/game/cutscene-artwork.tsx`, `src/components/game/intro-cutscene.tsx`, `src/components/game/intro-cutscene.test.tsx`
   - **Chi tiết thực hiện:**
     - Tạo 6 bức tranh minh họa SVG Dark Fantasy tạm thời (có thể thay bằng `.png` trong `public/assets/cutscenes/`) kể tóm tắt 12 vị thần, phản bội 6 chọi 6, *Pathway* tà ác len lỏi và *Pathway Spark* ban cho nhân loại.
