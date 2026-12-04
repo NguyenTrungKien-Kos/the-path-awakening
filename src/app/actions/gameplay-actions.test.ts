@@ -188,7 +188,7 @@ describe("gameplay-actions", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: "Nhân vật đã thức tỉnh Pathway và không thể chọn lại.",
+        error: "This character has already awakened a Pathway and cannot choose again.",
       });
       expect(transactionMock).not.toHaveBeenCalled();
     });
@@ -338,7 +338,7 @@ describe("gameplay-actions", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: "Chỉ có thể trang bị vũ khí hoặc áo giáp.",
+        error: "Only weapons or armor can be equipped.",
       });
     });
   });
@@ -416,7 +416,7 @@ describe("gameplay-actions", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: "Nhân vật đã gục ngã, hãy chọn Come Back để hồi sinh tại làng.",
+        error: "You have fallen! Choose Come Back to respawn in the village.",
       });
     });
   });
@@ -431,7 +431,7 @@ describe("gameplay-actions", () => {
           findUnique: vi.fn().mockResolvedValue({
             id: "item-hp",
             slug: "hp-potion",
-            name: "Thuốc Hồi Máu",
+            name: "HP Potion",
             buyPrice: 15,
             isShopAvailable: true,
             shopNpcCode: "bloomer",
@@ -462,7 +462,7 @@ describe("gameplay-actions", () => {
         saveSlotId: "save-1",
         saveInventoryId: "inv-new-hp",
         itemSlug: "hp-potion",
-        itemName: "Thuốc Hồi Máu",
+        itemName: "HP Potion",
         quantity: 2,
         unitPrice: 15,
         totalCost: 30,
@@ -489,7 +489,7 @@ describe("gameplay-actions", () => {
           findUnique: vi.fn().mockResolvedValue({
             id: "item-sword",
             slug: "iron-longsword",
-            name: "Trường Kiếm Sắt",
+            name: "Iron Longsword",
             buyPrice: 45,
             isShopAvailable: true,
             shopNpcCode: "orin",
@@ -512,7 +512,7 @@ describe("gameplay-actions", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: "Không đủ Coin (cần 45 Coin, hiện có 20 Coin).",
+        error: "Not enough Coin (need 45 Coin, currently have 20 Coin).",
       });
     });
   });

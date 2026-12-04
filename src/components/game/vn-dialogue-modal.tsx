@@ -167,7 +167,7 @@ function VnDialogueContent({
           </Badge>
         </div>
         <DialogDescription className="sr-only">
-          Hội thoại với {npcName}
+          Dialogue with {npcName}
         </DialogDescription>
       </DialogHeader>
 
@@ -223,19 +223,19 @@ function VnDialogueContent({
               size="sm"
               onClick={handleRevealAll}
             >
-              Hiện nhanh
+              Reveal All
             </Button>
           )}
         </div>
 
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Đóng
+            Close
           </Button>
           <Button type="button" size="sm" onClick={handleAdvance}>
             {isTyping ? (
               <>
-                <span>Hiện hết</span>
+                <span>Skip Typing</span>
                 <ArrowRightIcon aria-hidden="true" className="size-4" />
               </>
             ) : isLastStep ? (
@@ -245,7 +245,7 @@ function VnDialogueContent({
               </>
             ) : (
               <>
-                <span>Tiếp theo</span>
+                <span>Next</span>
                 <ArrowRightIcon aria-hidden="true" className="size-4" />
               </>
             )}
@@ -266,8 +266,8 @@ export function VnDialogueModal({
   npcName,
   steps,
   hasShop = false,
-  shopLabel = "Mở Cửa Hàng",
-  completeLabel = "Tiếp tục",
+  shopLabel = "Open Shop",
+  completeLabel = "Continue",
   typingIntervalMs = 16,
   onOpenShop,
   onComplete,

@@ -32,9 +32,9 @@ export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>
   FLAMUS: {
     pathway: "FLAMUS",
     title: "Flamus",
-    subtitle: "Ngọn Lửa Khởi Nguyên",
-    lore: "Tia lửa của Thần Lửa Flamus — ngọn đuốc vĩnh hằng từng giữ ấm cho nhân loại giữa đêm trường. Người thức tỉnh Flamus phóng cầu lửa phát nổ diện rộng để thiêu rụi bầy quái.",
-    effectSummary: "Nổ diện rộng (bán kính 44px)",
+    subtitle: "The Primordial Flame",
+    lore: "The spark of Fire God Flamus — the eternal torch that once kept humanity warm through the long night. Those who awaken Flamus hurl explosive fireballs that incinerate monster packs.",
+    effectSummary: "Area Blast (44px radius)",
     accentTextClass: "text-[var(--color-flamus)]",
     accentBorderClass: "border-[var(--color-flamus)]",
     accentBgClass: "bg-[var(--color-flamus)]/15",
@@ -44,9 +44,9 @@ export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>
   AQUAMUS: {
     pathway: "AQUAMUS",
     title: "Aquamus",
-    subtitle: "Dòng Chảy Thẳm Sâu",
-    lore: "Tia lửa của Thần Nước Aquamus — dòng suối thiêng thanh tẩy mọi ô uế tà thần. Người thức tỉnh Aquamus điều khiển luồng nước xuyên thấu nhiều mục tiêu và đẩy lùi kẻ địch.",
-    effectSummary: "Xuyên thấu & đẩy lùi (42px)",
+    subtitle: "The Abyssal Current",
+    lore: "The spark of Water God Aquamus — the sacred spring that purifies all dark corruption. Those who awaken Aquamus command piercing currents that cut through multiple enemies and knock them back.",
+    effectSummary: "Piercing & Knockback (42px)",
     accentTextClass: "text-[var(--color-aquamus)]",
     accentBorderClass: "border-[var(--color-aquamus)]",
     accentBgClass: "bg-[var(--color-aquamus)]/15",
@@ -56,9 +56,9 @@ export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>
   BLOOMUS: {
     pathway: "BLOOMUS",
     title: "Bloomus",
-    subtitle: "Mầm Sống Vĩnh Hằng",
-    lore: "Tia lửa của Thần Sinh Trưởng Bloomus — sức sống bền bỉ nảy mầm giữa khu rừng Late-Night. Người thức tỉnh Bloomus triệu hồi rễ cây đâm xuyên mặt đất, gây sát thương và làm chậm.",
-    effectSummary: "Trói rễ & làm chậm 55% (2.8s)",
+    subtitle: "The Undying Sprout",
+    lore: "The spark of Growth God Bloomus — resilient life blooming amid the Late-Night Woods. Those who awaken Bloomus summon thorny roots from the earth to damage and slow foes.",
+    effectSummary: "Root & 55% Slow (2.8s)",
     accentTextClass: "text-[var(--color-bloomus)]",
     accentBorderClass: "border-[var(--color-bloomus)]",
     accentBgClass: "bg-[var(--color-bloomus)]/15",
@@ -131,7 +131,7 @@ function PathwaySelectorBody({
 
       onAwakened(result.pathway);
     } catch {
-      setErrorMessage("Không thể thức tỉnh Pathway lúc này. Vui lòng thử lại.");
+      setErrorMessage("Unable to awaken a Pathway right now. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -146,18 +146,18 @@ function PathwaySelectorBody({
         <div className="flex items-center gap-2">
           <SparklesIcon aria-hidden="true" className="size-5 text-primary" />
           <DialogTitle className="text-xl text-foreground">
-            Thức Tỉnh Pathway Spark
+            Awaken Your Pathway Spark
           </DialogTitle>
         </div>
         <DialogDescription>
-          Chọn 1 trong 3 tia lửa nguyên tố cổ đại. Lựa chọn này chỉ thực hiện một
-          lần duy nhất và mở khóa chiêu thức [K] cùng nhiệm vụ đầu tiên.
+          Choose 1 of the 3 ancient elemental sparks. This choice is permanent and
+          unlocks your [K] skill and first main quest.
         </DialogDescription>
       </DialogHeader>
 
       <div
         role="radiogroup"
-        aria-label="Chọn biểu tượng Pathway Spark"
+        aria-label="Choose a Pathway Spark emblem"
         className="grid gap-3 sm:grid-cols-3"
       >
         {PATHWAY_ORDER.map((pathway) => {
@@ -192,7 +192,7 @@ function PathwaySelectorBody({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={spriteSrc}
-                  alt={`Biểu tượng ${meta.title}`}
+                  alt={`${meta.title} emblem`}
                   width={48}
                   height={48}
                   className="pixel-art size-12 object-contain"
@@ -235,7 +235,7 @@ function PathwaySelectorBody({
                 {selectedMeta.title} — {selectedSkill.name}
               </h3>
               <Badge variant="outline" className="font-mono text-xs">
-                Phím [K] • {selectedSkill.manaCost} Mana
+                Key [K] • {selectedSkill.manaCost} Mana
               </Badge>
             </div>
 
@@ -245,25 +245,25 @@ function PathwaySelectorBody({
 
             <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Chiêu thức</span>
+                <span className="block text-muted-foreground">Skill</span>
                 <span className="font-semibold text-foreground">
                   {selectedSkill.name}
                 </span>
               </div>
               <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Sát thương</span>
+                <span className="block text-muted-foreground">Damage</span>
                 <span className="font-semibold text-foreground">
                   {selectedSkill.damageMultiplier}x ATK
                 </span>
               </div>
               <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Hồi chiêu</span>
+                <span className="block text-muted-foreground">Cooldown</span>
                 <span className="font-semibold text-foreground">
                   {selectedSkill.cooldownSeconds}s
                 </span>
               </div>
               <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Hiệu ứng</span>
+                <span className="block text-muted-foreground">Effect</span>
                 <span className="font-semibold text-foreground">
                   {selectedMeta.effectSummary}
                 </span>
@@ -272,8 +272,8 @@ function PathwaySelectorBody({
           </div>
         ) : (
           <p className="text-center text-sm text-muted-foreground">
-            Hãy nhấp vào một trong ba biểu tượng Pathway Spark phía trên để xem lore
-            và thông tin chiêu thức chi tiết.
+            Click one of the three Pathway Spark emblems above to view its lore and
+            detailed skill breakdown.
           </p>
         )}
       </section>
@@ -295,7 +295,7 @@ function PathwaySelectorBody({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            Để sau
+            Later
           </Button>
         )}
         <Button
@@ -305,7 +305,7 @@ function PathwaySelectorBody({
         >
           <SparklesIcon aria-hidden="true" className="size-4" />
           <span>
-            {isSubmitting ? "Đang thức tỉnh..." : "Xác nhận Thức Tỉnh"}
+            {isSubmitting ? "Awakening..." : "Confirm Awakening"}
           </span>
         </Button>
       </div>

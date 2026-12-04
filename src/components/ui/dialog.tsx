@@ -72,11 +72,11 @@ function DialogContent({
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="Đóng hộp thoại"
+              aria-label="Close dialog"
               className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
             >
               <XIcon aria-hidden="true" />
-              <span className="sr-only">Đóng</span>
+              <span className="sr-only">Close</span>
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -116,7 +116,7 @@ function DialogFooter({
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
           <Button type="button" variant="outline">
-            Đóng
+            Close
           </Button>
         </DialogPrimitive.Close>
       )}

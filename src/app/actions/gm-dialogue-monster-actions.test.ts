@@ -81,7 +81,7 @@ describe("GM dialogue & monster Server Actions", () => {
         expReward: 50,
         coinMin: 5,
         coinMax: 10,
-        lore: "Mô tả hợp lệ.",
+        lore: "Valid lore description.",
       }),
     ).rejects.toThrow(ForbiddenError);
   });
@@ -100,7 +100,7 @@ describe("GM dialogue & monster Server Actions", () => {
       contextKey: "mq1_available",
       stepOrder: 3,
       speaker: "Luna",
-      text: "Nhớ cẩn thận đám Slime trong rừng Đông nhé!",
+      text: "Watch out for the Slimes in the East Forest!",
     });
 
     expect(created).toEqual({
@@ -121,7 +121,7 @@ describe("GM dialogue & monster Server Actions", () => {
       id: "dlg-new",
       stepOrder: 1,
       speaker: "Luna",
-      text: "Thử trùng bước 1.",
+      text: "Testing duplicate step 1.",
     });
     expect(collision.ok).toBe(false);
 
@@ -138,7 +138,7 @@ describe("GM dialogue & monster Server Actions", () => {
       id: "dlg-new",
       stepOrder: 4,
       speaker: "Luna",
-      text: "Lời thoại đã được GM chỉnh sửa.",
+      text: "Dialogue edited by Game Master.",
     });
     expect(updated.ok).toBe(true);
 
@@ -151,11 +151,11 @@ describe("GM dialogue & monster Server Actions", () => {
   it("updates monster combat stats, drops, and Bestiary Lore", async () => {
     monsterFindUniqueMock.mockResolvedValueOnce({
       id: "mon-wolf",
-      name: "Sói Bóng Đêm",
+      name: "Shadow Wolf",
     });
     monsterUpdateMock.mockResolvedValueOnce({
       id: "mon-wolf",
-      name: "Sói Bóng Đêm",
+      name: "Shadow Wolf",
     });
 
     const res = await updateGmMonsterAction({
@@ -167,13 +167,13 @@ describe("GM dialogue & monster Server Actions", () => {
       expReward: 48,
       coinMin: 6,
       coinMax: 12,
-      lore: "Sói Bóng Đêm được tăng cường sức mạnh bởi sương đêm.",
+      lore: "Shadow Wolf empowered by the night mist.",
     });
 
     expect(res).toEqual({
       ok: true,
       monsterId: "mon-wolf",
-      message: expect.stringContaining("Sói Bóng Đêm"),
+      message: expect.stringContaining("Shadow Wolf"),
     });
     expect(revalidatePathMock).toHaveBeenCalledWith("/gm/monsters");
     expect(revalidatePathMock).toHaveBeenCalledWith("/codex");

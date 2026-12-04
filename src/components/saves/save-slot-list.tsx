@@ -83,7 +83,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
       router.push(`/play/${result.saveSlotId}`);
       router.refresh();
     } catch {
-      setErrorMessage("Không thể khởi tạo Save Slot. Vui lòng thử lại.");
+      setErrorMessage("Unable to initialize Save Slot. Please try again.");
     } finally {
       setIsStarting(false);
     }
@@ -107,7 +107,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
       setDeleteTarget(null);
       router.refresh();
     } catch {
-      setErrorMessage("Không thể xóa Save Slot lúc này. Vui lòng thử lại.");
+      setErrorMessage("Unable to delete Save Slot right now. Please try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -139,7 +139,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
             aria-hidden="true"
             className="size-4 shrink-0 text-phantomite"
           />
-          <span>Đang dùng tài khoản Game Master (chế độ test Save Slots).</span>
+          <span>Signed in as Game Master (Save Slots test mode).</span>
           <Button asChild variant="secondary" size="xs">
             <Link href="/gm">GM Console</Link>
           </Button>
@@ -156,7 +156,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
       )}
 
       <div
-        aria-label="Chọn 1 trong 5 Save Slot"
+        aria-label="Choose 1 of 5 Save Slots"
         className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 md:gap-5"
       >
         {SAVE_SLOT_NUMBERS.map((slotNumber) => (
@@ -184,21 +184,22 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Xóa{" "}
+              Delete{" "}
               {deleteTarget
                 ? formatSaveRomanLabel(deleteTarget.slotNumber)
                 : "Save Slot"}
               ?
             </DialogTitle>
             <DialogDescription>
-              Save của nhân vật{" "}
+              The save slot for{" "}
               <strong className="text-foreground">
-                {deleteTarget?.characterName.trim() || "(Chưa đặt tên)"}
+                {deleteTarget?.characterName.trim() || "(Unnamed)"}
               </strong>{" "}
-              (Lv.{deleteTarget?.level ?? 1}) sẽ bị gỡ khỏi danh sách chơi. Toàn
-              bộ nhật ký nhân vật, túi đồ và nhiệm vụ sẽ được lưu trữ an toàn vào{" "}
-              <strong className="text-foreground">SaveDeletionLog</strong> cho
-              Game Master tra cứu.
+              (Lv.{deleteTarget?.level ?? 1}) will be removed from your active
+              list. All character logs, inventory, and quests will be safely
+              archived in{" "}
+              <strong className="text-foreground">SaveDeletionLog</strong> for
+              Game Master inspection.
             </DialogDescription>
           </DialogHeader>
 
@@ -209,7 +210,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
               disabled={isDeleting}
               onClick={() => setDeleteTarget(null)}
             >
-              Hủy
+              Cancel
             </Button>
             <Button
               type="button"
@@ -217,7 +218,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
               disabled={isDeleting}
               onClick={handleConfirmDelete}
             >
-              {isDeleting ? "Đang xóa..." : "Xác nhận xóa Save"}
+              {isDeleting ? "Deleting..." : "Confirm Delete Save"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -4,9 +4,9 @@ import { RedirectIfAuthenticated } from "@/components/auth/redirect-if-authentic
 import { TitleAuthScreen } from "@/components/title/title-auth-screen";
 
 export const metadata: Metadata = {
-  title: "Đăng ký",
+  title: "Register",
   description:
-    "Tạo tài khoản Player trong The Path Awakening bằng bất kỳ email hợp lệ và mật khẩu từ 8 ký tự.",
+    "Create a Player account in The Path Awakening using any valid email and an 8+ character password.",
 };
 
 export default function RegisterPage() {

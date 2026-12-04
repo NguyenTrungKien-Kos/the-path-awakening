@@ -53,12 +53,12 @@ export interface NpcShopModalProps {
 }
 
 const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
-  WEAPON: "Vũ khí",
-  ARMOR: "Áo giáp",
-  POTION: "Thuốc",
-  MATERIAL: "Nguyên liệu",
-  QUEST_ITEM: "Nhiệm vụ",
-  CRYSTAL: "Tinh thể",
+  WEAPON: "Weapon",
+  ARMOR: "Armor",
+  POTION: "Potion",
+  MATERIAL: "Material",
+  QUEST_ITEM: "Quest Item",
+  CRYSTAL: "Crystal",
 };
 
 function resolveItemSprite(iconKey: string): SpriteKey {
@@ -103,11 +103,11 @@ function NpcShopBody({
     [npcSpriteKey],
   );
   const shopTitle =
-    npcCode === "orin" ? `Lò Rèn của ${npcName}` : `Quầy Thuốc của ${npcName}`;
+    npcCode === "orin" ? `${npcName}'s Smithy` : `${npcName}'s Apothecary`;
   const shopSubtitle =
     npcCode === "orin"
-      ? "Vũ khí và áo giáp rèn thủ công giúp tăng sức chiến đấu ngoài rừng đêm."
-      : "Thuốc hồi phục HP, Mana và thuốc giải độc luôn được bào chế mới mỗi ngày.";
+      ? "Hand-forged blades and armor built to endure the Late-Night Woods."
+      : "Freshly brewed HP potions, Mana elixirs, and plague antidotes.";
 
   function getQuantity(slug: string): number {
     return quantities[slug] ?? 1;
@@ -142,7 +142,7 @@ function NpcShopBody({
 
       setStatusMessage({
         kind: "success",
-        text: `Đã mua ${result.quantity}× ${result.itemName} (-${result.totalCost} Coin).`,
+        text: `Purchased ${result.quantity}× ${result.itemName} (-${result.totalCost} Coin).`,
       });
       setQuantities((prev) => ({ ...prev, [item.slug]: 1 }));
       onPurchased({
@@ -157,7 +157,7 @@ function NpcShopBody({
     } catch {
       setStatusMessage({
         kind: "error",
-        text: "Không thể hoàn tất giao dịch lúc này. Vui lòng thử lại.",
+        text: "Unable to complete transaction right now. Please try again.",
       });
     } finally {
       setPendingSlug(null);
@@ -216,7 +216,7 @@ function NpcShopBody({
 
       {items.length === 0 ? (
         <div className="rounded-xl border border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-          Cửa hàng hiện chưa có mặt hàng nào được mở bán.
+          This shop has no items available for sale right now.
         </div>
       ) : (
         <ul className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
@@ -267,8 +267,8 @@ function NpcShopBody({
                       {item.lore}
                     </p>
                     <p className="font-mono text-xs text-muted-foreground">
-                      Đơn giá: <span className="text-primary">{item.buyPrice} Coin</span>
-                      {ownedCount > 0 && ` • Đang có: ${ownedCount}`}
+                      Unit price: <span className="text-primary">{item.buyPrice} Coin</span>
+                      {ownedCount > 0 && ` • Owned: ${ownedCount}`}
                     </p>
                   </div>
                 </div>
@@ -279,14 +279,14 @@ function NpcShopBody({
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`Giảm số lượng ${item.name}`}
+                      aria-label={`Decrease quantity for ${item.name}`}
                       disabled={quantity <= 1 || Boolean(pendingSlug)}
                       onClick={() => adjustQuantity(item.slug, -1)}
                     >
                       <MinusIcon aria-hidden="true" className="size-3" />
                     </Button>
                     <span
-                      aria-label={`Số lượng ${item.name}`}
+                      aria-label={`Quantity for ${item.name}`}
                       className="min-w-7 text-center font-mono text-xs text-foreground"
                     >
                       {quantity}
@@ -295,7 +295,7 @@ function NpcShopBody({
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`Tăng số lượng ${item.name}`}
+                      aria-label={`Increase quantity for ${item.name}`}
                       disabled={quantity >= 99 || Boolean(pendingSlug)}
                       onClick={() => adjustQuantity(item.slug, 1)}
                     >
@@ -310,10 +310,10 @@ function NpcShopBody({
                     onClick={() => handleBuy(item)}
                   >
                     {isBuying
-                      ? "Đang mua..."
+                      ? "Buying..."
                       : canAfford
-                        ? `Mua (${totalCost})`
-                        : `Thiếu Coin (${totalCost})`}
+                        ? `Buy (${totalCost})`
+                        : `Not Enough Coin (${totalCost})`}
                   </Button>
                 </div>
               </li>
@@ -324,7 +324,7 @@ function NpcShopBody({
 
       <div className="flex justify-end border-t border-border pt-3">
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
-          Rời cửa hàng
+          Leave Shop
         </Button>
       </div>
     </DialogContent>

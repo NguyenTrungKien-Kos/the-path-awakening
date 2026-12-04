@@ -9,9 +9,9 @@ import { parseGmDialoguesSearchParams } from "@/lib/validations/gm";
 import type { RawSearchParams } from "@/lib/validations/search-params";
 
 export const metadata: Metadata = {
-  title: "GM Quản Lý Hội Thoại NPC",
+  title: "GM NPC Dialogue Manager",
   description:
-    "Lọc theo NPC và thêm, sửa, xóa từng dòng thoại Visual Novel cập nhật tức thì vào game.",
+    "Filter by NPC and add, edit, or remove Visual Novel dialogue lines with instant in-game sync.",
 };
 
 async function GmDialoguesContent({
@@ -77,13 +77,13 @@ export default function GmDialoguesPage({
             aria-hidden="true"
             className="size-6 text-primary"
           />
-          <span>Quản Lý Hội Thoại NPC (Visual Novel)</span>
+          <span>NPC Dialogue Manager (Visual Novel)</span>
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Lọc theo 5 NPC tại làng Shivering Candle (<strong>Già Làng</strong>,{" "}
+          Filter across the 5 NPCs in Shivering Candle (<strong>Village Elder</strong>,{" "}
           <strong>Luna</strong>, <strong>Bloomer</strong>,{" "}
-          <strong>Gareth</strong>, <strong>Orin</strong>) và thêm, sửa hoặc xóa
-          từng bước thoại — cập nhật trực tiếp vào trong game.
+          <strong>Gareth</strong>, <strong>Orin</strong>) and add, edit, or
+          remove dialogue steps — synced live into the game.
         </p>
       </div>
 

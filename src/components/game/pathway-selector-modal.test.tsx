@@ -32,7 +32,7 @@ describe("PathwaySelectorModal", () => {
     );
 
     const confirmBtn = screen.getByRole("button", {
-      name: /Xác nhận Thức Tỉnh/i,
+      name: /Confirm Awakening/i,
     });
     expect(confirmBtn).toBeDisabled();
 
@@ -75,7 +75,7 @@ describe("PathwaySelectorModal", () => {
     const onAwakenedMock = vi.fn();
     awakenPathwayActionMock.mockResolvedValueOnce({
       ok: false,
-      error: "Nhân vật đã thức tỉnh Pathway và không thể chọn lại.",
+      error: "This character has already awakened a Pathway and cannot choose again.",
     });
 
     render(
@@ -90,12 +90,12 @@ describe("PathwaySelectorModal", () => {
 
     await act(async () => {
       fireEvent.click(
-        screen.getByRole("button", { name: /Xác nhận Thức Tỉnh/i }),
+        screen.getByRole("button", { name: /Confirm Awakening/i }),
       );
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Nhân vật đã thức tỉnh Pathway và không thể chọn lại.",
+      "This character has already awakened a Pathway and cannot choose again.",
     );
     expect(onAwakenedMock).not.toHaveBeenCalled();
   });

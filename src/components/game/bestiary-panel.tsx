@@ -44,7 +44,7 @@ export interface BestiaryPanelProps {
 }
 
 const CATEGORY_LABELS: Readonly<Record<MonsterCategory, string>> = {
-  WILD_BEAST: "Thú hoang",
+  WILD_BEAST: "Wild Beast",
   SLIME: "Slime",
   GOBLIN: "Goblin",
   BOSS: "Boss",
@@ -74,27 +74,26 @@ function BestiaryBody({
         <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
           <DialogTitle className="flex items-center gap-2 text-lg text-foreground">
             <BookOpenIcon aria-hidden="true" className="size-5 text-primary" />
-            <span>Sổ Tay Quái Vật (Bestiary)</span>
+            <span>Bestiary</span>
           </DialogTitle>
           <Badge variant="outline" className="font-mono text-xs">
-            {monsters.length} loài đã ghi nhận
+            {monsters.length} creatures recorded
           </Badge>
         </div>
         <DialogDescription>
-          Chọn từng loài thú hoang, quái vật hoặc Boss để xem Lore và thông số chiến
-          đấu chi tiết.
+          Select any wild beast, monster, or Boss to inspect its Lore and combat stats.
         </DialogDescription>
       </DialogHeader>
 
       {monsters.length === 0 ? (
         <div className="rounded-xl border border-border bg-muted/30 p-8 text-center text-sm text-muted-foreground">
-          Chưa có dữ liệu sinh vật trong Bestiary.
+          No creature entries available in the Bestiary.
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-[0.95fr_1.05fr]">
           {/* Left: Monster list */}
           <ul
-            aria-label="Danh sách quái vật trong Bestiary"
+            aria-label="Bestiary monster list"
             className="max-h-96 space-y-2 overflow-y-auto pr-1"
           >
             {monsters.map((monster) => {
@@ -146,7 +145,7 @@ function BestiaryBody({
           {/* Right: Selected monster Lore & Stats */}
           {selectedMonster && (
             <aside
-              aria-label="Chi tiết quái vật"
+              aria-label="Monster details"
               aria-live="polite"
               className="flex flex-col justify-between rounded-xl border border-border bg-background/70 p-4"
             >
@@ -158,7 +157,7 @@ function BestiaryBody({
                       src={getSpriteSrc(
                         resolveMonsterSprite(selectedMonster.spriteKey),
                       )}
-                      alt={`Hình minh họa ${selectedMonster.name}`}
+                      alt={`Illustration of ${selectedMonster.name}`}
                       width={64}
                       height={64}
                       className="pixel-art size-16 object-contain"
@@ -185,7 +184,7 @@ function BestiaryBody({
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Khu vực: {formatMapDisplayName(selectedMonster.habitatMap)}
+                      Habitat: {formatMapDisplayName(selectedMonster.habitatMap)}
                     </p>
                   </div>
                 </div>
@@ -201,11 +200,11 @@ function BestiaryBody({
 
                 <div className="space-y-1.5">
                   <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Chỉ số & Phần thưởng
+                    Stats &amp; Rewards
                   </p>
                   <dl className="grid grid-cols-3 gap-2 text-xs">
                     <div className="rounded-lg border border-border/70 bg-muted/35 px-2.5 py-2">
-                      <dt className="text-muted-foreground">HP tối đa</dt>
+                      <dt className="text-muted-foreground">Max HP</dt>
                       <dd className="font-mono font-semibold text-red-400">
                         {selectedMonster.maxHp}
                       </dd>
@@ -223,7 +222,7 @@ function BestiaryBody({
                       </dd>
                     </div>
                     <div className="col-span-3 rounded-lg border border-border/70 bg-muted/35 px-2.5 py-2">
-                      <dt className="text-muted-foreground">Coin rơi</dt>
+                      <dt className="text-muted-foreground">Coin Drop</dt>
                       <dd className="font-mono font-semibold text-primary">
                         {selectedMonster.coinMin === selectedMonster.coinMax
                           ? `${selectedMonster.coinMin} Coin`
@@ -242,12 +241,12 @@ function BestiaryBody({
         <Button asChild variant="secondary" size="sm">
           <Link href="/codex?tab=monsters">
             <ExternalLinkIcon aria-hidden="true" className="size-4" />
-            <span>Mở Bách Khoa (/codex)</span>
+            <span>Open Codex (/codex)</span>
           </Link>
         </Button>
 
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
-          Đóng
+          Close
         </Button>
       </div>
     </DialogContent>

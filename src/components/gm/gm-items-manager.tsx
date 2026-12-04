@@ -205,12 +205,12 @@ function ItemEditorDialog({
         <DialogHeader>
           <DialogTitle>
             {editingItem
-              ? `Chỉnh sửa vật phẩm: ${editingItem.name}`
-              : "Tạo vật phẩm mới"}
+              ? `Edit Item: ${editingItem.name}`
+              : "Create New Item"}
           </DialogTitle>
           <DialogDescription>
-            Thay đổi giá mua/bán, chỉ số chiến đấu, Lore và trạng thái mở bán tại
-            Shop Bloomer / Orin.
+            Update buy/sell prices, combat stats, Lore, and shop availability for
+            Bloomer / Orin.
           </DialogDescription>
         </DialogHeader>
 
@@ -226,7 +226,7 @@ function ItemEditorDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-slug">Slug định danh</Label>
+              <Label htmlFor="gm-item-slug">Item Slug</Label>
               <Input
                 id="gm-item-slug"
                 value={form.slug}
@@ -240,20 +240,20 @@ function ItemEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-name">Tên vật phẩm</Label>
+              <Label htmlFor="gm-item-name">Item Name</Label>
               <Input
                 id="gm-item-name"
                 value={form.name}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, name: e.target.value }))
                 }
-                placeholder="Dược Thủy Ánh Trăng"
+                placeholder="Moonlight Elixir"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-type">Phân loại</Label>
+              <Label htmlFor="gm-item-type">Type</Label>
               <Select
                 value={form.type}
                 onValueChange={(value) =>
@@ -274,7 +274,7 @@ function ItemEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-icon">Biểu tượng Sprite</Label>
+              <Label htmlFor="gm-item-icon">Sprite Icon</Label>
               <Select
                 value={form.iconKey}
                 onValueChange={(value) =>
@@ -296,7 +296,7 @@ function ItemEditorDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="gm-item-lore">Mô tả Lore</Label>
+            <Label htmlFor="gm-item-lore">Lore Description</Label>
             <Textarea
               id="gm-item-lore"
               rows={3}
@@ -310,7 +310,7 @@ function ItemEditorDialog({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-buy">Giá mua (Coin)</Label>
+              <Label htmlFor="gm-item-buy">Buy Price (Coin)</Label>
               <Input
                 id="gm-item-buy"
                 type="number"
@@ -323,7 +323,7 @@ function ItemEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-sell">Giá bán (Coin)</Label>
+              <Label htmlFor="gm-item-sell">Sell Price (Coin)</Label>
               <Input
                 id="gm-item-sell"
                 type="number"
@@ -362,7 +362,7 @@ function ItemEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-hp">Hồi HP</Label>
+              <Label htmlFor="gm-item-hp">HP Restore</Label>
               <Input
                 id="gm-item-hp"
                 type="number"
@@ -375,7 +375,7 @@ function ItemEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-mana">Hồi Mana</Label>
+              <Label htmlFor="gm-item-mana">Mana Restore</Label>
               <Input
                 id="gm-item-mana"
                 type="number"
@@ -405,11 +405,11 @@ function ItemEditorDialog({
                 }
                 className="size-4 accent-primary"
               />
-              <span>Mở bán trong Shop NPC</span>
+              <span>Available in NPC Shop</span>
             </label>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-item-shop-npc">NPC phụ trách bán</Label>
+              <Label htmlFor="gm-item-shop-npc">Shop Merchant NPC</Label>
               <Select
                 value={form.shopNpcCode}
                 disabled={!form.isShopAvailable}
@@ -424,8 +424,8 @@ function ItemEditorDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="bloomer">Thầy thuốc Bloomer</SelectItem>
-                  <SelectItem value="orin">Thợ rèn Orin</SelectItem>
+                  <SelectItem value="bloomer">Healer Bloomer</SelectItem>
+                  <SelectItem value="orin">Blacksmith Orin</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -437,14 +437,14 @@ function ItemEditorDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Hủy
+              Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
-                ? "Đang lưu..."
+                ? "Saving..."
                 : editingItem
-                  ? "Lưu thay đổi"
-                  : "Tạo vật phẩm"}
+                  ? "Save Changes"
+                  : "Create Item"}
             </Button>
           </DialogFooter>
         </form>
@@ -492,14 +492,14 @@ export function GmItemsManager({
     if (item.isStoryProtected) {
       setFeedback({
         kind: "error",
-        text: `Không thể xóa "${item.name}" vì đây là vật phẩm cốt truyện được bảo vệ.`,
+        text: `Cannot delete "${item.name}" because it is a story-protected item.`,
       });
       return;
     }
 
     if (
       typeof window !== "undefined" &&
-      !window.confirm(`Xác nhận xóa vật phẩm "${item.name}" (${item.slug})?`)
+      !window.confirm(`Confirm deleting item "${item.name}" (${item.slug})?`)
     ) {
       return;
     }
@@ -542,7 +542,7 @@ export function GmItemsManager({
         <CardContent className="flex flex-col gap-4 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-xs text-muted-foreground">
-              Tổng cộng {totalCount} vật phẩm phù hợp (Trang {page} /{" "}
+              Total {totalCount} matching items (Page {page} /{" "}
               {totalPages})
             </p>
 
@@ -554,7 +554,7 @@ export function GmItemsManager({
               }}
             >
               <PlusIcon aria-hidden="true" />
-              <span>Thêm vật phẩm mới</span>
+              <span>Add New Item</span>
             </Button>
           </div>
 
@@ -565,7 +565,7 @@ export function GmItemsManager({
             className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-search">Tìm kiếm vật phẩm</Label>
+              <Label htmlFor="gm-items-search">Search items</Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
@@ -578,14 +578,14 @@ export function GmItemsManager({
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tên, slug hoặc Lore..."
+                  placeholder="Name, slug, or Lore..."
                   className="pl-9"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-type">Loại vật phẩm</Label>
+              <Label htmlFor="gm-items-type">Item Type</Label>
               <Select
                 value={type}
                 onValueChange={(nextType) =>
@@ -603,7 +603,7 @@ export function GmItemsManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Tất cả loại</SelectItem>
+                  <SelectItem value="ALL">All Types</SelectItem>
                   {ITEM_TYPES.map((itemType) => (
                     <SelectItem key={itemType} value={itemType}>
                       {ITEM_TYPE_LABELS[itemType]}
@@ -614,7 +614,7 @@ export function GmItemsManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-shop">Cửa hàng</Label>
+              <Label htmlFor="gm-items-shop">Shop</Label>
               <Select
                 value={shop}
                 onValueChange={(nextShop) =>
@@ -632,20 +632,20 @@ export function GmItemsManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Tất cả</SelectItem>
-                  <SelectItem value="SHOP">Đang bán ở Shop</SelectItem>
-                  <SelectItem value="NON_SHOP">Không bán ở Shop</SelectItem>
+                  <SelectItem value="ALL">All</SelectItem>
+                  <SelectItem value="SHOP">In Shop</SelectItem>
+                  <SelectItem value="NON_SHOP">Not in Shop</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit">Lọc</Button>
+              <Button type="submit">Filter</Button>
               {hasFilters && (
                 <Button asChild variant="outline">
                   <Link href="/gm/items">
                     <RotateCcwIcon aria-hidden="true" />
-                    <span>Đặt lại</span>
+                    <span>Reset</span>
                   </Link>
                 </Button>
               )}
@@ -660,12 +660,12 @@ export function GmItemsManager({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Vật phẩm</TableHead>
-                <TableHead>Loại</TableHead>
-                <TableHead>Giá (Mua / Bán)</TableHead>
-                <TableHead>Chỉ số</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Price (Buy / Sell)</TableHead>
+                <TableHead>Stats</TableHead>
                 <TableHead>Shop NPC</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -676,7 +676,7 @@ export function GmItemsManager({
                     colSpan={6}
                     className="py-10 text-center text-muted-foreground"
                   >
-                    Không tìm thấy vật phẩm nào khớp bộ lọc.
+                    No items match the current filter.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -721,7 +721,7 @@ export function GmItemsManager({
                                     aria-hidden="true"
                                     className="size-2.5"
                                   />
-                                  Cốt truyện
+                                  Story
                                 </Badge>
                               )}
                             </div>
@@ -757,7 +757,7 @@ export function GmItemsManager({
                             ] ?? item.shopNpcCode}
                           </Badge>
                         ) : (
-                          <Badge variant="secondary">Ẩn khỏi Shop</Badge>
+                          <Badge variant="secondary">Hidden from Shop</Badge>
                         )}
                       </TableCell>
 
@@ -773,7 +773,7 @@ export function GmItemsManager({
                             }}
                           >
                             <PencilIcon aria-hidden="true" />
-                            <span>Sửa</span>
+                            <span>Edit</span>
                           </Button>
 
                           <Button
@@ -785,13 +785,13 @@ export function GmItemsManager({
                             }
                             title={
                               item.isStoryProtected
-                                ? "Vật phẩm cốt truyện không thể xóa"
-                                : "Xóa vật phẩm"
+                                ? "Story-protected items cannot be deleted"
+                                : "Delete item"
                             }
                             onClick={() => handleDelete(item)}
                           >
                             <Trash2Icon aria-hidden="true" />
-                            <span>Xóa</span>
+                            <span>Delete</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -807,11 +807,11 @@ export function GmItemsManager({
       {/* Pagination */}
       {totalPages > 1 && (
         <nav
-          aria-label="Phân trang vật phẩm GM"
+          aria-label="GM items pagination"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
         >
           <p className="font-mono text-xs text-muted-foreground">
-            Trang {page} / {totalPages}
+            Page {page} / {totalPages}
           </p>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -821,13 +821,13 @@ export function GmItemsManager({
                   href={buildGmItemsHref({ q, type, shop, page: page - 1 })}
                 >
                   <ChevronLeftIcon aria-hidden="true" />
-                  <span>Trước</span>
+                  <span>Prev</span>
                 </Link>
               </Button>
             ) : (
               <Button variant="outline" size="sm" disabled>
                 <ChevronLeftIcon aria-hidden="true" />
-                <span>Trước</span>
+                <span>Prev</span>
               </Button>
             )}
 
@@ -853,13 +853,13 @@ export function GmItemsManager({
                 <Link
                   href={buildGmItemsHref({ q, type, shop, page: page + 1 })}
                 >
-                  <span>Sau</span>
+                  <span>Next</span>
                   <ChevronRightIcon aria-hidden="true" />
                 </Link>
               </Button>
             ) : (
               <Button variant="outline" size="sm" disabled>
-                <span>Sau</span>
+                <span>Next</span>
                 <ChevronRightIcon aria-hidden="true" />
               </Button>
             )}

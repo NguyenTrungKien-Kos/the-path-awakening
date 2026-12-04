@@ -118,7 +118,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Rừng Đông Late-Night"
+                  "__value": "East Late-Night Woods"
                 },
                 {
                   "__identifier": "landingX",
@@ -163,7 +163,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Rừng Tây Late-Night"
+                  "__value": "West Late-Night Woods"
                 },
                 {
                   "__identifier": "landingX",
@@ -208,7 +208,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Rừng Nam Late-Night"
+                  "__value": "South Late-Night Woods"
                 },
                 {
                   "__identifier": "landingX",
@@ -243,7 +243,7 @@
                 {
                   "__identifier": "displayName",
                   "__type": "String",
-                  "__value": "Già Làng"
+                  "__value": "Village Elder"
                 },
                 {
                   "__identifier": "spriteKey",
@@ -303,7 +303,7 @@
                 {
                   "__identifier": "displayName",
                   "__type": "String",
-                  "__value": "Thầy thuốc Bloomer"
+                  "__value": "Healer Bloomer"
                 },
                 {
                   "__identifier": "spriteKey",
@@ -333,7 +333,7 @@
                 {
                   "__identifier": "displayName",
                   "__type": "String",
-                  "__value": "Lính gác Gareth"
+                  "__value": "Guard Gareth"
                 },
                 {
                   "__identifier": "spriteKey",
@@ -363,7 +363,7 @@
                 {
                   "__identifier": "displayName",
                   "__type": "String",
-                  "__value": "Thợ rèn Orin"
+                  "__value": "Blacksmith Orin"
                 },
                 {
                   "__identifier": "spriteKey",
@@ -9074,7 +9074,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Làng Shivering Candle"
+                  "__value": "Shivering Candle Village"
                 },
                 {
                   "__identifier": "landingX",
@@ -9224,7 +9224,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Bé Mèo Của Luna"
+                  "__value": "Luna's Cat"
                 }
               ]
             },
@@ -9259,7 +9259,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Thảo Dược Rừng Đêm"
+                  "__value": "Nightwood Herb"
                 }
               ]
             },
@@ -9294,7 +9294,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Thảo Dược Rừng Đêm"
+                  "__value": "Nightwood Herb"
                 }
               ]
             },
@@ -9329,7 +9329,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Thảo Dược Rừng Đêm"
+                  "__value": "Nightwood Herb"
                 }
               ]
             },
@@ -9364,7 +9364,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Thảo Dược Rừng Đêm"
+                  "__value": "Nightwood Herb"
                 }
               ]
             },
@@ -9399,7 +9399,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Gỗ Thiết Mộc"
+                  "__value": "Ironwood"
                 }
               ]
             },
@@ -9434,7 +9434,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Gỗ Thiết Mộc"
+                  "__value": "Ironwood"
                 }
               ]
             },
@@ -9469,7 +9469,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Gỗ Thiết Mộc"
+                  "__value": "Ironwood"
                 }
               ]
             }
@@ -19289,7 +19289,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Làng Shivering Candle"
+                  "__value": "Shivering Candle Village"
                 },
                 {
                   "__identifier": "landingX",
@@ -19334,7 +19334,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Đền Thờ Cổ"
+                  "__value": "Ancient Temple"
                 },
                 {
                   "__identifier": "landingX",
@@ -19449,7 +19449,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Trạm Gác Bị Phá Hủy"
+                  "__value": "Ruined Watchpost"
                 }
               ]
             },
@@ -29299,7 +29299,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Làng Shivering Candle"
+                  "__value": "Shivering Candle Village"
                 },
                 {
                   "__identifier": "landingX",
@@ -29414,7 +29414,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Dòng Suối Thiêng Aquamus"
+                  "__value": "Sacred Aquamus Spring"
                 }
               ]
             }
@@ -38870,7 +38870,7 @@
                 {
                   "__identifier": "label",
                   "__type": "String",
-                  "__value": "Rừng Tây Late-Night"
+                  "__value": "West Late-Night Woods"
                 },
                 {
                   "__identifier": "landingX",

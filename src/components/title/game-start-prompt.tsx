@@ -30,10 +30,10 @@ export function GameStartPrompt({
   onBack,
 }: GameStartPromptProps) {
   const subtitle = isEmpty
-    ? `${slotLabel} · Hành trình mới (Intro Cutscene)`
+    ? `${slotLabel} · New Journey (Intro Cutscene)`
     : hasCompletedIntro
-      ? `${slotLabel} · ${characterName?.trim() || "Lữ khách"} — Vào làng Shivering Candle`
-      : `${slotLabel} · ${characterName?.trim() || "Lữ khách"} — Tiếp tục Intro Cutscene`;
+      ? `${slotLabel} · ${characterName?.trim() || "Adventurer"} — Enter Shivering Candle`
+      : `${slotLabel} · ${characterName?.trim() || "Adventurer"} — Continue Intro Cutscene`;
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
@@ -85,7 +85,7 @@ export function GameStartPrompt({
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#e5d5b5]/25 bg-black/50 px-3 py-1.5 text-xs text-[#e5d5b5]/85 transition-colors hover:border-[#e5a93c]/60 hover:text-white focus-visible:ring-2 focus-visible:ring-[#e5a93c]/60 focus-visible:outline-none disabled:opacity-50"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
-          <span>Quay lại chọn Save</span>
+          <span>Back to Save Slots</span>
         </button>
       </div>
     </div>

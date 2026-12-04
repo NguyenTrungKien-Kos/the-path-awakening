@@ -10,7 +10,7 @@ describe("ChapterCompleteBanner", () => {
       <ChapterCompleteBanner
         open={true}
         characterName="Kaelen"
-        title="Người Bảo Hộ Shivering Candle"
+        title="Guardian of Shivering Candle"
         pathway="FLAMUS"
         level={20}
         coin={1250}
@@ -19,20 +19,20 @@ describe("ChapterCompleteBanner", () => {
     );
 
     expect(
-      screen.getByText(/HOÀN THÀNH CHƯƠNG I — SHIVERING CANDLE/i),
+      screen.getByText(/CHAPTER I COMPLETE — SHIVERING CANDLE/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Chúc mừng Kaelen!/i)).toBeInTheDocument();
+    expect(screen.getByText(/Congratulations, Kaelen!/i)).toBeInTheDocument();
     expect(
-      screen.getByText("Người Bảo Hộ Shivering Candle"),
+      screen.getByText("Guardian of Shivering Candle"),
     ).toBeInTheDocument();
     expect(screen.getByText("Lv.20")).toBeInTheDocument();
     expect(screen.getByText("1250 Coin")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Xem Bách Khoa/i }),
+      screen.getByRole("link", { name: /Open Codex/i }),
     ).toHaveAttribute("href", "/codex");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Tiếp tục khám phá Shivering Candle/i }),
+      screen.getByRole("button", { name: /Continue Exploring Shivering Candle/i }),
     );
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

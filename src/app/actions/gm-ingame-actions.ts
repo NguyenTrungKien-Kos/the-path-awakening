@@ -69,7 +69,7 @@ export async function gmSetTestLevelAction(
   });
 
   if (updated.count !== 1) {
-    return { ok: false, error: "Không thể cập nhật cấp độ test cho Save Slot." };
+    return { ok: false, error: "Unable to update test level for Save Slot." };
   }
 
   await prisma.saveQuest.updateMany({
@@ -128,7 +128,7 @@ export async function gmTeleportMapAction(
   });
 
   if (updated.count !== 1) {
-    return { ok: false, error: "Không thể dịch chuyển bản đồ cho Save Slot." };
+    return { ok: false, error: "Unable to teleport Save Slot to target map." };
   }
 
   revalidatePath(`/play/${saveSlot.id}`);

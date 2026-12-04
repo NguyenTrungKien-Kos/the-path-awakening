@@ -12,9 +12,9 @@ import {
 import { clampPage, type RawSearchParams } from "@/lib/validations/search-params";
 
 export const metadata: Metadata = {
-  title: "GM Quản Lý Vật Phẩm",
+  title: "GM Item Manager",
   description:
-    "Thêm, chỉnh sửa giá bán, chỉ số, Lore và cấu hình Shop NPC cho vật phẩm trong The Path Awakening.",
+    "Add and edit prices, stats, Lore, and NPC Shop availability for items in The Path Awakening.",
 };
 
 async function GmItemsContent({
@@ -95,13 +95,13 @@ export default function GmItemsPage({
       <div className="space-y-2">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           <PackageIcon aria-hidden="true" className="size-6 text-primary" />
-          <span>Quản Lý Vật Phẩm &amp; Giá Bán</span>
+          <span>Item &amp; Shop Price Manager</span>
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Tìm kiếm, lọc, thêm mới hoặc chỉnh sửa giá bán tại cửa hàng của{" "}
-          <strong className="text-foreground">Bloomer</strong> /{" "}
-          <strong className="text-foreground">Orin</strong>. Các vật phẩm cốt
-          truyện được khóa bảo vệ để tránh hỏng tiến trình nhiệm vụ.
+          Search, filter, create, or adjust prices in{" "}
+          <strong className="text-foreground">Bloomer</strong> and{" "}
+          <strong className="text-foreground">Orin</strong>&apos;s shops. Story
+          items are protected from deletion to preserve quest progression.
         </p>
       </div>
 

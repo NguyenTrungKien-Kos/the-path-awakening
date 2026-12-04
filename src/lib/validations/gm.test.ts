@@ -30,9 +30,9 @@ describe("gm validations and searchParams helpers", () => {
   it("validates GM item creation and rejects shop item without shopNpcCode", () => {
     const valid = createGmItemSchema.safeParse({
       slug: "sunfire-elixir",
-      name: "Dược Thủy Thái Dương",
+      name: "Sunfire Elixir",
       type: "POTION",
-      lore: "Thuốc hồi phục cao cấp của thầy thuốc Bloomer.",
+      lore: "High-grade healing potion brewed by Healer Bloomer.",
       iconKey: "item-hp-potion",
       buyPrice: 75,
       sellPrice: 35,
@@ -48,9 +48,9 @@ describe("gm validations and searchParams helpers", () => {
 
     const missingShopNpc = createGmItemSchema.safeParse({
       slug: "sunfire-elixir",
-      name: "Dược Thủy Thái Dương",
+      name: "Sunfire Elixir",
       type: "POTION",
-      lore: "Thuốc hồi phục cao cấp của thầy thuốc Bloomer.",
+      lore: "High-grade healing potion brewed by Healer Bloomer.",
       iconKey: "item-hp-potion",
       buyPrice: 75,
       sellPrice: 35,
@@ -65,7 +65,7 @@ describe("gm validations and searchParams helpers", () => {
     expect(missingShopNpc.success).toBe(false);
     if (!missingShopNpc.success) {
       expect(formatFirstGmValidationError(missingShopNpc.error)).toContain(
-        "NPC bán hàng",
+        "Shop NPC",
       );
     }
   });
@@ -73,9 +73,9 @@ describe("gm validations and searchParams helpers", () => {
   it("rejects invalid slug, negative price, and unknown sprite key on GM item", () => {
     const badSlug = createGmItemSchema.safeParse({
       slug: "Bad Slug!",
-      name: "Kiếm Thử",
+      name: "Test Sword",
       type: "WEAPON",
-      lore: "Mô tả hợp lệ tối thiểu 4 ký tự.",
+      lore: "Valid lore description at least 4 chars.",
       iconKey: "item-rusty-sword",
       buyPrice: 10,
       sellPrice: 5,
@@ -90,9 +90,9 @@ describe("gm validations and searchParams helpers", () => {
 
     const badPrice = updateGmItemSchema.safeParse({
       id: "item-1",
-      name: "Kiếm Thử",
+      name: "Test Sword",
       type: "WEAPON",
-      lore: "Mô tả hợp lệ tối thiểu 4 ký tự.",
+      lore: "Valid lore description at least 4 chars.",
       iconKey: "unknown-sprite",
       buyPrice: -5,
       sellPrice: 5,
@@ -111,9 +111,9 @@ describe("gm validations and searchParams helpers", () => {
   it("validates quest updates and SIDE quest creation while blocking MQ prefix", () => {
     const validUpdate = updateGmQuestSchema.safeParse({
       id: "quest-1",
-      title: "Săn Sói Rừng Đông",
-      summary: "Hạ 5 Sói Bóng Đêm ngoài bìa rừng Đông.",
-      description: "Lũ sói đang áp sát làng Shivering Candle vào ban đêm.",
+      title: "Hunt East Forest Wolves",
+      summary: "Slay 5 Shadow Wolves along the East Forest edge.",
+      description: "Wolves are encroaching on Shivering Candle at night.",
       minLevel: 2,
       targetCount: 5,
       rewardCoin: 60,
@@ -124,9 +124,9 @@ describe("gm validations and searchParams helpers", () => {
 
     const validSide = createSideQuestSchema.safeParse({
       code: "sq5",
-      title: "Tuần Tra Rừng Nam",
-      summary: "Tiêu diệt thú hoang gần dòng suối Aquamus.",
-      description: "Giúp Gareth kiểm tra khu vực rừng phía Nam để giữ an toàn.",
+      title: "South Forest Patrol",
+      summary: "Defeat wild beasts near the Aquamus spring.",
+      description: "Help Gareth scout the southern forest to keep the village safe.",
       minLevel: 5,
       targetCount: 4,
       rewardCoin: 80,
@@ -145,9 +145,9 @@ describe("gm validations and searchParams helpers", () => {
 
     const mqPrefix = createSideQuestSchema.safeParse({
       code: "MQ8",
-      title: "Nhiệm vụ giả",
-      summary: "Không được phép dùng tiền tố MQ.",
-      description: "Kiểm tra chặn tiền tố MQ khi tạo nhiệm vụ phụ.",
+      title: "Fake Quest",
+      summary: "MQ prefix must not be allowed.",
+      description: "Verifies blocking MQ prefix when creating a side quest.",
       minLevel: 1,
       targetCount: 1,
       rewardCoin: 10,
@@ -166,13 +166,13 @@ describe("gm validations and searchParams helpers", () => {
   it("parses and builds GM items and quests searchParams cleanly", () => {
     expect(
       parseGmItemsSearchParams({
-        q: "  Kiếm  ",
+        q: "  Sword  ",
         type: "WEAPON",
         shop: "SHOP",
         page: "2",
       }),
     ).toEqual({
-      q: "Kiếm",
+      q: "Sword",
       type: "WEAPON",
       shop: "SHOP",
       page: 2,
@@ -199,8 +199,8 @@ describe("gm validations and searchParams helpers", () => {
     expect(
       parseGmQuestsSearchParams({ q: "  Luna ", type: "MAIN" }),
     ).toEqual({ q: "Luna", type: "MAIN" });
-    expect(buildGmQuestsHref({ q: "Sói", type: "SIDE" })).toBe(
-      "/gm/quests?q=S%C3%B3i&type=SIDE",
+    expect(buildGmQuestsHref({ q: "Wolf", type: "SIDE" })).toBe(
+      "/gm/quests?q=Wolf&type=SIDE",
     );
   });
 
@@ -209,8 +209,8 @@ describe("gm validations and searchParams helpers", () => {
       npcCode: "elder",
       contextKey: "mq1_available",
       stepOrder: 4,
-      speaker: "Già Làng",
-      text: "Hãy cẩn thận sương mù phía Đông nhé con.",
+      speaker: "Village Elder",
+      text: "Beware the eastern mist, child.",
     });
     expect(validDialogue.success).toBe(true);
 
@@ -218,8 +218,8 @@ describe("gm validations and searchParams helpers", () => {
       npcCode: "elder",
       contextKey: "Bad Context!",
       stepOrder: 1,
-      speaker: "Già Làng",
-      text: "Nội dung hợp lệ.",
+      speaker: "Village Elder",
+      text: "Valid text content.",
     });
     expect(invalidContext.success).toBe(false);
 
@@ -228,7 +228,7 @@ describe("gm validations and searchParams helpers", () => {
         id: "dlg-1",
         stepOrder: 2,
         speaker: "Luna",
-        text: "Cảm ơn bạn đã cứu bé mèo!",
+        text: "Thank you for rescuing my kitten!",
       }).success,
     ).toBe(true);
     expect(deleteGmDialogueSchema.safeParse({ id: "" }).success).toBe(false);
@@ -242,7 +242,7 @@ describe("gm validations and searchParams helpers", () => {
       expReward: 120,
       coinMin: 15,
       coinMax: 30,
-      lore: "Quái vật sinh sống trong Đền Thờ Cổ.",
+      lore: "Monster lurking inside the Ancient Temple.",
     });
     expect(validMonster.success).toBe(true);
 
@@ -255,24 +255,24 @@ describe("gm validations and searchParams helpers", () => {
       expReward: 120,
       coinMin: 40,
       coinMax: 20,
-      lore: "Quái vật sinh sống trong Đền Thờ Cổ.",
+      lore: "Monster lurking inside the Ancient Temple.",
     });
     expect(badCoins.success).toBe(false);
     if (!badCoins.success) {
       expect(formatFirstGmValidationError(badCoins.error)).toContain(
-        "Coin tối đa",
+        "Maximum Coin",
       );
     }
 
     expect(
-      parseGmDialoguesSearchParams({ npc: "luna", q: "  mèo " }),
-    ).toEqual({ npc: "luna", q: "mèo" });
+      parseGmDialoguesSearchParams({ npc: "luna", q: "  kitten " }),
+    ).toEqual({ npc: "luna", q: "kitten" });
     expect(parseGmDialoguesSearchParams({ npc: "unknown" })).toEqual({
       npc: "ALL",
       q: "",
     });
-    expect(buildGmDialoguesHref({ npc: "orin", q: "kiếm" })).toBe(
-      "/gm/dialogues?npc=orin&q=ki%E1%BA%BFm",
+    expect(buildGmDialoguesHref({ npc: "orin", q: "sword" })).toBe(
+      "/gm/dialogues?npc=orin&q=sword",
     );
 
     expect(
@@ -325,7 +325,7 @@ describe("gm validations and searchParams helpers", () => {
       inventories: [
         {
           itemSlug: "pathway-blade",
-          itemName: "Thánh Kiếm Pathway",
+          itemName: "Pathway Blade",
           itemType: "WEAPON",
           quantity: 1,
           isEquipped: true,
@@ -335,7 +335,7 @@ describe("gm validations and searchParams helpers", () => {
       quests: [
         {
           questCode: "MQ1",
-          questTitle: "Bé Mèo Của Luna",
+          questTitle: "Luna's Lost Kitten",
           questType: "MAIN",
           status: "COMPLETED",
           progress: 1,

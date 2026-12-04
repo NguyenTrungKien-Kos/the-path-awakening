@@ -87,7 +87,7 @@ describe("codex-queries", () => {
     const result = await queryCodexEntries(
       {
         tab: "items",
-        q: "Kiếm",
+        q: "Sword",
         category: "WEAPON",
         page: 1,
       },
@@ -102,9 +102,9 @@ describe("codex-queries", () => {
       expect.objectContaining({
         where: {
           OR: [
-            { name: { contains: "Kiếm", mode: "insensitive" } },
-            { lore: { contains: "Kiếm", mode: "insensitive" } },
-            { slug: { contains: "Kiếm", mode: "insensitive" } },
+            { name: { contains: "Sword", mode: "insensitive" } },
+            { lore: { contains: "Sword", mode: "insensitive" } },
+            { slug: { contains: "Sword", mode: "insensitive" } },
           ],
           type: "WEAPON",
         },

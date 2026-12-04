@@ -28,10 +28,10 @@ const GameCanvas = dynamic(
     loading: () => (
       <div
         role="status"
-        aria-label="Đang tải màn hình chơi game"
+        aria-label="Loading gameplay screen"
         className="flex h-full w-full animate-pulse items-center justify-center bg-[#0b0c14] text-sm text-muted-foreground"
       >
-        Đang khởi tạo bản đồ Shivering Candle...
+        Initializing Shivering Candle map...
       </div>
     ),
   },
@@ -131,7 +131,7 @@ interface ActiveDialogueState {
 }
 
 const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
-  elder: "Già Làng",
+  elder: "Village Elder",
   luna: "Luna",
   bloomer: "Bloomer",
   gareth: "Gareth",
@@ -335,10 +335,10 @@ export function GameShell({
         if (result.ok) {
           syncedCoinRef.current = result.coin;
           pendingExpRef.current = Math.max(0, pendingExpRef.current - expToFlush);
-          setCheckpointStatus("Đã lưu checkpoint");
+          setCheckpointStatus("Checkpoint saved");
         }
       } catch {
-        setCheckpointStatus("Chưa thể lưu checkpoint");
+        setCheckpointStatus("Unable to save checkpoint");
       } finally {
         setIsSavingCheckpoint(false);
       }
@@ -622,7 +622,7 @@ export function GameShell({
         const grantedSlug = res.grantedItemSlug;
         setInventory((prev) => applyInventoryItemDelta(prev, grantedSlug, 1));
       }
-      setActionFeedback(`Đã nhận nhiệm vụ ${res.questCode}!`);
+      setActionFeedback(`Accepted quest ${res.questCode}!`);
       return;
     }
 
@@ -734,10 +734,10 @@ export function GameShell({
         setActionFeedback(res.newRegionMessage);
       } else if (res.forgedWeapon) {
         setActionFeedback(
-          `Đã thanh tẩy tinh thể và hàn thành công Thánh Kiếm Pathway (${res.forgedWeapon.infusedPathway})!`,
+          `Purified the crystal and forged the Pathway Blade (${res.forgedWeapon.infusedPathway})!`,
         );
       } else {
-        setActionFeedback(`Hoàn thành nhiệm vụ ${res.questCode}!`);
+        setActionFeedback(`Completed quest ${res.questCode}!`);
       }
 
       if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
@@ -766,10 +766,10 @@ export function GameShell({
     if (followUp.length > 0) {
       setActiveDialogue({
         npcCode: "elder",
-        npcName: "Già Làng",
+        npcName: "Village Elder",
         contextKey: awakenKey,
         steps: followUp,
-        completeLabel: "Bắt đầu hành trình",
+        completeLabel: "Begin Journey",
         actionOnComplete: { type: "NONE" },
       });
     }
@@ -1039,14 +1039,14 @@ export function GameShell({
                 <MessageSquareIcon aria-hidden="true" className="size-4" />
                 <span>
                   {nearbyTarget.kind === "npc"
-                    ? `[E] Nói chuyện với ${nearbyTarget.displayName}`
+                    ? `[E] Talk to ${nearbyTarget.displayName}`
                     : `[E] ${nearbyTarget.label}`}
                 </span>
               </Button>
             ) : (
               <span className="text-xs text-muted-foreground">
-                Tiến lại gần NPC, Bé Mèo, Thảo Dược, Gỗ Thiết Mộc hoặc Suối Thiêng và bấm{" "}
-                <strong className="text-foreground">E</strong> để tương tác.
+                Approach an NPC, Luna&apos;s Cat, Herb, Ironwood, or Sacred Spring and press{" "}
+                <strong className="text-foreground">E</strong> to interact.
               </span>
             )}
 
@@ -1058,7 +1058,7 @@ export function GameShell({
                 onClick={() => setActivePanel("pathway")}
               >
                 <SparklesIcon aria-hidden="true" className="size-4 text-primary" />
-                <span>Thức tỉnh Pathway Spark</span>
+                <span>Awaken Pathway Spark</span>
               </Button>
             )}
 
@@ -1070,7 +1070,7 @@ export function GameShell({
                 onClick={() => setShowChapterComplete(true)}
               >
                 <CrownIcon aria-hidden="true" className="size-4 text-primary" />
-                <span>Chương I Hoàn Tất</span>
+                <span>Chapter I Complete</span>
               </Button>
             )}
 
@@ -1082,15 +1082,15 @@ export function GameShell({
           </div>
 
           <div className="rounded-lg border border-border/70 bg-background/75 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm">
-            <strong className="text-foreground">WASD / Mũi tên:</strong> Di chuyển
+            <strong className="text-foreground">WASD / Arrows:</strong> Move
             {" · "}
-            <strong className="text-foreground">Space:</strong> Phóng nhanh (12 MN)
+            <strong className="text-foreground">Space:</strong> Dash (12 MN)
             {" · "}
-            <strong className="text-foreground">J:</strong> Đánh kiếm
+            <strong className="text-foreground">J:</strong> Sword Slash
             {" · "}
-            <strong className="text-foreground">K:</strong> Chiêu Pathway
+            <strong className="text-foreground">K:</strong> Pathway Skill
             {" · "}
-            <strong className="text-foreground">E:</strong> Tương tác
+            <strong className="text-foreground">E:</strong> Interact
           </div>
         </div>
 
@@ -1120,7 +1120,7 @@ export function GameShell({
               onClick={() => void persistCheckpoint()}
             >
               <SaveIcon aria-hidden="true" className="size-4" />
-              <span>{isSavingCheckpoint ? "Đang lưu..." : "Lưu Checkpoint"}</span>
+              <span>{isSavingCheckpoint ? "Saving..." : "Save Checkpoint"}</span>
             </Button>
           </div>
         </div>
@@ -1139,7 +1139,7 @@ export function GameShell({
             activeDialogue.npcCode === "orin"
           }
           shopLabel={
-            activeDialogue.npcCode === "orin" ? "Mở Lò Rèn Orin" : "Mở Quầy Thuốc"
+            activeDialogue.npcCode === "orin" ? "Open Orin's Smithy" : "Open Apothecary"
           }
           onOpenShop={() => {
             const targetShop =

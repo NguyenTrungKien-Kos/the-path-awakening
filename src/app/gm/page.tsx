@@ -20,7 +20,7 @@ import { prisma } from "@/lib/prisma";
 export const metadata: Metadata = {
   title: "Game Master Dashboard",
   description:
-    "Trung tâm phân tích dữ liệu người chơi, tỷ lệ Pathway, tiến độ 7 nhiệm vụ chính và quản trị thế giới Shivering Candle.",
+    "Analytics hub for player stats, Pathway distribution, 7 main quest funnel, and Shivering Candle world management.",
 };
 
 function bucketizeLevels(levels: readonly number[]): LevelBucketDatum[] {
@@ -115,19 +115,19 @@ async function GmDashboardContent() {
     pathwayDistribution: [
       {
         pathway: "FLAMUS",
-        label: "Flamus (Hỏa)",
+        label: "Flamus (Fire)",
         count: flamusCount,
         color: "#ff8552",
       },
       {
         pathway: "AQUAMUS",
-        label: "Aquamus (Thủy)",
+        label: "Aquamus (Water)",
         count: aquamusCount,
         color: "#4cc9f0",
       },
       {
         pathway: "BLOOMUS",
-        label: "Bloomus (Mộc)",
+        label: "Bloomus (Nature)",
         count: bloomusCount,
         color: "#4ade80",
       },
@@ -150,14 +150,14 @@ async function GmDashboardContent() {
           id="gm-kpi-heading"
           className="text-lg font-semibold text-foreground"
         >
-          Chỉ số Tổng quan Thế giới
+          World Overview Metrics
         </h2>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="pb-1">
               <CardTitle className="flex items-center justify-between text-sm font-medium text-muted-foreground">
-                <span>Tài khoản người chơi</span>
+                <span>Player Accounts</span>
                 <UsersIcon aria-hidden="true" className="size-4 text-primary" />
               </CardTitle>
             </CardHeader>
@@ -167,7 +167,7 @@ async function GmDashboardContent() {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 <Link href="/gm/players" className="underline hover:text-primary">
-                  Quản lý người chơi
+                  Manage players
                 </Link>
               </p>
             </CardContent>
@@ -176,7 +176,7 @@ async function GmDashboardContent() {
           <Card>
             <CardHeader className="pb-1">
               <CardTitle className="flex items-center justify-between text-sm font-medium text-muted-foreground">
-                <span>Save đang hoạt động</span>
+                <span>Active Saves</span>
                 <SwordsIcon aria-hidden="true" className="size-4 text-aquamus" />
               </CardTitle>
             </CardHeader>
@@ -185,7 +185,7 @@ async function GmDashboardContent() {
                 {saveSlots.length}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {flamusCount + aquamusCount + bloomusCount} Save đã thức tỉnh
+                {flamusCount + aquamusCount + bloomusCount} Saves awakened to a
                 Pathway
               </p>
             </CardContent>
@@ -194,7 +194,7 @@ async function GmDashboardContent() {
           <Card>
             <CardHeader className="pb-1">
               <CardTitle className="flex items-center justify-between text-sm font-medium text-muted-foreground">
-                <span>Save đã xóa (Audit Log)</span>
+                <span>Deleted Saves (Audit Log)</span>
                 <ArchiveIcon
                   aria-hidden="true"
                   className="size-4 text-destructive"
@@ -207,7 +207,7 @@ async function GmDashboardContent() {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 <Link href="/gm/players" className="underline hover:text-primary">
-                  Tra cứu snapshot đã xóa
+                  Inspect deleted snapshots
                 </Link>
               </p>
             </CardContent>
@@ -216,7 +216,7 @@ async function GmDashboardContent() {
           <Card>
             <CardHeader className="pb-1">
               <CardTitle className="flex items-center justify-between text-sm font-medium text-muted-foreground">
-                <span>Đã thanh tẩy Đền Cổ</span>
+                <span>Ancient Temple Purified</span>
                 <SparklesIcon aria-hidden="true" className="size-4 text-bloomus" />
               </CardTitle>
             </CardHeader>
@@ -225,7 +225,7 @@ async function GmDashboardContent() {
                 {purifiedCount}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Hoàn thành MQ7 &amp; hạ Boss Warlordz
+                Completed MQ7 &amp; defeated Boss Warlordz
               </p>
             </CardContent>
           </Card>
@@ -237,7 +237,7 @@ async function GmDashboardContent() {
           id="gm-charts-heading"
           className="text-lg font-semibold text-foreground"
         >
-          Trực quan hóa Dữ liệu (Analytics)
+          Data Visualization (Analytics)
         </h2>
 
         <GmAnalyticsCharts data={analyticsData} />
@@ -271,11 +271,12 @@ export default function GmDashboardPage() {
       <div className="space-y-2">
         <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight text-foreground">
           <ShieldCheckIcon aria-hidden="true" className="size-7 text-primary" />
-          <span>Trung Tâm Điều Khiển Game Master</span>
+          <span>Game Master Control Center</span>
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Theo dõi phân bố Pathway, tiến độ 7 nhiệm vụ chính tại Shivering
-          Candle, cấp độ nhân vật và lịch sử Save bị xóa trực tiếp từ PostgreSQL.
+          Monitor Pathway distribution, progression across the 7 main quests in
+          Shivering Candle, character levels, and deleted save logs directly from
+          PostgreSQL.
         </p>
       </div>
 

@@ -319,7 +319,7 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn15.ok).toBe(true);
     if (!turnIn15.ok) return;
     expect(turnIn15.nextPlayer.isWorldPurified).toBe(true);
-    expect(turnIn15.nextPlayer.title).toBe("Người Bảo Hộ Shivering Candle");
+    expect(turnIn15.nextPlayer.title).toBe("Guardian of Shivering Candle");
     expect(turnIn15.nextPlayer.coin).toBe(500);
     expect(turnIn15.newRegionUnlocked).toBe(false);
 

@@ -35,45 +35,45 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
   [MAP_IDS.SHIVERING_CANDLE]: {
     id: MAP_IDS.SHIVERING_CANDLE,
     name: "Shivering Candle",
-    subtitle: "Trung tâm • Làng an toàn",
+    subtitle: "Center • Safe Village",
     description:
-      "Ngọn nến cuối cùng giữa rừng đêm. Nơi sinh sống của Già Làng, Luna, Thầy thuốc Bloomer, Lính gác Gareth và Thợ rèn Orin.",
-    dangerLevel: "An toàn",
+      "The last flickering candle amid the night woods. Home to the Village Elder, Luna, Healer Bloomer, Guard Gareth, and Blacksmith Orin.",
+    dangerLevel: "Safe",
     accentClass: "border-primary/60 bg-primary/15",
   },
   [MAP_IDS.EAST_LATE_NIGHT]: {
     id: MAP_IDS.EAST_LATE_NIGHT,
-    name: "Đông Late-Night",
-    subtitle: "Khu rừng phía Đông",
+    name: "East Late-Night Woods",
+    subtitle: "Eastern Forest",
     description:
-      "Nơi trú ngụ của Sói Bóng Đêm, bầy Slime Lục Nhầy, Thảo Dược Rừng Đêm, Gỗ Thiết Mộc và sào huyệt Boss The Big Wrecker.",
+      "Lair of Shadow Wolves, Green Slimes, Nightwood Herbs, Ironwood trees, and the Boss The Big Wrecker.",
     dangerLevel: "Lv.1 – Lv.9",
     accentClass: "border-emerald-500/50 bg-emerald-500/10",
   },
   [MAP_IDS.WEST_LATE_NIGHT]: {
     id: MAP_IDS.WEST_LATE_NIGHT,
-    name: "Tây Late-Night",
-    subtitle: "Khu rừng phía Tây",
+    name: "West Late-Night Woods",
+    subtitle: "Western Forest",
     description:
-      "Tuyến đường có Trạm gác bị phá hủy, bầy Goblin Tha Hóa tuần tra và cánh cổng dẫn thẳng tới Đền Thờ Cổ.",
+      "A perilous road holding the Ruined Watchpost, patrolling Corrupted Goblins, and the gateway leading to the Ancient Temple.",
     dangerLevel: "Lv.4 – Lv.12",
     accentClass: "border-amber-500/50 bg-amber-500/10",
   },
   [MAP_IDS.SOUTH_LATE_NIGHT]: {
     id: MAP_IDS.SOUTH_LATE_NIGHT,
-    name: "Nam Late-Night",
-    subtitle: "Khu rừng phía Nam",
+    name: "South Late-Night Woods",
+    subtitle: "Southern Forest",
     description:
-      "Vùng rừng rậm có Lợn Rừng Rêu canh giữ và Dòng Suối Thiêng Aquamus dùng để thanh tẩy Tinh Thể Phantomite.",
+      "Dense woodland guarded by Moss Boars and home to the Sacred Aquamus Spring used to purify Phantomite Crystals.",
     dangerLevel: "Lv.8 – Lv.14",
     accentClass: "border-[var(--color-aquamus)]/50 bg-[var(--color-aquamus)]/10",
   },
   [MAP_IDS.ANCIENT_TEMPLE]: {
     id: MAP_IDS.ANCIENT_TEMPLE,
-    name: "Đền Thờ Cổ",
-    subtitle: "Tận cùng phía Tây",
+    name: "Ancient Temple",
+    subtitle: "Far Western Ruins",
     description:
-      "Thánh địa cổ đại có Ngọn Đuốc Vĩnh Hằng, bầy Goblin Rình Rập và đại điện của trùm cuối Warlordz Lv.20.",
+      "An ancient sanctum housing the Eternal Torch, Goblin Stalkers, and the throne room of final boss Warlordz Lv.20.",
     dangerLevel: "Lv.15 – Lv.20",
     accentClass: "border-[var(--color-phantomite)]/50 bg-[var(--color-phantomite)]/10",
   },
@@ -82,12 +82,12 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
 function UnchartedRegionCell({ label }: { label: string }) {
   return (
     <div
-      aria-label={`${label} — Chưa khai phá`}
+      aria-label={`${label} — Unexplored`}
       className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/5 bg-[#050508] p-3 text-center text-muted-foreground/50"
     >
       <LockIcon aria-hidden="true" className="size-4 opacity-50" />
       <span className="text-[11px] font-medium tracking-wide uppercase">
-        Chưa khai phá
+        Unexplored
       </span>
       <span className="text-[10px] opacity-70">{label}</span>
     </div>
@@ -127,7 +127,7 @@ function ExploredRegionTile({
         {isCurrent && (
           <Badge variant="default" className="gap-1 px-1.5 py-0 text-[10px]">
             <MapPinIcon aria-hidden="true" className="size-2.5" />
-            <span>Bạn</span>
+            <span>You</span>
           </Badge>
         )}
       </div>
@@ -149,7 +149,7 @@ function ExploredRegionTile({
             )}
           >
             <FlameIcon aria-hidden="true" className="size-2.5" />
-            <span>{isPurifiedTorch ? "Đuốc Đỏ" : "Đuốc Tím"}</span>
+            <span>{isPurifiedTorch ? "Crimson Torch" : "Violet Torch"}</span>
           </Badge>
         )}
       </div>
@@ -190,29 +190,29 @@ export function WorldMapPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
             <DialogTitle className="flex items-center gap-2 text-lg text-foreground">
               <CompassIcon aria-hidden="true" className="size-5 text-primary" />
-              <span>Bản Đồ Thế Giới — Shivering Candle</span>
+              <span>World Map — Shivering Candle</span>
             </DialogTitle>
             <Badge variant="outline" className="font-mono text-xs">
-              Cấp hiện tại: Lv.{playerLevel}
+              Current Level: Lv.{playerLevel}
             </Badge>
           </div>
           <DialogDescription>
-            Shivering Candle nằm ở trung tâm vùng đất đã khai phá. Các vùng ngoài
-            biên giới bị bao phủ bởi màn đêm chưa được thám hiểm.
+            Shivering Candle sits at the heart of the explored frontier. Lands beyond
+            its borders remain shrouded in uncharted night.
           </DialogDescription>
         </DialogHeader>
 
         {/* Outer Darkened World Frame */}
         <div
-          aria-label="Sơ đồ 5 khu vực và vùng thế giới chưa khai phá"
+          aria-label="Map of the 5 explored regions and unexplored territories"
           className="rounded-2xl border border-white/10 bg-[#030306] p-3 shadow-inner"
         >
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
             {/* Row 1: Northern Uncharted Frontier */}
-            <UnchartedRegionCell label="Tây Bắc" />
-            <UnchartedRegionCell label="Bắc Late-Night" />
-            <UnchartedRegionCell label="Trung Bắc" />
-            <UnchartedRegionCell label="Đông Bắc" />
+            <UnchartedRegionCell label="Northwest" />
+            <UnchartedRegionCell label="North Late-Night" />
+            <UnchartedRegionCell label="Far North" />
+            <UnchartedRegionCell label="Northeast" />
 
             {/* Row 2: Ancient Temple <-> West <-> Shivering Candle (Center) <-> East */}
             <ExploredRegionTile
@@ -242,15 +242,15 @@ export function WorldMapPanel({
             />
 
             {/* Row 3: Southern Sector (South Late-Night under Shivering Candle) */}
-            <UnchartedRegionCell label="Vực Sâu Tây" />
-            <UnchartedRegionCell label="Tây Nam" />
+            <UnchartedRegionCell label="Western Abyss" />
+            <UnchartedRegionCell label="Southwest" />
             <ExploredRegionTile
               region={EXPLORED_REGIONS[MAP_IDS.SOUTH_LATE_NIGHT]}
               isCurrent={currentMapId === MAP_IDS.SOUTH_LATE_NIGHT}
               isSelected={activeRegion.id === MAP_IDS.SOUTH_LATE_NIGHT}
               onSelect={() => setSelectedMapId(MAP_IDS.SOUTH_LATE_NIGHT)}
             />
-            <UnchartedRegionCell label="Đông Nam" />
+            <UnchartedRegionCell label="Southeast" />
           </div>
         </div>
 
@@ -272,7 +272,7 @@ export function WorldMapPanel({
 
         <div className="flex justify-end border-t border-border pt-3">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Đóng bản đồ
+            Close Map
           </Button>
         </div>
       </DialogContent>

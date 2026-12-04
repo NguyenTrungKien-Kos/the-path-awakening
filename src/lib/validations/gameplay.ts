@@ -23,55 +23,55 @@ export const VILLAGE_SPAWN = {
 const saveSlotIdField = z
   .string()
   .trim()
-  .min(1, { error: "Thiếu mã Save Slot." });
+  .min(1, { error: "Missing Save Slot ID." });
 
 export const awakenPathwaySchema = z.object({
   saveSlotId: saveSlotIdField,
   pathway: z.enum(ACTIVE_PATHWAYS, {
-    error: "Vui lòng chọn một Pathway hợp lệ (Flamus, Aquamus hoặc Bloomus).",
+    error: "Please choose a valid Pathway (Flamus, Aquamus, or Bloomus).",
   }),
 });
 
 export const saveCheckpointSchema = z.object({
   saveSlotId: saveSlotIdField,
   currentMap: z.enum(VALID_MAP_IDS, {
-    error: "Khu vực bản đồ không hợp lệ.",
+    error: "Invalid map region.",
   }),
   posX: z
     .number()
-    .finite({ error: "Tọa độ X không hợp lệ." })
-    .min(0, { error: "Tọa độ X không được âm." })
-    .max(5000, { error: "Tọa độ X vượt quá giới hạn bản đồ." }),
+    .finite({ error: "Invalid X coordinate." })
+    .min(0, { error: "X coordinate cannot be negative." })
+    .max(5000, { error: "X coordinate exceeds map bounds." }),
   posY: z
     .number()
-    .finite({ error: "Tọa độ Y không hợp lệ." })
-    .min(0, { error: "Tọa độ Y không được âm." })
-    .max(5000, { error: "Tọa độ Y vượt quá giới hạn bản đồ." }),
+    .finite({ error: "Invalid Y coordinate." })
+    .min(0, { error: "Y coordinate cannot be negative." })
+    .max(5000, { error: "Y coordinate exceeds map bounds." }),
   hp: z
     .number()
-    .int({ error: "HP phải là số nguyên." })
-    .min(0, { error: "HP không được âm." }),
+    .int({ error: "HP must be an integer." })
+    .min(0, { error: "HP cannot be negative." }),
   mana: z
     .number()
-    .int({ error: "Mana phải là số nguyên." })
-    .min(0, { error: "Mana không được âm." }),
+    .int({ error: "Mana must be an integer." })
+    .min(0, { error: "Mana cannot be negative." }),
   coinGained: z
     .number()
-    .int({ error: "Số Coin nhặt được phải là số nguyên." })
-    .min(0, { error: "Số Coin nhặt được không được âm." })
-    .max(5000, { error: "Số Coin đồng bộ mỗi lần không được vượt quá 5000." })
+    .int({ error: "Coins gained must be an integer." })
+    .min(0, { error: "Coins gained cannot be negative." })
+    .max(5000, { error: "Coins synced per request cannot exceed 5000." })
     .default(0),
   expGained: z
     .number()
-    .int({ error: "Số EXP nhận được phải là số nguyên." })
-    .min(0, { error: "Số EXP nhận được không được âm." })
-    .max(5000, { error: "Số EXP đồng bộ mỗi lần không được vượt quá 5000." })
+    .int({ error: "EXP gained must be an integer." })
+    .min(0, { error: "EXP gained cannot be negative." })
+    .max(5000, { error: "EXP synced per request cannot exceed 5000." })
     .default(0),
   playTimeDeltaSeconds: z
     .number()
-    .int({ error: "Thời gian chơi phải là số nguyên." })
-    .min(0, { error: "Thời gian chơi không được âm." })
-    .max(3600, { error: "Thời gian đồng bộ mỗi lần tối đa 3600 giây." })
+    .int({ error: "Play time must be an integer." })
+    .min(0, { error: "Play time cannot be negative." })
+    .max(3600, { error: "Max play time synced per request is 3600 seconds." })
     .default(0),
 });
 
@@ -80,7 +80,7 @@ export const toggleEquipItemSchema = z.object({
   saveInventoryId: z
     .string()
     .trim()
-    .min(1, { error: "Thiếu mã vật phẩm trong túi đồ." }),
+    .min(1, { error: "Missing inventory item ID." }),
 });
 
 export const consumeItemSchema = z.object({
@@ -88,23 +88,23 @@ export const consumeItemSchema = z.object({
   saveInventoryId: z
     .string()
     .trim()
-    .min(1, { error: "Thiếu mã vật phẩm cần sử dụng." }),
+    .min(1, { error: "Missing item ID to use." }),
 });
 
 export const buyNpcItemSchema = z.object({
   saveSlotId: saveSlotIdField,
   npcCode: z.enum(SHOP_NPC_CODES, {
-    error: "NPC cửa hàng không hợp lệ.",
+    error: "Invalid shop NPC.",
   }),
   itemSlug: z
     .string()
     .trim()
-    .min(1, { error: "Thiếu mã vật phẩm cần mua." }),
+    .min(1, { error: "Missing item slug to purchase." }),
   quantity: z.coerce
     .number()
-    .int({ error: "Số lượng mua phải là số nguyên." })
-    .min(1, { error: "Số lượng mua tối thiểu là 1." })
-    .max(99, { error: "Số lượng mua tối đa mỗi lần là 99." })
+    .int({ error: "Purchase quantity must be an integer." })
+    .min(1, { error: "Minimum purchase quantity is 1." })
+    .max(99, { error: "Maximum purchase quantity per transaction is 99." })
     .default(1),
 });
 
@@ -134,5 +134,5 @@ export function formatFirstGameplayValidationError(error: z.ZodError): string {
       return messages[0];
     }
   }
-  return "Dữ liệu gameplay không hợp lệ.";
+  return "Invalid gameplay data.";
 }

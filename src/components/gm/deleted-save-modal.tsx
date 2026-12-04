@@ -44,18 +44,18 @@ const PATHWAY_BADGE_MAP: Record<
     variant: "secondary" | "flamus" | "aquamus" | "bloomus";
   }
 > = {
-  NONE: { label: "Chưa thức tỉnh", variant: "secondary" },
+  NONE: { label: "Unawakened", variant: "secondary" },
   FLAMUS: { label: "Flamus", variant: "flamus" },
   AQUAMUS: { label: "Aquamus", variant: "aquamus" },
   BLOOMUS: { label: "Bloomus", variant: "bloomus" },
 };
 
 const QUEST_STATUS_LABELS: Record<string, string> = {
-  LOCKED: "Chưa mở",
-  AVAILABLE: "Có thể nhận",
-  IN_PROGRESS: "Đang làm",
-  READY_TO_TURN_IN: "Chờ trả",
-  COMPLETED: "Hoàn thành",
+  LOCKED: "Locked",
+  AVAILABLE: "Available",
+  IN_PROGRESS: "In Progress",
+  READY_TO_TURN_IN: "Ready",
+  COMPLETED: "Completed",
 };
 
 export function DeletedSaveModal({
@@ -79,8 +79,8 @@ export function DeletedSaveModal({
           <div className="flex flex-wrap items-center gap-2">
             <ArchiveIcon aria-hidden="true" className="size-5 text-destructive" />
             <DialogTitle>
-              Snapshot Save Đã Xóa:{" "}
-              {snapshot?.characterName || log.characterName || "(Chưa đặt tên)"}
+              Deleted Save Snapshot:{" "}
+              {snapshot?.characterName || log.characterName || "(Unnamed)"}
             </DialogTitle>
             <Badge variant="outline" className="font-mono">
               {formatSaveRomanLabel(snapshot?.slotNumber ?? log.slotNumber)}
@@ -88,22 +88,22 @@ export function DeletedSaveModal({
             <Badge variant={pathwayInfo.variant}>{pathwayInfo.label}</Badge>
           </div>
           <DialogDescription>
-            Tài khoản: <strong className="text-foreground">{log.ownerName}</strong>{" "}
-            ({log.ownerEmail}) · Xóa lúc{" "}
-            {new Date(log.deletedAt).toLocaleString("vi-VN")}
+            Account: <strong className="text-foreground">{log.ownerName}</strong>{" "}
+            ({log.ownerEmail}) · Deleted at{" "}
+            {new Date(log.deletedAt).toLocaleString("en-US")}
           </DialogDescription>
         </DialogHeader>
 
         {!snapshot ? (
           <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-            Dữ liệu snapshotJson không đầy đủ để hiển thị chi tiết.
+            The snapshotJson payload is incomplete for detailed inspection.
           </div>
         ) : (
           <div className="space-y-5">
             {/* Core Stats */}
             <dl className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
               <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <dt className="text-muted-foreground">Cấp độ &amp; EXP</dt>
+                <dt className="text-muted-foreground">Level &amp; EXP</dt>
                 <dd className="mt-0.5 font-mono font-semibold text-foreground">
                   Lv.{snapshot.level} ({snapshot.exp} EXP)
                 </dd>
@@ -122,45 +122,45 @@ export function DeletedSaveModal({
                 </dd>
               </div>
               <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <dt className="text-muted-foreground">ATK / DEF gốc</dt>
+                <dt className="text-muted-foreground">Base ATK / DEF</dt>
                 <dd className="mt-0.5 font-mono font-semibold text-foreground">
                   {snapshot.baseAtk} / {snapshot.baseDef}
                 </dd>
               </div>
               <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <dt className="text-muted-foreground">Vị trí cuối</dt>
+                <dt className="text-muted-foreground">Last Location</dt>
                 <dd className="mt-0.5 font-medium text-foreground">
                   {formatMapDisplayName(snapshot.currentMap)}
                 </dd>
               </div>
               <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <dt className="text-muted-foreground">Thời gian chơi</dt>
+                <dt className="text-muted-foreground">Play Time</dt>
                 <dd className="mt-0.5 font-mono font-semibold text-foreground">
                   {formatPlayTime(snapshot.playTimeSeconds)}
                 </dd>
               </div>
               <div className="col-span-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
-                <dt className="text-muted-foreground">Danh hiệu &amp; Thanh tẩy</dt>
+                <dt className="text-muted-foreground">Title &amp; Purification</dt>
                 <dd className="mt-0.5 font-medium text-foreground">
-                  {snapshot.title ? `"${snapshot.title}"` : "Chưa có danh hiệu"}{" "}
+                  {snapshot.title ? `"${snapshot.title}"` : "No title yet"}{" "}
                   ·{" "}
                   {snapshot.isWorldPurified
-                    ? "Đã thanh tẩy Đền Cổ"
-                    : "Chưa thanh tẩy"}
+                    ? "Ancient Temple Purified"
+                    : "Not purified"}
                 </dd>
               </div>
             </dl>
 
             {/* Inventory snapshot */}
-            <section aria-label="Trang bị và túi đồ lúc xóa" className="space-y-2">
+            <section aria-label="Inventory at deletion" className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <PackageIcon aria-hidden="true" className="size-4 text-primary" />
-                <span>Trang bị &amp; Túi đồ ({snapshot.inventories.length})</span>
+                <span>Equipment &amp; Inventory ({snapshot.inventories.length})</span>
               </h3>
 
               {snapshot.inventories.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Túi đồ trống lúc xóa Save.
+                  Inventory was empty when deleted.
                 </p>
               ) : (
                 <ul className="grid gap-2 sm:grid-cols-2">
@@ -179,13 +179,13 @@ export function DeletedSaveModal({
                         <p className="font-mono text-[11px] text-muted-foreground">
                           {inv.itemSlug}
                           {inv.infusedPathway !== "NONE"
-                            ? ` · Hàn ${inv.infusedPathway}`
+                            ? ` · Infused ${inv.infusedPathway}`
                             : ""}
                         </p>
                       </div>
                       {inv.isEquipped && (
                         <Badge variant="bloomus" className="shrink-0 text-[10px]">
-                          Đang mặc
+                          Equipped
                         </Badge>
                       )}
                     </li>
@@ -195,18 +195,18 @@ export function DeletedSaveModal({
             </section>
 
             {/* Quest snapshot */}
-            <section aria-label="Tiến độ nhiệm vụ lúc xóa" className="space-y-2">
+            <section aria-label="Quest progress at deletion" className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <ScrollTextIcon
                   aria-hidden="true"
                   className="size-4 text-aquamus"
                 />
-                <span>Nhiệm vụ đã ghi nhận ({snapshot.quests.length})</span>
+                <span>Recorded Quests ({snapshot.quests.length})</span>
               </h3>
 
               {snapshot.quests.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Chưa có tiến độ nhiệm vụ.
+                  No quest progress recorded.
                 </p>
               ) : (
                 <ul className="grid gap-2 sm:grid-cols-2">
@@ -223,7 +223,7 @@ export function DeletedSaveModal({
                           {quest.questTitle}
                         </p>
                         <p className="font-mono text-[11px] text-muted-foreground">
-                          Tiến độ: {quest.progress}
+                          Progress: {quest.progress}
                         </p>
                       </div>
                       <Badge

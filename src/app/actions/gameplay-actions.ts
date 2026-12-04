@@ -124,14 +124,14 @@ export async function awakenPathwayAction(
   if (!ownedSave.hasCompletedIntro) {
     return {
       ok: false,
-      error: "Cần hoàn tất Intro Cutscene trước khi thức tỉnh Pathway.",
+      error: "Complete the Intro Cutscene before awakening a Pathway.",
     };
   }
 
   if (ownedSave.pathway !== "NONE") {
     return {
       ok: false,
-      error: "Nhân vật đã thức tỉnh Pathway và không thể chọn lại.",
+      error: "This character has already awakened a Pathway and cannot choose again.",
     };
   }
 
@@ -149,7 +149,7 @@ export async function awakenPathwayAction(
     if (updated.count !== 1) {
       return {
         ok: false as const,
-        error: "Nhân vật đã thức tỉnh Pathway trước đó.",
+        error: "This character has already awakened a Pathway.",
       };
     }
 
@@ -246,7 +246,7 @@ export async function saveCheckpointAction(
     if (!latest) {
       return {
         ok: false as const,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       };
     }
 
@@ -300,7 +300,7 @@ export async function saveCheckpointAction(
     if (updated.count !== 1) {
       return {
         ok: false as const,
-        error: "Không thể đồng bộ checkpoint cho Save Slot này.",
+        error: "Unable to sync checkpoint for this Save Slot.",
       };
     }
 
@@ -412,14 +412,14 @@ export async function toggleEquipItemAction(
     if (!targetInv || targetInv.quantity <= 0) {
       return {
         ok: false as const,
-        error: "Không tìm thấy vật phẩm trong túi đồ.",
+        error: "Item not found in inventory.",
       };
     }
 
     if (targetInv.item.type !== "WEAPON" && targetInv.item.type !== "ARMOR") {
       return {
         ok: false as const,
-        error: "Chỉ có thể trang bị vũ khí hoặc áo giáp.",
+        error: "Only weapons or armor can be equipped.",
       };
     }
 
@@ -464,7 +464,7 @@ export async function toggleEquipItemAction(
     if (updated.count !== 1) {
       return {
         ok: false as const,
-        error: "Không thể cập nhật trạng thái trang bị.",
+        error: "Unable to update equip state.",
       };
     }
 
@@ -519,14 +519,14 @@ export async function consumeItemAction(
     if (!latestSave) {
       return {
         ok: false as const,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       };
     }
 
     if (latestSave.hp <= 0) {
       return {
         ok: false as const,
-        error: "Nhân vật đã gục ngã, hãy chọn Come Back để hồi sinh tại làng.",
+        error: "You have fallen! Choose Come Back to respawn in the village.",
       };
     }
 
@@ -549,7 +549,7 @@ export async function consumeItemAction(
     if (!inv || inv.quantity <= 0) {
       return {
         ok: false as const,
-        error: "Không tìm thấy vật phẩm trong túi đồ.",
+        error: "Item not found in inventory.",
       };
     }
 
@@ -557,7 +557,7 @@ export async function consumeItemAction(
     if (type !== "POTION" || (hpRestore <= 0 && manaRestore <= 0)) {
       return {
         ok: false as const,
-        error: "Vật phẩm này không thể sử dụng trực tiếp.",
+        error: "This item cannot be consumed directly.",
       };
     }
 
@@ -568,10 +568,10 @@ export async function consumeItemAction(
         ok: false as const,
         error:
           hpRestore > 0 && manaRestore === 0
-            ? "HP đã đầy, không cần sử dụng thuốc."
+            ? "HP is already full."
             : manaRestore > 0 && hpRestore === 0
-              ? "Mana đã đầy, không cần sử dụng thuốc."
-              : "HP và Mana đều đã đầy.",
+              ? "Mana is already full."
+              : "HP and Mana are both already full.",
       };
     }
 
@@ -592,7 +592,7 @@ export async function consumeItemAction(
     if (saveUpdated.count !== 1) {
       return {
         ok: false as const,
-        error: "Không thể cập nhật chỉ số HP/Mana.",
+        error: "Unable to update HP/Mana stats.",
       };
     }
 
@@ -682,7 +682,7 @@ export async function buyNpcItemAction(
     ) {
       return {
         ok: false as const,
-        error: "Vật phẩm này hiện không được bán tại cửa hàng này.",
+        error: "This item is not sold at this shop.",
       };
     }
 
@@ -694,7 +694,7 @@ export async function buyNpcItemAction(
     if (!latestSave) {
       return {
         ok: false as const,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       };
     }
 
@@ -702,7 +702,7 @@ export async function buyNpcItemAction(
     if (latestSave.coin < totalCost) {
       return {
         ok: false as const,
-        error: `Không đủ Coin (cần ${totalCost} Coin, hiện có ${latestSave.coin} Coin).`,
+        error: `Not enough Coin (need ${totalCost} Coin, currently have ${latestSave.coin} Coin).`,
       };
     }
 
@@ -720,7 +720,7 @@ export async function buyNpcItemAction(
     if (coinUpdated.count !== 1) {
       return {
         ok: false as const,
-        error: "Số dư Coin không đủ để thực hiện giao dịch.",
+        error: "Insufficient Coin balance to complete this purchase.",
       };
     }
 
@@ -816,7 +816,7 @@ export async function comeBackToVillageAction(
     if (!latestSave) {
       return {
         ok: false as const,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       };
     }
 
@@ -837,7 +837,7 @@ export async function comeBackToVillageAction(
     if (updated.count !== 1) {
       return {
         ok: false as const,
-        error: "Không thể hồi sinh nhân vật về làng.",
+        error: "Unable to revive character at the village.",
       };
     }
 

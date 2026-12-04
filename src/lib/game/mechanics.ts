@@ -41,7 +41,7 @@ export const PATHWAY_SKILLS: Readonly<Record<ActivePathway, PathwaySkillSpec>> =
   FLAMUS: {
     pathway: "FLAMUS",
     name: "First Flame",
-    description: "Phóng cầu lửa phát nổ diện rộng khi chạm mục tiêu.",
+    description: "Launches a fireball that erupts in an area blast on impact.",
     manaCost: 20,
     damageMultiplier: 1.85,
     cooldownSeconds: 1.4,
@@ -58,7 +58,7 @@ export const PATHWAY_SKILLS: Readonly<Record<ActivePathway, PathwaySkillSpec>> =
   AQUAMUS: {
     pathway: "AQUAMUS",
     name: "High Flow",
-    description: "Bắn luồng nước xuyên thấu nhiều mục tiêu và đẩy lùi kẻ địch.",
+    description: "Fires a piercing torrent that strikes multiple foes and knocks them back.",
     manaCost: 16,
     damageMultiplier: 1.5,
     cooldownSeconds: 1.1,
@@ -75,7 +75,7 @@ export const PATHWAY_SKILLS: Readonly<Record<ActivePathway, PathwaySkillSpec>> =
   BLOOMUS: {
     pathway: "BLOOMUS",
     name: "Seed Grow",
-    description: "Triệu hồi rễ cây đâm xuyên mặt đất, gây sát thương và làm chậm.",
+    description: "Summons thorny roots from below, dealing damage and slowing enemies.",
     manaCost: 18,
     damageMultiplier: 1.4,
     cooldownSeconds: 1.3,
@@ -409,13 +409,13 @@ export function canAccessFinalQuestMQ7(
   if (!mq6Completed) {
     return {
       allowed: false,
-      reason: "Cần hoàn thành MQ6 (Hàn Thánh Kiếm Pathway) trước khi mở MQ7.",
+      reason: "Complete MQ6 (Forge the Pathway Blade) before unlocking MQ7.",
     };
   }
   if (level < MQ7_MIN_LEVEL) {
     return {
       allowed: false,
-      reason: `Cần đạt tối thiểu Level ${MQ7_MIN_LEVEL} để tiến vào đại điện đối đầu Warlordz.`,
+      reason: `Reach at least Level ${MQ7_MIN_LEVEL} to enter the inner sanctum against Warlordz.`,
     };
   }
   return { allowed: true };

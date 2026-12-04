@@ -364,16 +364,16 @@ describe("Server Actions Security Audit (IDOR, RBAC & Auth)", () => {
           npcCode: "elder",
           contextKey: "test_ctx",
           stepOrder: 1,
-          speaker: "Già Làng",
-          text: "Xin chào nhà thám hiểm.",
+          speaker: "Village Elder",
+          text: "Greetings, adventurer.",
         }),
       ).rejects.toThrow(UnauthorizedError);
       await expect(
         updateGmDialogueAction({
           id: "dlg-1",
           stepOrder: 1,
-          speaker: "Già Làng",
-          text: "Nội dung mới.",
+          speaker: "Village Elder",
+          text: "Updated dialogue.",
         }),
       ).rejects.toThrow(UnauthorizedError);
       await expect(deleteGmDialogueAction({ id: "dlg-1" })).rejects.toThrow(
@@ -445,7 +445,7 @@ describe("Server Actions Security Audit (IDOR, RBAC & Auth)", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       });
       expect(mockPrisma.saveSlot.updateMany).toHaveBeenCalledWith({
         where: {
@@ -467,7 +467,7 @@ describe("Server Actions Security Audit (IDOR, RBAC & Auth)", () => {
 
       expect(result).toEqual({
         ok: false,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       });
       expect(mockPrisma.saveSlot.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -766,7 +766,7 @@ describe("Server Actions Security Audit (IDOR, RBAC & Auth)", () => {
 
       mockPrisma.item.findUnique.mockResolvedValue({
         id: "item-crystal",
-        name: "Tinh Thể Phantomite",
+        name: "Phantomite Crystal",
         isStoryProtected: true,
       });
       const itemRes = await deleteGmItemAction({ id: "item-crystal" });

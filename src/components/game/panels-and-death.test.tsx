@@ -21,9 +21,9 @@ const SAMPLE_MONSTERS: readonly BestiaryMonsterEntry[] = [
   {
     id: "m-wolf",
     slug: "shadow-wolf",
-    name: "Sói Bóng Đêm",
+    name: "Shadow Wolf",
     category: "WILD_BEAST",
-    lore: "Loài sói săn mồi trong sương đêm rừng Đông.",
+    lore: "A wolf that stalks the eastern woods in the night mist.",
     spriteKey: "monster-shadow-wolf",
     habitatMap: "east_late_night",
     level: 2,
@@ -41,7 +41,7 @@ const SAMPLE_MONSTERS: readonly BestiaryMonsterEntry[] = [
     slug: "warlordz",
     name: "Warlordz",
     category: "BOSS",
-    lore: "Chúa tể hắc ám trong đại điện Đền Thờ Cổ.",
+    lore: "Dark overlord inside the Ancient Temple sanctum.",
     spriteKey: "boss-warlordz",
     habitatMap: "ancient_temple",
     level: 20,
@@ -62,9 +62,9 @@ const SAMPLE_QUESTS: readonly QuestPanelEntry[] = [
     code: "MQ1",
     sortOrder: 1,
     type: "MAIN",
-    title: "Bé Mèo Của Luna",
-    summary: "Tìm bé mèo đi lạc ở rừng Đông.",
-    description: "Tìm bé mèo của Luna.",
+    title: "Luna's Lost Kitten",
+    summary: "Find the lost kitten in the East Forest.",
+    description: "Find Luna's kitten.",
     giverNpcCode: "luna",
     turnInNpcCode: "luna",
     minLevel: 1,
@@ -81,9 +81,9 @@ const SAMPLE_QUESTS: readonly QuestPanelEntry[] = [
     code: "SQ1",
     sortOrder: 101,
     type: "SIDE",
-    title: "Săn Sói Rừng Đông",
-    summary: "Hạ 5 Sói Bóng Đêm.",
-    description: "Hạ 5 Sói Bóng Đêm.",
+    title: "Hunt East Forest Wolves",
+    summary: "Defeat 5 Shadow Wolves.",
+    description: "Defeat 5 Shadow Wolves.",
     giverNpcCode: "gareth",
     turnInNpcCode: "gareth",
     minLevel: 1,
@@ -100,9 +100,9 @@ const SAMPLE_QUESTS: readonly QuestPanelEntry[] = [
     code: "SQ2",
     sortOrder: 102,
     type: "SIDE",
-    title: "Dọn Sạch Bầy Slime",
-    summary: "Hạ 6 Slime Lục Nhầy.",
-    description: "Hạ 6 Slime.",
+    title: "Clear the Slime Swarm",
+    summary: "Defeat 6 Green Slimes.",
+    description: "Defeat 6 Slimes.",
     giverNpcCode: "bloomer",
     turnInNpcCode: "bloomer",
     minLevel: 3,
@@ -127,16 +127,16 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     );
 
     expect(
-      screen.getByText("Loài sói săn mồi trong sương đêm rừng Đông."),
+      screen.getByText("A wolf that stalks the eastern woods in the night mist."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Warlordz/i }));
     expect(
-      screen.getByText("Chúa tể hắc ám trong đại điện Đền Thờ Cổ."),
+      screen.getByText("Dark overlord inside the Ancient Temple sanctum."),
     ).toBeInTheDocument();
     expect(screen.getByText("900")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Mở Bách Khoa/i }),
+      screen.getByRole("link", { name: /Open Codex/i }),
     ).toHaveAttribute("href", "/codex?tab=monsters");
   });
 
@@ -150,13 +150,13 @@ describe("Task 4.4 panels and DeathOverlay", () => {
       />,
     );
 
-    expect(screen.getByText("Bé Mèo Của Luna")).toBeInTheDocument();
-    expect(screen.getByText("Săn Sói Rừng Đông")).toBeInTheDocument();
+    expect(screen.getByText("Luna's Lost Kitten")).toBeInTheDocument();
+    expect(screen.getByText("Hunt East Forest Wolves")).toBeInTheDocument();
     expect(screen.getByText("2/5")).toBeInTheDocument();
     // Unaccepted AVAILABLE side quest is not listed as accepted yet
-    expect(screen.queryByText("Dọn Sạch Bầy Slime")).not.toBeInTheDocument();
+    expect(screen.queryByText("Clear the Slime Swarm")).not.toBeInTheDocument();
     expect(
-      screen.getByText("1 nhiệm vụ phụ mới từ NPC"),
+      screen.getByText("1 new side quest(s) from NPCs"),
     ).toBeInTheDocument();
   });
 

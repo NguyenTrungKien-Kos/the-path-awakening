@@ -46,7 +46,7 @@ const PATHWAY_BADGE_STYLES: Readonly<
   Record<PathwayType, { label: string; className: string }>
 > = {
   NONE: {
-    label: "Chưa thức tỉnh",
+    label: "Unawakened",
     className: "border-destructive/50 bg-destructive/15 text-destructive",
   },
   FLAMUS: {
@@ -102,14 +102,14 @@ export function GameHud({
 
   return (
     <header
-      aria-label="Thanh trạng thái nhân vật và điều khiển HUD"
+      aria-label="Character status and HUD controls"
       className={cn(
         overlay
           ? "pointer-events-none flex items-start justify-between gap-2"
           : "flex flex-col justify-between gap-3 rounded-xl border border-border bg-card/95 p-3 shadow-lg lg:flex-row lg:items-center",
       )}
     >
-      {/* Left: Action icons (Quest, Trang bị, Map, Bestiary, Âm thanh, Thoát) */}
+      {/* Left: Action icons (Quest, Inventory, Map, Bestiary, Audio, Exit) */}
       <div
         className={cn(
           "flex flex-wrap items-center gap-1.5",
@@ -122,7 +122,7 @@ export function GameHud({
           variant="secondary"
           size="sm"
           onClick={onOpenQuest}
-          aria-label="Mở bảng Nhiệm vụ (Quest)"
+          aria-label="Open Quest Log"
           className="relative"
         >
           <ScrollTextIcon aria-hidden="true" className="size-4 text-primary" />
@@ -142,10 +142,10 @@ export function GameHud({
           variant="outline"
           size="sm"
           onClick={onOpenInventory}
-          aria-label="Mở bảng Trang bị và Túi đồ"
+          aria-label="Open Equipment and Inventory"
         >
           <BackpackIcon aria-hidden="true" className="size-4" />
-          <span>Trang bị</span>
+          <span>Inventory</span>
         </Button>
 
         <Button
@@ -153,10 +153,10 @@ export function GameHud({
           variant="outline"
           size="sm"
           onClick={onOpenMap}
-          aria-label="Mở Bản đồ thế giới"
+          aria-label="Open World Map"
         >
           <MapIcon aria-hidden="true" className="size-4" />
-          <span>Bản đồ</span>
+          <span>Map</span>
         </Button>
 
         <Button
@@ -164,7 +164,7 @@ export function GameHud({
           variant="outline"
           size="sm"
           onClick={onOpenBestiary}
-          aria-label="Mở sổ tay quái vật Bestiary"
+          aria-label="Open Monster Bestiary"
         >
           <BookOpenIcon aria-hidden="true" className="size-4" />
           <span>Bestiary</span>
@@ -175,7 +175,7 @@ export function GameHud({
           variant="ghost"
           size="icon-sm"
           onClick={onToggleMute}
-          aria-label={isMuted ? "Bật âm thanh game" : "Tắt âm thanh game"}
+          aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
         >
           {isMuted ? (
             <VolumeXIcon aria-hidden="true" className="size-4" />
@@ -185,7 +185,7 @@ export function GameHud({
         </Button>
 
         <Button asChild variant="ghost" size="icon-sm">
-          <Link href={exitHref} aria-label="Thoát về danh sách Save Slots">
+          <Link href={exitHref} aria-label="Exit to Save Slots">
             <LogOutIcon aria-hidden="true" className="size-4" />
           </Link>
         </Button>
@@ -230,7 +230,7 @@ export function GameHud({
 
           <Badge
             variant="outline"
-            aria-label={`Số Coin: ${coin}`}
+            aria-label={`Coin balance: ${coin}`}
             className="gap-1 border-primary/50 bg-primary/15 font-mono text-xs font-semibold text-primary"
           >
             <CoinsIcon aria-hidden="true" className="size-3.5" />
@@ -249,7 +249,7 @@ export function GameHud({
             </div>
             <div
               role="progressbar"
-              aria-label="Thanh máu HP"
+              aria-label="HP Bar"
               aria-valuenow={hp}
               aria-valuemin={0}
               aria-valuemax={maxHp}
@@ -272,7 +272,7 @@ export function GameHud({
             </div>
             <div
               role="progressbar"
-              aria-label="Thanh năng lượng Mana"
+              aria-label="Mana Bar"
               aria-valuenow={mana}
               aria-valuemin={0}
               aria-valuemax={maxMana}

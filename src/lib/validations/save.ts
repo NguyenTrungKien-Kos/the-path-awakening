@@ -16,32 +16,32 @@ export const DEFAULT_SPAWN_MAP = "shivering_candle";
 
 export const MAP_DISPLAY_NAMES: Record<string, string> = {
   shivering_candle: "Shivering Candle",
-  east_late_night: "Rừng Đông Late-Night",
-  west_late_night: "Rừng Tây Late-Night",
-  south_late_night: "Rừng Nam Late-Night",
-  ancient_temple: "Đền Thờ Cổ",
+  east_late_night: "East Late-Night Woods",
+  west_late_night: "West Late-Night Woods",
+  south_late_night: "South Late-Night Woods",
+  ancient_temple: "Ancient Temple",
 };
 
 export const startSaveSlotSchema = z.object({
   slotNumber: z.coerce
     .number()
-    .int({ error: "Số thứ tự Save Slot phải là số nguyên." })
-    .min(1, { error: "Save Slot phải nằm trong khoảng từ 1 đến 5." })
-    .max(5, { error: "Save Slot phải nằm trong khoảng từ 1 đến 5." }),
+    .int({ error: "Save slot number must be an integer." })
+    .min(1, { error: "Save slot must be between 1 and 5." })
+    .max(5, { error: "Save slot must be between 1 and 5." }),
 });
 
 export const completeIntroCutsceneSchema = z.object({
   saveSlotId: z
     .string()
     .trim()
-    .min(1, { error: "Thiếu mã Save Slot." }),
+    .min(1, { error: "Missing Save Slot ID." }),
   characterName: z
     .string()
     .trim()
-    .min(2, { error: "Tên nhân vật phải có ít nhất 2 ký tự." })
-    .max(24, { error: "Tên nhân vật tối đa 24 ký tự." })
+    .min(2, { error: "Character name must be at least 2 characters." })
+    .max(24, { error: "Character name must be at most 24 characters." })
     .regex(/^[\p{L}\p{N} _-]+$/u, {
-      error: "Tên nhân vật chỉ được gồm chữ cái, số, khoảng trắng, '-' hoặc '_'.",
+      error: "Character name may only contain letters, numbers, spaces, '-' or '_'.",
     }),
 });
 
@@ -49,7 +49,7 @@ export const deleteSaveSlotSchema = z.object({
   saveSlotId: z
     .string()
     .trim()
-    .min(1, { error: "Thiếu mã Save Slot cần xóa." }),
+    .min(1, { error: "Missing Save Slot ID to delete." }),
 });
 
 export type StartSaveSlotInput = z.infer<typeof startSaveSlotSchema>;
@@ -70,9 +70,9 @@ export function formatPlayTime(totalSeconds: number): string {
   const minutes = Math.floor((safeSeconds % 3600) / 60);
 
   if (hours > 0) {
-    return `${hours}g ${minutes}p`;
+    return `${hours}h ${minutes}m`;
   }
-  return `${minutes}p`;
+  return `${minutes}m`;
 }
 
 export function formatFirstSaveValidationError(error: z.ZodError): string {
@@ -89,7 +89,7 @@ export function formatFirstSaveValidationError(error: z.ZodError): string {
       return messages[0];
     }
   }
-  return "Dữ liệu Save Slot không hợp lệ.";
+  return "Invalid Save Slot data.";
 }
 
 /**

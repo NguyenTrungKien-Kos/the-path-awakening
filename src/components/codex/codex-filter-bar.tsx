@@ -151,13 +151,13 @@ export function CodexFilterBar({
 
   return (
     <section
-      aria-label="Bộ lọc và tìm kiếm Codex"
+      aria-label="Codex search and filters"
       className="space-y-4 rounded-xl border border-border bg-card/85 p-4 sm:p-5"
     >
       {/* Tab navigation synced via URL searchParams */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <nav
-          aria-label="Chọn danh mục Codex"
+          aria-label="Select Codex category"
           className="inline-flex flex-wrap gap-2 rounded-lg border border-border bg-muted/70 p-1"
         >
           <Link
@@ -171,7 +171,7 @@ export function CodexFilterBar({
             )}
           >
             <SkullIcon aria-hidden="true" className="size-4 text-flamus" />
-            <span>Quái vật (Bestiary)</span>
+            <span>Monsters (Bestiary)</span>
             <Badge variant="secondary" className="font-mono text-[11px]">
               {tabCounts.monsters}
             </Badge>
@@ -188,7 +188,7 @@ export function CodexFilterBar({
             )}
           >
             <PackageIcon aria-hidden="true" className="size-4 text-primary" />
-            <span>Vật phẩm (Items)</span>
+            <span>Items</span>
             <Badge variant="secondary" className="font-mono text-[11px]">
               {tabCounts.items}
             </Badge>
@@ -199,7 +199,7 @@ export function CodexFilterBar({
           aria-live="polite"
           className="font-mono text-xs text-muted-foreground"
         >
-          {isPending ? "Đang cập nhật..." : `${totalCount} kết quả phù hợp`}
+          {isPending ? "Updating..." : `${totalCount} matching entries`}
         </p>
       </div>
 
@@ -216,7 +216,7 @@ export function CodexFilterBar({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="codex-search">Tìm kiếm theo tên hoặc Lore</Label>
+          <Label htmlFor="codex-search">Search by name or Lore</Label>
           <div className="relative">
             <SearchIcon
               aria-hidden="true"
@@ -231,8 +231,8 @@ export function CodexFilterBar({
               onChange={handleSearchChange}
               placeholder={
                 tab === "monsters"
-                  ? "Ví dụ: Slime, Goblin, Warlordz..."
-                  : "Ví dụ: Kiếm, Phantomite, Thuốc..."
+                  ? "e.g. Slime, Goblin, Warlordz..."
+                  : "e.g. Sword, Phantomite, Potion..."
               }
               className="pl-9"
             />
@@ -241,14 +241,14 @@ export function CodexFilterBar({
 
         <div className="space-y-2">
           <Label htmlFor="codex-category">
-            {tab === "monsters" ? "Phân loại quái vật" : "Loại vật phẩm"}
+            {tab === "monsters" ? "Monster Category" : "Item Type"}
           </Label>
           <Select value={category} onValueChange={handleCategoryChange}>
             <SelectTrigger id="codex-category" className="w-full">
-              <SelectValue placeholder="Tất cả phân loại" />
+              <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">Tất cả phân loại</SelectItem>
+              <SelectItem value="ALL">All Categories</SelectItem>
               {categoryOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -261,7 +261,7 @@ export function CodexFilterBar({
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={isPending}>
             <SearchIcon aria-hidden="true" />
-            <span>Tìm kiếm</span>
+            <span>Search</span>
           </Button>
 
           {hasActiveFilter && (
@@ -276,7 +276,7 @@ export function CodexFilterBar({
                 }}
               >
                 <RotateCcwIcon aria-hidden="true" />
-                <span>Xóa bộ lọc</span>
+                <span>Clear Filters</span>
               </Link>
             </Button>
           )}

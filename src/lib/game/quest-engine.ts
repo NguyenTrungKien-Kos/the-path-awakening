@@ -56,28 +56,28 @@ export interface QuestPlayerSnapshot extends LevelingSnapshot {
 }
 
 export const acceptQuestSchema = z.object({
-  saveSlotId: z.string().trim().min(1, { error: "Thiếu mã Save Slot." }),
-  questCode: z.string().trim().min(1, { error: "Thiếu mã nhiệm vụ." }),
+  saveSlotId: z.string().trim().min(1, { error: "Missing Save Slot ID." }),
+  questCode: z.string().trim().min(1, { error: "Missing quest code." }),
   npcCode: z.string().trim().min(1).optional(),
 });
 
 export const reportQuestProgressSchema = z.object({
-  saveSlotId: z.string().trim().min(1, { error: "Thiếu mã Save Slot." }),
+  saveSlotId: z.string().trim().min(1, { error: "Missing Save Slot ID." }),
   eventKind: z.enum(QUEST_EVENT_KINDS, {
-    error: "Loại tiến trình nhiệm vụ không hợp lệ.",
+    error: "Invalid quest progress event type.",
   }),
-  targetSlug: z.string().trim().min(1, { error: "Thiếu mã mục tiêu nhiệm vụ." }),
+  targetSlug: z.string().trim().min(1, { error: "Missing quest target slug." }),
   mapId: z.string().trim().min(1).optional(),
   amount: z.number().int().min(1).max(20).default(1),
 });
 
 export const deliverCrystalToOrinSchema = z.object({
-  saveSlotId: z.string().trim().min(1, { error: "Thiếu mã Save Slot." }),
+  saveSlotId: z.string().trim().min(1, { error: "Missing Save Slot ID." }),
 });
 
 export const completeQuestSchema = z.object({
-  saveSlotId: z.string().trim().min(1, { error: "Thiếu mã Save Slot." }),
-  questCode: z.string().trim().min(1, { error: "Thiếu mã nhiệm vụ." }),
+  saveSlotId: z.string().trim().min(1, { error: "Missing Save Slot ID." }),
+  questCode: z.string().trim().min(1, { error: "Missing quest code." }),
   npcCode: z.string().trim().min(1).optional(),
 });
 
@@ -103,7 +103,7 @@ export function formatFirstQuestValidationError(error: z.ZodError): string {
       return messages[0];
     }
   }
-  return "Dữ liệu nhiệm vụ không hợp lệ.";
+  return "Invalid quest data.";
 }
 
 /**
@@ -144,28 +144,28 @@ export function validateAcceptQuest(
   if (npcCode && quest.giverNpcCode !== npcCode) {
     return {
       ok: false,
-      error: `Hãy gặp đúng NPC phụ trách để nhận nhiệm vụ ${quest.code}.`,
+      error: `Speak with the assigned NPC to accept quest ${quest.code}.`,
     };
   }
 
   if (quest.type === "MAIN" && playerPathway === "NONE") {
     return {
       ok: false,
-      error: "Hãy nói chuyện với Già Làng để thức tỉnh Pathway Spark trước khi nhận nhiệm vụ chính.",
+      error: "Speak with the Village Elder to awaken a Pathway Spark before accepting main quests.",
     };
   }
 
   if (quest.status === "COMPLETED") {
     return {
       ok: false,
-      error: `Nhiệm vụ ${quest.code} đã hoàn thành trước đó.`,
+      error: `Quest ${quest.code} has already been completed.`,
     };
   }
 
   if (quest.status === "IN_PROGRESS" || quest.status === "READY_TO_TURN_IN") {
     return {
       ok: false,
-      error: `Nhiệm vụ ${quest.code} đang được thực hiện.`,
+      error: `Quest ${quest.code} is already in progress.`,
     };
   }
 
@@ -174,7 +174,7 @@ export function validateAcceptQuest(
     if (!prereq || prereq.status !== "COMPLETED") {
       return {
         ok: false,
-        error: `Cần hoàn thành nhiệm vụ ${quest.prerequisiteQuestCode} trước khi mở ${quest.code}.`,
+        error: `Complete quest ${quest.prerequisiteQuestCode} before unlocking ${quest.code}.`,
       };
     }
   }
@@ -184,20 +184,20 @@ export function validateAcceptQuest(
     if (!mq7Gate.allowed) {
       return {
         ok: false,
-        error: mq7Gate.reason ?? `Cần đạt tối thiểu Level ${MQ7_MIN_LEVEL} để nhận MQ7.`,
+        error: mq7Gate.reason ?? `Reach at least Level ${MQ7_MIN_LEVEL} to accept MQ7.`,
       };
     }
   } else if (quest.type === "SIDE" && playerLevel < quest.minLevel) {
     return {
       ok: false,
-      error: `Cần đạt tối thiểu Cấp ${quest.minLevel} để nhận nhiệm vụ phụ ${quest.code}.`,
+      error: `Reach at least Level ${quest.minLevel} to accept side quest ${quest.code}.`,
     };
   }
 
   if (quest.status !== "AVAILABLE" && !(quest.code === "MQ7" && playerLevel >= MQ7_MIN_LEVEL)) {
     return {
       ok: false,
-      error: `Nhiệm vụ ${quest.code} hiện chưa được mở khóa.`,
+      error: `Quest ${quest.code} is not unlocked yet.`,
     };
   }
 
@@ -289,7 +289,7 @@ export function applyQuestProgressEvent(
 
 /**
  * Returns inventory items to consume when turning in a quest.
- * Note: `MQ3` intentionally preserves `phantomite-crystal` for `MQ4` (Già Làng & Orin) and `MQ6`.
+ * Note: `MQ3` intentionally preserves `phantomite-crystal` for `MQ4` (Village Elder & Orin) and `MQ6`.
  */
 export function getTurnInConsumedItems(
   questCode: string,
@@ -350,7 +350,7 @@ export function resolveMq6PathwayForging(
   if (!isActivePathway(playerPathway)) {
     return {
       ok: false,
-      error: "Cần thức tỉnh một Pathway (Flamus, Aquamus hoặc Bloomus) trước khi hàn Thánh Kiếm.",
+      error: "Awaken a Pathway (Flamus, Aquamus, or Bloomus) before forging the Pathway Blade.",
     };
   }
 
@@ -394,21 +394,21 @@ export function resolveQuestTurnIn(
   if (npcCode && quest.turnInNpcCode !== npcCode) {
     return {
       ok: false,
-      error: `Hãy quay lại gặp đúng NPC để trả nhiệm vụ ${quest.code}.`,
+      error: `Return to the assigned NPC to turn in quest ${quest.code}.`,
     };
   }
 
   if (quest.status === "COMPLETED") {
     return {
       ok: false,
-      error: `Nhiệm vụ ${quest.code} đã được hoàn thành trước đó.`,
+      error: `Quest ${quest.code} has already been completed.`,
     };
   }
 
   if (quest.status !== "READY_TO_TURN_IN" || quest.progress < quest.targetCount) {
     return {
       ok: false,
-      error: `Chưa hoàn thành mục tiêu của nhiệm vụ ${quest.code} (${quest.progress}/${quest.targetCount}).`,
+      error: `Quest ${quest.code} objectives are not complete yet (${quest.progress}/${quest.targetCount}).`,
     };
   }
 
@@ -438,7 +438,7 @@ export function resolveQuestTurnIn(
         ok: false,
         error:
           mq7Gate.reason ??
-          `Cần đạt tối thiểu Level ${MQ7_MIN_LEVEL} để hoàn thành MQ7.`,
+          `Reach at least Level ${MQ7_MIN_LEVEL} to complete MQ7.`,
       };
     }
   }
@@ -493,8 +493,8 @@ export function resolveQuestTurnIn(
   let newRegionMessage: string | null = null;
   if (quest.code === "MQ7") {
     newRegionMessage = newRegionUnlocked
-      ? `Chúc mừng! Bạn đã đạt Level ${NEW_REGION_UNLOCK_LEVEL}+ và đánh bại Warlordz — Vùng đất mới ngoài Shivering Candle đã được mở khóa!`
-      : `Ngọn Đuốc Vĩnh Hằng đã hóa lại lửa đỏ Flamus! Hãy rèn luyện đến Level ${NEW_REGION_UNLOCK_LEVEL} để mở khóa vùng đất mới.`;
+      ? `Congratulations! You reached Level ${NEW_REGION_UNLOCK_LEVEL}+ and defeated Warlordz — the new region beyond Shivering Candle is now unlocked!`
+      : `The Eternal Torch now blazes with crimson Flamus fire! Train to Level ${NEW_REGION_UNLOCK_LEVEL} to unlock the new region.`;
   }
 
   return {

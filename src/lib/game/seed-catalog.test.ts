@@ -106,10 +106,10 @@ describe("world seed catalog integrity", () => {
 
     const mq7 = SEED_QUESTS.find((q) => q.code === "MQ7");
     expect(mq7?.minLevel).toBe(15);
-    expect(mq7?.rewardTitle).toBe("Người Bảo Hộ Shivering Candle");
+    expect(mq7?.rewardTitle).toBe("Guardian of Shivering Candle");
   });
 
-  it("defines unique Vietnamese dialogues for all 5 NPCs across 3 Pathways and MQ1-MQ7", () => {
+  it("defines unique dialogues for all 5 NPCs across 3 Pathways and MQ1-MQ7", () => {
     const npcCodes = new Set(SEED_DIALOGUES.map((d) => d.npcCode));
     expect(npcCodes.size).toBe(5);
 

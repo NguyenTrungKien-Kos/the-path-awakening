@@ -13,13 +13,13 @@ const SAMPLE_ANALYTICS: GmAnalyticsData = {
   ],
   unawakenedCount: 1,
   questFunnel: [
-    { code: "MQ1", title: "Bé Mèo Của Luna", completedCount: 9 },
-    { code: "MQ2", title: "Chất Nhầy Bí Ẩn & Thảo Dược", completedCount: 8 },
-    { code: "MQ3", title: "Ngọn Đuốc Tím Nơi Đền Cổ", completedCount: 6 },
-    { code: "MQ4", title: "Gia Cố Shivering Candle", completedCount: 5 },
-    { code: "MQ5", title: "Diệt Kẻ Phá Hoại", completedCount: 4 },
-    { code: "MQ6", title: "Thanh Tẩy & Hàn Kiếm Pathway", completedCount: 2 },
-    { code: "MQ7", title: "Ngọn Lửa Vĩnh Hằng & Warlordz", completedCount: 1 },
+    { code: "MQ1", title: "Luna's Lost Kitten", completedCount: 9 },
+    { code: "MQ2", title: "Mysterious Slime & Herbs", completedCount: 8 },
+    { code: "MQ3", title: "Purple Torch at the Ancient Temple", completedCount: 6 },
+    { code: "MQ4", title: "Fortifying Shivering Candle", completedCount: 5 },
+    { code: "MQ5", title: "Slaying the Wrecker", completedCount: 4 },
+    { code: "MQ6", title: "Purification & Forging the Pathway Blade", completedCount: 2 },
+    { code: "MQ7", title: "The Eternal Flame & Warlordz", completedCount: 1 },
   ],
   levelDistribution: [
     { bucket: "Lv.1–4", count: 4 },
@@ -41,25 +41,25 @@ describe("GmAnalyticsCharts", () => {
 
     expect(
       screen.getByRole("img", {
-        name: /Biểu đồ tỷ lệ phân bố 3 Pathway Flamus, Aquamus và Bloomus/i,
+        name: /Distribution chart of Flamus, Aquamus, and Bloomus Pathways/i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("img", {
-        name: /Biểu đồ phễu hoàn thành 7 nhiệm vụ chính từ MQ1 đến MQ7/i,
+        name: /Completion funnel chart for the 7 main quests MQ1 through MQ7/i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("img", {
-        name: /Biểu đồ phân bố cấp độ nhân vật và số lượng Save đang chơi so với Save đã xóa/i,
+        name: /Character level distribution and active vs deleted save counts/i,
       }),
     ).toBeInTheDocument();
 
     expect(screen.getByText("5 Save (50%)")).toBeInTheDocument();
     expect(screen.getByText("3 Save (30%)")).toBeInTheDocument();
     expect(screen.getByText("2 Save (20%)")).toBeInTheDocument();
-    expect(screen.getByText("Save đang chơi: 11")).toBeInTheDocument();
-    expect(screen.getByText("Save đã xóa: 3")).toBeInTheDocument();
+    expect(screen.getByText("Active Saves: 11")).toBeInTheDocument();
+    expect(screen.getByText("Deleted Saves: 3")).toBeInTheDocument();
     expect(screen.getByText("MQ7")).toBeInTheDocument();
     expect(screen.getByText("Lv.20+")).toBeInTheDocument();
   });
@@ -75,7 +75,7 @@ describe("GmAnalyticsCharts", () => {
           ],
           unawakenedCount: 0,
           questFunnel: [
-            { code: "MQ1", title: "Bé Mèo Của Luna", completedCount: 0 },
+            { code: "MQ1", title: "Luna's Lost Kitten", completedCount: 0 },
           ],
           levelDistribution: [{ bucket: "Lv.1–4", count: 0 }],
           activeSaveCount: 0,

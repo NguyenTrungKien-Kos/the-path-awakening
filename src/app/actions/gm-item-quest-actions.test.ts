@@ -87,14 +87,14 @@ describe("GM item & quest Server Actions", () => {
     itemFindUniqueMock.mockResolvedValueOnce(null);
     itemCreateMock.mockResolvedValueOnce({
       id: "item-new",
-      name: "Dược Thủy Ánh Trăng",
+      name: "Moonlight Elixir",
     });
 
     const created = await createGmItemAction({
       slug: "moonlight-potion",
-      name: "Dược Thủy Ánh Trăng",
+      name: "Moonlight Elixir",
       type: "POTION",
-      lore: "Thuốc hồi phục đặc biệt do Bloomer pha chế.",
+      lore: "Special healing potion brewed by Bloomer.",
       iconKey: "item-hp-potion",
       buyPrice: 55,
       sellPrice: 25,
@@ -109,20 +109,20 @@ describe("GM item & quest Server Actions", () => {
     expect(created).toEqual({
       ok: true,
       itemId: "item-new",
-      message: expect.stringContaining("Dược Thủy Ánh Trăng"),
+      message: expect.stringContaining("Moonlight Elixir"),
     });
 
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-new" });
     itemUpdateMock.mockResolvedValueOnce({
       id: "item-new",
-      name: "Dược Thủy Ánh Trăng+",
+      name: "Moonlight Elixir+",
     });
 
     const updated = await updateGmItemAction({
       id: "item-new",
-      name: "Dược Thủy Ánh Trăng+",
+      name: "Moonlight Elixir+",
       type: "POTION",
-      lore: "Phiên bản cải tiến tăng khả năng hồi phục.",
+      lore: "Improved elixir with stronger restoration.",
       iconKey: "item-hp-potion",
       buyPrice: 65,
       sellPrice: 30,
@@ -142,14 +142,14 @@ describe("GM item & quest Server Actions", () => {
   it("prevents deleting story-protected items and MAIN quests", async () => {
     itemFindUniqueMock.mockResolvedValueOnce({
       id: "item-story",
-      name: "Tinh Thể Phantomite",
+      name: "Phantomite Crystal",
       isStoryProtected: true,
     });
 
     const itemRes = await deleteGmItemAction({ id: "item-story" });
     expect(itemRes).toEqual({
       ok: false,
-      error: expect.stringContaining("cốt truyện"),
+      error: expect.stringContaining("story-protected"),
     });
     expect(itemDeleteManyMock).not.toHaveBeenCalled();
 
@@ -173,9 +173,9 @@ describe("GM item & quest Server Actions", () => {
 
     const updated = await updateGmQuestAction({
       id: "q-1",
-      title: "Bé Mèo Của Luna",
-      summary: "Tìm bé mèo đi lạc ở rừng Đông.",
-      description: "Luna nhờ bạn tìm bé mèo bị lạc ngoài rìa rừng Đông.",
+      title: "Luna's Lost Kitten",
+      summary: "Find the stray kitten in the East Forest.",
+      description: "Luna asks you to find her lost kitten on the edge of the East Forest.",
       minLevel: 1,
       targetCount: 1,
       rewardCoin: 35,
@@ -209,9 +209,9 @@ describe("GM item & quest Server Actions", () => {
 
     const createdSide = await createSideQuestAction({
       code: "sq5",
-      title: "Dọn Đường Rừng Nam",
-      summary: "Hạ 4 Lợn Rừng Rêu ở rừng Nam.",
-      description: "Gareth nhờ kiểm tra thú hoang đang tụ tập gần suối thiêng.",
+      title: "Clear the South Forest Trail",
+      summary: "Defeat 4 Moss Boars in the South Forest.",
+      description: "Gareth asks you to investigate wild beasts gathering near the sacred spring.",
       minLevel: 5,
       targetCount: 4,
       rewardCoin: 90,

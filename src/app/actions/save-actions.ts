@@ -173,13 +173,13 @@ export async function completeIntroCutsceneAction(input: {
     if (existing?.hasCompletedIntro) {
       return {
         ok: false,
-        error: "Nhân vật này đã hoàn tất Intro Cutscene và không thể đổi tên.",
+        error: "This character has already completed the Intro Cutscene and cannot be renamed.",
       };
     }
 
     return {
       ok: false,
-      error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+      error: "Save Slot not found for your account.",
     };
   }
 
@@ -254,7 +254,7 @@ export async function deleteSaveSlotAction(input: {
       data: {
         userId: user.id,
         slotNumber: saveSlot.slotNumber,
-        characterName: saveSlot.characterName || "(Chưa đặt tên)",
+        characterName: saveSlot.characterName || "(Unnamed)",
         pathway: saveSlot.pathway,
         level: saveSlot.level,
         coin: saveSlot.coin,
@@ -283,7 +283,7 @@ export async function deleteSaveSlotAction(input: {
   if (!result.found) {
     return {
       ok: false,
-      error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+      error: "Save Slot not found for your account.",
     };
   }
 

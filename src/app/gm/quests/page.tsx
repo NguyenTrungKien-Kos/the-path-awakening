@@ -9,9 +9,9 @@ import { parseGmQuestsSearchParams } from "@/lib/validations/gm";
 import type { RawSearchParams } from "@/lib/validations/search-params";
 
 export const metadata: Metadata = {
-  title: "GM Quản Lý Nhiệm Vụ",
+  title: "GM Quest Manager",
   description:
-    "Điều chỉnh mô tả, cấp độ yêu cầu, phần thưởng Coin/EXP và tạo nhiệm vụ phụ (SIDE) trong The Path Awakening.",
+    "Adjust descriptions, level requirements, Coin/EXP rewards, and create Side Quests in The Path Awakening.",
 };
 
 async function GmQuestsContent({
@@ -75,12 +75,12 @@ export default function GmQuestsPage({
       <div className="space-y-2">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           <ScrollTextIcon aria-hidden="true" className="size-6 text-primary" />
-          <span>Quản Lý Nhiệm Vụ &amp; Tài Nguyên Thưởng</span>
+          <span>Quest &amp; Reward Manager</span>
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Chỉnh sửa mô tả, cấp yêu cầu, số lượng mục tiêu, phần thưởng Coin /
-          EXP cho 7 nhiệm vụ chính (`MQ1`–`MQ7`) và thêm/xóa nhiệm vụ phụ
-          (`SIDE`).
+          Edit descriptions, level gates, target counts, and Coin / EXP rewards for
+          the 7 main quests (<code>MQ1</code>–<code>MQ7</code>), and create or
+          delete side quests (<code>SIDE</code>).
         </p>
       </div>
 

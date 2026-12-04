@@ -84,15 +84,15 @@ function PathwayDistributionChart({
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <FlameIcon aria-hidden="true" className="size-4 text-flamus" />
-            <span>Phân bố 3 Pathway Spark</span>
+            <span>3 Pathway Spark Distribution</span>
           </CardTitle>
           <Badge variant="outline" className="font-mono text-xs">
-            {awakenedTotal} đã thức tỉnh
+            {awakenedTotal} awakened
           </Badge>
         </div>
         <CardDescription>
-          Tỷ lệ người chơi lựa chọn Flamus, Aquamus và Bloomus trên các Save
-          đang hoạt động.
+          Share of players choosing Flamus, Aquamus, and Bloomus across active
+          Save Slots.
         </CardDescription>
       </CardHeader>
 
@@ -101,7 +101,7 @@ function PathwayDistributionChart({
           <svg
             viewBox="0 0 220 220"
             role="img"
-            aria-label="Biểu đồ tỷ lệ phân bố 3 Pathway Flamus, Aquamus và Bloomus"
+            aria-label="Distribution chart of Flamus, Aquamus, and Bloomus Pathways"
             className="h-auto w-full"
           >
             <circle
@@ -153,13 +153,13 @@ function PathwayDistributionChart({
               fill="#c5c9da"
               fontSize="12"
             >
-              Đã thức tỉnh
+              Awakened
             </text>
           </svg>
         </div>
 
         <div className="space-y-2.5">
-          <ul className="space-y-2" aria-label="Chi tiết phân bố Pathway">
+          <ul className="space-y-2" aria-label="Pathway distribution breakdown">
             {segments.map((segment) => (
               <li
                 key={segment.pathway}
@@ -183,7 +183,7 @@ function PathwayDistributionChart({
           </ul>
 
           <p className="text-xs text-muted-foreground">
-            Chưa chọn Pathway: <strong className="text-foreground">{unawakenedCount}</strong> Save
+            Unawakened Pathway: <strong className="text-foreground">{unawakenedCount}</strong> Saves
           </p>
         </div>
       </CardContent>
@@ -212,15 +212,15 @@ function QuestCompletionFunnelChart({
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <ScrollTextIcon aria-hidden="true" className="size-4 text-primary" />
-            <span>Phễu hoàn thành 7 Nhiệm vụ chính</span>
+            <span>7 Main Quest Completion Funnel</span>
           </CardTitle>
           <Badge variant="outline" className="font-mono text-xs">
             MQ1 → MQ7
           </Badge>
         </div>
         <CardDescription>
-          Số lượng Save đã hoàn tất từng nhiệm vụ chính so với tổng{" "}
-          {activeSaveCount} Save đang hoạt động.
+          Number of Saves that completed each main quest out of{" "}
+          {activeSaveCount} active Saves.
         </CardDescription>
       </CardHeader>
 
@@ -228,7 +228,7 @@ function QuestCompletionFunnelChart({
         <svg
           viewBox="0 0 540 245"
           role="img"
-          aria-label="Biểu đồ phễu hoàn thành 7 nhiệm vụ chính từ MQ1 đến MQ7"
+          aria-label="Completion funnel chart for the 7 main quests MQ1 through MQ7"
           className="h-auto w-full"
         >
           {data.map((quest, index) => {
@@ -275,7 +275,7 @@ function QuestCompletionFunnelChart({
                     fill={barColor}
                   >
                     <title>
-                      {`${quest.code} (${quest.title}): ${quest.completedCount} Save hoàn thành (${percent}%)`}
+                      {`${quest.code} (${quest.title}): ${quest.completedCount} Saves completed (${percent}%)`}
                     </title>
                   </rect>
                 )}
@@ -326,20 +326,20 @@ function LevelAndSaveStatusChart({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <TrendingUpIcon aria-hidden="true" className="size-4 text-aquamus" />
-            <span>Phân bố Cấp độ Nhân vật &amp; Trạng thái Save</span>
+            <span>Character Level Distribution &amp; Save Status</span>
           </CardTitle>
           <div className="flex flex-wrap gap-2">
             <Badge variant="aquamus" className="font-mono text-xs">
-              Save đang chơi: {activeSaveCount}
+              Active Saves: {activeSaveCount}
             </Badge>
             <Badge variant="destructive" className="font-mono text-xs">
-              Save đã xóa: {deletedSaveCount}
+              Deleted Saves: {deletedSaveCount}
             </Badge>
           </div>
         </div>
         <CardDescription>
-          Thống kê cấp độ của các nhân vật đang lưu (mốc Lv.15 mở MQ7, Lv.20+
-          mở vùng mới) và đối chiếu số lượng Save đang chơi với Save đã xóa.
+          Level distribution of active characters (Lv.15 unlocks MQ7, Lv.20+
+          unlocks the new region) compared against deleted saves.
         </CardDescription>
       </CardHeader>
 
@@ -347,12 +347,12 @@ function LevelAndSaveStatusChart({
         <svg
           viewBox="0 0 680 220"
           role="img"
-          aria-label="Biểu đồ phân bố cấp độ nhân vật và số lượng Save đang chơi so với Save đã xóa"
+          aria-label="Character level distribution and active vs deleted save counts"
           className="h-auto w-full"
         >
           {/* Left: Level distribution vertical bars */}
           <text x="16" y="22" fill="#c5c9da" fontSize="12" fontWeight="600">
-            Phân bố cấp độ (Save đang chơi)
+            Level distribution (Active Saves)
           </text>
 
           <line
@@ -398,7 +398,7 @@ function LevelAndSaveStatusChart({
                   rx="6"
                   fill={bucket.count > 0 ? fill : "rgba(229, 213, 181, 0.14)"}
                 >
-                  <title>{`${bucket.bucket}: ${bucket.count} nhân vật`}</title>
+                  <title>{`${bucket.bucket}: ${bucket.count} characters`}</title>
                 </rect>
                 <text
                   x={x + 22}
@@ -425,18 +425,18 @@ function LevelAndSaveStatusChart({
 
           {/* Right: Active vs Deleted Saves */}
           <text x="456" y="22" fill="#c5c9da" fontSize="12" fontWeight="600">
-            Save đang chơi vs Save đã xóa
+            Active Saves vs Deleted Saves
           </text>
 
           {[
             {
-              label: "Đang chơi",
+              label: "Active",
               count: activeSaveCount,
               color: "#4cc9f0",
               y: 62,
             },
             {
-              label: "Đã xóa (Log)",
+              label: "Deleted (Log)",
               count: deletedSaveCount,
               color: "#ff8f8f",
               y: 126,
@@ -498,7 +498,7 @@ function LevelAndSaveStatusChart({
 export function GmAnalyticsCharts({ data }: { data: GmAnalyticsData }) {
   return (
     <section
-      aria-label="Biểu đồ phân tích dữ liệu Game Master"
+      aria-label="Game Master analytics charts"
       className="grid gap-6 lg:grid-cols-2"
     >
       <PathwayDistributionChart

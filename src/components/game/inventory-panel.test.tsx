@@ -19,9 +19,9 @@ const SAMPLE_ITEMS: readonly InventoryItemEntry[] = [
     saveInventoryId: "inv-rusty",
     itemId: "item-rusty",
     slug: "rusty-sword",
-    name: "Kiếm Rỉ Sét",
+    name: "Rusty Sword",
     type: "WEAPON",
-    lore: "Thanh kiếm thép cũ kỹ của lính canh Shivering Candle.",
+    lore: "An old steel blade carried by the guards of Shivering Candle.",
     iconKey: "item-rusty-sword",
     quantity: 1,
     isEquipped: true,
@@ -35,9 +35,9 @@ const SAMPLE_ITEMS: readonly InventoryItemEntry[] = [
     saveInventoryId: "inv-longsword",
     itemId: "item-longsword",
     slug: "iron-longsword",
-    name: "Trường Kiếm Sắt",
+    name: "Iron Longsword",
     type: "WEAPON",
-    lore: "Được thợ rèn Orin tôi luyện lại từ quặng sắt phương Bắc.",
+    lore: "Re-forged by blacksmith Orin from northern iron ore.",
     iconKey: "item-iron-longsword",
     quantity: 1,
     isEquipped: false,
@@ -51,9 +51,9 @@ const SAMPLE_ITEMS: readonly InventoryItemEntry[] = [
     saveInventoryId: "inv-hp",
     itemId: "item-hp",
     slug: "hp-potion",
-    name: "Thuốc Hồi Máu",
+    name: "HP Potion",
     type: "POTION",
-    lore: "Dung dịch sắc đỏ lập tức khép miệng vết thương khi uống.",
+    lore: "A crimson draught that seals wounds the moment it is drunk.",
     iconKey: "item-hp-potion",
     quantity: 3,
     isEquipped: false,
@@ -119,23 +119,23 @@ describe("InventoryPanel", () => {
 
     // Adjacent inspector panel starts empty
     expect(
-      screen.getByText(/Chọn một vật phẩm trong lưới túi đồ để phóng lớn/i),
+      screen.getByText(/Select an item from the bag grid to enlarge its sprite/i),
     ).toBeInTheDocument();
 
     // Click unequipped weapon -> enlarges image, displays Lore + stats, equips
     fireEvent.click(
-      screen.getByRole("button", { name: "Chọn Trường Kiếm Sắt" }),
+      screen.getByRole("button", { name: "Select Iron Longsword" }),
     );
     expect(
-      screen.getByAltText("Phóng lớn Trường Kiếm Sắt"),
+      screen.getByAltText("Enlarged Iron Longsword"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Được thợ rèn Orin tôi luyện lại từ quặng sắt phương Bắc."),
+      screen.getByText("Re-forged by blacksmith Orin from northern iron ore."),
     ).toBeInTheDocument();
     expect(screen.getByText("+14 ATK")).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Trang bị" }));
+      fireEvent.click(screen.getByRole("button", { name: "Equip" }));
     });
 
     expect(toggleEquipItemActionMock).toHaveBeenCalledWith({
@@ -150,13 +150,13 @@ describe("InventoryPanel", () => {
 
     // Click potion -> displays +50 HP and consumes via consumeItemAction
     fireEvent.click(
-      screen.getByRole("button", { name: "Chọn Thuốc Hồi Máu" }),
+      screen.getByRole("button", { name: "Select HP Potion" }),
     );
-    expect(screen.getByAltText("Phóng lớn Thuốc Hồi Máu")).toBeInTheDocument();
+    expect(screen.getByAltText("Enlarged HP Potion")).toBeInTheDocument();
     expect(screen.getByText("+50 HP")).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Sử dụng" }));
+      fireEvent.click(screen.getByRole("button", { name: "Use" }));
     });
 
     expect(consumeItemActionMock).toHaveBeenCalledWith({

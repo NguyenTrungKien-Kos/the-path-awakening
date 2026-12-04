@@ -15,9 +15,9 @@ const SHOP_ITEMS: readonly ShopItemData[] = [
   {
     id: "item-hp",
     slug: "hp-potion",
-    name: "Thuốc Hồi Máu",
+    name: "HP Potion",
     type: "POTION",
-    lore: "Khép miệng vết thương nhanh chóng.",
+    lore: "Seals wounds swiftly.",
     iconKey: "item-hp-potion",
     buyPrice: 15,
     atkBonus: 0,
@@ -28,9 +28,9 @@ const SHOP_ITEMS: readonly ShopItemData[] = [
   {
     id: "item-antidote",
     slug: "plague-antidote",
-    name: "Thuốc Giải Độc Dịch",
+    name: "Plague Antidote",
     type: "POTION",
-    lore: "Trung hòa độc dịch của Slime.",
+    lore: "Neutralizes Slime venom.",
     iconKey: "item-plague-antidote",
     buyPrice: 25,
     atkBonus: 0,
@@ -52,7 +52,7 @@ describe("NpcShopModal", () => {
       saveSlotId: "save-1",
       saveInventoryId: "inv-hp",
       itemSlug: "hp-potion",
-      itemName: "Thuốc Hồi Máu",
+      itemName: "HP Potion",
       quantity: 2,
       unitPrice: 15,
       totalCost: 30,
@@ -74,20 +74,20 @@ describe("NpcShopModal", () => {
     );
 
     expect(screen.getByText("40 Coin")).toBeInTheDocument();
-    expect(screen.getByText(/Đang có: 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/Owned: 1/i)).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Tăng số lượng Thuốc Hồi Máu" }),
+      screen.getByRole("button", { name: "Increase quantity for HP Potion" }),
     );
-    expect(screen.getByRole("button", { name: "Mua (30)" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Buy (30)" })).toBeEnabled();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Tăng số lượng Thuốc Giải Độc Dịch" }),
+      screen.getByRole("button", { name: "Increase quantity for Plague Antidote" }),
     );
-    expect(screen.getByRole("button", { name: "Thiếu Coin (50)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Not Enough Coin (50)" })).toBeDisabled();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Mua (30)" }));
+      fireEvent.click(screen.getByRole("button", { name: "Buy (30)" }));
     });
 
     expect(buyNpcItemActionMock).toHaveBeenCalledWith({
@@ -103,6 +103,6 @@ describe("NpcShopModal", () => {
         remainingCoin: 10,
       }),
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Đã mua 2× Thuốc Hồi Máu");
+    expect(screen.getByRole("status")).toHaveTextContent("Purchased 2× HP Potion");
   });
 });

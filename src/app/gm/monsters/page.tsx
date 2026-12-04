@@ -9,9 +9,9 @@ import { parseGmMonstersSearchParams } from "@/lib/validations/gm";
 import type { RawSearchParams } from "@/lib/validations/search-params";
 
 export const metadata: Metadata = {
-  title: "GM Quản Lý Quái Vật & Boss",
+  title: "GM Monster & Boss Manager",
   description:
-    "Điều chỉnh HP, ATK, DEF, lượng Coin rơi, EXP thưởng và Lore Bestiary cho quái vật và Boss.",
+    "Tune HP, ATK, DEF, Coin drops, EXP rewards, and Bestiary Lore for monsters and Bosses.",
 };
 
 async function GmMonstersContent({
@@ -78,11 +78,11 @@ export default function GmMonstersPage({
       <div className="space-y-2">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           <SkullIcon aria-hidden="true" className="size-6 text-flamus" />
-          <span>Quản Lý Quái Vật &amp; Bestiary</span>
+          <span>Monster &amp; Bestiary Manager</span>
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Cân bằng chỉ số HP, ATK, DEF, tốc độ, lượng Coin rơi, EXP và cập nhật
-          Lore hiển thị trong Bestiary &amp; trang <code>/codex</code>.
+          Balance HP, ATK, DEF, speed, Coin drops, EXP, and update Lore shown in
+          the Bestiary and <code>/codex</code>.
         </p>
       </div>
 

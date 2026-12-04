@@ -141,11 +141,10 @@ function MonsterEditorDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            Chỉnh sửa quái vật: {monster.name} (Lv.{monster.level})
+            Edit Monster: {monster.name} (Lv.{monster.level})
           </DialogTitle>
           <DialogDescription>
-            Điều chỉnh chỉ số chiến đấu, lượng Coin rơi, EXP và Lore trong
-            Bestiary &amp; Codex.
+            Adjust combat stats, Coin drops, EXP, and Bestiary &amp; Codex Lore.
           </DialogDescription>
         </DialogHeader>
 
@@ -161,7 +160,7 @@ function MonsterEditorDialog({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="gm-mon-hp">HP tối đa</Label>
+              <Label htmlFor="gm-mon-hp">Max HP</Label>
               <Input
                 id="gm-mon-hp"
                 type="number"
@@ -197,7 +196,7 @@ function MonsterEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-mon-speed">Tốc độ</Label>
+              <Label htmlFor="gm-mon-speed">Speed</Label>
               <Input
                 id="gm-mon-speed"
                 type="number"
@@ -210,7 +209,7 @@ function MonsterEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-mon-exp">EXP thưởng</Label>
+              <Label htmlFor="gm-mon-exp">EXP Reward</Label>
               <Input
                 id="gm-mon-exp"
                 type="number"
@@ -222,7 +221,7 @@ function MonsterEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-mon-coin-min">Coin tối thiểu</Label>
+              <Label htmlFor="gm-mon-coin-min">Min Coin</Label>
               <Input
                 id="gm-mon-coin-min"
                 type="number"
@@ -234,7 +233,7 @@ function MonsterEditorDialog({
             </div>
 
             <div className="space-y-1.5 sm:col-span-3">
-              <Label htmlFor="gm-mon-coin-max">Coin tối đa</Label>
+              <Label htmlFor="gm-mon-coin-max">Max Coin</Label>
               <Input
                 id="gm-mon-coin-max"
                 type="number"
@@ -247,7 +246,7 @@ function MonsterEditorDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="gm-mon-lore">Mô tả Lore trong Bestiary</Label>
+            <Label htmlFor="gm-mon-lore">Bestiary Lore Description</Label>
             <Textarea
               id="gm-mon-lore"
               rows={3}
@@ -263,10 +262,10 @@ function MonsterEditorDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Hủy
+              Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Đang lưu..." : "Lưu thông số"}
+              {isSubmitting ? "Saving..." : "Save Stats"}
             </Button>
           </DialogFooter>
         </form>
@@ -332,7 +331,7 @@ export function GmMonstersManager({
             className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-monsters-search">Tìm kiếm quái vật / Boss</Label>
+              <Label htmlFor="gm-monsters-search">Search Monster / Boss</Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
@@ -345,14 +344,14 @@ export function GmMonstersManager({
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tên quái vật, Boss hoặc Lore..."
+                  placeholder="Monster name, Boss, or Lore..."
                   className="pl-9"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-monsters-category">Phân loại</Label>
+              <Label htmlFor="gm-monsters-category">Category</Label>
               <Select
                 value={category}
                 onValueChange={(nextCategory) =>
@@ -368,7 +367,7 @@ export function GmMonstersManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Tất cả phân loại</SelectItem>
+                  <SelectItem value="ALL">All Categories</SelectItem>
                   {MONSTER_CATEGORIES.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {MONSTER_CATEGORY_LABELS[cat]}
@@ -379,12 +378,12 @@ export function GmMonstersManager({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit">Lọc</Button>
+              <Button type="submit">Filter</Button>
               {hasFilters && (
                 <Button asChild variant="outline">
                   <Link href="/gm/monsters">
                     <RotateCcwIcon aria-hidden="true" />
-                    <span>Đặt lại</span>
+                    <span>Reset</span>
                   </Link>
                 </Button>
               )}
@@ -396,7 +395,7 @@ export function GmMonstersManager({
       {monsters.length === 0 ? (
         <Card className="border-dashed bg-card/60">
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Không tìm thấy sinh vật nào khớp bộ lọc.
+            No creatures match the current filter.
           </CardContent>
         </Card>
       ) : (
@@ -533,7 +532,7 @@ export function GmMonstersManager({
                       }}
                     >
                       <PencilIcon aria-hidden="true" />
-                      <span>Chỉnh sửa thông số &amp; Lore</span>
+                      <span>Edit Stats &amp; Lore</span>
                     </Button>
                   </div>
                 </CardContent>

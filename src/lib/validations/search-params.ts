@@ -24,44 +24,44 @@ export const CODEX_PAGE_SIZE = 6;
 export const MAX_SEARCH_QUERY_LENGTH = 80;
 
 export const MONSTER_CATEGORY_LABELS: Readonly<Record<MonsterCategory, string>> = {
-  WILD_BEAST: "Thú hoang",
+  WILD_BEAST: "Wild Beast",
   SLIME: "Slime",
   GOBLIN: "Goblin",
   BOSS: "Boss",
 };
 
 export const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
-  WEAPON: "Vũ khí",
-  ARMOR: "Áo giáp",
-  POTION: "Thuốc",
-  MATERIAL: "Nguyên liệu",
-  QUEST_ITEM: "Vật phẩm nhiệm vụ",
-  CRYSTAL: "Tinh thể",
+  WEAPON: "Weapon",
+  ARMOR: "Armor",
+  POTION: "Potion",
+  MATERIAL: "Material",
+  QUEST_ITEM: "Quest Item",
+  CRYSTAL: "Crystal",
 };
 
 export const codexTabSchema = z.enum(CODEX_TABS, {
-  error: "Tab Codex chỉ hỗ trợ 'monsters' hoặc 'items'.",
+  error: "Codex tab only supports 'monsters' or 'items'.",
 });
 
 export const monsterCategorySchema = z.enum(MONSTER_CATEGORIES, {
-  error: "Phân loại quái vật không hợp lệ.",
+  error: "Invalid monster category.",
 });
 
 export const itemTypeSchema = z.enum(ITEM_TYPES, {
-  error: "Phân loại vật phẩm không hợp lệ.",
+  error: "Invalid item type.",
 });
 
 export const searchQuerySchema = z
   .string()
   .trim()
   .max(MAX_SEARCH_QUERY_LENGTH, {
-    error: `Từ khóa tìm kiếm tối đa ${MAX_SEARCH_QUERY_LENGTH} ký tự.`,
+    error: `Search query must be at most ${MAX_SEARCH_QUERY_LENGTH} characters.`,
   });
 
 export const pageNumberSchema = z.coerce
-  .number({ error: "Số trang phải là một số nguyên." })
-  .int({ error: "Số trang phải là số nguyên." })
-  .min(1, { error: "Số trang phải lớn hơn hoặc bằng 1." });
+  .number({ error: "Page number must be an integer." })
+  .int({ error: "Page number must be an integer." })
+  .min(1, { error: "Page number must be at least 1." });
 
 export const codexSearchParamsSchema = z
   .object({
@@ -80,7 +80,7 @@ export const codexSearchParamsSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["category"],
-          message: "Phân loại quái vật không hợp lệ.",
+          message: "Invalid monster category.",
         });
       }
       return;
@@ -90,7 +90,7 @@ export const codexSearchParamsSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["category"],
-        message: "Phân loại vật phẩm không hợp lệ.",
+        message: "Invalid item type.",
       });
     }
   });
@@ -237,5 +237,5 @@ export function formatSearchParamValidationError(error: z.ZodError): string {
       return messages[0];
     }
   }
-  return "Tham số tìm kiếm không hợp lệ.";
+  return "Invalid search parameters.";
 }

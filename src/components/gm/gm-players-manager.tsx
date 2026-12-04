@@ -82,7 +82,7 @@ export interface GmPlayersManagerProps {
 }
 
 const PATHWAY_SHORT_LABELS: Record<PathwayType, string> = {
-  NONE: "Chưa chọn",
+  NONE: "Unawakened",
   FLAMUS: "Flamus",
   AQUAMUS: "Aquamus",
   BLOOMUS: "Bloomus",
@@ -135,7 +135,7 @@ export function GmPlayersManager({
           >
             <div className="space-y-1.5">
               <Label htmlFor="gm-players-search">
-                Tìm kiếm người chơi hoặc tên nhân vật
+                Search player or character name
               </Label>
               <div className="relative">
                 <SearchIcon
@@ -149,14 +149,14 @@ export function GmPlayersManager({
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Email, tên tài khoản hoặc tên nhân vật..."
+                  placeholder="Email, account name, or character name..."
                   className="pl-9"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-players-role">Vai trò</Label>
+              <Label htmlFor="gm-players-role">Role</Label>
               <Select
                 value={role}
                 onValueChange={(nextRole) =>
@@ -174,7 +174,7 @@ export function GmPlayersManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Tất cả vai trò</SelectItem>
+                  <SelectItem value="ALL">All Roles</SelectItem>
                   <SelectItem value="PLAYER">Player</SelectItem>
                   <SelectItem value="GAME_MASTER">Game Master</SelectItem>
                 </SelectContent>
@@ -182,12 +182,12 @@ export function GmPlayersManager({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit">Tìm kiếm</Button>
+              <Button type="submit">Search</Button>
               {hasFilters && (
                 <Button asChild variant="outline">
                   <Link href="/gm/players">
                     <RotateCcwIcon aria-hidden="true" />
-                    <span>Đặt lại</span>
+                    <span>Reset</span>
                   </Link>
                 </Button>
               )}
@@ -204,10 +204,10 @@ export function GmPlayersManager({
             className="flex items-center gap-2 text-lg font-semibold text-foreground"
           >
             <UsersIcon aria-hidden="true" className="size-5 text-primary" />
-            <span>Tài khoản &amp; Trạng thái Save Slots</span>
+            <span>Accounts &amp; Save Slots Status</span>
           </h2>
           <p className="font-mono text-xs text-muted-foreground">
-            {totalPlayerCount} tài khoản (Trang {page} / {totalPlayerPages})
+            {totalPlayerCount} accounts (Page {page} / {totalPlayerPages})
           </p>
         </div>
 
@@ -216,10 +216,10 @@ export function GmPlayersManager({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Người chơi</TableHead>
-                  <TableHead>Vai trò</TableHead>
-                  <TableHead>Save Slots đang hoạt động</TableHead>
-                  <TableHead className="text-right">Đã xóa</TableHead>
+                  <TableHead>Player</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Active Save Slots</TableHead>
+                  <TableHead className="text-right">Deleted</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -229,7 +229,7 @@ export function GmPlayersManager({
                       colSpan={4}
                       className="py-10 text-center text-muted-foreground"
                     >
-                      Không tìm thấy tài khoản nào phù hợp.
+                      No matching accounts found.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -238,7 +238,7 @@ export function GmPlayersManager({
                       <TableCell>
                         <div className="space-y-0.5">
                           <p className="font-semibold text-foreground">
-                            {player.name || "(Chưa đặt tên)"}
+                            {player.name || "(Unnamed)"}
                           </p>
                           <p className="font-mono text-xs text-muted-foreground">
                             {player.email}
@@ -263,7 +263,7 @@ export function GmPlayersManager({
                       <TableCell className="whitespace-normal">
                         {player.saveSlots.length === 0 ? (
                           <span className="text-xs text-muted-foreground">
-                            Chưa tạo Save nào
+                            No saves created yet
                           </span>
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
@@ -304,11 +304,11 @@ export function GmPlayersManager({
 
         {totalPlayerPages > 1 && (
           <nav
-            aria-label="Phân trang danh sách người chơi"
+            aria-label="Player list pagination"
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
           >
             <p className="font-mono text-xs text-muted-foreground">
-              Trang {page} / {totalPlayerPages}
+              Page {page} / {totalPlayerPages}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               {page > 1 ? (
@@ -322,13 +322,13 @@ export function GmPlayersManager({
                     })}
                   >
                     <ChevronLeftIcon aria-hidden="true" />
-                    <span>Trước</span>
+                    <span>Prev</span>
                   </Link>
                 </Button>
               ) : (
                 <Button variant="outline" size="sm" disabled>
                   <ChevronLeftIcon aria-hidden="true" />
-                  <span>Trước</span>
+                  <span>Prev</span>
                 </Button>
               )}
 
@@ -359,13 +359,13 @@ export function GmPlayersManager({
                       logPage,
                     })}
                   >
-                    <span>Sau</span>
+                    <span>Next</span>
                     <ChevronRightIcon aria-hidden="true" />
                   </Link>
                 </Button>
               ) : (
                 <Button variant="outline" size="sm" disabled>
-                  <span>Sau</span>
+                  <span>Next</span>
                   <ChevronRightIcon aria-hidden="true" />
                 </Button>
               )}
@@ -385,30 +385,30 @@ export function GmPlayersManager({
               aria-hidden="true"
               className="size-5 text-destructive"
             />
-            <span>Nhật ký Save Đã Xóa (SaveDeletionLog)</span>
+            <span>Deleted Save Logs (SaveDeletionLog)</span>
           </h2>
           <p className="font-mono text-xs text-muted-foreground">
-            {totalLogCount} bản ghi (Trang {logPage} / {totalLogPages})
+            {totalLogCount} records (Page {logPage} / {totalLogPages})
           </p>
         </div>
 
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Bấm &ldquo;Xem Snapshot&rdquo; để kiểm tra toàn bộ trang bị, Coin,
-              Pathway và tiến độ nhiệm vụ của nhân vật trước khi bị xóa.
+              Click &ldquo;View Snapshot&rdquo; to inspect full gear, Coin,
+              Pathway, and quest progress before deletion.
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nhân vật</TableHead>
-                  <TableHead>Tài khoản</TableHead>
-                  <TableHead>Slot &amp; Cấp</TableHead>
+                  <TableHead>Character</TableHead>
+                  <TableHead>Account</TableHead>
+                  <TableHead>Slot &amp; Level</TableHead>
                   <TableHead>Pathway &amp; Coin</TableHead>
-                  <TableHead>Thời điểm xóa</TableHead>
-                  <TableHead className="text-right">Chi tiết</TableHead>
+                  <TableHead>Deleted At</TableHead>
+                  <TableHead className="text-right">Details</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -418,7 +418,7 @@ export function GmPlayersManager({
                       colSpan={6}
                       className="py-10 text-center text-muted-foreground"
                     >
-                      Chưa có nhật ký Save nào bị xóa khớp bộ lọc.
+                      No deleted save logs match the current filter.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -427,7 +427,7 @@ export function GmPlayersManager({
                       <TableCell>
                         <div className="space-y-0.5">
                           <p className="font-semibold text-foreground">
-                            {log.characterName || "(Chưa đặt tên)"}
+                            {log.characterName || "(Unnamed)"}
                           </p>
                           {log.title && (
                             <p className="text-xs text-primary">{log.title}</p>
@@ -456,7 +456,7 @@ export function GmPlayersManager({
                       </TableCell>
 
                       <TableCell className="text-xs text-muted-foreground">
-                        {new Date(log.deletedAt).toLocaleString("vi-VN")}
+                        {new Date(log.deletedAt).toLocaleString("en-US")}
                       </TableCell>
 
                       <TableCell className="text-right">
@@ -467,7 +467,7 @@ export function GmPlayersManager({
                           onClick={() => setSelectedLog(log)}
                         >
                           <EyeIcon aria-hidden="true" />
-                          <span>Xem Snapshot</span>
+                          <span>View Snapshot</span>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -480,11 +480,11 @@ export function GmPlayersManager({
 
         {totalLogPages > 1 && (
           <nav
-            aria-label="Phân trang nhật ký Save đã xóa"
+            aria-label="Deleted save log pagination"
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
           >
             <p className="font-mono text-xs text-muted-foreground">
-              Trang {logPage} / {totalLogPages}
+              Page {logPage} / {totalLogPages}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               {logPage > 1 ? (
@@ -498,13 +498,13 @@ export function GmPlayersManager({
                     })}
                   >
                     <ChevronLeftIcon aria-hidden="true" />
-                    <span>Trước</span>
+                    <span>Prev</span>
                   </Link>
                 </Button>
               ) : (
                 <Button variant="outline" size="sm" disabled>
                   <ChevronLeftIcon aria-hidden="true" />
-                  <span>Trước</span>
+                  <span>Prev</span>
                 </Button>
               )}
 
@@ -535,13 +535,13 @@ export function GmPlayersManager({
                       logPage: logPage + 1,
                     })}
                   >
-                    <span>Sau</span>
+                    <span>Next</span>
                     <ChevronRightIcon aria-hidden="true" />
                   </Link>
                 </Button>
               ) : (
                 <Button variant="outline" size="sm" disabled>
-                  <span>Sau</span>
+                  <span>Next</span>
                   <ChevronRightIcon aria-hidden="true" />
                 </Button>
               )}

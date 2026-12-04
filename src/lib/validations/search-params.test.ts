@@ -31,7 +31,7 @@ describe("codex searchParams validations and helpers", () => {
 
     const itemParsed = codexSearchParamsSchema.safeParse({
       tab: "items",
-      q: "Kiếm",
+      q: "Sword",
       category: "WEAPON",
       page: 1,
     });
@@ -47,7 +47,7 @@ describe("codex searchParams validations and helpers", () => {
     expect(wrongCategory.success).toBe(false);
     if (!wrongCategory.success) {
       expect(formatSearchParamValidationError(wrongCategory.error)).toContain(
-        "quái vật",
+        "monster category",
       );
     }
 
@@ -120,11 +120,11 @@ describe("codex searchParams validations and helpers", () => {
     expect(
       buildCodexHref({
         tab: "items",
-        q: "  thuốc ",
+        q: "  potion ",
         category: "POTION",
         page: 2,
       }),
-    ).toBe("/codex?tab=items&q=thu%E1%BB%91c&category=POTION&page=2");
+    ).toBe("/codex?tab=items&q=potion&category=POTION&page=2");
 
     // Cross-tab category gets stripped safely
     expect(

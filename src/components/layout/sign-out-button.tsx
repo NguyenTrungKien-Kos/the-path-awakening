@@ -29,10 +29,10 @@ export function SignOutButton() {
       size="sm"
       disabled={isPending}
       onClick={handleSignOut}
-      aria-label="Đăng xuất khỏi tài khoản"
+      aria-label="Sign out of account"
     >
       <LogOutIcon aria-hidden="true" />
-      <span>{isPending ? "Đang thoát..." : "Đăng xuất"}</span>
+      <span>{isPending ? "Signing out..." : "Sign Out"}</span>
     </Button>
   );
 }

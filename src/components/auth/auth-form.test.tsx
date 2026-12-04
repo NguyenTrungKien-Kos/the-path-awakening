@@ -64,8 +64,12 @@ describe("AuthForm", () => {
     await user.type(screen.getByLabelText("PASSWORD"), "12345");
     await user.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
 
-    expect(await screen.findByText(/email hợp lệ/i)).toBeInTheDocument();
-    expect(screen.getByText(/ít nhất 8 ký tự/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Please enter a valid email address/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Password must be at least 8 characters/i),
+    ).toBeInTheDocument();
     expect(signUpEmailMock).not.toHaveBeenCalled();
   });
 

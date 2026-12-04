@@ -32,49 +32,49 @@ test.describe("RBAC protection & Game Master console", () => {
 
     await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
     await expect(
-      page.getByRole("heading", { name: "Trung Tâm Điều Khiển Game Master" }),
+      page.getByRole("heading", { name: "Game Master Control Center" }),
     ).toBeVisible();
 
     // Verify all 3 SVG analytics charts are rendered with accessible labels
     await expect(
       page.getByRole("img", {
-        name: /Biểu đồ tỷ lệ phân bố 3 Pathway/i,
+        name: /Distribution chart of Flamus, Aquamus, and Bloomus Pathways/i,
       }),
     ).toBeVisible();
     await expect(
       page.getByRole("img", {
-        name: /Biểu đồ phễu hoàn thành 7 nhiệm vụ chính/i,
+        name: /Completion funnel chart for the 7 main quests/i,
       }),
     ).toBeVisible();
     await expect(
       page.getByRole("img", {
-        name: /Biểu đồ phân bố cấp độ nhân vật/i,
+        name: /Character level distribution/i,
       }),
     ).toBeVisible();
 
     // Navigate to /gm/items and filter for hp-potion
-    await page.getByRole("link", { name: "Vật phẩm" }).click();
+    await page.getByRole("link", { name: "Items" }).click();
     await expect(page).toHaveURL(/\/gm\/items$/, { timeout: 15_000 });
 
-    await page.getByLabel("Tìm kiếm vật phẩm").fill("hp-potion");
-    await page.getByRole("button", { name: "Lọc" }).click();
+    await page.getByLabel("Search items").fill("hp-potion");
+    await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/\/gm\/items\?q=hp-potion/);
 
     const targetRow = page.locator("tbody tr", { hasText: "hp-potion" });
     await expect(targetRow).toBeVisible();
 
     // Open edit dialog and change buyPrice
-    await targetRow.getByRole("button", { name: "Sửa" }).click();
-    const buyPriceInput = page.getByLabel("Giá mua (Coin)");
+    await targetRow.getByRole("button", { name: "Edit" }).click();
+    const buyPriceInput = page.getByLabel("Buy Price (Coin)");
     await expect(buyPriceInput).toBeVisible();
 
     const originalPrice = await buyPriceInput.inputValue();
     const updatedPrice = originalPrice === "25" ? "35" : "25";
 
     await buyPriceInput.fill(updatedPrice);
-    await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+    await page.getByRole("button", { name: "Save Changes" }).click();
 
-    await expect(page.getByRole("status")).toContainText("Đã cập nhật vật phẩm");
+    await expect(page.getByRole("status")).toContainText("Updated item");
     await expect(targetRow).toContainText(updatedPrice);
 
     // Reload to verify PostgreSQL persistence
@@ -86,10 +86,10 @@ test.describe("RBAC protection & Game Master console", () => {
     // Restore original price to keep seeded catalog clean
     await page
       .locator("tbody tr", { hasText: "hp-potion" })
-      .getByRole("button", { name: "Sửa" })
+      .getByRole("button", { name: "Edit" })
       .click();
-    await page.getByLabel("Giá mua (Coin)").fill(originalPrice);
-    await page.getByRole("button", { name: "Lưu thay đổi" }).click();
-    await expect(page.getByRole("status")).toContainText("Đã cập nhật vật phẩm");
+    await page.getByLabel("Buy Price (Coin)").fill(originalPrice);
+    await page.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByRole("status")).toContainText("Updated item");
   });
 });

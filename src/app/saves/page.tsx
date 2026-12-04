@@ -15,7 +15,7 @@ import { prisma } from "@/lib/prisma";
 export const metadata: Metadata = {
   title: "Save Slots (Save I – Save V)",
   description:
-    "Chọn một trong 5 cuộn Save trong The Path Awakening để tiếp tục vào làng Shivering Candle hoặc bắt đầu Intro Cutscene.",
+    "Select one of 5 Save Scrolls in The Path Awakening to enter Shivering Candle or begin the Intro Cutscene.",
 };
 
 async function SaveSlotsLoader() {
@@ -114,7 +114,7 @@ export default function SavesPage() {
       bottomMeta={
         <>
           <span>The Path Awakening · Save I – Save V</span>
-          <span className="hidden sm:inline">Chọn cuộn Save để bắt đầu</span>
+          <span className="hidden sm:inline">Select a Save Scroll to begin</span>
         </>
       }
     >

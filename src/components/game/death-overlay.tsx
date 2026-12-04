@@ -53,7 +53,7 @@ export function DeathOverlay({
         posY: result.posY,
       });
     } catch {
-      setErrorMessage("Không thể hồi sinh về làng lúc này. Vui lòng thử lại.");
+      setErrorMessage("Unable to revive in the village right now. Please try again.");
     } finally {
       setIsReviving(false);
     }
@@ -80,8 +80,8 @@ export function DeathOverlay({
             You Have Fallen
           </h2>
           <p id="death-overlay-desc" className="text-sm text-zinc-300">
-            Ngọn lửa sinh mệnh đã vụt tắt giữa rừng đêm. Hồi sinh tại làng
-            Shivering Candle với đầy đủ HP và Mana.
+            Your flame of life was extinguished in the dark woods. Revive in
+            Shivering Candle with full HP and Mana.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export function DeathOverlay({
           className="w-full bg-red-600 text-white hover:bg-red-500"
         >
           <RotateCcwIcon aria-hidden="true" className="size-4" />
-          <span>{isReviving ? "Đang trở về làng..." : "Come Back"}</span>
+          <span>{isReviving ? "Returning to village..." : "Come Back"}</span>
         </Button>
       </div>
     </div>

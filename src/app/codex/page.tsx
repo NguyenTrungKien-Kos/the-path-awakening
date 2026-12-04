@@ -45,17 +45,17 @@ import {
 } from "@/lib/validations/search-params";
 
 export const metadata: Metadata = {
-  title: "Codex Thế Giới",
+  title: "World Codex",
   description:
-    "Tra cứu Sổ Tay Quái Vật (Bestiary) và Kho Vật Phẩm (Items) trong thế giới Shivering Candle — The Path Awakening.",
+    "Browse the Bestiary and Item Catalog in the world of Shivering Candle — The Path Awakening.",
 };
 
 const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
-  elder: "Già Làng",
+  elder: "Village Elder",
   luna: "Luna",
-  bloomer: "Thầy thuốc Bloomer",
-  gareth: "Lính gác Gareth",
-  orin: "Thợ rèn Orin",
+  bloomer: "Healer Bloomer",
+  gareth: "Guard Gareth",
+  orin: "Blacksmith Orin",
 };
 
 function resolveSprite(spriteKey: string, fallback: SpriteKey): SpriteKey {
@@ -148,7 +148,7 @@ function MonsterCard({ monster }: { monster: CodexMonsterRecord }) {
           </div>
 
           <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-            <dt className="text-muted-foreground">EXP thưởng</dt>
+            <dt className="text-muted-foreground">EXP Reward</dt>
             <dd className="mt-0.5 font-mono font-semibold text-bloomus">
               +{monster.expReward}
             </dd>
@@ -157,7 +157,7 @@ function MonsterCard({ monster }: { monster: CodexMonsterRecord }) {
           <div className="col-span-2 rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2 sm:col-span-2">
             <dt className="flex items-center gap-1 text-muted-foreground">
               <CoinsIcon aria-hidden="true" className="size-3 text-primary" />
-              <span>Coin rơi</span>
+              <span>Coin Drop</span>
             </dt>
             <dd className="mt-0.5 font-mono font-semibold text-primary">
               {monster.coinMin} – {monster.coinMax} Coin
@@ -167,7 +167,7 @@ function MonsterCard({ monster }: { monster: CodexMonsterRecord }) {
 
         {monster.dropItemSlug && (
           <p className="text-xs text-muted-foreground">
-            Vật phẩm rơi:{" "}
+            Item drop:{" "}
             <span className="font-mono text-foreground">
               {monster.dropItemSlug}
             </span>{" "}
@@ -200,14 +200,14 @@ function ItemCard({ item }: { item: CodexItemRecord }) {
   }
   if (item.hpRestore > 0) {
     statEntries.push({
-      label: "Hồi HP",
+      label: "Restore HP",
       value: `+${item.hpRestore}`,
       toneClass: "text-bloomus",
     });
   }
   if (item.manaRestore > 0) {
     statEntries.push({
-      label: "Hồi MN",
+      label: "Restore MN",
       value: `+${item.manaRestore}`,
       toneClass: "text-aquamus",
     });
@@ -233,7 +233,7 @@ function ItemCard({ item }: { item: CodexItemRecord }) {
               <CardTitle className="text-base">{item.name}</CardTitle>
               {item.isStoryProtected && (
                 <Badge variant="phantomite" className="px-2 py-0 text-[11px]">
-                  Cốt truyện
+                  Story
                 </Badge>
               )}
             </div>
@@ -275,15 +275,15 @@ function ItemCard({ item }: { item: CodexItemRecord }) {
 
         <dl className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-            <dt className="text-muted-foreground">Giá mua</dt>
+            <dt className="text-muted-foreground">Buy Price</dt>
             <dd className="mt-0.5 font-mono font-semibold text-primary">
-              {item.buyPrice > 0 ? `${item.buyPrice} Coin` : "Không bán"}
+              {item.buyPrice > 0 ? `${item.buyPrice} Coin` : "Not for sale"}
             </dd>
           </div>
           <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-            <dt className="text-muted-foreground">Giá bán</dt>
+            <dt className="text-muted-foreground">Sell Price</dt>
             <dd className="mt-0.5 font-mono font-semibold text-foreground">
-              {item.sellPrice > 0 ? `${item.sellPrice} Coin` : "Không bán"}
+              {item.sellPrice > 0 ? `${item.sellPrice} Coin` : "Unsellable"}
             </dd>
           </div>
         </dl>
@@ -313,11 +313,11 @@ function CodexPagination({
 
   return (
     <nav
-      aria-label="Phân trang Codex"
+      aria-label="Codex pagination"
       className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
     >
       <p className="font-mono text-xs text-muted-foreground">
-        Trang {page} / {totalPages}
+        Page {page} / {totalPages}
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -325,16 +325,16 @@ function CodexPagination({
           <Button asChild variant="outline" size="sm">
             <Link
               href={buildCodexHref({ tab, q, category, page: page - 1 })}
-              aria-label="Trang trước"
+              aria-label="Previous page"
             >
               <ChevronLeftIcon aria-hidden="true" />
-              <span>Trước</span>
+              <span>Prev</span>
             </Link>
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled aria-label="Trang trước">
+          <Button variant="outline" size="sm" disabled aria-label="Previous page">
             <ChevronLeftIcon aria-hidden="true" />
-            <span>Trước</span>
+            <span>Prev</span>
           </Button>
         )}
 
@@ -351,7 +351,7 @@ function CodexPagination({
               <Link
                 href={buildCodexHref({ tab, q, category, page: pageNumber })}
                 aria-current={isCurrent ? "page" : undefined}
-                aria-label={`Trang ${pageNumber}`}
+                aria-label={`Page ${pageNumber}`}
               >
                 {pageNumber}
               </Link>
@@ -363,15 +363,15 @@ function CodexPagination({
           <Button asChild variant="outline" size="sm">
             <Link
               href={buildCodexHref({ tab, q, category, page: page + 1 })}
-              aria-label="Trang sau"
+              aria-label="Next page"
             >
-              <span>Sau</span>
+              <span>Next</span>
               <ChevronRightIcon aria-hidden="true" />
             </Link>
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled aria-label="Trang sau">
-            <span>Sau</span>
+          <Button variant="outline" size="sm" disabled aria-label="Next page">
+            <span>Next</span>
             <ChevronRightIcon aria-hidden="true" />
           </Button>
         )}
@@ -411,20 +411,20 @@ async function CodexContent({
           {result.tab === "monsters" ? (
             <>
               <SkullIcon aria-hidden="true" className="size-5 text-flamus" />
-              <span>Danh sách Quái vật &amp; Boss</span>
+              <span>Monsters &amp; Bosses</span>
             </>
           ) : (
             <>
               <SparklesIcon aria-hidden="true" className="size-5 text-primary" />
-              <span>Danh sách Vật phẩm &amp; Trang bị</span>
+              <span>Items &amp; Equipment</span>
             </>
           )}
         </h2>
 
         <p className="font-mono text-xs text-muted-foreground">
           {result.totalCount === 0
-            ? "0 mục được hiển thị"
-            : `Hiển thị ${rangeStart}–${rangeEnd} trên ${result.totalCount} mục`}
+            ? "0 entries displayed"
+            : `Showing ${rangeStart}–${rangeEnd} of ${result.totalCount} entries`}
         </p>
       </div>
 
@@ -437,15 +437,15 @@ async function CodexContent({
             />
             <div className="space-y-1">
               <p className="font-semibold text-foreground">
-                Không tìm thấy dữ liệu phù hợp
+                No matching entries found
               </p>
               <p className="text-sm text-muted-foreground">
-                Hãy thử đổi từ khóa tìm kiếm hoặc chọn lại phân loại khác.
+                Try changing your search keyword or selecting another category.
               </p>
             </div>
             <Button asChild variant="outline" size="sm">
               <Link href={buildCodexHref({ tab: result.tab })}>
-                Đặt lại bộ lọc
+                Reset Filters
               </Link>
             </Button>
           </CardContent>
@@ -508,19 +508,19 @@ export default function CodexPage({
                 Codex · Shivering Candle
               </Badge>
               <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                Từ Điển Thế Giới (Codex)
+                World Encyclopedia (Codex)
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Tra cứu thông số quái vật, Boss, trang bị, thuốc và tinh thể trong
-                thế giới <strong className="text-foreground">The Path Awakening</strong>.
-                Mọi thay đổi từ Game Master được đồng bộ trực tiếp từ cơ sở dữ liệu.
+                Browse monster stats, Bosses, gear, potions, and crystals in the
+                world of <strong className="text-foreground">The Path Awakening</strong>.
+                All Game Master updates sync directly from the database.
               </p>
             </div>
 
             <Button asChild size="sm" className="w-fit">
               <Link href="/saves">
                 <SwordsIcon aria-hidden="true" />
-                <span>Vào Save Slots</span>
+                <span>Go to Save Slots</span>
               </Link>
             </Button>
           </div>

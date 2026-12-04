@@ -13,9 +13,9 @@ import {
 import { clampPage, type RawSearchParams } from "@/lib/validations/search-params";
 
 export const metadata: Metadata = {
-  title: "GM Quản Lý Người Chơi & Log Save Đã Xóa",
+  title: "GM Players & Deleted Save Logs",
   description:
-    "Tra cứu tài khoản người chơi, trạng thái các Save Slots và kiểm tra snapshot nhân vật trong SaveDeletionLog.",
+    "Search player accounts, inspect active Save Slots, and review character snapshots in SaveDeletionLog.",
 };
 
 async function GmPlayersContent({
@@ -176,12 +176,11 @@ export default function GmPlayersPage({
       <div className="space-y-2">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           <UsersIcon aria-hidden="true" className="size-6 text-primary" />
-          <span>Quản Lý Người Chơi &amp; Nhật Ký Save Đã Xóa</span>
+          <span>Players &amp; Deleted Save Logs</span>
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Tìm kiếm, lọc và phân trang danh sách tài khoản, theo dõi tiến độ các
-          Save Slots đang chơi và kiểm tra lại toàn bộ snapshot của những Save
-          đã xóa.
+          Search, filter, and paginate accounts, monitor active Save Slot
+          progress, and inspect full snapshots of deleted saves.
         </p>
       </div>
 

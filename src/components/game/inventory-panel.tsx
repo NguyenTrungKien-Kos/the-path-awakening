@@ -71,19 +71,19 @@ export interface InventoryPanelProps {
 const BAG_GRID_SLOTS = 20;
 
 const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
-  WEAPON: "Vũ khí",
-  ARMOR: "Áo giáp",
-  POTION: "Thuốc",
-  MATERIAL: "Nguyên liệu",
-  QUEST_ITEM: "Vật phẩm nhiệm vụ",
-  CRYSTAL: "Tinh thể",
+  WEAPON: "Weapon",
+  ARMOR: "Armor",
+  POTION: "Potion",
+  MATERIAL: "Material",
+  QUEST_ITEM: "Quest Item",
+  CRYSTAL: "Crystal",
 };
 
 const INFUSION_LABELS: Readonly<Record<PathwayType, string>> = {
   NONE: "",
-  FLAMUS: "Hàn Flamus (+Lửa)",
-  AQUAMUS: "Hàn Aquamus (+Nước)",
-  BLOOMUS: "Hàn Bloomus (+Mộc)",
+  FLAMUS: "Infused Flamus (+Fire)",
+  AQUAMUS: "Infused Aquamus (+Water)",
+  BLOOMUS: "Infused Bloomus (+Nature)",
 };
 
 function resolveItemSprite(iconKey: string): SpriteKey {
@@ -98,17 +98,17 @@ function formatDetailedStats(item: InventoryItemEntry): Array<{
   value: string;
 }> {
   const rows: Array<{ label: string; value: string }> = [];
-  if (item.atkBonus > 0) rows.push({ label: "Tấn công", value: `+${item.atkBonus} ATK` });
-  if (item.defBonus > 0) rows.push({ label: "Phòng thủ", value: `+${item.defBonus} DEF` });
-  if (item.hpRestore > 0) rows.push({ label: "Hồi máu", value: `+${item.hpRestore} HP` });
-  if (item.manaRestore > 0) rows.push({ label: "Hồi Mana", value: `+${item.manaRestore} MN` });
+  if (item.atkBonus > 0) rows.push({ label: "Attack", value: `+${item.atkBonus} ATK` });
+  if (item.defBonus > 0) rows.push({ label: "Defense", value: `+${item.defBonus} DEF` });
+  if (item.hpRestore > 0) rows.push({ label: "Restore HP", value: `+${item.hpRestore} HP` });
+  if (item.manaRestore > 0) rows.push({ label: "Restore Mana", value: `+${item.manaRestore} MN` });
   if (item.infusedPathway !== "NONE") {
     rows.push({
-      label: "Nguyên tố",
+      label: "Element",
       value: INFUSION_LABELS[item.infusedPathway],
     });
   }
-  rows.push({ label: "Số lượng", value: `${item.quantity}` });
+  rows.push({ label: "Quantity", value: `${item.quantity}` });
   return rows;
 }
 
@@ -177,8 +177,8 @@ function InventoryPanelBody({
       setStatusMessage({
         kind: "success",
         text: result.isEquipped
-          ? `Đã trang bị ${item.name}.`
-          : `Đã gỡ ${item.name}.`,
+          ? `Equipped ${item.name}.`
+          : `Unequipped ${item.name}.`,
       });
       onItemToggled?.({
         saveInventoryId: result.saveInventoryId,
@@ -188,7 +188,7 @@ function InventoryPanelBody({
     } catch {
       setStatusMessage({
         kind: "error",
-        text: "Không thể cập nhật trang bị lúc này.",
+        text: "Unable to update equipment right now.",
       });
     } finally {
       setIsMutating(false);
@@ -212,7 +212,7 @@ function InventoryPanelBody({
 
       setStatusMessage({
         kind: "success",
-        text: `Đã dùng ${item.name} (+${result.hpRestored} HP, +${result.manaRestored} MN).`,
+        text: `Used ${item.name} (+${result.hpRestored} HP, +${result.manaRestored} MN).`,
       });
       onItemConsumed?.({
         saveInventoryId: result.saveInventoryId,
@@ -223,7 +223,7 @@ function InventoryPanelBody({
     } catch {
       setStatusMessage({
         kind: "error",
-        text: "Không thể sử dụng vật phẩm lúc này.",
+        text: "Unable to use this item right now.",
       });
     } finally {
       setIsMutating(false);
@@ -236,7 +236,7 @@ function InventoryPanelBody({
         <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
           <DialogTitle className="flex items-center gap-2 text-lg text-foreground">
             <BackpackIcon aria-hidden="true" className="size-5 text-primary" />
-            <span>Trang Bị & Túi Đồ — {characterName}</span>
+            <span>Equipment &amp; Inventory — {characterName}</span>
           </DialogTitle>
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <Badge variant="outline">Lv.{level}</Badge>
@@ -249,8 +249,8 @@ function InventoryPanelBody({
           </div>
         </div>
         <DialogDescription>
-          Bấm vào một ô vật phẩm trong lưới túi đồ để phóng lớn hình ảnh, xem Lore và
-          trang bị hoặc sử dụng.
+          Click an item slot in the bag grid to enlarge its sprite, read its Lore,
+          and equip or consume it.
         </DialogDescription>
       </DialogHeader>
 
@@ -273,7 +273,7 @@ function InventoryPanelBody({
           {/* Equipped Gear Slots */}
           <div className="space-y-2">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Ô Trang Bị Đang Mặc
+              Equipped Gear
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -284,8 +284,8 @@ function InventoryPanelBody({
                 }
                 aria-label={
                   equippedWeapon
-                    ? `Ô Vũ khí đang mặc: ${equippedWeapon.name}`
-                    : "Ô Vũ khí trống"
+                    ? `Equipped weapon slot: ${equippedWeapon.name}`
+                    : "Empty weapon slot"
                 }
                 className={cn(
                   "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
@@ -310,10 +310,10 @@ function InventoryPanelBody({
                 </div>
                 <div className="min-w-0">
                   <span className="block text-[11px] text-muted-foreground">
-                    Vũ khí
+                    Weapon
                   </span>
                   <span className="block truncate text-xs font-medium text-foreground">
-                    {equippedWeapon ? equippedWeapon.name : "Chưa trang bị"}
+                    {equippedWeapon ? equippedWeapon.name : "Empty"}
                   </span>
                 </div>
               </button>
@@ -326,8 +326,8 @@ function InventoryPanelBody({
                 }
                 aria-label={
                   equippedArmor
-                    ? `Ô Áo giáp đang mặc: ${equippedArmor.name}`
-                    : "Ô Áo giáp trống"
+                    ? `Equipped armor slot: ${equippedArmor.name}`
+                    : "Empty armor slot"
                 }
                 className={cn(
                   "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
@@ -352,10 +352,10 @@ function InventoryPanelBody({
                 </div>
                 <div className="min-w-0">
                   <span className="block text-[11px] text-muted-foreground">
-                    Áo giáp
+                    Armor
                   </span>
                   <span className="block truncate text-xs font-medium text-foreground">
-                    {equippedArmor ? equippedArmor.name : "Chưa trang bị"}
+                    {equippedArmor ? equippedArmor.name : "Empty"}
                   </span>
                 </div>
               </button>
@@ -365,11 +365,11 @@ function InventoryPanelBody({
           {/* Minecraft-style Grid */}
           <div className="space-y-2">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Lưới Túi Đồ ({items.length}/{BAG_GRID_SLOTS})
+              Bag Grid ({items.length}/{BAG_GRID_SLOTS})
             </p>
             <div
               role="grid"
-              aria-label="Lưới ô túi đồ"
+              aria-label="Inventory grid"
               className="grid grid-cols-4 gap-2 sm:grid-cols-5"
             >
               {bagSlots.map((slotItem, index) => {
@@ -390,7 +390,7 @@ function InventoryPanelBody({
                   <button
                     key={slotItem.saveInventoryId}
                     type="button"
-                    aria-label={`Chọn ${slotItem.name}`}
+                    aria-label={`Select ${slotItem.name}`}
                     aria-pressed={isSelected}
                     onClick={() => {
                       setSelectedId(slotItem.saveInventoryId);
@@ -413,7 +413,7 @@ function InventoryPanelBody({
                     />
                     {slotItem.isEquipped && (
                       <span
-                        title="Đang trang bị"
+                        title="Equipped"
                         className="absolute top-1 left-1 rounded bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground"
                       >
                         E
@@ -433,7 +433,7 @@ function InventoryPanelBody({
 
         {/* Right: Empty Inspector Panel until an item is clicked */}
         <aside
-          aria-label="Chi tiết vật phẩm đã chọn"
+          aria-label="Selected item details"
           aria-live="polite"
           className="flex flex-col justify-between rounded-xl border border-border bg-background/70 p-4"
         >
@@ -443,7 +443,7 @@ function InventoryPanelBody({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={getSpriteSrc(resolveItemSprite(selectedItem.iconKey))}
-                  alt={`Phóng lớn ${selectedItem.name}`}
+                  alt={`Enlarged ${selectedItem.name}`}
                   width={96}
                   height={96}
                   className="pixel-art size-24 object-contain"
@@ -458,7 +458,7 @@ function InventoryPanelBody({
                     </Badge>
                     {selectedItem.isEquipped && (
                       <Badge variant="default" className="text-xs">
-                        Đang trang bị
+                        Equipped
                       </Badge>
                     )}
                     {selectedItem.infusedPathway !== "NONE" && (
@@ -482,7 +482,7 @@ function InventoryPanelBody({
 
               <div className="space-y-2">
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Chỉ số chi tiết
+                  Detailed Stats
                 </p>
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   {formatDetailedStats(selectedItem).map((stat) => (
@@ -508,8 +508,8 @@ function InventoryPanelBody({
                 />
               </div>
               <p className="max-w-56 text-sm text-muted-foreground">
-                Chọn một vật phẩm trong lưới túi đồ để phóng lớn hình ảnh, xem Lore
-                và chỉ số chi tiết.
+                Select an item from the bag grid to enlarge its sprite, view Lore,
+                and inspect stats.
               </p>
             </div>
           )}
@@ -524,7 +524,7 @@ function InventoryPanelBody({
                   disabled={isMutating}
                   onClick={() => handleToggleEquip(selectedItem)}
                 >
-                  {selectedItem.isEquipped ? "Gỡ trang bị" : "Trang bị"}
+                  {selectedItem.isEquipped ? "Unequip" : "Equip"}
                 </Button>
               )}
 
@@ -535,12 +535,12 @@ function InventoryPanelBody({
                 disabled={isMutating}
                 onClick={() => handleConsume(selectedItem)}
               >
-                Sử dụng
+                Use
               </Button>
             )}
 
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Đóng
+              Close
             </Button>
           </div>
         </aside>

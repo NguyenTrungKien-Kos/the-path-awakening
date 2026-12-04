@@ -8,14 +8,14 @@ const TWELVE_STARS = Array.from({ length: 12 }, (_, index) => {
   const angle = (index / 12) * Math.PI * 2 - Math.PI / 2;
   return {
     index,
-    cx: 400 + Math.cos(angle) * 108,
-    cy: 165 + Math.sin(angle) * 108,
+    cx: Math.round(480 + Math.cos(angle) * 116),
+    cy: Math.round(170 + Math.sin(angle) * 116),
   };
 });
 
 /**
- * Renders Dark Fantasy layered SVG artwork for each of the 6 Intro Cutscene slides.
- * Supports external PNG override when `slide.useExternalImage` is enabled.
+ * Renders full-bleed pixel-fantasy SVG backgrounds for each cutscene slide.
+ * Automatically swaps when `slide` changes, and supports PNG overrides via `useExternalImage`.
  */
 export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
   if (slide.useExternalImage) {
@@ -24,6 +24,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
       <img
         src={slide.externalImagePath}
         alt={slide.title}
+        data-artwork-key={slide.artworkKey}
         className="pixel-art h-full w-full object-cover"
       />
     );
@@ -31,152 +32,366 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
 
   return (
     <svg
-      viewBox="0 0 800 380"
+      viewBox="0 0 960 540"
+      preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={slide.title}
-      className="h-full w-full select-none"
+      data-artwork-key={slide.artworkKey}
+      shapeRendering="crispEdges"
+      className="pixel-art h-full w-full select-none"
     >
       <title>{slide.title}</title>
       <defs>
-        <linearGradient id="bg-night" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#090a14" />
-          <stop offset="100%" stopColor="#161829" />
+        <linearGradient id="sky-pantheon" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#080a18" />
+          <stop offset="65%" stopColor="#161b36" />
+          <stop offset="100%" stopColor="#26233a" />
         </linearGradient>
-        <radialGradient id="glow-gold" cx="50%" cy="45%" r="50%">
-          <stop offset="0%" stopColor="#e5a93c" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#e5a93c" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="glow-phantom" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="#c792ff" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#c792ff" stopOpacity="0" />
-        </radialGradient>
+        <linearGradient id="sky-betrayal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#191220" />
+          <stop offset="50%" stopColor="#2b1224" />
+          <stop offset="100%" stopColor="#120b1a" />
+        </linearGradient>
+        <linearGradient id="sky-dark-pathway" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#090713" />
+          <stop offset="60%" stopColor="#1d1130" />
+          <stop offset="100%" stopColor="#0f0b1c" />
+        </linearGradient>
+        <linearGradient id="sky-candle" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#0a0e1d" />
+          <stop offset="70%" stopColor="#1b2038" />
+          <stop offset="100%" stopColor="#2a1d18" />
+        </linearGradient>
+        <linearGradient id="sky-sparks" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#070a15" />
+          <stop offset="70%" stopColor="#12182d" />
+          <stop offset="100%" stopColor="#0a0c16" />
+        </linearGradient>
+        <linearGradient id="sky-awakening" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#0c0f1e" />
+          <stop offset="60%" stopColor="#211d29" />
+          <stop offset="100%" stopColor="#141118" />
+        </linearGradient>
       </defs>
-
-      <rect width="800" height="380" fill="url(#bg-night)" />
 
       {slide.artworkKey === "pantheon-dawn" && (
         <g>
-          <circle cx="400" cy="165" r="180" fill="url(#glow-gold)" />
+          <rect width="960" height="540" fill="url(#sky-pantheon)" />
+          {/* Pixel stars */}
+          {[
+            [90, 52],
+            [170, 96],
+            [256, 44],
+            [330, 82],
+            [635, 68],
+            [725, 42],
+            [820, 96],
+            [880, 56],
+            [120, 180],
+            [840, 175],
+          ].map(([x, y]) => (
+            <rect
+              key={`${x}-${y}`}
+              x={x}
+              y={y}
+              width="6"
+              height="6"
+              fill="#f8e3a1"
+              fillOpacity="0.75"
+            />
+          ))}
+          {/* Golden celestial halo (pixel stepped rings) */}
           <circle
-            cx="400"
-            cy="165"
-            r="108"
+            cx="480"
+            cy="170"
+            r="142"
+            fill="#e5a93c"
+            fillOpacity="0.09"
+          />
+          <circle
+            cx="480"
+            cy="170"
+            r="116"
             fill="none"
             stroke="#e5a93c"
-            strokeOpacity="0.35"
-            strokeWidth="2"
-            strokeDasharray="6 6"
+            strokeOpacity="0.45"
+            strokeWidth="4"
+            strokeDasharray="10 8"
           />
           {TWELVE_STARS.map((star) => (
             <g key={star.index}>
-              <circle cx={star.cx} cy={star.cy} r="10" fill="#e5a93c" fillOpacity="0.25" />
-              <circle cx={star.cx} cy={star.cy} r="4.5" fill="#f8d884" />
+              <rect
+                x={star.cx - 8}
+                y={star.cy - 8}
+                width="16"
+                height="16"
+                fill="#e5a93c"
+                fillOpacity="0.28"
+              />
+              <rect
+                x={star.cx - 4}
+                y={star.cy - 4}
+                width="8"
+                height="8"
+                fill="#ffe599"
+              />
             </g>
           ))}
-          <polygon points="400,118 424,165 400,212 376,165" fill="#e5a93c" fillOpacity="0.8" />
-          <path d="M0 320 L180 250 L310 295 L420 235 L580 290 L710 245 L800 300 L800 380 L0 380 Z" fill="#0d0f1b" />
+          {/* Central radiant crystal */}
+          <polygon
+            points="480,104 516,170 480,236 444,170"
+            fill="#e5a93c"
+          />
+          <polygon
+            points="480,120 502,170 480,220 458,170"
+            fill="#fff0b8"
+          />
+          {/* Distant pixel temple silhouette & mountains */}
+          <rect x="0" y="340" width="960" height="200" fill="#101325" />
+          <rect x="350" y="290" width="260" height="60" fill="#1b203b" />
+          {[370, 415, 470, 525, 570].map((px) => (
+            <rect key={px} x={px} y="250" width="20" height="90" fill="#252c4d" />
+          ))}
+          <polygon points="340,254 480,210 620,254" fill="#2d345c" />
+          <rect x="0" y="368" width="960" height="172" fill="#090b15" />
         </g>
       )}
 
       {slide.artworkKey === "betrayal-war" && (
         <g>
-          <rect x="0" y="0" width="400" height="380" fill="#17131a" fillOpacity="0.7" />
-          <rect x="400" y="0" width="400" height="380" fill="#1b1027" fillOpacity="0.7" />
-          <path d="M398 15 L415 110 L385 190 L422 275 L395 365" fill="none" stroke="#ff8f8f" strokeWidth="4" />
+          <rect width="960" height="540" fill="url(#sky-betrayal)" />
+          {/* Split heaven glow */}
+          <rect x="0" y="0" width="460" height="380" fill="#e5a93c" fillOpacity="0.06" />
+          <rect x="500" y="0" width="460" height="380" fill="#c792ff" fillOpacity="0.09" />
+          {/* Jagged pixel lightning rift */}
+          <rect x="472" y="0" width="16" height="84" fill="#ff9e9e" />
+          <rect x="452" y="84" width="28" height="72" fill="#ff6b6b" />
+          <rect x="480" y="156" width="24" height="80" fill="#ff9e9e" />
+          <rect x="448" y="236" width="32" height="76" fill="#ff6b6b" />
+          <rect x="476" y="312" width="18" height="80" fill="#ff9e9e" />
+          {/* 6 Radiant Stars vs 6 Fallen Shards */}
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <circle
-              key={`good-${i}`}
-              cx={110 + (i % 3) * 75}
-              cy={105 + Math.floor(i / 3) * 85}
-              r="11"
-              fill="#e5a93c"
-            />
+            <g key={`light-${i}`}>
+              <rect
+                x={110 + (i % 3) * 100}
+                y={85 + Math.floor(i / 3) * 95}
+                width="26"
+                height="26"
+                fill="#e5a93c"
+                fillOpacity="0.28"
+              />
+              <rect
+                x={116 + (i % 3) * 100}
+                y={91 + Math.floor(i / 3) * 95}
+                width="14"
+                height="14"
+                fill="#ffd875"
+              />
+            </g>
           ))}
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <polygon
-              key={`evil-${i}`}
-              points={`${515 + (i % 3) * 75},${92 + Math.floor(i / 3) * 85} ${527 + (i % 3) * 75},${114 + Math.floor(i / 3) * 85} ${503 + (i % 3) * 75},${114 + Math.floor(i / 3) * 85}`}
-              fill="#c792ff"
-            />
+            <g key={`dark-${i}`}>
+              <polygon
+                points={`${615 + (i % 3) * 100},${75 + Math.floor(i / 3) * 95} ${632 + (i % 3) * 100},${105 + Math.floor(i / 3) * 95} ${598 + (i % 3) * 100},${105 + Math.floor(i / 3) * 95}`}
+                fill="#c792ff"
+              />
+            </g>
           ))}
-          <path d="M0 325 L260 285 L400 335 L560 280 L800 325 L800 380 L0 380 Z" fill="#090a12" />
+          {/* Shattered ruins */}
+          <rect x="0" y="356" width="960" height="184" fill="#0d0a13" />
+          <rect x="140" y="290" width="44" height="70" fill="#201929" />
+          <rect x="760" y="280" width="52" height="80" fill="#22152e" />
+          <rect x="290" y="325" width="90" height="36" fill="#181220" />
+          <rect x="570" y="320" width="110" height="40" fill="#181220" />
         </g>
       )}
 
       {slide.artworkKey === "dark-pathway" && (
         <g>
-          <circle cx="400" cy="190" r="190" fill="url(#glow-phantom)" />
-          <polygon points="365,310 385,115 415,115 435,310" fill="#1d1830" stroke="#c792ff" strokeOpacity="0.5" strokeWidth="2" />
-          <path d="M398 110 C385 88, 415 72, 400 45 C425 70, 422 95, 398 110 Z" fill="#c792ff" />
-          <path d="M400 305 Q290 280 180 320 T40 300" fill="none" stroke="#c792ff" strokeWidth="4" strokeOpacity="0.65" />
-          <path d="M400 305 Q510 275 620 320 T770 295" fill="none" stroke="#c792ff" strokeWidth="4" strokeOpacity="0.65" />
-          {[90, 165, 625, 705].map((x) => (
-            <polygon key={x} points={`${x},320 ${x + 28},195 ${x + 56},320`} fill="#0e111d" />
+          <rect width="960" height="540" fill="url(#sky-dark-pathway)" />
+          <circle cx="480" cy="195" r="190" fill="#c792ff" fillOpacity="0.14" />
+          {/* Ancient corrupted obelisk & violet flame */}
+          <rect x="444" y="130" width="72" height="220" fill="#1e1733" />
+          <rect x="454" y="140" width="52" height="200" fill="#2a1f47" />
+          <rect x="468" y="88" width="24" height="36" fill="#c792ff" />
+          <rect x="474" y="64" width="12" height="24" fill="#f0d9ff" />
+          {/* Violet corruption veins across forest floor */}
+          <rect x="120" y="346" width="720" height="10" fill="#9d5cff" fillOpacity="0.65" />
+          <rect x="220" y="330" width="120" height="8" fill="#c792ff" fillOpacity="0.5" />
+          <rect x="610" y="332" width="140" height="8" fill="#c792ff" fillOpacity="0.5" />
+          {/* Pixel dark pine trees */}
+          {[70, 160, 260, 640, 740, 830].map((x, idx) => (
+            <g key={x}>
+              <rect x={x + 22} y="300" width="14" height="55" fill="#100d1b" />
+              <polygon
+                points={`${x},305 ${x + 29},${185 + (idx % 2) * 20} ${x + 58},305`}
+                fill="#141126"
+              />
+              <polygon
+                points={`${x + 6},255 ${x + 29},${155 + (idx % 2) * 20} ${x + 52},255`}
+                fill="#1b1633"
+              />
+            </g>
           ))}
-          <rect x="0" y="315" width="800" height="65" fill="#090a11" />
+          {/* Glowing goblin/wolf eyes in the dark */}
+          <rect x="210" y="316" width="6" height="6" fill="#ff6b6b" />
+          <rect x="222" y="316" width="6" height="6" fill="#ff6b6b" />
+          <rect x="712" y="314" width="6" height="6" fill="#a3ff7a" />
+          <rect x="724" y="314" width="6" height="6" fill="#a3ff7a" />
+          <rect x="0" y="352" width="960" height="188" fill="#090710" />
         </g>
       )}
 
       {slide.artworkKey === "shivering-candle" && (
         <g>
-          <circle cx="400" cy="215" r="170" fill="url(#glow-gold)" />
-          {[95, 195, 290, 520, 610, 710].map((x, idx) => (
-            <circle key={x} cx={x} cy={55 + (idx % 3) * 24} r="2" fill="#f3efe6" fillOpacity="0.7" />
+          <rect width="960" height="540" fill="url(#sky-candle)" />
+          <circle cx="480" cy="240" r="190" fill="#e5a93c" fillOpacity="0.14" />
+          {/* Moon & night stars */}
+          <rect x="130" y="56" width="44" height="44" fill="#f5e6ba" />
+          <rect x="148" y="56" width="26" height="26" fill="#0a0e1d" />
+          {[280, 390, 610, 740, 840].map((x, i) => (
+            <rect
+              key={x}
+              x={x}
+              y={54 + (i % 3) * 28}
+              width="6"
+              height="6"
+              fill="#f3efe6"
+              fillOpacity="0.7"
+            />
           ))}
-          <rect x="210" y="210" width="95" height="90" fill="#1b1f33" stroke="#e5a93c" strokeOpacity="0.3" />
-          <polygon points="200,210 257,165 315,210" fill="#2c2420" />
-          <rect x="242" y="248" width="24" height="24" fill="#e5a93c" fillOpacity="0.85" />
-          <rect x="355" y="165" width="90" height="135" fill="#20253c" stroke="#e5a93c" strokeOpacity="0.45" />
-          <polygon points="344,165 400,115 456,165" fill="#3b2820" />
-          <rect x="385" y="205" width="30" height="32" fill="#ff8552" fillOpacity="0.9" />
-          <rect x="495" y="220" width="95" height="80" fill="#1b1f33" stroke="#e5a93c" strokeOpacity="0.3" />
-          <polygon points="485,220 542,175 600,220" fill="#2c2420" />
-          <rect x="528" y="248" width="22" height="22" fill="#e5a93c" fillOpacity="0.8" />
-          <rect x="0" y="300" width="800" height="80" fill="#0c0e17" />
-          <path d="M80 300 L720 300" stroke="#e5a93c" strokeOpacity="0.3" strokeWidth="3" />
+          {/* Pixel cottages of Shivering Candle */}
+          {/* Left cottage */}
+          <rect x="200" y="236" width="128" height="114" fill="#232942" />
+          <polygon points="184,236 264,174 344,236" fill="#4f3324" />
+          <rect x="246" y="274" width="36" height="34" fill="#f7b94a" />
+          {/* Center Elder Hall */}
+          <rect x="396" y="182" width="168" height="168" fill="#2a304d" />
+          <polygon points="378,182 480,112 582,182" fill="#633c26" />
+          <rect x="456" y="234" width="48" height="48" fill="#ff8f4d" />
+          <rect x="466" y="294" width="28" height="56" fill="#4d321c" />
+          {/* Right cottage */}
+          <rect x="632" y="246" width="128" height="104" fill="#232942" />
+          <polygon points="616,246 696,186 776,246" fill="#4f3324" />
+          <rect x="678" y="280" width="34" height="32" fill="#f7b94a" />
+          {/* Wooden village palisade & warm lantern posts */}
+          <rect x="110" y="308" width="60" height="42" fill="#3a2819" />
+          <rect x="790" y="308" width="60" height="42" fill="#3a2819" />
+          <rect x="358" y="284" width="10" height="66" fill="#4d341f" />
+          <rect x="354" y="272" width="18" height="16" fill="#ffd266" />
+          <rect x="592" y="284" width="10" height="66" fill="#4d341f" />
+          <rect x="588" y="272" width="18" height="16" fill="#ffd266" />
+          <rect x="0" y="350" width="960" height="190" fill="#11131e" />
         </g>
       )}
 
       {slide.artworkKey === "pathway-sparks" && (
         <g>
-          <g>
-            <circle cx="230" cy="160" r="56" fill="#ff8552" fillOpacity="0.2" />
-            <circle cx="230" cy="160" r="24" fill="#ff8552" />
-            <text x="230" y="238" textAnchor="middle" fill="#ff8552" fontSize="15" fontWeight="bold">
-              FLAMUS
-            </text>
-          </g>
-          <g>
-            <circle cx="400" cy="135" r="56" fill="#4cc9f0" fillOpacity="0.2" />
-            <circle cx="400" cy="135" r="24" fill="#4cc9f0" />
-            <text x="400" y="213" textAnchor="middle" fill="#4cc9f0" fontSize="15" fontWeight="bold">
-              AQUAMUS
-            </text>
-          </g>
-          <g>
-            <circle cx="570" cy="160" r="56" fill="#4ade80" fillOpacity="0.2" />
-            <circle cx="570" cy="160" r="24" fill="#4ade80" />
-            <text x="570" y="238" textAnchor="middle" fill="#4ade80" fontSize="15" fontWeight="bold">
-              BLOOMUS
-            </text>
-          </g>
-          <circle cx="400" cy="290" r="18" fill="#e5a93c" fillOpacity="0.65" />
-          <path d="M365 350 C365 315, 435 315, 435 350 Z" fill="#1c2136" />
-          <rect x="0" y="340" width="800" height="40" fill="#090a12" />
+          <rect width="960" height="540" fill="url(#sky-sparks)" />
+          {/* Flamus Spark */}
+          <circle cx="250" cy="175" r="78" fill="#ff8552" fillOpacity="0.18" />
+          <rect x="226" y="151" width="48" height="48" fill="#ff8552" />
+          <rect x="236" y="161" width="28" height="28" fill="#ffd1a8" />
+          <text
+            x="250"
+            y="264"
+            textAnchor="middle"
+            fill="#ff9e73"
+            fontSize="20"
+            fontWeight="700"
+            letterSpacing="3"
+          >
+            FLAMUS
+          </text>
+
+          {/* Aquamus Spark */}
+          <circle cx="480" cy="135" r="78" fill="#4cc9f0" fillOpacity="0.18" />
+          <rect x="456" y="111" width="48" height="48" fill="#4cc9f0" />
+          <rect x="466" y="121" width="28" height="28" fill="#c7f2ff" />
+          <text
+            x="480"
+            y="224"
+            textAnchor="middle"
+            fill="#7ce0ff"
+            fontSize="20"
+            fontWeight="700"
+            letterSpacing="3"
+          >
+            AQUAMUS
+          </text>
+
+          {/* Bloomus Spark */}
+          <circle cx="710" cy="175" r="78" fill="#4ade80" fillOpacity="0.18" />
+          <rect x="686" y="151" width="48" height="48" fill="#4ade80" />
+          <rect x="696" y="161" width="28" height="28" fill="#cbffdd" />
+          <text
+            x="710"
+            y="264"
+            textAnchor="middle"
+            fill="#7ff2a8"
+            fontSize="20"
+            fontWeight="700"
+            letterSpacing="3"
+          >
+            BLOOMUS
+          </text>
+
+          {/* Energy beams converging toward mortal silhouette */}
+          <line
+            x1="250"
+            y1="199"
+            x2="480"
+            y2="335"
+            stroke="#ff8552"
+            strokeOpacity="0.45"
+            strokeWidth="4"
+            strokeDasharray="8 6"
+          />
+          <line
+            x1="480"
+            y1="159"
+            x2="480"
+            y2="335"
+            stroke="#4cc9f0"
+            strokeOpacity="0.45"
+            strokeWidth="4"
+            strokeDasharray="8 6"
+          />
+          <line
+            x1="710"
+            y1="199"
+            x2="480"
+            y2="335"
+            stroke="#4ade80"
+            strokeOpacity="0.45"
+            strokeWidth="4"
+            strokeDasharray="8 6"
+          />
+          <rect x="456" y="315" width="48" height="48" fill="#e5a93c" fillOpacity="0.45" />
+          <rect x="0" y="362" width="960" height="178" fill="#090b13" />
         </g>
       )}
 
       {slide.artworkKey === "awakening-destiny" && (
         <g>
-          <circle cx="400" cy="175" r="185" fill="url(#glow-gold)" />
-          <rect x="310" y="265" width="180" height="55" rx="6" fill="#1d2236" stroke="#e5a93c" strokeOpacity="0.4" />
-          {/* Stylized pixel-inspired sword */}
-          <rect x="394" y="105" width="12" height="125" fill="#d8dde9" />
-          <polygon points="394,105 400,82 406,105" fill="#f3efe6" />
-          <rect x="372" y="224" width="56" height="10" rx="2" fill="#e5a93c" />
-          <rect x="395" y="234" width="10" height="30" fill="#6b4423" />
-          <circle cx="400" cy="264" r="7" fill="#e5a93c" />
-          <rect x="0" y="320" width="800" height="60" fill="#090a12" />
+          <rect width="960" height="540" fill="url(#sky-awakening)" />
+          <circle cx="480" cy="195" r="190" fill="#e5a93c" fillOpacity="0.16" />
+          {/* Ancient stone pedestal */}
+          <rect x="360" y="292" width="240" height="64" fill="#23283d" />
+          <rect x="380" y="280" width="200" height="16" fill="#363d5c" />
+          {/* Pixel-fantasy Rusty Sword upright in stone */}
+          <rect x="472" y="102" width="16" height="136" fill="#cbd5e1" />
+          <rect x="476" y="84" width="8" height="18" fill="#f8fafc" />
+          <rect x="444" y="232" width="72" height="14" fill="#d99b38" />
+          <rect x="474" y="246" width="12" height="34" fill="#6b4423" />
+          {/* Torch braziers flanking the village gate */}
+          <rect x="260" y="244" width="28" height="110" fill="#25283a" />
+          <rect x="264" y="216" width="20" height="24" fill="#ff8552" />
+          <rect x="268" y="204" width="12" height="14" fill="#ffd97d" />
+          <rect x="672" y="244" width="28" height="110" fill="#25283a" />
+          <rect x="676" y="216" width="20" height="24" fill="#ff8552" />
+          <rect x="680" y="204" width="12" height="14" fill="#ffd97d" />
+          <rect x="0" y="352" width="960" height="188" fill="#0a0b12" />
         </g>
       )}
     </svg>

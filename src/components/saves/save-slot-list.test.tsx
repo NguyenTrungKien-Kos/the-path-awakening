@@ -63,11 +63,11 @@ describe("SaveSlotList", () => {
     expect(screen.getByText("Kael")).toBeInTheDocument();
     expect(
       screen.getByRole("img", {
-        name: /Kael: Giáp Da Rừng Đêm, Trường Kiếm Sắt/i,
+        name: /Kael: Nightwood Leather Armor, Iron Longsword/i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("img", { name: /nhân vật rỗng/i }),
+      screen.getAllByRole("img", { name: /Empty save slot/i }),
     ).toHaveLength(4);
   });
 
@@ -76,7 +76,7 @@ describe("SaveSlotList", () => {
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
     await user.click(
-      screen.getByRole("button", { name: /Chọn Save I: Kael/i }),
+      screen.getByRole("button", { name: /Select Save I: Kael/i }),
     );
 
     expect(screen.queryByText("SAVE II")).not.toBeInTheDocument();
@@ -84,7 +84,7 @@ describe("SaveSlotList", () => {
       name: /GAME START/i,
     });
     expect(gameStartButton).toBeInTheDocument();
-    expect(screen.getByText(/Vào làng Shivering Candle/i)).toBeInTheDocument();
+    expect(screen.getByText(/Enter Shivering Candle/i)).toBeInTheDocument();
 
     await user.click(gameStartButton);
 
@@ -103,10 +103,10 @@ describe("SaveSlotList", () => {
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
     await user.click(
-      screen.getByRole("button", { name: /Chọn Save II \(Trống\)/i }),
+      screen.getByRole("button", { name: /Select Save II \(Empty\)/i }),
     );
     expect(
-      screen.getByText(/Hành trình mới \(Intro Cutscene\)/i),
+      screen.getByText(/New Journey \(Intro Cutscene\)/i),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /GAME START/i }));
@@ -122,10 +122,10 @@ describe("SaveSlotList", () => {
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
     await user.click(
-      screen.getByRole("button", { name: /Chọn Save I: Kael/i }),
+      screen.getByRole("button", { name: /Select Save I: Kael/i }),
     );
     await user.click(
-      screen.getByRole("button", { name: /Quay lại chọn Save/i }),
+      screen.getByRole("button", { name: /Back to Save Slots/i }),
     );
 
     expect(screen.getByText("SAVE I")).toBeInTheDocument();
@@ -141,11 +141,11 @@ describe("SaveSlotList", () => {
 
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
-    await user.click(screen.getByRole("button", { name: "Xóa Save I" }));
+    await user.click(screen.getByRole("button", { name: "Delete Save I" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText(/SaveDeletionLog/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Xác nhận xóa Save" }));
+    await user.click(screen.getByRole("button", { name: "Confirm Delete Save" }));
 
     await waitFor(() => {
       expect(deleteSaveSlotActionMock).toHaveBeenCalledWith({

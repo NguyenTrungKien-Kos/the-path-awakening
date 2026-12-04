@@ -51,23 +51,23 @@ const STATUS_BADGE_MAP: Readonly<
   Record<QuestStatus, { label: string; className: string }>
 > = {
   LOCKED: {
-    label: "Chưa mở khóa",
+    label: "Locked",
     className: "border-border bg-muted/40 text-muted-foreground",
   },
   AVAILABLE: {
-    label: "Sẵn sàng nhận",
+    label: "Available",
     className: "border-primary/50 bg-primary/15 text-primary",
   },
   IN_PROGRESS: {
-    label: "Đang thực hiện",
+    label: "In Progress",
     className: "border-sky-500/50 bg-sky-500/15 text-sky-300",
   },
   READY_TO_TURN_IN: {
-    label: "Sẵn sàng trả",
+    label: "Ready to Turn In",
     className: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
   },
   COMPLETED: {
-    label: "Hoàn thành",
+    label: "Completed",
     className: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
   },
 };
@@ -112,13 +112,13 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-xs">
           <div className="flex flex-wrap items-center gap-3 font-mono text-muted-foreground">
             <span>
-              Tiến độ:{" "}
+              Progress:{" "}
               <strong className="text-foreground">
                 {Math.min(quest.progress, quest.targetCount)}/{quest.targetCount}
               </strong>
             </span>
             {quest.targetMap && (
-              <span>Khu vực: {formatMapDisplayName(quest.targetMap)}</span>
+              <span>Region: {formatMapDisplayName(quest.targetMap)}</span>
             )}
             <span>Lv.{quest.minLevel}+</span>
           </div>
@@ -181,11 +181,11 @@ export function QuestPanel({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg text-foreground">
             <ScrollTextIcon aria-hidden="true" className="size-5 text-primary" />
-            <span>Nhật Ký Nhiệm Vụ (Quest)</span>
+            <span>Quest Log</span>
           </DialogTitle>
           <DialogDescription>
-            Theo dõi chuỗi nhiệm vụ cốt truyện Shivering Candle ở nửa trên và các
-            nhiệm vụ phụ đã nhận ở nửa dưới.
+            Track the Shivering Candle main storyline in the upper section and
+            accepted side quests below.
           </DialogDescription>
         </DialogHeader>
 
@@ -197,11 +197,11 @@ export function QuestPanel({
                 id="main-quests-heading"
                 className="text-sm font-bold tracking-wide text-primary uppercase"
               >
-                Nhiệm Vụ Chính (Main Quests)
+                Main Quests
               </h3>
               <Badge variant="outline" className="font-mono text-xs">
                 {mainQuests.filter((q) => q.status === "COMPLETED").length}/
-                {mainQuests.length} hoàn thành
+                {mainQuests.length} completed
               </Badge>
             </div>
 
@@ -212,15 +212,15 @@ export function QuestPanel({
                   className="size-4 shrink-0 text-primary"
                 />
                 <span>
-                  Hãy nói chuyện với <strong>Già Làng</strong> (dưới mũi tên đỏ) để
-                  thức tỉnh Pathway Spark và mở khóa <strong>MQ1</strong>.
+                  Speak with the <strong>Village Elder</strong> (under the red arrow)
+                  to awaken your Pathway Spark and unlock <strong>MQ1</strong>.
                 </span>
               </div>
             )}
 
             {mainQuests.length === 0 ? (
               <p className="rounded-xl border border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground">
-                Chưa có dữ liệu Nhiệm vụ chính.
+                No Main Quest entries available.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -241,19 +241,19 @@ export function QuestPanel({
                 id="side-quests-heading"
                 className="text-sm font-bold tracking-wide text-foreground uppercase"
               >
-                Nhiệm Vụ Phụ Đã Nhận (Side Quests)
+                Accepted Side Quests
               </h3>
               {availableSideCount > 0 && (
                 <Badge variant="secondary" className="text-xs">
-                  {availableSideCount} nhiệm vụ phụ mới từ NPC
+                  {availableSideCount} new side quest(s) from NPCs
                 </Badge>
               )}
             </div>
 
             {acceptedSideQuests.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-muted/25 p-4 text-center text-sm text-muted-foreground">
-                Chưa nhận nhiệm vụ phụ nào. Trò chuyện với các NPC trong làng để
-                nhận thêm nhiệm vụ rèn luyện cấp độ.
+                No side quests accepted yet. Talk to villagers to pick up extra
+                leveling quests.
               </div>
             ) : (
               <ul className="space-y-2">
@@ -267,7 +267,7 @@ export function QuestPanel({
 
         <div className="flex justify-end border-t border-border pt-3">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Đóng
+            Close
           </Button>
         </div>
       </DialogContent>

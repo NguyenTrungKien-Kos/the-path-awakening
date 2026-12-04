@@ -8,21 +8,21 @@ import {
 const SAMPLE_STEPS: readonly VnDialogueStep[] = [
   {
     npcCode: "elder",
-    npcName: "Già Làng",
+    npcName: "Village Elder",
     contextKey: "intro_greeting",
     stepOrder: 2,
-    speaker: "Già Làng",
+    speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Hãy lắng nghe tiếng gọi bên trong mình.",
+    text: "Listen to the calling within yourself.",
   },
   {
     npcCode: "elder",
-    npcName: "Già Làng",
+    npcName: "Village Elder",
     contextKey: "intro_greeting",
     stepOrder: 1,
-    speaker: "Già Làng",
+    speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Chào mừng con đến với Shivering Candle.",
+    text: "Welcome to Shivering Candle, child.",
   },
 ];
 
@@ -35,7 +35,7 @@ describe("VnDialogueModal", () => {
       <VnDialogueModal
         open={true}
         npcCode="elder"
-        npcName="Già Làng"
+        npcName="Village Elder"
         steps={SAMPLE_STEPS}
         typingIntervalMs={0}
         onComplete={onCompleteMock}
@@ -45,21 +45,21 @@ describe("VnDialogueModal", () => {
 
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
     expect(
-      screen.getByText("Chào mừng con đến với Shivering Candle."),
+      screen.getByText("Welcome to Shivering Candle, child."),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Tiếp theo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Next/i }));
 
     expect(screen.getByText("2 / 2")).toBeInTheDocument();
     expect(
-      screen.getByText("Hãy lắng nghe tiếng gọi bên trong mình."),
+      screen.getByText("Listen to the calling within yourself."),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
     expect(onCompleteMock).toHaveBeenCalledTimes(1);
   });
 
-  it("reveals typing text on Hiện nhanh and opens shop when hasShop is true", () => {
+  it("reveals typing text on Skip Typing and opens shop when hasShop is true", () => {
     vi.useFakeTimers();
     const onOpenShopMock = vi.fn();
 
@@ -76,7 +76,7 @@ describe("VnDialogueModal", () => {
             stepOrder: 1,
             speaker: "Bloomer",
             portraitKey: "portrait-bloomer",
-            text: "Ta luôn dự trữ thuốc hồi máu.",
+            text: "I always keep healing potions stocked.",
           },
         ]}
         hasShop={true}
@@ -91,12 +91,12 @@ describe("VnDialogueModal", () => {
       vi.advanceTimersByTime(40);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Hiện nhanh/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
     expect(
-      screen.getByText("Ta luôn dự trữ thuốc hồi máu."),
+      screen.getByText("I always keep healing potions stocked."),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Mở Cửa Hàng/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Open Shop/i }));
     expect(onOpenShopMock).toHaveBeenCalledTimes(1);
 
     vi.useRealTimers();

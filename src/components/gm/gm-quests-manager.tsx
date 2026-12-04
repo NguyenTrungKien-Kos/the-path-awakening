@@ -225,13 +225,13 @@ function QuestEditorDialog({
         <DialogHeader>
           <DialogTitle>
             {editingQuest
-              ? `Chỉnh sửa nhiệm vụ ${editingQuest.code}`
-              : "Tạo nhiệm vụ phụ mới (SIDE)"}
+              ? `Edit Quest ${editingQuest.code}`
+              : "Create New Side Quest (SIDE)"}
           </DialogTitle>
           <DialogDescription>
             {editingQuest
-              ? "Cập nhật mô tả, cấp độ yêu cầu, số lượng mục tiêu và phần thưởng Coin / EXP."
-              : "Nhiệm vụ phụ mới sẽ tự động đồng bộ vào bảng Quest của các Save đang chơi."}
+              ? "Update description, level requirement, target count, and Coin / EXP rewards."
+              : "New side quests automatically sync into the Quest log of active saves."}
           </DialogDescription>
         </DialogHeader>
 
@@ -247,7 +247,7 @@ function QuestEditorDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-code">Mã nhiệm vụ</Label>
+              <Label htmlFor="gm-quest-code">Quest Code</Label>
               <Input
                 id="gm-quest-code"
                 value={form.code}
@@ -264,21 +264,21 @@ function QuestEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-title">Tiêu đề nhiệm vụ</Label>
+              <Label htmlFor="gm-quest-title">Quest Title</Label>
               <Input
                 id="gm-quest-title"
                 value={form.title}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, title: e.target.value }))
                 }
-                placeholder="Tuần Tra Rừng Nam"
+                placeholder="Southern Woods Patrol"
                 required
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="gm-quest-summary">Tóm tắt ngắn</Label>
+            <Label htmlFor="gm-quest-summary">Short Summary</Label>
             <Input
               id="gm-quest-summary"
               value={form.summary}
@@ -290,7 +290,7 @@ function QuestEditorDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="gm-quest-description">Mô tả chi tiết</Label>
+            <Label htmlFor="gm-quest-description">Detailed Description</Label>
             <Textarea
               id="gm-quest-description"
               rows={3}
@@ -304,7 +304,7 @@ function QuestEditorDialog({
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-min-level">Cấp yêu cầu</Label>
+              <Label htmlFor="gm-quest-min-level">Required Level</Label>
               <Input
                 id="gm-quest-min-level"
                 type="number"
@@ -318,7 +318,7 @@ function QuestEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-target-count">Số lượng mục tiêu</Label>
+              <Label htmlFor="gm-quest-target-count">Target Count</Label>
               <Input
                 id="gm-quest-target-count"
                 type="number"
@@ -332,7 +332,7 @@ function QuestEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-coin">Coin thưởng</Label>
+              <Label htmlFor="gm-quest-coin">Reward Coin</Label>
               <Input
                 id="gm-quest-coin"
                 type="number"
@@ -345,7 +345,7 @@ function QuestEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-exp">EXP thưởng</Label>
+              <Label htmlFor="gm-quest-exp">Reward EXP</Label>
               <Input
                 id="gm-quest-exp"
                 type="number"
@@ -360,7 +360,7 @@ function QuestEditorDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="gm-quest-reward-title">
-              Danh hiệu thưởng (tùy chọn)
+              Reward Title (optional)
             </Label>
             <Input
               id="gm-quest-reward-title"
@@ -368,14 +368,14 @@ function QuestEditorDialog({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, rewardTitle: e.target.value }))
               }
-              placeholder="Ví dụ: Thợ Săn Bóng Đêm"
+              placeholder="e.g. Nightwood Hunter"
             />
           </div>
 
           {!editingQuest && (
             <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-giver">NPC giao nhiệm vụ</Label>
+                <Label htmlFor="gm-quest-giver">Giver NPC</Label>
                 <Select
                   value={form.giverNpcCode}
                   onValueChange={(value) =>
@@ -399,7 +399,7 @@ function QuestEditorDialog({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-turnin">NPC trả nhiệm vụ</Label>
+                <Label htmlFor="gm-quest-turnin">Turn-in NPC</Label>
                 <Select
                   value={form.turnInNpcCode}
                   onValueChange={(value) =>
@@ -423,7 +423,7 @@ function QuestEditorDialog({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-objective">Loại mục tiêu</Label>
+                <Label htmlFor="gm-quest-objective">Objective Type</Label>
                 <Select
                   value={form.objectiveType}
                   onValueChange={(value) =>
@@ -448,7 +448,7 @@ function QuestEditorDialog({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-map">Khu vực mục tiêu</Label>
+                <Label htmlFor="gm-quest-map">Target Region</Label>
                 <Select
                   value={form.targetMap}
                   onValueChange={(value) =>
@@ -473,7 +473,7 @@ function QuestEditorDialog({
 
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="gm-quest-target-slug">
-                  Slug mục tiêu (quái vật / vật phẩm)
+                  Target Slug (monster / item)
                 </Label>
                 <Input
                   id="gm-quest-target-slug"
@@ -493,14 +493,14 @@ function QuestEditorDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Hủy
+              Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
-                ? "Đang lưu..."
+                ? "Saving..."
                 : editingQuest
-                  ? "Lưu thay đổi"
-                  : "Tạo nhiệm vụ phụ"}
+                  ? "Save Changes"
+                  : "Create Side Quest"}
             </Button>
           </DialogFooter>
         </form>
@@ -542,14 +542,14 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
     if (quest.type !== "SIDE") {
       setFeedback({
         kind: "error",
-        text: `Không thể xóa nhiệm vụ chính tuyến ${quest.code} (MAIN).`,
+        text: `Cannot delete main storyline quest ${quest.code} (MAIN).`,
       });
       return;
     }
 
     if (
       typeof window !== "undefined" &&
-      !window.confirm(`Xác nhận xóa nhiệm vụ phụ ${quest.code} — "${quest.title}"?`)
+      !window.confirm(`Confirm deleting side quest ${quest.code} — "${quest.title}"?`)
     ) {
       return;
     }
@@ -590,7 +590,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
         <CardContent className="flex flex-col gap-4 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-xs text-muted-foreground">
-              Hiển thị {quests.length} nhiệm vụ
+              Showing {quests.length} quests
             </p>
 
             <Button
@@ -601,7 +601,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
               }}
             >
               <PlusIcon aria-hidden="true" />
-              <span>Tạo nhiệm vụ phụ (SIDE)</span>
+              <span>Create Side Quest (SIDE)</span>
             </Button>
           </div>
 
@@ -612,7 +612,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
             className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quests-search">Tìm kiếm nhiệm vụ</Label>
+              <Label htmlFor="gm-quests-search">Search quests</Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
@@ -625,14 +625,14 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Mã MQ/SQ, tiêu đề hoặc mô tả..."
+                  placeholder="MQ/SQ code, title, or description..."
                   className="pl-9"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quests-type">Loại nhiệm vụ</Label>
+              <Label htmlFor="gm-quests-type">Quest Type</Label>
               <Select
                 value={type}
                 onValueChange={(nextType) =>
@@ -648,20 +648,20 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Tất cả (Chính &amp; Phụ)</SelectItem>
-                  <SelectItem value="MAIN">Chính tuyến (MAIN)</SelectItem>
-                  <SelectItem value="SIDE">Nhiệm vụ phụ (SIDE)</SelectItem>
+                  <SelectItem value="ALL">All (Main &amp; Side)</SelectItem>
+                  <SelectItem value="MAIN">Main Story (MAIN)</SelectItem>
+                  <SelectItem value="SIDE">Side Quest (SIDE)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit">Lọc</Button>
+              <Button type="submit">Filter</Button>
               {hasFilters && (
                 <Button asChild variant="outline">
                   <Link href="/gm/quests">
                     <RotateCcwIcon aria-hidden="true" />
-                    <span>Đặt lại</span>
+                    <span>Reset</span>
                   </Link>
                 </Button>
               )}
@@ -673,7 +673,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       {quests.length === 0 ? (
         <Card className="border-dashed bg-card/60">
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Không tìm thấy nhiệm vụ nào khớp bộ lọc.
+            No quests match the current filter.
           </CardContent>
         </Card>
       ) : (
@@ -690,7 +690,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                       {quest.code}
                     </Badge>
                     <Badge variant="outline">
-                      {quest.type === "MAIN" ? "Chính tuyến" : "Nhiệm vụ phụ"}
+                      {quest.type === "MAIN" ? "Main Quest" : "Side Quest"}
                     </Badge>
                     <Badge variant="secondary" className="font-mono">
                       Lv.{quest.minLevel}+
@@ -700,7 +700,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   {quest.type === "MAIN" && (
                     <Badge variant="phantomite" className="gap-1 text-[11px]">
                       <LockIcon aria-hidden="true" className="size-3" />
-                      Cốt truyện
+                      Storyline
                     </Badge>
                   )}
                 </div>
@@ -717,7 +717,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
               <CardContent className="space-y-4 border-t border-border/70 pt-4">
                 <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
                   <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-                    <dt className="text-muted-foreground">Mục tiêu</dt>
+                    <dt className="text-muted-foreground">Objective</dt>
                     <dd className="mt-0.5 font-mono font-semibold text-foreground">
                       {quest.objectiveType} ×{quest.targetCount}
                     </dd>
@@ -729,7 +729,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                         aria-hidden="true"
                         className="size-3 text-primary"
                       />
-                      <span>Coin thưởng</span>
+                      <span>Reward Coin</span>
                     </dt>
                     <dd className="mt-0.5 font-mono font-semibold text-primary">
                       +{quest.rewardCoin}
@@ -742,7 +742,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                         aria-hidden="true"
                         className="size-3 text-bloomus"
                       />
-                      <span>EXP thưởng</span>
+                      <span>Reward EXP</span>
                     </dt>
                     <dd className="mt-0.5 font-mono font-semibold text-bloomus">
                       +{quest.rewardExp}
@@ -758,7 +758,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                         quest.giverNpcCode as keyof typeof GM_NPC_LABELS
                       ] ?? quest.giverNpcCode}
                     </strong>
-                    {quest.rewardTitle ? ` · Danh hiệu: "${quest.rewardTitle}"` : ""}
+                    {quest.rewardTitle ? ` · Title: "${quest.rewardTitle}"` : ""}
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -772,7 +772,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                       }}
                     >
                       <PencilIcon aria-hidden="true" />
-                      <span>Sửa</span>
+                      <span>Edit</span>
                     </Button>
 
                     {quest.type === "SIDE" && (
@@ -784,7 +784,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                         onClick={() => handleDeleteSideQuest(quest)}
                       >
                         <Trash2Icon aria-hidden="true" />
-                        <span>Xóa</span>
+                        <span>Delete</span>
                       </Button>
                     )}
                   </div>

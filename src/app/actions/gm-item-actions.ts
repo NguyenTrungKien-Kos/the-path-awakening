@@ -40,7 +40,7 @@ export async function createGmItemAction(
   if (existing) {
     return {
       ok: false,
-      error: `Slug "${data.slug}" đã tồn tại. Vui lòng chọn slug khác.`,
+      error: `Slug "${data.slug}" already exists. Please choose another slug.`,
     };
   }
 
@@ -71,7 +71,7 @@ export async function createGmItemAction(
   return {
     ok: true,
     itemId: created.id,
-    message: `Đã tạo vật phẩm "${created.name}".`,
+    message: `Created item "${created.name}".`,
   };
 }
 
@@ -98,7 +98,7 @@ export async function updateGmItemAction(
   if (!existing) {
     return {
       ok: false,
-      error: "Không tìm thấy vật phẩm cần cập nhật.",
+      error: "Item not found.",
     };
   }
 
@@ -128,7 +128,7 @@ export async function updateGmItemAction(
   return {
     ok: true,
     itemId: updated.id,
-    message: `Đã cập nhật vật phẩm "${updated.name}".`,
+    message: `Updated item "${updated.name}".`,
   };
 }
 
@@ -154,14 +154,14 @@ export async function deleteGmItemAction(
   if (!existing) {
     return {
       ok: false,
-      error: "Không tìm thấy vật phẩm cần xóa.",
+      error: "Item not found for deletion.",
     };
   }
 
   if (existing.isStoryProtected) {
     return {
       ok: false,
-      error: `Không thể xóa "${existing.name}" vì đây là vật phẩm cốt truyện được bảo vệ.`,
+      error: `Cannot delete "${existing.name}" because it is a story-protected item.`,
     };
   }
 
@@ -175,7 +175,7 @@ export async function deleteGmItemAction(
   if (deleted.count !== 1) {
     return {
       ok: false,
-      error: "Không thể xóa vật phẩm này ở thời điểm hiện tại.",
+      error: "Unable to delete this item right now.",
     };
   }
 
@@ -186,6 +186,6 @@ export async function deleteGmItemAction(
   return {
     ok: true,
     itemId: existing.id,
-    message: `Đã xóa vật phẩm "${existing.name}".`,
+    message: `Deleted item "${existing.name}".`,
   };
 }

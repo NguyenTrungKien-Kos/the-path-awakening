@@ -36,7 +36,7 @@ export async function updateGmMonsterAction(
   if (!existing) {
     return {
       ok: false,
-      error: "Không tìm thấy sinh vật cần cập nhật.",
+      error: "Creature not found.",
     };
   }
 
@@ -62,6 +62,6 @@ export async function updateGmMonsterAction(
   return {
     ok: true,
     monsterId: updated.id,
-    message: `Đã cập nhật thông số cho "${updated.name}".`,
+    message: `Updated stats for "${updated.name}".`,
   };
 }

@@ -18,10 +18,10 @@ async function HeaderSessionActions() {
     return (
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/login">Đăng nhập</Link>
+          <Link href="/login">Login</Link>
         </Button>
         <Button asChild size="sm">
-          <Link href="/register">Đăng ký</Link>
+          <Link href="/register">Register</Link>
         </Button>
       </div>
     );
@@ -86,9 +86,9 @@ export function SiteHeader() {
             <span className="text-sm sm:text-base">The Path Awakening</span>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 sm:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 sm:flex">
             <Button asChild variant="ghost" size="sm">
-              <Link href="/">Trang chủ</Link>
+              <Link href="/">Home</Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
               <Link href="/codex">

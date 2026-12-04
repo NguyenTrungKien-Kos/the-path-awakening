@@ -47,7 +47,7 @@ export async function createGmDialogueAction(
   if (duplicate) {
     return {
       ok: false,
-      error: `Bước thoại #${data.stepOrder} cho ngữ cảnh "${data.contextKey}" đã tồn tại.`,
+      error: `Dialogue step #${data.stepOrder} for context "${data.contextKey}" already exists.`,
     };
   }
 
@@ -70,7 +70,7 @@ export async function createGmDialogueAction(
   return {
     ok: true,
     dialogueId: created.id,
-    message: `Đã thêm thoại #${created.stepOrder} (${created.contextKey}) cho ${created.npcName}.`,
+    message: `Added dialogue #${created.stepOrder} (${created.contextKey}) for ${created.npcName}.`,
   };
 }
 
@@ -97,7 +97,7 @@ export async function updateGmDialogueAction(
   if (!existing) {
     return {
       ok: false,
-      error: "Không tìm thấy dòng thoại cần cập nhật.",
+      error: "Dialogue line not found.",
     };
   }
 
@@ -114,7 +114,7 @@ export async function updateGmDialogueAction(
   if (conflictingStep) {
     return {
       ok: false,
-      error: `Bước thoại #${data.stepOrder} trong ngữ cảnh "${existing.contextKey}" đã tồn tại.`,
+      error: `Dialogue step #${data.stepOrder} in context "${existing.contextKey}" already exists.`,
     };
   }
 
@@ -134,7 +134,7 @@ export async function updateGmDialogueAction(
   return {
     ok: true,
     dialogueId: updated.id,
-    message: `Đã cập nhật thoại #${updated.stepOrder} của ${existing.npcName}.`,
+    message: `Updated dialogue #${updated.stepOrder} for ${existing.npcName}.`,
   };
 }
 
@@ -159,7 +159,7 @@ export async function deleteGmDialogueAction(
   if (deleted.count !== 1) {
     return {
       ok: false,
-      error: "Không tìm thấy dòng thoại để xóa.",
+      error: "Dialogue line not found for deletion.",
     };
   }
 
@@ -169,6 +169,6 @@ export async function deleteGmDialogueAction(
   return {
     ok: true,
     dialogueId: parsed.data.id,
-    message: "Đã xóa dòng thoại khỏi kịch bản NPC.",
+    message: "Removed dialogue line from NPC script.",
   };
 }

@@ -13,7 +13,7 @@ describe("GameHud", () => {
     render(
       <GameHud
         characterName="Kael"
-        title="Người Bảo Hộ Shivering Candle"
+        title="Guardian of Shivering Candle"
         pathway="FLAMUS"
         level={15}
         hp={75}
@@ -33,36 +33,36 @@ describe("GameHud", () => {
     );
 
     expect(screen.getByText("Kael")).toBeInTheDocument();
-    expect(screen.getByText("Người Bảo Hộ Shivering Candle")).toBeInTheDocument();
+    expect(screen.getByText("Guardian of Shivering Candle")).toBeInTheDocument();
     expect(screen.getByText("Lv.15")).toBeInTheDocument();
     expect(screen.getByText("Flamus")).toBeInTheDocument();
     expect(screen.getByText("75/100")).toBeInTheDocument();
     expect(screen.getByText("40/60")).toBeInTheDocument();
-    expect(screen.getByLabelText("Số Coin: 125")).toBeInTheDocument();
+    expect(screen.getByLabelText("Coin balance: 125")).toBeInTheDocument();
 
-    const hpBar = screen.getByRole("progressbar", { name: "Thanh máu HP" });
+    const hpBar = screen.getByRole("progressbar", { name: "HP Bar" });
     expect(hpBar).toHaveAttribute("aria-valuenow", "75");
     expect(hpBar).toHaveAttribute("aria-valuemax", "100");
 
     const mnBar = screen.getByRole("progressbar", {
-      name: "Thanh năng lượng Mana",
+      name: "Mana Bar",
     });
     expect(mnBar).toHaveAttribute("aria-valuenow", "40");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Mở bảng Nhiệm vụ/i }),
+      screen.getByRole("button", { name: /Open Quest Log/i }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Mở bảng Trang bị/i }),
+      screen.getByRole("button", { name: /Open Equipment and Inventory/i }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Mở Bản đồ thế giới/i }),
+      screen.getByRole("button", { name: /Open World Map/i }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Mở sổ tay quái vật Bestiary/i }),
+      screen.getByRole("button", { name: /Open Monster Bestiary/i }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Tắt âm thanh game" }),
+      screen.getByRole("button", { name: "Mute game audio" }),
     );
 
     expect(onOpenQuest).toHaveBeenCalledTimes(1);
@@ -71,7 +71,7 @@ describe("GameHud", () => {
     expect(onOpenBestiary).toHaveBeenCalledTimes(1);
     expect(onToggleMute).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole("link", { name: "Thoát về danh sách Save Slots" }),
+      screen.getByRole("link", { name: "Exit to Save Slots" }),
     ).toHaveAttribute("href", "/saves");
   });
 
@@ -96,9 +96,9 @@ describe("GameHud", () => {
       />,
     );
 
-    expect(screen.getByText("Chưa thức tỉnh")).toBeInTheDocument();
+    expect(screen.getByText("Unawakened")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Bật âm thanh game" }),
+      screen.getByRole("button", { name: "Unmute game audio" }),
     ).toBeInTheDocument();
   });
 
@@ -125,7 +125,7 @@ describe("GameHud", () => {
     );
 
     const header = screen.getByRole("banner", {
-      name: "Thanh trạng thái nhân vật và điều khiển HUD",
+      name: "Character status and HUD controls",
     });
     expect(header.className).toContain("pointer-events-none");
     expect(screen.getByText("Aquamus")).toBeInTheDocument();

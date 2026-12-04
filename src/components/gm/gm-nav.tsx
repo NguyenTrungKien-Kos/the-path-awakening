@@ -13,19 +13,19 @@ import {
 import { cn } from "@/lib/utils";
 
 const GM_NAV_ITEMS = [
-  { href: "/gm", label: "Tổng quan", icon: BarChart3Icon, exact: true },
-  { href: "/gm/items", label: "Vật phẩm", icon: PackageIcon, exact: false },
-  { href: "/gm/quests", label: "Nhiệm vụ", icon: ScrollTextIcon, exact: false },
+  { href: "/gm", label: "Overview", icon: BarChart3Icon, exact: true },
+  { href: "/gm/items", label: "Items", icon: PackageIcon, exact: false },
+  { href: "/gm/quests", label: "Quests", icon: ScrollTextIcon, exact: false },
   {
     href: "/gm/dialogues",
-    label: "Hội thoại NPC",
+    label: "NPC Dialogues",
     icon: MessageSquareTextIcon,
     exact: false,
   },
-  { href: "/gm/monsters", label: "Quái vật", icon: SkullIcon, exact: false },
+  { href: "/gm/monsters", label: "Monsters", icon: SkullIcon, exact: false },
   {
     href: "/gm/players",
-    label: "Người chơi & Log",
+    label: "Players & Logs",
     icon: UsersIcon,
     exact: false,
   },
@@ -35,7 +35,7 @@ export function GmNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Điều hướng Game Master" className="flex flex-wrap gap-2">
+    <nav aria-label="Game Master navigation" className="flex flex-wrap gap-2">
       {GM_NAV_ITEMS.map((item) => {
         const isActive = item.exact
           ? pathname === item.href

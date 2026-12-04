@@ -40,7 +40,7 @@ export async function updateGmQuestAction(
   if (!existing) {
     return {
       ok: false,
-      error: "Không tìm thấy nhiệm vụ cần cập nhật.",
+      error: "Quest not found.",
     };
   }
 
@@ -68,7 +68,7 @@ export async function updateGmQuestAction(
   return {
     ok: true,
     questId: updated.id,
-    message: `Đã cập nhật nhiệm vụ ${updated.code}.`,
+    message: `Updated quest ${updated.code}.`,
   };
 }
 
@@ -96,7 +96,7 @@ export async function createSideQuestAction(
   if (duplicate) {
     return {
       ok: false,
-      error: `Mã nhiệm vụ "${data.code}" đã tồn tại.`,
+      error: `Quest code "${data.code}" already exists.`,
     };
   }
 
@@ -161,7 +161,7 @@ export async function createSideQuestAction(
   return {
     ok: true,
     questId: created.id,
-    message: `Đã tạo nhiệm vụ phụ ${created.code}.`,
+    message: `Created side quest ${created.code}.`,
   };
 }
 
@@ -187,14 +187,14 @@ export async function deleteSideQuestAction(
   if (!existing) {
     return {
       ok: false,
-      error: "Không tìm thấy nhiệm vụ cần xóa.",
+      error: "Quest not found for deletion.",
     };
   }
 
   if (existing.type !== "SIDE") {
     return {
       ok: false,
-      error: `Không thể xóa nhiệm vụ chính tuyến ${existing.code} (MAIN).`,
+      error: `Cannot delete main storyline quest ${existing.code} (MAIN).`,
     };
   }
 
@@ -208,7 +208,7 @@ export async function deleteSideQuestAction(
   if (deleted.count !== 1) {
     return {
       ok: false,
-      error: "Không thể xóa nhiệm vụ phụ này ở thời điểm hiện tại.",
+      error: "Unable to delete this side quest right now.",
     };
   }
 
@@ -219,6 +219,6 @@ export async function deleteSideQuestAction(
   return {
     ok: true,
     questId: existing.id,
-    message: `Đã xóa nhiệm vụ phụ ${existing.code}.`,
+    message: `Deleted side quest ${existing.code}.`,
   };
 }

@@ -319,7 +319,7 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
       ok: true,
       saveSlotId: "save-1",
       alreadyDelivered: false,
-      message: "Orin đã tiếp nhận Tinh Thể Phantomite để nghiên cứu thanh tẩy.",
+      message: "Orin received the Phantomite Crystal to study its purification.",
     });
   });
 
@@ -498,7 +498,7 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
     expect(mq7Complete.ok).toBe(true);
     if (!mq7Complete.ok) return;
     expect(mq7Complete.isWorldPurified).toBe(true);
-    expect(mq7Complete.title).toBe("Người Bảo Hộ Shivering Candle");
+    expect(mq7Complete.title).toBe("Guardian of Shivering Candle");
     expect(mq7Complete.coin).toBe(900);
     expect(mq7Complete.newRegionUnlocked).toBe(true);
   });

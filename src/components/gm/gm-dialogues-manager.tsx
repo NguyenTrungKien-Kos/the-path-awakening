@@ -163,12 +163,12 @@ function DialogueEditorDialog({
         <DialogHeader>
           <DialogTitle>
             {editingRow
-              ? `Sửa lời thoại #${editingRow.stepOrder} — ${editingRow.npcName}`
-              : "Thêm dòng thoại Visual Novel"}
+              ? `Edit Dialogue #${editingRow.stepOrder} — ${editingRow.npcName}`
+              : "Add Visual Novel Dialogue Line"}
           </DialogTitle>
           <DialogDescription>
-            Mọi chỉnh sửa hội thoại sẽ áp dụng trực tiếp vào hộp thoại Visual
-            Novel khi người chơi nói chuyện với NPC.
+            Any dialogue edits apply directly to the Visual Novel modal when players
+            speak with NPCs.
           </DialogDescription>
         </DialogHeader>
 
@@ -211,7 +211,7 @@ function DialogueEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-context">Ngữ cảnh (contextKey)</Label>
+              <Label htmlFor="gm-dlg-context">Context Key</Label>
               <Input
                 id="gm-dlg-context"
                 value={form.contextKey}
@@ -225,7 +225,7 @@ function DialogueEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-step">Thứ tự bước (stepOrder)</Label>
+              <Label htmlFor="gm-dlg-step">Step Order</Label>
               <Input
                 id="gm-dlg-step"
                 type="number"
@@ -240,7 +240,7 @@ function DialogueEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-speaker">Tên hiển thị người nói</Label>
+              <Label htmlFor="gm-dlg-speaker">Speaker Display Name</Label>
               <Input
                 id="gm-dlg-speaker"
                 value={form.speaker}
@@ -253,7 +253,7 @@ function DialogueEditorDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="gm-dlg-text">Nội dung lời thoại</Label>
+            <Label htmlFor="gm-dlg-text">Dialogue Text</Label>
             <Textarea
               id="gm-dlg-text"
               rows={4}
@@ -271,14 +271,14 @@ function DialogueEditorDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
-              Hủy
+              Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting
-                ? "Đang lưu..."
+                ? "Saving..."
                 : editingRow
-                  ? "Lưu lời thoại"
-                  : "Thêm dòng thoại"}
+                  ? "Save Dialogue"
+                  : "Add Dialogue"}
             </Button>
           </DialogFooter>
         </form>
@@ -324,7 +324,7 @@ export function GmDialoguesManager({
     if (
       typeof window !== "undefined" &&
       !window.confirm(
-        `Xác nhận xóa thoại #${row.stepOrder} (${row.contextKey}) của ${row.npcName}?`,
+        `Confirm deleting dialogue #${row.stepOrder} (${row.contextKey}) for ${row.npcName}?`,
       )
     ) {
       return;
@@ -366,7 +366,7 @@ export function GmDialoguesManager({
         <CardContent className="flex flex-col gap-4 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <nav
-              aria-label="Lọc theo NPC"
+              aria-label="Filter by NPC"
               className="flex flex-wrap gap-1.5"
             >
               <Link
@@ -379,7 +379,7 @@ export function GmDialoguesManager({
                     : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
                 )}
               >
-                Tất cả NPC
+                All NPCs
               </Link>
               {GM_NPC_CODES.map((code) => (
                 <Link
@@ -406,7 +406,7 @@ export function GmDialoguesManager({
               }}
             >
               <PlusIcon aria-hidden="true" />
-              <span>Thêm dòng thoại</span>
+              <span>Add Dialogue Line</span>
             </Button>
           </div>
 
@@ -420,7 +420,7 @@ export function GmDialoguesManager({
 
             <div className="space-y-1.5">
               <Label htmlFor="gm-dialogues-search">
-                Tìm theo ngữ cảnh hoặc nội dung lời thoại
+                Search by context or dialogue text
               </Label>
               <div className="relative">
                 <SearchIcon
@@ -434,24 +434,24 @@ export function GmDialoguesManager({
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Ví dụ: intro_greeting, mq1, Phantomite..."
+                  placeholder="e.g. intro_greeting, mq1, Phantomite..."
                   className="pl-9"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit">Tìm kiếm</Button>
+              <Button type="submit">Search</Button>
               {hasFilters && (
                 <Button asChild variant="outline">
                   <Link href="/gm/dialogues">
                     <RotateCcwIcon aria-hidden="true" />
-                    <span>Đặt lại</span>
+                    <span>Reset</span>
                   </Link>
                 </Button>
               )}
               <span className="font-mono text-xs text-muted-foreground">
-                {dialogues.length} dòng thoại
+                {dialogues.length} lines
               </span>
             </div>
           </form>
@@ -464,10 +464,10 @@ export function GmDialoguesManager({
             <TableHeader>
               <TableRow>
                 <TableHead>NPC</TableHead>
-                <TableHead>Ngữ cảnh</TableHead>
-                <TableHead>Bước</TableHead>
-                <TableHead>Nội dung lời thoại</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
+                <TableHead>Context</TableHead>
+                <TableHead>Step</TableHead>
+                <TableHead>Dialogue Text</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -478,7 +478,7 @@ export function GmDialoguesManager({
                     colSpan={5}
                     className="py-10 text-center text-muted-foreground"
                   >
-                    Không có dòng thoại nào khớp bộ lọc.
+                    No dialogue lines match the current filter.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -521,7 +521,7 @@ export function GmDialoguesManager({
                           }}
                         >
                           <PencilIcon aria-hidden="true" />
-                          <span>Sửa</span>
+                          <span>Edit</span>
                         </Button>
 
                         <Button
@@ -532,7 +532,7 @@ export function GmDialoguesManager({
                           onClick={() => handleDelete(row)}
                         >
                           <Trash2Icon aria-hidden="true" />
-                          <span>Xóa</span>
+                          <span>Delete</span>
                         </Button>
                       </div>
                     </TableCell>

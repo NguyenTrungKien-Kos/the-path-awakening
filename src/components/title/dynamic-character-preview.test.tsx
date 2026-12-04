@@ -6,7 +6,7 @@ describe("DynamicCharacterPreview", () => {
   it("renders a hollow silhouette for an uncreated save slot", () => {
     render(<DynamicCharacterPreview isEmpty />);
 
-    const portrait = screen.getByRole("img", { name: /nhân vật rỗng/i });
+    const portrait = screen.getByRole("img", { name: /Empty save slot/i });
     expect(portrait).toHaveAttribute("data-empty", "true");
     expect(portrait).toHaveAttribute("data-armor", "none");
     expect(
@@ -28,7 +28,7 @@ describe("DynamicCharacterPreview", () => {
     );
 
     const portrait = screen.getByRole("img", {
-      name: /Kael: Không mặc giáp, Kiếm Rỉ Sét/i,
+      name: /Kael: Unarmored, Rusty Sword/i,
     });
     expect(portrait).toHaveAttribute("data-empty", "false");
     expect(portrait).toHaveAttribute("data-armor", "none");
@@ -52,7 +52,7 @@ describe("DynamicCharacterPreview", () => {
     );
 
     const portrait = screen.getByRole("img", {
-      name: /Kael: Chiến Giáp Hộ Vệ, Thánh Kiếm Pathway/i,
+      name: /Kael: Guardian Plate, Pathway Blade/i,
     });
     expect(portrait).toHaveAttribute("data-armor", "guardian-plate");
     expect(portrait).toHaveAttribute("data-weapon", "pathway-blade");

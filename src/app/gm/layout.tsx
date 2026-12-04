@@ -21,7 +21,7 @@ async function GmShellGuard({ children }: { children: React.ReactNode }) {
               <span>Game Master Console</span>
             </Badge>
             <span className="text-xs text-muted-foreground">
-              Đang quản trị với quyền{" "}
+              Managing as{" "}
               <strong className="text-foreground">
                 {gmUser.name || gmUser.email}
               </strong>
@@ -31,7 +31,7 @@ async function GmShellGuard({ children }: { children: React.ReactNode }) {
           <Button asChild variant="outline" size="sm">
             <Link href="/saves">
               <SwordsIcon aria-hidden="true" />
-              <span>Vào Save Slots để Test Game</span>
+              <span>Open Save Slots to Test Game</span>
             </Link>
           </Button>
         </div>

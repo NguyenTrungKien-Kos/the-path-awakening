@@ -18,7 +18,7 @@ describe("save validations and helpers", () => {
     const low = startSaveSlotSchema.safeParse({ slotNumber: 0 });
     expect(low.success).toBe(false);
     if (!low.success) {
-      expect(formatFirstSaveValidationError(low.error)).toContain("1 đến 5");
+      expect(formatFirstSaveValidationError(low.error)).toContain("1 and 5");
     }
 
     const high = startSaveSlotSchema.safeParse({ slotNumber: 6 });
@@ -56,8 +56,8 @@ describe("save validations and helpers", () => {
   it("formats Roman save labels and play time cleanly", () => {
     expect(formatSaveRomanLabel(1)).toBe("Save I");
     expect(formatSaveRomanLabel(5)).toBe("Save V");
-    expect(formatPlayTime(45)).toBe("0p");
-    expect(formatPlayTime(3720)).toBe("1g 2p");
+    expect(formatPlayTime(45)).toBe("0m");
+    expect(formatPlayTime(3720)).toBe("1h 2m");
   });
 
   it("sets initial quest status so Lv.1 side quest is AVAILABLE and main quests start LOCKED", () => {
@@ -116,7 +116,7 @@ describe("save validations and helpers", () => {
           infusedPathway: "NONE",
           item: {
             slug: "rusty-sword",
-            name: "Kiếm Rỉ Sét",
+            name: "Rusty Sword",
             type: "WEAPON",
           },
         },
@@ -128,7 +128,7 @@ describe("save validations and helpers", () => {
           completedAt: new Date("2026-12-01T10:00:00.000Z"),
           quest: {
             code: "MQ1",
-            title: "Bé Mèo Của Luna",
+            title: "Luna's Lost Kitten",
             type: "MAIN",
           },
         },

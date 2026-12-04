@@ -34,7 +34,7 @@ const ARMOR_PALETTES: Record<
     trim: "#d4a64a",
     cloak: "#5c4033",
     cloakHighlight: "#7d5a46",
-    label: "Áo Choàng Lữ Khách",
+    label: "Traveler's Tunic",
   },
   "leather-armor": {
     main: "#6b4423",
@@ -42,7 +42,7 @@ const ARMOR_PALETTES: Record<
     trim: "#cbd5e1",
     cloak: "#3e2723",
     cloakHighlight: "#5d4037",
-    label: "Giáp Da Rừng Đêm",
+    label: "Nightwood Leather Armor",
   },
   "guardian-plate": {
     main: "#64748b",
@@ -50,7 +50,7 @@ const ARMOR_PALETTES: Record<
     trim: "#e5a93c",
     cloak: "#8c2f39",
     cloakHighlight: "#b23a48",
-    label: "Chiến Giáp Hộ Vệ",
+    label: "Guardian Plate",
   },
 };
 
@@ -67,25 +67,25 @@ const WEAPON_PALETTES: Record<
     blade: "#8b4528",
     edge: "#b87352",
     hilt: "#5c3d2e",
-    label: "Kiếm Rỉ Sét",
+    label: "Rusty Sword",
   },
   "iron-longsword": {
     blade: "#94a3b8",
     edge: "#f1f5f9",
     hilt: "#785333",
-    label: "Trường Kiếm Sắt",
+    label: "Iron Longsword",
   },
   "knights-blade": {
     blade: "#cbd5e1",
     edge: "#ffffff",
     hilt: "#e5a93c",
-    label: "Kiếm Hiệp Sĩ",
+    label: "Knight's Blade",
   },
   "pathway-blade": {
     blade: "#e2e8f0",
     edge: "#fef08a",
     hilt: "#e5a93c",
-    label: "Thánh Kiếm Pathway",
+    label: "Pathway Blade",
   },
 };
 
@@ -114,18 +114,18 @@ const EMPTY_SILHOUETTE_ROWS = [
 
 function buildCharacterAriaLabel(props: DynamicCharacterPreviewProps): string {
   if (props.isEmpty) {
-    return "Ô lưu trống - nhân vật rỗng";
+    return "Empty save slot - no character";
   }
 
-  const name = props.characterName?.trim() || "Lữ khách";
+  const name = props.characterName?.trim() || "Adventurer";
   const armorInfo = props.equippedArmorSlug
     ? ARMOR_PALETTES[props.equippedArmorSlug]?.label ?? props.equippedArmorSlug
-    : "Không mặc giáp";
+    : "Unarmored";
   const weaponInfo = props.equippedWeaponSlug
     ? WEAPON_PALETTES[props.equippedWeaponSlug]?.label ?? props.equippedWeaponSlug
-    : "Tay không";
+    : "Unarmed";
 
-  return `Nhân vật ${name}: ${armorInfo}, ${weaponInfo}`;
+  return `Character ${name}: ${armorInfo}, ${weaponInfo}`;
 }
 
 /**

@@ -46,7 +46,7 @@ export function SaveScrollButton({
   const romanLabel = formatSaveRomanLabel(slotNumber);
   const upperRomanLabel = romanLabel.toUpperCase();
   const isEmpty = !slot;
-  const displayName = slot?.characterName.trim() || "Chưa đặt tên";
+  const displayName = slot?.characterName.trim() || "Unnamed";
 
   return (
     <div className="group relative flex flex-col items-center">
@@ -55,8 +55,8 @@ export function SaveScrollButton({
         onClick={() => onSelect(slotNumber)}
         aria-label={
           isEmpty
-            ? `Chọn ${romanLabel} (Trống)`
-            : `Chọn ${romanLabel}: ${displayName}, cấp ${slot.level}`
+            ? `Select ${romanLabel} (Empty)`
+            : `Select ${romanLabel}: ${displayName}, Level ${slot.level}`
         }
         className={cn(
           "w-full cursor-pointer text-left transition-all duration-200",
@@ -85,7 +85,7 @@ export function SaveScrollButton({
             <div className="w-full text-center">
               {isEmpty ? (
                 <p className="font-pixel-fantasy text-xs font-semibold tracking-wider text-[#6e522d] uppercase">
-                  Trống
+                  Empty
                 </p>
               ) : (
                 <>
@@ -107,12 +107,12 @@ export function SaveScrollButton({
         <button
           type="button"
           onClick={() => onRequestDelete(slot)}
-          aria-label={`Xóa ${romanLabel}`}
-          title={`Xóa ${romanLabel}`}
+          aria-label={`Delete ${romanLabel}`}
+          title={`Delete ${romanLabel}`}
           className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded border border-[#e5d5b5]/25 bg-black/65 px-2 py-0.5 text-[11px] text-[#e5d5b5]/80 transition-colors hover:border-destructive/70 hover:bg-destructive/20 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/70 focus-visible:outline-none"
         >
           <Trash2Icon aria-hidden="true" className="size-3" />
-          <span>Xóa</span>
+          <span>Delete</span>
         </button>
       )}
     </div>

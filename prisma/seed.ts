@@ -25,7 +25,7 @@ const DEMO_ACCOUNTS = [
   {
     id: "demo-player",
     email: "player@pathawakening.demo",
-    name: "Lữ Khách Demo",
+    name: "Demo Adventurer",
     password: process.env.DEMO_PLAYER_PASSWORD ?? "Player1234!",
     role: "PLAYER",
   },

@@ -7,37 +7,37 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
     await page.goto("/codex");
 
     await expect(
-      page.getByRole("heading", { name: "Từ Điển Thế Giới (Codex)" }),
+      page.getByRole("heading", { name: "World Encyclopedia (Codex)" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /Danh sách Quái vật/i }),
+      page.getByRole("heading", { name: /Monsters & Bosses/i }),
     ).toBeVisible();
 
     // Search for Boss Warlordz on the default monsters tab
-    const searchInput = page.getByLabel("Tìm kiếm theo tên hoặc Lore");
+    const searchInput = page.getByLabel("Search by name or Lore");
     await searchInput.fill("Warlordz");
-    await page.getByRole("button", { name: "Tìm kiếm" }).click();
+    await page.getByRole("button", { name: "Search" }).click();
 
     await expect(page).toHaveURL(/\/codex\?(?:tab=monsters&)?q=Warlordz/);
-    await expect(page.getByText("1 kết quả phù hợp")).toBeVisible();
+    await expect(page.getByText("1 matching entries")).toBeVisible();
     await expect(page.getByText("Warlordz").first()).toBeVisible();
 
     // Clear filter, switch to Items tab, and filter by POTION category
-    await page.getByRole("link", { name: "Xóa bộ lọc" }).click();
+    await page.getByRole("link", { name: "Clear Filters" }).click();
     await expect(page).toHaveURL(/\/codex(?:\?tab=monsters)?$/);
 
-    await page.getByRole("link", { name: /Vật phẩm \(Items\)/i }).click();
+    await page.getByRole("link", { name: /Items/i }).click();
     await expect(page).toHaveURL(/\/codex\?tab=items$/);
     await expect(
-      page.getByRole("heading", { name: /Danh sách Vật phẩm/i }),
+      page.getByRole("heading", { name: /Items & Equipment/i }),
     ).toBeVisible();
 
     await page.locator("#codex-category").click();
-    await page.getByRole("option", { name: "Thuốc" }).click();
+    await page.getByRole("option", { name: "Potion" }).click();
 
     await expect(page).toHaveURL(/\/codex\?tab=items&category=POTION/);
-    await expect(page.getByText("Thuốc Hồi Máu")).toBeVisible();
-    await expect(page.getByText("Kiếm Rỉ Sét")).toHaveCount(0);
+    await expect(page.getByText("HP Potion")).toBeVisible();
+    await expect(page.getByText("Rusty Sword")).toHaveCount(0);
   });
 
   test("paginates items via URL searchParams and preserves page state after reload", async ({
@@ -45,14 +45,14 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
   }) => {
     await page.goto("/codex?tab=items");
 
-    await expect(page.getByText(/Hiển thị 1–6 trên/i)).toBeVisible();
+    await expect(page.getByText(/Showing 1–6 of/i)).toBeVisible();
 
-    await page.getByRole("link", { name: "Trang 2" }).click();
+    await page.getByRole("link", { name: "Page 2" }).click();
     await expect(page).toHaveURL(/\/codex\?tab=items&page=2/);
-    await expect(page.getByText(/Hiển thị 7–12 trên/i)).toBeVisible();
+    await expect(page.getByText(/Showing 7–12 of/i)).toBeVisible();
 
     await page.reload();
     await expect(page).toHaveURL(/\/codex\?tab=items&page=2/);
-    await expect(page.getByText(/Hiển thị 7–12 trên/i)).toBeVisible();
+    await expect(page.getByText(/Showing 7–12 of/i)).toBeVisible();
   });
 });

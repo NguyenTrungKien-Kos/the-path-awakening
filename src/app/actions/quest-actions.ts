@@ -229,7 +229,7 @@ export async function acceptQuestAction(
     if (!save) {
       return {
         ok: false as const,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       };
     }
 
@@ -242,7 +242,7 @@ export async function acceptQuestAction(
     if (!targetRow) {
       return {
         ok: false as const,
-        error: `Không tìm thấy nhiệm vụ ${questCode} trong Save Slot này.`,
+        error: `Quest ${questCode} not found in this Save Slot.`,
       };
     }
 
@@ -270,7 +270,7 @@ export async function acceptQuestAction(
     if (updated.count !== 1) {
       return {
         ok: false as const,
-        error: `Không thể nhận nhiệm vụ ${questCode}.`,
+        error: `Unable to accept quest ${questCode}.`,
       };
     }
 
@@ -354,7 +354,7 @@ export async function reportQuestProgressAction(
         return {
           ok: false as const,
           error:
-            "Bạn cần mang Bình Thủy Tinh Rỗng từ thợ rèn Orin (MQ6) để múc nước Suối Thiêng.",
+            "You must carry the Empty Glass Flask from Blacksmith Orin (MQ6) to draw Sacred Spring water.",
         };
       }
     }
@@ -434,14 +434,14 @@ export async function deliverCrystalToOrinAction(
     if (!mq3 || mq3.status !== "COMPLETED") {
       return {
         ok: false as const,
-        error: "Hãy hoàn thành nhiệm vụ MQ3 trước khi giao Tinh Thể Phantomite cho Orin.",
+        error: "Complete quest MQ3 before delivering the Phantomite Crystal to Orin.",
       };
     }
 
     if (!mq4 || (mq4.status !== "IN_PROGRESS" && mq4.status !== "READY_TO_TURN_IN")) {
       return {
         ok: false as const,
-        error: "Hãy nhận nhiệm vụ MQ4 từ Già Làng trước khi giao tinh thể cho Orin.",
+        error: "Accept quest MQ4 from the Village Elder before delivering the crystal to Orin.",
       };
     }
 
@@ -457,7 +457,7 @@ export async function deliverCrystalToOrinAction(
         ok: true as const,
         saveSlotId,
         alreadyDelivered: true,
-        message: "Orin đã giữ mẫu Tinh Thể Phantomite để nghiên cứu rồi.",
+        message: "Orin already holds the Phantomite Crystal sample for research.",
       };
     }
 
@@ -465,7 +465,7 @@ export async function deliverCrystalToOrinAction(
       ok: true as const,
       saveSlotId,
       alreadyDelivered: false,
-      message: "Orin đã tiếp nhận Tinh Thể Phantomite để nghiên cứu thanh tẩy.",
+      message: "Orin received the Phantomite Crystal to study its purification.",
     };
   });
 
@@ -502,7 +502,7 @@ export async function completeQuestAction(
     if (!latestSave) {
       return {
         ok: false as const,
-        error: "Không tìm thấy Save Slot thuộc tài khoản của bạn.",
+        error: "Save Slot not found for your account.",
       };
     }
 
@@ -515,7 +515,7 @@ export async function completeQuestAction(
     if (!targetRow) {
       return {
         ok: false as const,
-        error: `Không tìm thấy nhiệm vụ ${questCode} trong Save Slot này.`,
+        error: `Quest ${questCode} not found in this Save Slot.`,
       };
     }
 
@@ -608,7 +608,7 @@ export async function completeQuestAction(
     if (updatedSave.count !== 1) {
       return {
         ok: false as const,
-        error: "Không thể cập nhật phần thưởng nhiệm vụ cho Save Slot này.",
+        error: "Unable to grant quest rewards for this Save Slot.",
       };
     }
 

@@ -24,21 +24,21 @@ function mapAuthErrorMessage(
   const normalized = (rawMessage ?? "").toLowerCase();
 
   if (normalized.includes("invalid email or password")) {
-    return "Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.";
+    return "Incorrect email or password. Please check and try again.";
   }
   if (
     normalized.includes("already exists") ||
     normalized.includes("already in use")
   ) {
-    return "Email này đã được đăng ký. Hãy chuyển sang đăng nhập.";
+    return "This email is already registered. Please switch to Login.";
   }
   if (normalized.includes("password") && normalized.includes("short")) {
-    return "Mật khẩu phải có ít nhất 8 ký tự.";
+    return "Password must be at least 8 characters.";
   }
 
   return mode === "login"
-    ? "Không thể đăng nhập lúc này. Vui lòng kiểm tra thông tin và thử lại."
-    : "Không thể tạo tài khoản lúc này. Vui lòng kiểm tra thông tin và thử lại.";
+    ? "Unable to log in right now. Please check your credentials and try again."
+    : "Unable to create account right now. Please check your details and try again.";
 }
 
 /**
@@ -157,7 +157,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
           </h2>
           {isRegister && (
             <p className="mt-0.5 text-[11px] leading-snug text-[#543a1c]">
-              Dùng email bất kỳ đúng định dạng và mật khẩu tối thiểu 8 ký tự.
+              Use any valid email address and a password of at least 8 characters.
             </p>
           )}
         </div>
@@ -179,7 +179,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
             >
               DISPLAY NAME{" "}
               <span className="font-sans text-[10px] font-normal normal-case text-[#5b3d1d]">
-                (tuỳ chọn)
+                (optional)
               </span>
             </label>
             <input
@@ -187,7 +187,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
               name="name"
               type="text"
               autoComplete="nickname"
-              placeholder="Để trống sẽ tự lấy theo email"
+              placeholder="Leave blank to derive from email"
               value={name}
               onChange={(event) => setName(event.target.value)}
               aria-invalid={Boolean(fieldErrors.name?.length)}
@@ -220,7 +220,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="ten@example.com"
+            placeholder="name@example.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             aria-invalid={Boolean(fieldErrors.email?.length)}
@@ -254,7 +254,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete={isRegister ? "new-password" : "current-password"}
-              placeholder="Ít nhất 8 ký tự"
+              placeholder="At least 8 characters"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               aria-invalid={Boolean(fieldErrors.password?.length)}
@@ -267,7 +267,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-label={showPassword ? "Hide password" : "Show password"}
               className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1 text-[#5b3d1d] hover:text-[#1b1109] focus:outline-none"
             >
               {showPassword ? (

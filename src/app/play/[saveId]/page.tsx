@@ -7,9 +7,9 @@ import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
-  title: "Chơi Game",
+  title: "Play Game",
   description:
-    "Xem Intro Cutscene 12 Vị Thần và khám phá thế giới Shivering Candle.",
+    "Watch the 12 Gods Intro Cutscene and explore the world of Shivering Candle.",
 };
 
 async function PlaySaveLoader({
@@ -164,7 +164,7 @@ export default function PlaySavePage({ params }: PageProps<"/play/[saveId]">) {
   return (
     <GameViewportStage>
       <main className="relative h-full w-full overflow-hidden">
-        <h1 className="sr-only">Chơi Game — The Path Awakening</h1>
+        <h1 className="sr-only">Play Game — The Path Awakening</h1>
         <Suspense
           fallback={
             <div

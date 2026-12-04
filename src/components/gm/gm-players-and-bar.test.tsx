@@ -31,7 +31,7 @@ describe("DeletedSaveModal and GmIngameBar", () => {
           pathway: "FLAMUS",
           level: 16,
           coin: 420,
-          title: "Người Bảo Hộ Shivering Candle",
+          title: "Guardian of Shivering Candle",
           deletedAt: "2026-12-04T03:00:00.000Z",
           ownerName: "Player One",
           ownerEmail: "player@pathawakening.demo",
@@ -50,12 +50,12 @@ describe("DeletedSaveModal and GmIngameBar", () => {
             coin: 420,
             currentMap: "ancient_temple",
             isWorldPurified: true,
-            title: "Người Bảo Hộ Shivering Candle",
+            title: "Guardian of Shivering Candle",
             playTimeSeconds: 3720,
             inventories: [
               {
                 itemSlug: "pathway-blade",
-                itemName: "Thánh Kiếm Pathway",
+                itemName: "Pathway Blade",
                 itemType: "WEAPON",
                 quantity: 1,
                 isEquipped: true,
@@ -65,7 +65,7 @@ describe("DeletedSaveModal and GmIngameBar", () => {
             quests: [
               {
                 questCode: "MQ7",
-                questTitle: "Ngọn Lửa Vĩnh Hằng & Warlordz",
+                questTitle: "The Eternal Flame & Warlordz",
                 questType: "MAIN",
                 status: "COMPLETED",
                 progress: 1,
@@ -77,14 +77,14 @@ describe("DeletedSaveModal and GmIngameBar", () => {
       />,
     );
 
-    expect(screen.getByText(/Snapshot Save Đã Xóa: Kael/i)).toBeInTheDocument();
+    expect(screen.getByText(/Deleted Save Snapshot: Kael/i)).toBeInTheDocument();
     expect(screen.getByText("Save II")).toBeInTheDocument();
     expect(screen.getByText("Flamus")).toBeInTheDocument();
     expect(screen.getByText("420 Coin")).toBeInTheDocument();
-    expect(screen.getByText("Thánh Kiếm Pathway")).toBeInTheDocument();
-    expect(screen.getByText("Đang mặc")).toBeInTheDocument();
+    expect(screen.getByText("Pathway Blade")).toBeInTheDocument();
+    expect(screen.getByText("Equipped")).toBeInTheDocument();
     expect(screen.getByText("MQ7")).toBeInTheDocument();
-    expect(screen.getByText("Hoàn thành")).toBeInTheDocument();
+    expect(screen.getByText("Completed")).toBeInTheDocument();
   });
 
   it("teleports between maps, boosts Lv.15/20, and links to /gm in GmIngameBar", async () => {
@@ -118,12 +118,12 @@ describe("DeletedSaveModal and GmIngameBar", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: /Mở \/gm/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open \/gm/i })).toHaveAttribute(
       "href",
       "/gm",
     );
 
-    await user.click(screen.getByRole("button", { name: "Đền Thờ Cổ" }));
+    await user.click(screen.getByRole("button", { name: "Ancient Temple" }));
     await waitFor(() => {
       expect(gmTeleportMapActionMock).toHaveBeenCalledWith({
         saveSlotId: "save-gm-1",

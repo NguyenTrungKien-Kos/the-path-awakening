@@ -45,8 +45,8 @@ describe("UI Primitives", () => {
     render(
       <Card>
         <CardHeader>
-          <CardTitle>Hồ sơ Nhà thám hiểm</CardTitle>
-          <CardDescription>Thông tin nhân vật tại Shivering Candle</CardDescription>
+          <CardTitle>Adventurer Profile</CardTitle>
+          <CardDescription>Character details at Shivering Candle</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex gap-2">
@@ -56,18 +56,18 @@ describe("UI Primitives", () => {
             <Badge variant="phantomite">Phantomite</Badge>
           </div>
           <div>
-            <Label htmlFor="hero-name">Tên nhân vật</Label>
-            <Input id="hero-name" placeholder="Nhập tên" />
+            <Label htmlFor="hero-name">Character Name</Label>
+            <Input id="hero-name" placeholder="Enter name" />
           </div>
           <div>
-            <Label htmlFor="hero-note">Ghi chú</Label>
-            <Textarea id="hero-note" placeholder="Nhật ký hành trình" />
+            <Label htmlFor="hero-note">Notes</Label>
+            <Textarea id="hero-note" placeholder="Adventure journal" />
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Khu vực</TableHead>
-                <TableHead>Cấp khuyến nghị</TableHead>
+                <TableHead>Region</TableHead>
+                <TableHead>Recommended Level</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -79,14 +79,14 @@ describe("UI Primitives", () => {
           </Table>
         </CardContent>
         <CardFooter>
-          <span>Sẵn sàng</span>
+          <span>Ready</span>
         </CardFooter>
       </Card>,
     );
 
-    expect(screen.getByText("Hồ sơ Nhà thám hiểm")).toBeInTheDocument();
-    expect(screen.getByLabelText("Tên nhân vật")).toBeInTheDocument();
-    expect(screen.getByLabelText("Ghi chú")).toBeInTheDocument();
+    expect(screen.getByText("Adventurer Profile")).toBeInTheDocument();
+    expect(screen.getByLabelText("Character Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Notes")).toBeInTheDocument();
     expect(screen.getByText("Flamus")).toHaveAttribute("data-variant", "flamus");
     expect(screen.getByText("Phantomite")).toHaveAttribute("data-variant", "phantomite");
     expect(screen.getByRole("table")).toBeInTheDocument();
@@ -98,13 +98,13 @@ describe("UI Primitives", () => {
     render(
       <Dialog>
         <DialogTrigger asChild>
-          <Button>Mở hộp thoại</Button>
+          <Button>Open Dialog</Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Xác nhận xóa Save</DialogTitle>
+            <DialogTitle>Confirm Delete Save</DialogTitle>
             <DialogDescription>
-              Hành động này sẽ lưu bản ghi vào lịch sử cho Game Master.
+              This action records a snapshot in the audit log for the Game Master.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter showCloseButton />
@@ -112,9 +112,9 @@ describe("UI Primitives", () => {
       </Dialog>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Mở hộp thoại" }));
+    await user.click(screen.getByRole("button", { name: "Open Dialog" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đóng hộp thoại" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -126,21 +126,21 @@ describe("UI Primitives", () => {
     render(
       <Tabs defaultValue="items">
         <TabsList>
-          <TabsTrigger value="items">Vật phẩm</TabsTrigger>
-          <TabsTrigger value="quests">Nhiệm vụ</TabsTrigger>
+          <TabsTrigger value="items">Items</TabsTrigger>
+          <TabsTrigger value="quests">Quests</TabsTrigger>
         </TabsList>
-        <TabsContent value="items">Danh sách vật phẩm</TabsContent>
-        <TabsContent value="quests">Danh sách nhiệm vụ</TabsContent>
+        <TabsContent value="items">Item list</TabsContent>
+        <TabsContent value="quests">Quest list</TabsContent>
       </Tabs>,
     );
 
-    expect(screen.getByText("Danh sách vật phẩm")).toBeInTheDocument();
+    expect(screen.getByText("Item list")).toBeInTheDocument();
 
-    const questsTab = screen.getByRole("tab", { name: "Nhiệm vụ" });
+    const questsTab = screen.getByRole("tab", { name: "Quests" });
     await user.click(questsTab);
 
     expect(questsTab).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Danh sách nhiệm vụ")).toBeInTheDocument();
+    expect(screen.getByText("Quest list")).toBeInTheDocument();
   });
 
   it("renders Select trigger with accessible label and handles value change", async () => {
@@ -151,8 +151,8 @@ describe("UI Primitives", () => {
       <div>
         <Label htmlFor="pathway-select">Pathway</Label>
         <Select onValueChange={onValueChange}>
-          <SelectTrigger id="pathway-select" aria-label="Chọn Pathway">
-            <SelectValue placeholder="Chọn nguyên tố" />
+          <SelectTrigger id="pathway-select" aria-label="Select Pathway">
+            <SelectValue placeholder="Choose element" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="FLAMUS">Flamus</SelectItem>
@@ -162,7 +162,7 @@ describe("UI Primitives", () => {
       </div>,
     );
 
-    const trigger = screen.getByRole("combobox", { name: "Chọn Pathway" });
+    const trigger = screen.getByRole("combobox", { name: "Select Pathway" });
     await user.click(trigger);
 
     const option = await screen.findByRole("option", { name: "Aquamus" });

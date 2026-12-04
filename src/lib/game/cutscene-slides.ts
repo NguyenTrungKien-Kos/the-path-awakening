@@ -29,10 +29,10 @@ export const INTRO_CUTSCENE_SLIDES: readonly CutsceneSlide[] = [
     artworkKey: "pantheon-dawn",
     externalImagePath: "/assets/cutscenes/slide-1-pantheon.png",
     useExternalImage: false,
-    title: "Kỷ Nguyên 12 Vị Thần",
+    title: "Era of the Twelve Gods",
     narration:
-      "Thuở khai thiên lập địa, mười hai vị thần tối cao cùng dệt nên ánh sáng, dòng nước và nhịp thở của vạn vật. Dưới vòm sao cổ đại, thế giới từng sống trong hòa bình suốt ngàn kỷ nguyên.",
-    caption: "Mười hai chòm sao hộ mệnh của kỷ nguyên đầu tiên",
+      "At the dawn of creation, twelve supreme gods wove together light, flowing water, and the breath of all living things. Beneath the ancient starlit canopy, the mortal realm knew peace for a thousand ages.",
+    caption: "Twelve guardian constellations of the First Age",
   },
   {
     id: "slide-2-betrayal",
@@ -40,10 +40,10 @@ export const INTRO_CUTSCENE_SLIDES: readonly CutsceneSlide[] = [
     artworkKey: "betrayal-war",
     externalImagePath: "/assets/cutscenes/slide-2-betrayal.png",
     useExternalImage: false,
-    title: "Cuộc Phản Bội 6 Chọi 6",
+    title: "The Six-vs-Six Betrayal",
     narration:
-      "Nhưng tham vọng quyền lực đã đầu độc sáu vị thần sa ngã. Đại chiến sáu chọi sáu bùng nổ trên thiên khung, xé nát đền thần và nhấn chìm mặt đất vào bóng đêm vĩnh viễn.",
-    caption: "Thiên khung rạn vỡ khi sáu vị thần quay lưng với ánh sáng",
+      "Yet hunger for dominion poisoned six fallen deities. A cataclysmic war of six against six erupted across the heavens, shattering the celestial temples and plunging the earth into endless night.",
+    caption: "The firmament tore apart when six gods turned against the light",
   },
   {
     id: "slide-3-dark-pathway",
@@ -51,10 +51,10 @@ export const INTRO_CUTSCENE_SLIDES: readonly CutsceneSlide[] = [
     artworkKey: "dark-pathway",
     externalImagePath: "/assets/cutscenes/slide-3-dark-pathway.png",
     useExternalImage: false,
-    title: "Pathway Tà Ác Len Lỏi",
+    title: "The Creeping Dark Pathway",
     narration:
-      "Từ vết nứt chiến trường, dòng năng lượng Pathway hắc ám rỉ xuống trần gian. Nó nhuộm tím ngọn đuốc Đền Thờ Cổ, khiến thú hoang hóa điên và bầy Goblin cùng Slime tràn ngập rừng đêm.",
-    caption: "Ánh tím Phantomite bắt đầu nuốt chửng rừng Late-Night",
+      "From the rifts of that shattered battlefield, a corrupt Pathway seeped into the mortal world. Its violet taint corrupted the torches of the Ancient Temple, driving wild beasts mad and unleashing Goblins and Slimes into the woods.",
+    caption: "Phantomite violet haze began to swallow the Late-Night Woods",
   },
   {
     id: "slide-4-shivering-candle",
@@ -62,10 +62,10 @@ export const INTRO_CUTSCENE_SLIDES: readonly CutsceneSlide[] = [
     artworkKey: "shivering-candle",
     externalImagePath: "/assets/cutscenes/slide-4-shivering-candle.png",
     useExternalImage: false,
-    title: "Ngọn Nến Shivering Candle",
+    title: "The Hearth of Shivering Candle",
     narration:
-      "Giữa vòng vây quái vật từ ba phía rừng đêm, ngôi làng tiền đồn Shivering Candle vẫn le lói ánh lửa ấm. Già Làng, Luna, Bloomer, Gareth và Orin đang giữ vững phòng tuyến cuối cùng.",
-    caption: "Shivering Candle — pháo đài nhỏ bé giữa màn sương đêm",
+      "Surrounded on three fronts by monsters of the dark forest, the frontier village of Shivering Candle still holds a fragile warm flame. Village Elder, Luna, Bloomer, Gareth, and Orin stand watch along the final line of defense.",
+    caption: "Shivering Candle — a small bastion amid the midnight mist",
   },
   {
     id: "slide-5-pathway-sparks",
@@ -73,10 +73,10 @@ export const INTRO_CUTSCENE_SLIDES: readonly CutsceneSlide[] = [
     artworkKey: "pathway-sparks",
     externalImagePath: "/assets/cutscenes/slide-5-pathway-sparks.png",
     useExternalImage: false,
-    title: "Ân Tứ Pathway Spark",
+    title: "Gift of the Pathway Sparks",
     narration:
-      "Trước khi chìm vào giấc ngủ sâu, sáu vị thần bảo hộ đã tách phần linh hồn còn lại thành các tia lửa Pathway Spark: Flamus rực lửa, Aquamus cuộn trào và Bloomus sinh sôi, trao cho nhân loại.",
-    caption: "Ba tia lửa nguyên tố giáng xuống chờ người kế thừa",
+      "Before falling into deep slumber, the six guardian gods split their remaining essence into Pathway Sparks — blazing Flamus, surging Aquamus, and thriving Bloomus — entrusting their power to humanity.",
+    caption: "Three elemental sparks descended in search of an inheritor",
   },
   {
     id: "slide-6-awakening",
@@ -84,9 +84,9 @@ export const INTRO_CUTSCENE_SLIDES: readonly CutsceneSlide[] = [
     artworkKey: "awakening-destiny",
     externalImagePath: "/assets/cutscenes/slide-6-awakening.png",
     useExternalImage: false,
-    title: "Khắc Tên Định Mệnh",
+    title: "Carve Your Name in Destiny",
     narration:
-      "Đêm nay, bạn tỉnh dậy tại cổng làng Shivering Candle với thanh Kiếm Rỉ Sét bên hông. Hãy khắc tên mình vào biên niên sử — cái tên này sẽ theo bạn suốt hành trình không thể đổi thay.",
-    caption: "Đặt tên nhân vật cố định để bước vào Shivering Candle",
+      "Tonight, you awaken at the gates of Shivering Candle with only a Rusty Sword at your side. Inscribe your name into the chronicle — it will follow you across a journey that can never be rewritten.",
+    caption: "Inscribe your permanent name to enter Shivering Candle",
   },
 ] as const;

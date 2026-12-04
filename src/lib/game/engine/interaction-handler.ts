@@ -168,7 +168,7 @@ export function findNearestInteractable(
         torchId: torch.torchId,
         defaultColor: torch.defaultColor,
         mapId: map.id,
-        label: "Ngọn Đuốc Vĩnh Hằng (Lửa Tím)",
+        label: "Eternal Torch (Violet Flame)",
         distancePx: Math.sqrt(distSq),
       };
     }
@@ -193,7 +193,7 @@ export function resolveNpcInteractionPlan(
   const pickSteps = (contextKey: string): VnDialogueStep[] =>
     npcDialogues.filter((d) => d.contextKey === contextKey);
 
-  // 1. Pathway awakening with Già Làng
+  // 1. Pathway awakening with Village Elder
   if (npcCode === "elder" && pathway === "NONE") {
     const intro = pickSteps("intro_greeting");
     if (intro.length > 0) {
@@ -201,7 +201,7 @@ export function resolveNpcInteractionPlan(
         contextKey: "intro_greeting",
         steps: intro,
         actionOnComplete: { type: "OPEN_PATHWAY" },
-        completeLabel: "Chọn Pathway Spark",
+        completeLabel: "Choose Pathway Spark",
       };
     }
   }
@@ -234,14 +234,14 @@ export function resolveNpcInteractionPlan(
               stepOrder: 1,
               speaker: npcCode,
               portraitKey: `portrait-${npcCode}`,
-              text: `Làm tốt lắm! Bạn đã hoàn thành nhiệm vụ ${readyQuest.code}. Hãy nhận phần thưởng xứng đáng!`,
+              text: `Well done! You have completed quest ${readyQuest.code}. Claim your well-earned reward!`,
             },
           ];
     return {
       contextKey,
       steps: fallbackStep,
       actionOnComplete: { type: "COMPLETE_QUEST", questCode: readyQuest.code },
-      completeLabel: `Hoàn thành ${readyQuest.code}`,
+      completeLabel: `Complete ${readyQuest.code}`,
     };
   }
 
@@ -259,7 +259,7 @@ export function resolveNpcInteractionPlan(
         contextKey: "mq4_crystal_check",
         steps: crystalSteps,
         actionOnComplete: { type: "DELIVER_CRYSTAL_ORIN" },
-        completeLabel: "Giao Tinh Thể cho Orin",
+        completeLabel: "Hand Crystal to Orin",
       };
     }
   }
@@ -280,7 +280,7 @@ export function resolveNpcInteractionPlan(
           contextKey: "mq7_locked_level",
           steps: lockedSteps,
           actionOnComplete: { type: "NONE" },
-          completeLabel: "Đã hiểu",
+          completeLabel: "Understood",
         };
       }
     } else {
@@ -290,7 +290,7 @@ export function resolveNpcInteractionPlan(
           contextKey: "mq7_start",
           steps: startSteps,
           actionOnComplete: { type: "ACCEPT_QUEST", questCode: "MQ7" },
-          completeLabel: "Nhận MQ7",
+          completeLabel: "Accept MQ7",
         };
       }
     }
@@ -310,7 +310,7 @@ export function resolveNpcInteractionPlan(
       contextKey,
       steps: matched.length > 0 ? matched : pickSteps("idle"),
       actionOnComplete: { type: "ACCEPT_QUEST", questCode: availableMain.code },
-      completeLabel: `Nhận ${availableMain.code}`,
+      completeLabel: `Accept ${availableMain.code}`,
     };
   }
 
@@ -338,11 +338,11 @@ export function resolveNpcInteractionPlan(
                 stepOrder: 1,
                 speaker: npcCode,
                 portraitKey: `portrait-${npcCode}`,
-                text: `Bạn đã sẵn sàng nhận nhiệm vụ phụ ${availableSide.code} chưa?`,
+                text: `Are you ready to take on side quest ${availableSide.code}?`,
               },
             ],
       actionOnComplete: { type: "ACCEPT_QUEST", questCode: availableSide.code },
-      completeLabel: `Nhận ${availableSide.code}`,
+      completeLabel: `Accept ${availableSide.code}`,
     };
   }
 
@@ -360,7 +360,7 @@ export function resolveNpcInteractionPlan(
         contextKey,
         steps: matched,
         actionOnComplete: { type: "NONE" },
-        completeLabel: "Tiếp tục hành trình",
+        completeLabel: "Continue Journey",
       };
     }
   }
@@ -371,7 +371,7 @@ export function resolveNpcInteractionPlan(
     contextKey: "idle",
     steps: idle.length > 0 ? idle : npcDialogues.slice(0, 1),
     actionOnComplete: { type: "NONE" },
-    completeLabel: "Hoàn tất",
+    completeLabel: "Finish",
   };
 }
 
@@ -391,7 +391,7 @@ export function resolveWorldObjectInteraction(
       mapId: target.mapId,
       consumeObjectNode: false,
       feedbackMessage:
-        "Ngọn Đuốc Vĩnh Hằng đang cháy lửa Tím ma quái của Phantomite! Chỉ khi hạ gục Warlordz (MQ7) mới có thể thanh tẩy.",
+        "The Eternal Torch burns with eerie Phantomite violet fire! Only by defeating Warlordz (MQ7) can it be purified.",
     };
   }
 
@@ -406,7 +406,7 @@ export function resolveWorldObjectInteraction(
         mapId: target.mapId,
         consumeObjectNode: true,
         feedbackMessage:
-          "Đã tìm thấy Bé Mèo của Luna! Trên lưng bé có chất nhầy xanh lục kỳ lạ — hãy quay về báo Luna.",
+          "Found Luna's Cat! Strange green slime clings to its fur — report back to Luna.",
       };
     }
     return {
@@ -415,7 +415,7 @@ export function resolveWorldObjectInteraction(
       targetSlug: "luna-cat",
       mapId: target.mapId,
       consumeObjectNode: false,
-      feedbackMessage: "Bé Mèo đang run rẩy trong rừng. Hãy nhận MQ1 từ Luna trước.",
+      feedbackMessage: "The cat is trembling in the woods. Accept MQ1 from Luna first.",
     };
   }
 
@@ -427,7 +427,7 @@ export function resolveWorldObjectInteraction(
         targetSlug: "forest-herb",
         mapId: target.mapId,
         consumeObjectNode: true,
-        feedbackMessage: "Đã hái 1 Thảo Dược Rừng Đêm (MQ2).",
+        feedbackMessage: "Gathered 1 Nightwood Herb (MQ2).",
       };
     }
     return {
@@ -436,7 +436,7 @@ export function resolveWorldObjectInteraction(
       targetSlug: "forest-herb",
       mapId: target.mapId,
       consumeObjectNode: false,
-      feedbackMessage: "Bụi Thảo Dược Rừng Đêm. Thầy thuốc Bloomer sẽ cần đến ở MQ2.",
+      feedbackMessage: "A clump of Nightwood Herbs. Healer Bloomer will need these for MQ2.",
     };
   }
 
@@ -448,7 +448,7 @@ export function resolveWorldObjectInteraction(
       mapId: target.mapId,
       consumeObjectNode: false,
       feedbackMessage:
-        "Trạm gác phía Tây đã bị bầy Goblin Tha Hóa phá nát! Hãy hạ Goblin để thu hồi Tinh Thể Phantomite (MQ3).",
+        "The western watchpost was smashed by Corrupted Goblins! Defeat Goblins to recover a Phantomite Crystal (MQ3).",
     };
   }
 
@@ -460,7 +460,7 @@ export function resolveWorldObjectInteraction(
         targetSlug: "iron-wood",
         mapId: target.mapId,
         consumeObjectNode: true,
-        feedbackMessage: "Đã thu thập 1 Gỗ Thiết Mộc gia cố Shivering Candle (MQ4).",
+        feedbackMessage: "Collected 1 Ironwood log to fortify Shivering Candle (MQ4).",
       };
     }
     return {
@@ -469,7 +469,7 @@ export function resolveWorldObjectInteraction(
       targetSlug: "iron-wood",
       mapId: target.mapId,
       consumeObjectNode: false,
-      feedbackMessage: "Thân Gỗ Thiết Mộc cứng cáp. Già Làng sẽ cần ở MQ4.",
+      feedbackMessage: "Sturdy Ironwood timber. The Village Elder will need it for MQ4.",
     };
   }
 
@@ -483,7 +483,7 @@ export function resolveWorldObjectInteraction(
           mapId: target.mapId,
           consumeObjectNode: false,
           feedbackMessage:
-            "Bạn cần Bình Thủy Tinh Rỗng từ thợ rèn Orin (MQ6) để múc nước Suối Thiêng.",
+            "You need the Empty Glass Flask from Blacksmith Orin (MQ6) to draw Sacred Spring water.",
         };
       }
       return {
@@ -493,7 +493,7 @@ export function resolveWorldObjectInteraction(
         mapId: target.mapId,
         consumeObjectNode: false,
         feedbackMessage:
-          "Đã múc đầy Bình Nước Suối Thiêng Aquamus! Hãy mang về lò rèn Orin để thanh tẩy tinh thể.",
+          "Filled the Sacred Aquamus Spring Flask! Return to Orin's forge to purify the crystal.",
       };
     }
     return {
@@ -502,7 +502,7 @@ export function resolveWorldObjectInteraction(
       targetSlug: "sacred-spring",
       mapId: target.mapId,
       consumeObjectNode: false,
-      feedbackMessage: "Dòng Suối Thiêng Aquamus tỏa ánh sáng lam tinh khiết.",
+      feedbackMessage: "The Sacred Aquamus Spring glows with pure azure light.",
     };
   }
 

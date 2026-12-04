@@ -169,7 +169,7 @@ describe("save-actions", () => {
 
     expect(lockedResult).toEqual({
       ok: false,
-      error: "Nhân vật này đã hoàn tất Intro Cutscene và không thể đổi tên.",
+      error: "This character has already completed the Intro Cutscene and cannot be renamed.",
     });
   });
 

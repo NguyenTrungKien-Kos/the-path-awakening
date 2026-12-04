@@ -29,16 +29,16 @@ describe("CodexFilterBar", () => {
       />,
     );
 
-    const monstersTab = screen.getByRole("link", { name: /Quái vật/i });
-    const itemsTab = screen.getByRole("link", { name: /Vật phẩm/i });
+    const monstersTab = screen.getByRole("link", { name: /Monsters/i });
+    const itemsTab = screen.getByRole("link", { name: /Items/i });
     expect(monstersTab).toHaveAttribute("aria-current", "page");
     expect(itemsTab).toHaveAttribute("href", "/codex?tab=items");
 
-    const searchInput = screen.getByLabelText("Tìm kiếm theo tên hoặc Lore");
-    expect(screen.getByLabelText("Phân loại quái vật")).toBeInTheDocument();
+    const searchInput = screen.getByLabelText("Search by name or Lore");
+    expect(screen.getByLabelText("Monster Category")).toBeInTheDocument();
 
     await user.type(searchInput, "Goblin");
-    await user.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+    await user.click(screen.getByRole("button", { name: "Search" }));
 
     expect(pushMock).toHaveBeenCalledWith("/codex?q=Goblin", {
       scroll: false,
@@ -56,10 +56,10 @@ describe("CodexFilterBar", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Loại vật phẩm")).toBeInTheDocument();
-    expect(screen.getByText("1 kết quả phù hợp")).toBeInTheDocument();
+    expect(screen.getByLabelText("Item Type")).toBeInTheDocument();
+    expect(screen.getByText("1 matching entries")).toBeInTheDocument();
 
-    const resetLink = screen.getByRole("link", { name: /Xóa bộ lọc/i });
+    const resetLink = screen.getByRole("link", { name: /Clear Filters/i });
     expect(resetLink).toHaveAttribute("href", "/codex?tab=items");
   });
 });

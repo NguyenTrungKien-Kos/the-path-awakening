@@ -364,7 +364,7 @@ export async function fetchWorldMaps(
 ): Promise<ParsedWorldMaps> {
   const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Không thể tải bản đồ LDtk (${response.status}): ${url}`);
+    throw new Error(`Unable to load LDtk map (${response.status}): ${url}`);
   }
   const json: unknown = await response.json();
   return parseLdtkWorld(json);

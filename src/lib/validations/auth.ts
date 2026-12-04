@@ -4,27 +4,27 @@ export const loginSchema = z.object({
   email: z
     .string()
     .trim()
-    .pipe(z.email({ error: "Vui lòng nhập email hợp lệ." })),
+    .pipe(z.email({ error: "Please enter a valid email address." })),
   password: z
     .string()
-    .min(8, { error: "Mật khẩu phải có ít nhất 8 ký tự." })
-    .max(128, { error: "Mật khẩu tối đa 128 ký tự." }),
+    .min(8, { error: "Password must be at least 8 characters." })
+    .max(128, { error: "Password must be at most 128 characters." }),
 });
 
 export const registerSchema = z.object({
   name: z
     .string()
     .trim()
-    .max(40, { error: "Tên hiển thị tối đa 40 ký tự." })
+    .max(40, { error: "Display name must be at most 40 characters." })
     .optional(),
   email: z
     .string()
     .trim()
-    .pipe(z.email({ error: "Vui lòng nhập email hợp lệ." })),
+    .pipe(z.email({ error: "Please enter a valid email address." })),
   password: z
     .string()
-    .min(8, { error: "Mật khẩu phải có ít nhất 8 ký tự." })
-    .max(128, { error: "Mật khẩu tối đa 128 ký tự." }),
+    .min(8, { error: "Password must be at least 8 characters." })
+    .max(128, { error: "Password must be at most 128 characters." }),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -54,7 +54,7 @@ export function deriveDisplayName(email: string, name?: string): string {
   }
 
   const localPart = email.trim().split("@")[0]?.trim();
-  return localPart ? localPart.slice(0, 40) : "Lữ khách";
+  return localPart ? localPart.slice(0, 40) : "Adventurer";
 }
 
 function isSafeRelativePath(path: string | null | undefined): path is string {

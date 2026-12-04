@@ -3,130 +3,142 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IntroCutscene } from "@/components/game/intro-cutscene";
 import { INTRO_CUTSCENE_SLIDES } from "@/lib/game/cutscene-slides";
 
-const pushMock = vi.fn();
-const refreshMock = vi.fn();
-const completeIntroCutsceneActionMock = vi.fn();
+const { mockPush, mockRefresh, mockCompleteIntro } = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+  mockRefresh: vi.fn(),
+  mockCompleteIntro: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    push: pushMock,
-    refresh: refreshMock,
+    push: mockPush,
+    refresh: mockRefresh,
   }),
 }));
 
 vi.mock("@/app/actions/save-actions", () => ({
-  completeIntroCutsceneAction: (...args: unknown[]) =>
-    completeIntroCutsceneActionMock(...args),
+  completeIntroCutsceneAction: mockCompleteIntro,
 }));
 
 describe("IntroCutscene", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    pushMock.mockReset();
-    refreshMock.mockReset();
-    completeIntroCutsceneActionMock.mockReset();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("keeps Next disabled until typewriter narration completes, then advances across slides", () => {
-    render(
-      <IntroCutscene
-        saveSlotId="save-1"
-        slotNumber={1}
-        typingIntervalMs={10}
-      />,
-    );
+  function completeCurrentSlideTypewriter() {
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+  }
+
+  it("changes scene background per slide, keeps CONTINUE disabled until typewriter finishes, and advances across slides", () => {
+    const { container } = render(<IntroCutscene saveSlotId="save-1" slotNumber={1} />);
 
     expect(
       screen.getByRole("heading", { name: INTRO_CUTSCENE_SLIDES[0]!.title }),
     ).toBeInTheDocument();
+    expect(container.querySelector("[data-artwork-key]")).toHaveAttribute(
+      "data-artwork-key",
+      INTRO_CUTSCENE_SLIDES[0]!.artworkKey,
+    );
 
-    const nextButton = screen.getByRole("button", { name: "Next" });
-    expect(nextButton).toBeDisabled();
+    const continueButton = screen.getByRole("button", { name: /CONTINUE/i });
+    expect(continueButton).toBeDisabled();
 
-    // Advance partially — Next must remain disabled
+    // Advance partway through the first slide -> still typing
     act(() => {
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(120);
     });
-    expect(nextButton).toBeDisabled();
+    expect(continueButton).toBeDisabled();
 
-    // Advance past full Slide 1 narration length
-    act(() => {
-      vi.advanceTimersByTime(INTRO_CUTSCENE_SLIDES[0]!.narration.length * 10 + 50);
-    });
-    expect(nextButton).toBeEnabled();
+    // Finish typewriter on slide 1
+    completeCurrentSlideTypewriter();
+    expect(continueButton).toBeEnabled();
 
-    fireEvent.click(nextButton);
-
+    // Click CONTINUE >> -> advance to slide 2 and switch background
+    fireEvent.click(continueButton);
     expect(
       screen.getByRole("heading", { name: INTRO_CUTSCENE_SLIDES[1]!.title }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(container.querySelector("[data-artwork-key]")).toHaveAttribute(
+      "data-artwork-key",
+      INTRO_CUTSCENE_SLIDES[1]!.artworkKey,
+    );
+    expect(screen.getByRole("button", { name: /CONTINUE/i })).toBeDisabled();
   });
 
-  it("displays fixed character naming on slide 6, validates with Zod 4, and submits", async () => {
-    completeIntroCutsceneActionMock.mockResolvedValueOnce({
-      ok: true,
-      saveSlotId: "save-1",
-      characterName: "Kael",
-    });
+  it("supports pressing Space to finish typing and advance, and silver SKIP arrow to jump straight to Character Naming", () => {
+    render(<IntroCutscene saveSlotId="save-1" slotNumber={1} />);
 
-    render(
-      <IntroCutscene
-        saveSlotId="save-1"
-        slotNumber={1}
-        typingIntervalMs={5}
-      />,
-    );
+    // Pressing Space while slide 1 is typing reveals full narration immediately
+    fireEvent.keyDown(window, { key: " ", code: "Space" });
+    expect(screen.getByRole("button", { name: /CONTINUE/i })).toBeEnabled();
 
-    // Walk through slides 1 -> 5
+    // Pressing Space again advances to slide 2
+    fireEvent.keyDown(window, { key: " ", code: "Space" });
+    expect(
+      screen.getByRole("heading", { name: INTRO_CUTSCENE_SLIDES[1]!.title }),
+    ).toBeInTheDocument();
+
+    // Clicking the top-right silver arrow SKIP button skips straight to Character Naming
+    const skipButton = screen.getByRole("button", { name: "Skip cutscene" });
+    fireEvent.click(skipButton);
+
+    expect(screen.getByLabelText(/Character Name/i)).toBeInTheDocument();
+  });
+
+  it("completes all 6 slides before revealing Character Naming, validates name with Zod 4, and submits", async () => {
+    mockCompleteIntro.mockResolvedValueOnce({ ok: true });
+
+    render(<IntroCutscene saveSlotId="save-1" slotNumber={2} />);
+
+    // Advance through slides 1..5
     for (let i = 0; i < INTRO_CUTSCENE_SLIDES.length - 1; i += 1) {
-      act(() => {
-        vi.advanceTimersByTime(
-          INTRO_CUTSCENE_SLIDES[i]!.narration.length * 5 + 50,
-        );
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      completeCurrentSlideTypewriter();
+      fireEvent.click(screen.getByRole("button", { name: /CONTINUE/i }));
     }
 
     // Slide 6 still typing -> input not revealed yet
     expect(
       screen.getByRole("heading", { name: INTRO_CUTSCENE_SLIDES[5]!.title }),
     ).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Tên nhân vật/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Character Name/i)).not.toBeInTheDocument();
 
-    // Finish Slide 6 typing
-    act(() => {
-      vi.advanceTimersByTime(
-        INTRO_CUTSCENE_SLIDES[5]!.narration.length * 5 + 50,
-      );
-    });
+    // Finish slide 6 and click CONTINUE >> to reveal Character Naming
+    completeCurrentSlideTypewriter();
+    fireEvent.click(screen.getByRole("button", { name: /CONTINUE/i }));
 
-    const nameInput = screen.getByLabelText(/Tên nhân vật/i);
+    const nameInput = screen.getByLabelText(/Character Name/i);
     expect(nameInput).toBeInTheDocument();
 
-    // Submit too-short name -> inline validation error
+    // Too short -> client Zod validation error
     fireEvent.change(nameInput, { target: { value: "A" } });
-    fireEvent.click(screen.getByRole("button", { name: /Xác nhận & Vào game/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent("ít nhất 2 ký tự");
-    expect(completeIntroCutsceneActionMock).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Confirm & Enter Game/i }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Character name must be at least 2 characters.",
+    );
+    expect(mockCompleteIntro).not.toHaveBeenCalled();
 
-    // Submit valid name -> calls Server Action and enters game
-    fireEvent.change(nameInput, { target: { value: "Kael" } });
+    // Valid name -> calls Server Action and redirects to /play/save-1
+    fireEvent.change(nameInput, { target: { value: "Kaelen" } });
     await act(async () => {
       fireEvent.click(
-        screen.getByRole("button", { name: /Xác nhận & Vào game/i }),
+        screen.getByRole("button", { name: /Confirm & Enter Game/i }),
       );
     });
 
-    expect(completeIntroCutsceneActionMock).toHaveBeenCalledWith({
+    expect(mockCompleteIntro).toHaveBeenCalledWith({
       saveSlotId: "save-1",
-      characterName: "Kael",
+      characterName: "Kaelen",
     });
-    expect(pushMock).toHaveBeenCalledWith("/play/save-1");
-    expect(refreshMock).toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/play/save-1");
+    expect(mockRefresh).toHaveBeenCalled();
   });
 });

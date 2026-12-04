@@ -8,9 +8,9 @@ describe("Button", () => {
     const user = userEvent.setup();
     const handleClick = vi.fn();
 
-    render(<Button onClick={handleClick}>Lưu thay đổi</Button>);
+    render(<Button onClick={handleClick}>Save Changes</Button>);
 
-    const button = screen.getByRole("button", { name: "Lưu thay đổi" });
+    const button = screen.getByRole("button", { name: "Save Changes" });
     expect(button).toBeInTheDocument();
 
     await user.click(button);

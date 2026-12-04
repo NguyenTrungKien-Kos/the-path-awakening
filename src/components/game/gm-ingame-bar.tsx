@@ -67,7 +67,7 @@ export function GmIngameBar({
         return;
       }
       onTeleported(res.currentMap);
-      setStatusMessage(`Đã dịch chuyển tới ${formatMapDisplayName(res.currentMap)}`);
+      setStatusMessage(`Teleported to ${formatMapDisplayName(res.currentMap)}`);
     } finally {
       setBusyAction(null);
     }
@@ -92,7 +92,7 @@ export function GmIngameBar({
         baseAtk: res.baseAtk,
         baseDef: res.baseDef,
       });
-      setStatusMessage(`Đã đặt cấp test Lv.${res.level}`);
+      setStatusMessage(`Set test level to Lv.${res.level}`);
     } finally {
       setBusyAction(null);
     }
@@ -100,7 +100,7 @@ export function GmIngameBar({
 
   return (
     <aside
-      aria-label="Thanh công cụ Test Game Master"
+      aria-label="Game Master Test Toolbar"
       className={
         embedded
           ? "w-fit max-w-md rounded-xl border border-phantomite/50 bg-card/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-md"
@@ -121,7 +121,7 @@ export function GmIngameBar({
         <div className="flex items-center gap-1.5">
           <Button asChild variant="outline" size="xs">
             <Link href="/gm">
-              <span>Mở /gm</span>
+              <span>Open /gm</span>
               <ExternalLinkIcon aria-hidden="true" className="size-3" />
             </Link>
           </Button>
@@ -130,7 +130,7 @@ export function GmIngameBar({
             variant="ghost"
             size="icon-xs"
             aria-label={
-              collapsed ? "Mở rộng thanh GM Test" : "Thu gọn thanh GM Test"
+              collapsed ? "Expand GM Test toolbar" : "Collapse GM Test toolbar"
             }
             onClick={() => setCollapsed((prev) => !prev)}
           >
@@ -149,7 +149,7 @@ export function GmIngameBar({
           <div className="space-y-1">
             <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
               <CompassIcon aria-hidden="true" className="size-3 text-aquamus" />
-              <span>Dịch chuyển 5 khu vực</span>
+              <span>Teleport Across 5 Regions</span>
             </p>
             <div className="flex flex-wrap gap-1">
               {VALID_MAP_IDS.map((mapId) => {
@@ -175,7 +175,7 @@ export function GmIngameBar({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
                 <ZapIcon aria-hidden="true" className="size-3 text-primary" />
-                <span>Test cấp:</span>
+                <span>Test level:</span>
               </span>
               {TEST_LEVELS.map((lv) => (
                 <Button

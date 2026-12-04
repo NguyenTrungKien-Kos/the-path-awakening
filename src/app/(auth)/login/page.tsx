@@ -4,9 +4,9 @@ import { RedirectIfAuthenticated } from "@/components/auth/redirect-if-authentic
 import { TitleAuthScreen } from "@/components/title/title-auth-screen";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập",
+  title: "Login",
   description:
-    "Đăng nhập vào The Path Awakening để chọn Save Slot hoặc truy cập GM Console.",
+    "Sign in to The Path Awakening to choose a Save Slot or open the GM Console.",
 };
 
 export default function LoginPage() {

@@ -50,18 +50,18 @@ export function ChapterCompleteBanner({
           <div className="flex flex-wrap items-center gap-2 pr-8">
             <Badge variant="outline" className="border-primary/60 bg-primary/15 text-primary">
               <SparklesIcon aria-hidden="true" className="mr-1 size-3.5" />
-              <span>HOÀN THÀNH CHƯƠNG I — SHIVERING CANDLE</span>
+              <span>CHAPTER I COMPLETE — SHIVERING CANDLE</span>
             </Badge>
           </div>
           <DialogTitle className="flex items-center gap-2 pt-2 text-2xl font-bold text-primary">
             <CrownIcon aria-hidden="true" className="size-6 shrink-0" />
             <span>
-              Chúc mừng {characterName}!
+              Congratulations, {characterName}!
             </span>
           </DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-            Bạn đã hoàn tất toàn bộ 7 nhiệm vụ chính tại Shivering Candle và đạt mốc
-            thức tỉnh sức mạnh Cấp {level}.
+            You have completed all 7 main quests in Shivering Candle and awakened
+            your strength at Level {level}.
           </DialogDescription>
         </DialogHeader>
 
@@ -70,14 +70,17 @@ export function ChapterCompleteBanner({
             <div className="flex flex-wrap items-center gap-2">
               <FlameIcon aria-hidden="true" className="size-4 text-[var(--color-flamus)]" />
               <span className="text-sm font-semibold text-foreground">
-                Ngọn Đuốc Vĩnh Hằng đã rực cháy sắc lửa Flamus!
+                The Eternal Torch blazes once more with the fire of Flamus!
               </span>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Warlordz Lv.20 đã bị đánh bại nơi Đền Thờ Cổ. Dân làng tôn vinh bạn với danh
-              hiệu <strong className="text-primary">{title ?? "Người Bảo Hộ Shivering Candle"}</strong>.
-              Cánh cổng dẫn sang vùng đất mới ngoài Shivering Candle đã sẵn sàng mở khóa
-              (tạm dừng tại chương hiện tại).
+              Warlordz Lv.20 has fallen within the Ancient Temple. The villagers honor
+              you with the title{" "}
+              <strong className="text-primary">
+                {title ?? "Guardian of Shivering Candle"}
+              </strong>
+              . The gate to the new region beyond Shivering Candle is now ready to
+              open (concluding the current chapter).
             </p>
           </div>
 
@@ -87,21 +90,21 @@ export function ChapterCompleteBanner({
               <dd className="font-mono text-sm font-bold text-foreground">{pathway}</dd>
             </div>
             <div>
-              <dt className="text-[11px] text-muted-foreground uppercase">Cấp độ</dt>
+              <dt className="text-[11px] text-muted-foreground uppercase">Level</dt>
               <dd className="font-mono text-sm font-bold text-primary">Lv.{level}</dd>
             </div>
             <div>
-              <dt className="text-[11px] text-muted-foreground uppercase">Kho báu</dt>
+              <dt className="text-[11px] text-muted-foreground uppercase">Treasure</dt>
               <dd className="font-mono text-sm font-bold text-foreground">{coin} Coin</dd>
             </div>
           </dl>
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
             <Button asChild variant="outline" size="sm">
-              <Link href="/codex">Xem Bách Khoa (/codex)</Link>
+              <Link href="/codex">Open Codex (/codex)</Link>
             </Button>
             <Button type="button" size="sm" onClick={onDismiss}>
-              Tiếp tục khám phá Shivering Candle
+              Continue Exploring Shivering Candle
             </Button>
           </div>
         </div>

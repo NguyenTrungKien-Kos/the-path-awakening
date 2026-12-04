@@ -805,7 +805,7 @@ export function GameCanvas({
       } catch (err) {
         if (!cancelled) {
           setLoadError(
-            err instanceof Error ? err.message : "Không thể khởi chạy Game Canvas.",
+            err instanceof Error ? err.message : "Unable to start Game Canvas.",
           );
           setIsLoading(false);
         }
@@ -837,7 +837,7 @@ export function GameCanvas({
         <Button asChild variant="outline" className="mt-4">
           <Link href="/saves">
             <ArrowLeftIcon aria-hidden="true" />
-            <span>Quay lại Save Slots</span>
+            <span>Back to Save Slots</span>
           </Link>
         </Button>
       </div>
@@ -846,7 +846,7 @@ export function GameCanvas({
 
   return (
     <section
-      aria-label="Màn hình chơi game The Path Awakening"
+      aria-label="The Path Awakening Gameplay Screen"
       className={
         hideBuiltInHud
           ? "relative h-full w-full overflow-hidden bg-[#0b0c14]"
@@ -858,7 +858,7 @@ export function GameCanvas({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="ghost" size="sm">
-            <Link href="/saves" aria-label="Thoát về danh sách Save Slots">
+            <Link href="/saves" aria-label="Exit to Save Slots">
               <ArrowLeftIcon aria-hidden="true" className="size-4" />
               <span>Save Slots</span>
             </Link>
@@ -869,7 +869,7 @@ export function GameCanvas({
           </Badge>
           {hud.pathway === "NONE" ? (
             <Badge variant="secondary" className="text-destructive">
-              Chưa thức tỉnh Pathway — Hãy tìm Già Làng
+              Pathway Unawakened — Seek the Village Elder
             </Badge>
           ) : (
             <Badge variant="secondary">
@@ -898,14 +898,14 @@ export function GameCanvas({
             variant="outline"
             size="sm"
             onClick={handleToggleMute}
-            aria-label={isMuted ? "Bật âm thanh game" : "Tắt âm thanh game"}
+            aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
           >
             {isMuted ? (
               <VolumeXIcon aria-hidden="true" className="size-4" />
             ) : (
               <Volume2Icon aria-hidden="true" className="size-4" />
             )}
-            <span>{isMuted ? "Tắt tiếng" : "Âm thanh"}</span>
+            <span>{isMuted ? "Muted" : "Audio"}</span>
           </Button>
         </div>
         </div>
@@ -928,7 +928,7 @@ export function GameCanvas({
             }
             aria-busy="true"
           >
-            Đang tải bản đồ Shivering Candle & đồ họa Pixel...
+            Loading Shivering Candle map &amp; pixel graphics...
           </div>
         )}
         <canvas
@@ -936,7 +936,7 @@ export function GameCanvas({
           width={VIEWPORT_WIDTH}
           height={VIEWPORT_HEIGHT}
           tabIndex={0}
-          aria-label="Khung bản đồ 2D Shivering Candle"
+          aria-label="2D Shivering Candle Map Viewport"
           className={`pixel-art block focus:outline-none ${
             hideBuiltInHud ? "h-full w-full" : "mx-auto h-auto w-full max-w-[960px]"
           } ${isLoading ? "hidden" : ""} ${hud.hp <= 0 ? "grayscale" : ""}`}
@@ -947,15 +947,15 @@ export function GameCanvas({
       {!hideBuiltInHud && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
           <span>
-            <strong className="text-foreground">WASD / Mũi tên:</strong> Di chuyển
+            <strong className="text-foreground">WASD / Arrows:</strong> Move
             {" · "}
-            <strong className="text-foreground">Space:</strong> Phóng nhanh (12 MN)
+            <strong className="text-foreground">Space:</strong> Dash (12 MN)
             {" · "}
-            <strong className="text-foreground">J:</strong> Đánh kiếm (0 MN)
+            <strong className="text-foreground">J:</strong> Sword Slash (0 MN)
             {" · "}
-            <strong className="text-foreground">K:</strong> Chiêu Pathway (16–20 MN)
+            <strong className="text-foreground">K:</strong> Pathway Skill (16–20 MN)
           </span>
-          <span>Bấm phím bất kỳ để kích hoạt nhạc nền Dark Fantasy</span>
+          <span>Press any key to start the Dark Fantasy soundtrack</span>
         </div>
       )}
     </section>
