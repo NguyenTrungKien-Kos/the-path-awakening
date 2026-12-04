@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
   SaveSlotList,
@@ -60,28 +61,30 @@ function SaveSlotsSkeleton() {
 
 export default function SavesPage() {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">
+    <GameViewportStage>
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-8 flex flex-col gap-2 border-b border-border pb-6">
-          <Badge variant="outline" className="w-fit font-mono text-primary">
-            Save I – Save V
-          </Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
-            Hồ Sơ Phiêu Lưu
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Mỗi tài khoản sở hữu tối đa 5 ô lưu độc lập. Slot đã hoàn tất Intro
-            Cutscene có thể bấm <strong>Game Start</strong> để vào thẳng làng{" "}
-            <strong className="text-foreground">Shivering Candle</strong>.
-          </p>
-        </div>
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl">
+          <div className="mb-5 flex flex-col gap-1.5 border-b border-border pb-4">
+            <Badge variant="outline" className="w-fit font-mono text-primary">
+              Save I – Save V
+            </Badge>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Hồ Sơ Phiêu Lưu
+            </h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Mỗi tài khoản sở hữu tối đa 5 ô lưu độc lập. Slot đã hoàn tất Intro
+              Cutscene có thể bấm <strong>Game Start</strong> để vào thẳng làng{" "}
+              <strong className="text-foreground">Shivering Candle</strong>.
+            </p>
+          </div>
 
-        <Suspense fallback={<SaveSlotsSkeleton />}>
-          <SaveSlotsLoader />
-        </Suspense>
+          <Suspense fallback={<SaveSlotsSkeleton />}>
+            <SaveSlotsLoader />
+          </Suspense>
+        </div>
       </main>
-    </div>
+    </GameViewportStage>
   );
 }

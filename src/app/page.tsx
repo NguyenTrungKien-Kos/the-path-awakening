@@ -7,6 +7,7 @@ import {
   SwordsIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,29 +85,29 @@ const PATHWAY_SPARKS = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">
+    <GameViewportStage>
       <SiteHeader />
 
-      <main className="flex-1">
-        {/* Title Screen Hero */}
-        <section
-          aria-labelledby="title-screen-heading"
-          className="relative overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_top,rgba(229,169,60,0.16),transparent_62%)]"
-        >
-          <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
-            <Badge variant="secondary" className="mb-5 gap-2 px-3 py-1">
+      <main className="relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top_left,rgba(229,169,60,0.16),transparent_60%)] px-4 py-3 sm:px-6 xl:px-10 xl:py-6">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-5 lg:grid-cols-12 xl:gap-8">
+          {/* Title Screen Hero (Left) */}
+          <section
+            aria-labelledby="title-screen-heading"
+            className="flex flex-col items-start gap-3 lg:col-span-5 xl:gap-4"
+          >
+            <Badge variant="secondary" className="gap-2 px-3 py-1">
               <FlameIcon aria-hidden="true" className="size-3.5 text-primary" />
               <span>2D Pixel Dark Fantasy Action RPG · Shivering Candle</span>
             </Badge>
 
             <h1
               id="title-screen-heading"
-              className="max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-6xl"
+              className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl xl:text-5xl"
             >
               The Path Awakening
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm xl:text-base">
               Bước vào ngôi làng tiền đồn <strong className="text-foreground">Shivering Candle</strong>,
               thức tỉnh một trong ba tia lửa thần thánh{" "}
               <span className="font-semibold text-flamus">Flamus</span>,{" "}
@@ -115,150 +116,141 @@ export default function HomePage() {
               bóng đêm và giải cứu Đền Thờ Cổ.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" className="h-11 px-6 text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Button asChild size="default" className="font-semibold xl:h-11 xl:px-6">
                 <Link href="/saves">
                   <SwordsIcon aria-hidden="true" />
                   <span>Vào game (Save Slots)</span>
                 </Link>
               </Button>
 
-              <Button asChild variant="outline" size="lg" className="h-11 px-5 text-sm">
+              <Button asChild variant="outline" size="default" className="xl:h-11 xl:px-5">
                 <Link href="/codex">
                   <BookOpenIcon aria-hidden="true" />
                   <span>Tra cứu Codex</span>
                 </Link>
               </Button>
 
-              <Button asChild variant="secondary" size="lg" className="h-11 px-5 text-sm">
+              <Button asChild variant="secondary" size="default" className="xl:h-11 xl:px-5">
                 <Link href="/register">Tạo tài khoản</Link>
               </Button>
             </div>
 
-            <dl className="mt-10 grid w-full max-w-3xl grid-cols-2 gap-3 rounded-xl border border-border bg-card/80 p-4 text-left sm:grid-cols-4">
+            <dl className="grid w-full grid-cols-2 gap-2.5 rounded-xl border border-border bg-card/80 p-3 text-left sm:grid-cols-4">
               <div>
-                <dt className="text-xs text-muted-foreground">Di chuyển</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold text-foreground">
+                <dt className="text-[11px] text-muted-foreground">Di chuyển</dt>
+                <dd className="mt-0.5 font-mono text-xs font-semibold text-foreground xl:text-sm">
                   W A S D
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Phóng nhanh</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold text-foreground">
+                <dt className="text-[11px] text-muted-foreground">Phóng nhanh</dt>
+                <dd className="mt-0.5 font-mono text-xs font-semibold text-foreground xl:text-sm">
                   Space
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Đánh kiếm / Chiêu</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold text-foreground">
+                <dt className="text-[11px] text-muted-foreground">Đánh / Chiêu</dt>
+                <dd className="mt-0.5 font-mono text-xs font-semibold text-foreground xl:text-sm">
                   J / K
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Lưu hành trình</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold text-primary">
-                  Save I – Save V
+                <dt className="text-[11px] text-muted-foreground">Lưu hành trình</dt>
+                <dd className="mt-0.5 font-mono text-xs font-semibold text-primary xl:text-sm">
+                  Save I – V
                 </dd>
               </div>
             </dl>
-          </div>
-        </section>
+          </section>
 
-        {/* Lore 12 Vị Thần */}
-        <section
-          aria-labelledby="lore-heading"
-          className="mx-auto max-w-6xl px-4 py-14 sm:px-6"
-        >
-          <div className="mb-8 max-w-2xl">
-            <h2
-              id="lore-heading"
-              className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-            >
-              Huyền sử 12 Vị Thần
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Tóm tắt bối cảnh trước khi bạn đặt chân tới Shivering Candle và xem
-              Intro Cutscene khởi đầu.
-            </p>
-          </div>
+          {/* Lore & Pathways (Right) */}
+          <div className="flex flex-col gap-3.5 lg:col-span-7 xl:gap-5">
+            <section aria-labelledby="lore-heading" className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2
+                  id="lore-heading"
+                  className="text-base font-bold tracking-tight text-foreground sm:text-lg xl:text-xl"
+                >
+                  Huyền sử 12 Vị Thần
+                </h2>
+                <p className="hidden text-xs text-muted-foreground sm:block">
+                  Bối cảnh trước khi đặt chân tới Shivering Candle
+                </p>
+              </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {LORE_CHAPTERS.map((item) => (
-              <Card key={item.chapter} className="bg-card/90">
-                <CardHeader>
-                  <Badge variant="outline" className="w-fit text-primary">
-                    {item.chapter}
-                  </Badge>
-                  <CardTitle className="mt-1">{item.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="leading-relaxed">
-                    {item.description}
-                  </CardDescription>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
+              <div className="grid gap-2.5 md:grid-cols-3">
+                {LORE_CHAPTERS.map((item) => (
+                  <Card key={item.chapter} className="gap-1.5 bg-card/90 py-3">
+                    <CardHeader className="px-3.5 py-0">
+                      <Badge variant="outline" className="w-fit text-[10px] text-primary">
+                        {item.chapter}
+                      </Badge>
+                      <CardTitle className="mt-0.5 text-xs leading-snug xl:text-sm">
+                        {item.title}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-3.5 py-0">
+                      <CardDescription className="line-clamp-4 text-[11px] leading-relaxed xl:text-xs">
+                        {item.description}
+                      </CardDescription>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </section>
 
-        {/* Pathway Sparks */}
-        <section
-          aria-labelledby="pathways-heading"
-          className="border-t border-border bg-muted/25"
-        >
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
+            <section aria-labelledby="pathways-heading" className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
                 <h2
                   id="pathways-heading"
-                  className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+                  className="text-base font-bold tracking-tight text-foreground sm:text-lg xl:text-xl"
                 >
                   Các Nguyên Tố Pathway
                 </h2>
-                <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                  Mỗi tia lửa Pathway Spark mở khóa một tuyệt kỹ chiến đấu riêng biệt.
-                </p>
+                <Button asChild variant="outline" size="xs">
+                  <Link href="/codex">Xem vật phẩm &amp; quái vật</Link>
+                </Button>
               </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/codex">Xem vật phẩm &amp; quái vật</Link>
-              </Button>
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PATHWAY_SPARKS.map((pathway) => {
-                const Icon = pathway.icon;
-                return (
-                  <Card
-                    key={pathway.name}
-                    className={`bg-card/95 ${pathway.borderClass}`}
-                  >
-                    <CardHeader>
-                      <div className="flex items-center justify-between gap-2">
-                        <Badge variant={pathway.badgeVariant}>
-                          {pathway.name}
-                        </Badge>
-                        <Icon
-                          aria-hidden="true"
-                          className={`size-4 ${pathway.iconClass}`}
-                        />
-                      </div>
-                      <CardTitle className="mt-1">{pathway.skill}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {pathway.summary}
-                      </p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {PATHWAY_SPARKS.map((pathway) => {
+                  const Icon = pathway.icon;
+                  return (
+                    <Card
+                      key={pathway.name}
+                      className={`gap-1.5 bg-card/95 py-3 ${pathway.borderClass}`}
+                    >
+                      <CardHeader className="px-3 py-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <Badge variant={pathway.badgeVariant} className="text-[10px]">
+                            {pathway.name}
+                          </Badge>
+                          <Icon
+                            aria-hidden="true"
+                            className={`size-3.5 ${pathway.iconClass}`}
+                          />
+                        </div>
+                        <CardTitle className="mt-0.5 text-xs xl:text-sm">
+                          {pathway.skill}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-3 py-0">
+                        <p className="line-clamp-3 text-[11px] leading-relaxed text-muted-foreground xl:text-xs">
+                          {pathway.summary}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </main>
 
-      <footer className="border-t border-border bg-card/50">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
+      <footer className="shrink-0 border-t border-border bg-card/50">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-2 text-xs text-muted-foreground sm:px-6">
           <p>The Path Awakening — PHY10615 Web Application Project</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/saves" className="hover:text-foreground">
@@ -276,6 +268,6 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
-    </div>
+    </GameViewportStage>
   );
 }

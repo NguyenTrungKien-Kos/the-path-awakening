@@ -39,6 +39,7 @@ export interface GameHudProps {
   onOpenBestiary: () => void;
   onToggleMute: () => void;
   exitHref?: string;
+  overlay?: boolean;
 }
 
 const PATHWAY_BADGE_STYLES: Readonly<
@@ -93,6 +94,7 @@ export function GameHud({
   onOpenBestiary,
   onToggleMute,
   exitHref = "/saves",
+  overlay = false,
 }: GameHudProps) {
   const hpPercent = computePercent(hp, maxHp);
   const manaPercent = computePercent(mana, maxMana);
@@ -101,10 +103,20 @@ export function GameHud({
   return (
     <header
       aria-label="Thanh trạng thái nhân vật và điều khiển HUD"
-      className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card/95 p-3 shadow-lg lg:flex-row lg:items-center"
+      className={cn(
+        overlay
+          ? "pointer-events-none flex items-start justify-between gap-2"
+          : "flex flex-col justify-between gap-3 rounded-xl border border-border bg-card/95 p-3 shadow-lg lg:flex-row lg:items-center",
+      )}
     >
       {/* Left: Action icons (Quest, Trang bị, Map, Bestiary, Âm thanh, Thoát) */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-1.5",
+          overlay &&
+            "pointer-events-auto rounded-xl border border-border/80 bg-card/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md",
+        )}
+      >
         <Button
           type="button"
           variant="secondary"
@@ -185,7 +197,14 @@ export function GameHud({
       </div>
 
       {/* Top-Right: Character Name (+ Title), HP bar, MN bar, Coin */}
-      <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-background/70 px-3.5 py-2.5 sm:min-w-80">
+      <div
+        className={cn(
+          "flex flex-col gap-1.5 rounded-xl border border-border/80 px-3 py-2",
+          overlay
+            ? "pointer-events-auto min-w-64 bg-card/85 shadow-lg backdrop-blur-md sm:min-w-72"
+            : "bg-background/70 sm:min-w-80",
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-foreground">

@@ -101,4 +101,33 @@ describe("GameHud", () => {
       screen.getByRole("button", { name: "Bật âm thanh game" }),
     ).toBeInTheDocument();
   });
+
+  it("supports overlay HUD layout inside the full-screen 16:9 game stage", () => {
+    render(
+      <GameHud
+        overlay={true}
+        characterName="Kael"
+        pathway="AQUAMUS"
+        level={5}
+        hp={120}
+        maxHp={120}
+        mana={80}
+        maxMana={80}
+        coin={50}
+        currentMapId="east_late_night"
+        isMuted={false}
+        onOpenQuest={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenBestiary={vi.fn()}
+        onToggleMute={vi.fn()}
+      />,
+    );
+
+    const header = screen.getByRole("banner", {
+      name: "Thanh trạng thái nhân vật và điều khiển HUD",
+    });
+    expect(header.className).toContain("pointer-events-none");
+    expect(screen.getByText("Aquamus")).toBeInTheDocument();
+  });
 });

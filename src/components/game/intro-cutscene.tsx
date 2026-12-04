@@ -113,8 +113,8 @@ export function IntroCutscene({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex h-full w-full max-w-5xl flex-col justify-between gap-2.5 overflow-hidden p-3 sm:p-5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="font-mono text-primary">
             {formatSaveRomanLabel(slotNumber)}
@@ -144,19 +144,19 @@ export function IntroCutscene({
         </div>
       </div>
 
-      <Card className="overflow-hidden border-border bg-card/95 shadow-2xl shadow-black/60">
-        <div className="relative aspect-[16/8] w-full overflow-hidden border-b border-border bg-black">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden border-border bg-card/95 shadow-2xl shadow-black/60">
+        <div className="relative min-h-0 w-full flex-1 overflow-hidden border-b border-border bg-black">
           <CutsceneArtwork slide={currentSlide} />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-5 py-3">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-5 py-2.5">
             <p className="text-xs font-medium tracking-wide text-primary">
               {currentSlide.caption}
             </p>
           </div>
         </div>
 
-        <CardHeader className="pb-2">
+        <CardHeader className="shrink-0 py-2.5">
           <div className="flex items-center justify-between gap-3">
-            <CardTitle className="flex items-center gap-2 text-xl text-foreground">
+            <CardTitle className="flex items-center gap-2 text-lg text-foreground sm:text-xl">
               <FlameIcon aria-hidden="true" className="size-4 text-primary" />
               <span>{currentSlide.title}</span>
             </CardTitle>
@@ -174,10 +174,10 @@ export function IntroCutscene({
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-5">
+        <CardContent className="shrink-0 space-y-2.5 py-2">
           <div
             aria-live="polite"
-            className="min-h-24 rounded-lg border border-border/80 bg-muted/40 p-4 text-base leading-relaxed text-foreground"
+            className="min-h-16 rounded-lg border border-border/80 bg-muted/40 p-3 text-sm leading-relaxed text-foreground sm:text-base"
           >
             <p>
               {displayedNarration}
@@ -194,10 +194,10 @@ export function IntroCutscene({
             <form
               id="intro-character-name-form"
               onSubmit={handleConfirmName}
-              className="space-y-3 rounded-xl border border-primary/40 bg-primary/10 p-4"
+              className="space-y-2 rounded-xl border border-primary/40 bg-primary/10 p-3"
               noValidate
             >
-              <div className="space-y-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <Label htmlFor="character-name-input" className="text-foreground">
                   Tên nhân vật (cố định, không thể đổi sau này)
                 </Label>
@@ -231,7 +231,7 @@ export function IntroCutscene({
           )}
         </CardContent>
 
-        <CardFooter className="flex items-center justify-between gap-3">
+        <CardFooter className="flex shrink-0 items-center justify-between gap-3 py-2.5">
           <span className="text-xs text-muted-foreground">
             {isTyping
               ? "Chờ dòng chữ chạy hết để tiếp tục..."

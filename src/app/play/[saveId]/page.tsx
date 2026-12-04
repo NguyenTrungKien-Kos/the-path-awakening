@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GameShell } from "@/components/game/game-shell";
 import { IntroCutscene } from "@/components/game/intro-cutscene";
-import { SiteHeader } from "@/components/layout/site-header";
+import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 
@@ -162,15 +162,13 @@ async function PlaySaveLoader({
 
 export default function PlaySavePage({ params }: PageProps<"/play/[saveId]">) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">
-      <SiteHeader />
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+    <GameViewportStage>
+      <main className="relative h-full w-full overflow-hidden">
         <h1 className="sr-only">Chơi Game — The Path Awakening</h1>
         <Suspense
           fallback={
             <div
-              className="mx-auto h-96 max-w-5xl animate-pulse rounded-xl border border-border bg-card/60"
+              className="h-full w-full animate-pulse bg-[#0b0c14]"
               aria-busy="true"
             />
           }
@@ -178,6 +176,6 @@ export default function PlaySavePage({ params }: PageProps<"/play/[saveId]">) {
           <PlaySaveLoader params={params} />
         </Suspense>
       </main>
-    </div>
+    </GameViewportStage>
   );
 }

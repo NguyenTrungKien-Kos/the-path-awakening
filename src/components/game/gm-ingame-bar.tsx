@@ -23,6 +23,7 @@ export interface GmIngameBarProps {
   saveSlotId: string;
   currentMapId: string;
   currentLevel: number;
+  embedded?: boolean;
   onTeleported: (targetMap: string) => void;
   onLevelAdjusted: (stats: {
     level: number;
@@ -46,6 +47,7 @@ export function GmIngameBar({
   saveSlotId,
   currentMapId,
   currentLevel,
+  embedded = false,
   onTeleported,
   onLevelAdjusted,
 }: GmIngameBarProps) {
@@ -99,7 +101,11 @@ export function GmIngameBar({
   return (
     <aside
       aria-label="Thanh công cụ Test Game Master"
-      className="fixed right-4 bottom-4 z-40 max-w-[calc(100vw-2rem)] rounded-xl border border-phantomite/50 bg-card/95 p-3 shadow-2xl shadow-black/70 backdrop-blur-md"
+      className={
+        embedded
+          ? "w-fit max-w-md rounded-xl border border-phantomite/50 bg-card/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-md"
+          : "fixed right-4 bottom-4 z-40 max-w-[calc(100vw-2rem)] rounded-xl border border-phantomite/50 bg-card/95 p-3 shadow-2xl shadow-black/70 backdrop-blur-md"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

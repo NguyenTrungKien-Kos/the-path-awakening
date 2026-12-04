@@ -27,9 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-dvh w-screen overflow-hidden antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-primary/30 selection:text-foreground">
+      <body className="flex h-dvh w-screen flex-col overflow-hidden bg-background text-foreground selection:bg-primary/30 selection:text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

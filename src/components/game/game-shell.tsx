@@ -29,7 +29,7 @@ const GameCanvas = dynamic(
       <div
         role="status"
         aria-label="Đang tải màn hình chơi game"
-        className="flex h-[512px] w-full animate-pulse items-center justify-center rounded-xl border border-border bg-card/70 text-sm text-muted-foreground"
+        className="flex h-full w-full animate-pulse items-center justify-center bg-[#0b0c14] text-sm text-muted-foreground"
       >
         Đang khởi tạo bản đồ Shivering Candle...
       </div>
@@ -978,99 +978,8 @@ export function GameShell({
     activeShopNpc !== null;
 
   return (
-    <div className="space-y-3">
-      <GameHud
-        characterName={player.characterName}
-        title={player.title}
-        pathway={player.pathway}
-        level={player.level}
-        hp={player.hp}
-        maxHp={player.maxHp}
-        mana={player.mana}
-        maxMana={player.maxMana}
-        coin={player.coin}
-        currentMapId={player.currentMap}
-        activeQuestCount={activeQuestCount}
-        isMuted={isMuted}
-        onOpenQuest={() => setActivePanel("quest")}
-        onOpenInventory={() => setActivePanel("inventory")}
-        onOpenMap={() => setActivePanel("map")}
-        onOpenBestiary={() => setActivePanel("bestiary")}
-        onToggleMute={() => setIsMuted((prev) => !prev)}
-      />
-
-      {/* Contextual Action Bar: [E] Interact Prompt, Pathway Reminder, Feedback, Checkpoint Save */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/80 px-3.5 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {nearbyTarget ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void handleInteractTarget(nearbyTarget)}
-            >
-              <MessageSquareIcon aria-hidden="true" className="size-4" />
-              <span>
-                {nearbyTarget.kind === "npc"
-                  ? `[E] Nói chuyện với ${nearbyTarget.displayName}`
-                  : `[E] ${nearbyTarget.label}`}
-              </span>
-            </Button>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              Tiến lại gần NPC, Bé Mèo, Thảo Dược, Gỗ Thiết Mộc hoặc Suối Thiêng và bấm{" "}
-              <strong className="text-foreground">E</strong> để tương tác.
-            </span>
-          )}
-
-          {player.pathway === "NONE" && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setActivePanel("pathway")}
-            >
-              <SparklesIcon aria-hidden="true" className="size-4 text-primary" />
-              <span>Thức tỉnh Pathway Spark</span>
-            </Button>
-          )}
-
-          {chapterCompleted && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowChapterComplete(true)}
-            >
-              <CrownIcon aria-hidden="true" className="size-4 text-primary" />
-              <span>Chương I Hoàn Tất</span>
-            </Button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {actionFeedback && (
-            <Badge variant="secondary" className="max-w-sm truncate text-xs text-foreground">
-              {actionFeedback}
-            </Badge>
-          )}
-          {checkpointStatus && (
-            <Badge variant="outline" className="text-xs text-muted-foreground">
-              {checkpointStatus}
-            </Badge>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isSavingCheckpoint || isDead}
-            onClick={() => void persistCheckpoint()}
-          >
-            <SaveIcon aria-hidden="true" className="size-4" />
-            <span>{isSavingCheckpoint ? "Đang lưu..." : "Lưu Checkpoint"}</span>
-          </Button>
-        </div>
-      </div>
-
+    <div className="relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
+      {/* Full-Stage 16:9 Game Canvas */}
       <GameCanvas
         initialPlayer={canvasInitialPlayer}
         monsterDefinitions={monsters}
@@ -1092,6 +1001,130 @@ export function GameShell({
           void handleInteractTarget(target);
         }}
       />
+
+      {/* Top HUD Overlay */}
+      <div className="pointer-events-none absolute inset-x-3 top-2.5 z-20">
+        <GameHud
+          overlay={true}
+          characterName={player.characterName}
+          title={player.title}
+          pathway={player.pathway}
+          level={player.level}
+          hp={player.hp}
+          maxHp={player.maxHp}
+          mana={player.mana}
+          maxMana={player.maxMana}
+          coin={player.coin}
+          currentMapId={player.currentMap}
+          activeQuestCount={activeQuestCount}
+          isMuted={isMuted}
+          onOpenQuest={() => setActivePanel("quest")}
+          onOpenInventory={() => setActivePanel("inventory")}
+          onOpenMap={() => setActivePanel("map")}
+          onOpenBestiary={() => setActivePanel("bestiary")}
+          onToggleMute={() => setIsMuted((prev) => !prev)}
+        />
+      </div>
+
+      {/* Bottom Action Prompt, Controls & Checkpoint Overlay */}
+      <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 flex items-end justify-between gap-3">
+        <div className="pointer-events-auto flex max-w-[64%] flex-col items-start gap-1.5">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-card/85 px-3 py-1.5 shadow-lg backdrop-blur-md">
+            {nearbyTarget ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void handleInteractTarget(nearbyTarget)}
+              >
+                <MessageSquareIcon aria-hidden="true" className="size-4" />
+                <span>
+                  {nearbyTarget.kind === "npc"
+                    ? `[E] Nói chuyện với ${nearbyTarget.displayName}`
+                    : `[E] ${nearbyTarget.label}`}
+                </span>
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Tiến lại gần NPC, Bé Mèo, Thảo Dược, Gỗ Thiết Mộc hoặc Suối Thiêng và bấm{" "}
+                <strong className="text-foreground">E</strong> để tương tác.
+              </span>
+            )}
+
+            {player.pathway === "NONE" && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setActivePanel("pathway")}
+              >
+                <SparklesIcon aria-hidden="true" className="size-4 text-primary" />
+                <span>Thức tỉnh Pathway Spark</span>
+              </Button>
+            )}
+
+            {chapterCompleted && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowChapterComplete(true)}
+              >
+                <CrownIcon aria-hidden="true" className="size-4 text-primary" />
+                <span>Chương I Hoàn Tất</span>
+              </Button>
+            )}
+
+            {actionFeedback && (
+              <Badge variant="secondary" className="max-w-xs truncate text-xs text-foreground">
+                {actionFeedback}
+              </Badge>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-border/70 bg-background/75 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm">
+            <strong className="text-foreground">WASD / Mũi tên:</strong> Di chuyển
+            {" · "}
+            <strong className="text-foreground">Space:</strong> Phóng nhanh (12 MN)
+            {" · "}
+            <strong className="text-foreground">J:</strong> Đánh kiếm
+            {" · "}
+            <strong className="text-foreground">K:</strong> Chiêu Pathway
+            {" · "}
+            <strong className="text-foreground">E:</strong> Tương tác
+          </div>
+        </div>
+
+        <div className="pointer-events-auto flex flex-col items-end gap-2">
+          {isGameMaster && (
+            <GmIngameBar
+              embedded={true}
+              saveSlotId={player.id}
+              currentMapId={player.currentMap}
+              currentLevel={player.level}
+              onTeleported={handleGmTeleported}
+              onLevelAdjusted={handleGmLevelAdjusted}
+            />
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-card/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+            {checkpointStatus && (
+              <Badge variant="outline" className="text-xs text-muted-foreground">
+                {checkpointStatus}
+              </Badge>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSavingCheckpoint || isDead}
+              onClick={() => void persistCheckpoint()}
+            >
+              <SaveIcon aria-hidden="true" className="size-4" />
+              <span>{isSavingCheckpoint ? "Đang lưu..." : "Lưu Checkpoint"}</span>
+            </Button>
+          </div>
+        </div>
+      </div>
 
       {/* Modals & Panels */}
       {activeDialogue && (
@@ -1194,16 +1227,6 @@ export function GameShell({
         coin={player.coin}
         onDismiss={() => setShowChapterComplete(false)}
       />
-
-      {isGameMaster && (
-        <GmIngameBar
-          saveSlotId={player.id}
-          currentMapId={player.currentMap}
-          currentLevel={player.level}
-          onTeleported={handleGmTeleported}
-          onLevelAdjusted={handleGmLevelAdjusted}
-        />
-      )}
     </div>
   );
 }

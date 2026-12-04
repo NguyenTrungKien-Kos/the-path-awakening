@@ -41,7 +41,7 @@ import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
 import { formatMapDisplayName } from "@/lib/validations/save";
 
 const VIEWPORT_WIDTH = 640;
-const VIEWPORT_HEIGHT = 400;
+const VIEWPORT_HEIGHT = 360;
 const CAMERA_ZOOM = 2;
 
 export interface GameHudSnapshot {
@@ -375,9 +375,9 @@ function renderWorldFrame(
     ? findActiveBoss(sim.monsters, sim.player.x, sim.player.y)
     : null;
   if (activeBoss) {
-    const barWidth = 340;
+    const barWidth = 240;
     const barX = (VIEWPORT_WIDTH - barWidth) / 2;
-    const barY = 12;
+    const barY = 10;
     const hpRatio = Math.max(0, Math.min(1, activeBoss.hp / activeBoss.maxHp));
     const accent = activeBoss.slug === "warlordz" ? "#a855f7" : "#ef4444";
 
@@ -847,7 +847,11 @@ export function GameCanvas({
   return (
     <section
       aria-label="Màn hình chơi game The Path Awakening"
-      className="flex flex-col gap-3"
+      className={
+        hideBuiltInHud
+          ? "relative h-full w-full overflow-hidden bg-[#0b0c14]"
+          : "flex flex-col gap-3"
+      }
     >
       {/* Compact Vertical Slice Status Strip (hidden when wrapped by GameShell) */}
       {!hideBuiltInHud && (
@@ -908,10 +912,20 @@ export function GameCanvas({
       )}
 
       {/* 2D Pixel Viewport */}
-      <div className="relative overflow-hidden rounded-xl border border-border bg-[#0b0c14] shadow-2xl">
+      <div
+        className={
+          hideBuiltInHud
+            ? "relative h-full w-full overflow-hidden bg-[#0b0c14]"
+            : "relative overflow-hidden rounded-xl border border-border bg-[#0b0c14] shadow-2xl"
+        }
+      >
         {isLoading && (
           <div
-            className="flex h-[400px] items-center justify-center text-sm text-muted-foreground"
+            className={
+              hideBuiltInHud
+                ? "flex h-full w-full items-center justify-center text-sm text-muted-foreground"
+                : "flex h-[360px] items-center justify-center text-sm text-muted-foreground"
+            }
             aria-busy="true"
           >
             Đang tải bản đồ Shivering Candle & đồ họa Pixel...
@@ -923,25 +937,27 @@ export function GameCanvas({
           height={VIEWPORT_HEIGHT}
           tabIndex={0}
           aria-label="Khung bản đồ 2D Shivering Candle"
-          className={`pixel-art mx-auto block h-auto w-full max-w-[960px] focus:outline-none ${
-            isLoading ? "hidden" : ""
-          } ${hud.hp <= 0 ? "grayscale" : ""}`}
+          className={`pixel-art block focus:outline-none ${
+            hideBuiltInHud ? "h-full w-full" : "mx-auto h-auto w-full max-w-[960px]"
+          } ${isLoading ? "hidden" : ""} ${hud.hp <= 0 ? "grayscale" : ""}`}
         />
       </div>
 
-      {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
-        <span>
-          <strong className="text-foreground">WASD / Mũi tên:</strong> Di chuyển
-          {" · "}
-          <strong className="text-foreground">Space:</strong> Phóng nhanh (12 MN)
-          {" · "}
-          <strong className="text-foreground">J:</strong> Đánh kiếm (0 MN)
-          {" · "}
-          <strong className="text-foreground">K:</strong> Chiêu Pathway (16–20 MN)
-        </span>
-        <span>Bấm phím bất kỳ để kích hoạt nhạc nền Dark Fantasy</span>
-      </div>
+      {/* Controls Bar (hidden in full-screen overlay mode where GameShell renders it) */}
+      {!hideBuiltInHud && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+          <span>
+            <strong className="text-foreground">WASD / Mũi tên:</strong> Di chuyển
+            {" · "}
+            <strong className="text-foreground">Space:</strong> Phóng nhanh (12 MN)
+            {" · "}
+            <strong className="text-foreground">J:</strong> Đánh kiếm (0 MN)
+            {" · "}
+            <strong className="text-foreground">K:</strong> Chiêu Pathway (16–20 MN)
+          </span>
+          <span>Bấm phím bất kỳ để kích hoạt nhạc nền Dark Fantasy</span>
+        </div>
+      )}
     </section>
   );
 }

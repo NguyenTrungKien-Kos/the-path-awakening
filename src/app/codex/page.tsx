@@ -15,6 +15,7 @@ import {
   SwordsIcon,
 } from "lucide-react";
 import { CodexFilterBar } from "@/components/codex/codex-filter-bar";
+import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -496,37 +497,39 @@ export default function CodexPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">
+    <GameViewportStage>
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <Badge variant="outline" className="w-fit font-mono text-primary">
-              Codex · Shivering Candle
-            </Badge>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
-              Từ Điển Thế Giới (Codex)
-            </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Tra cứu thông số quái vật, Boss, trang bị, thuốc và tinh thể trong
-              thế giới <strong className="text-foreground">The Path Awakening</strong>.
-              Mọi thay đổi từ Game Master được đồng bộ trực tiếp từ cơ sở dữ liệu.
-            </p>
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl">
+          <div className="mb-6 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-2">
+              <Badge variant="outline" className="w-fit font-mono text-primary">
+                Codex · Shivering Candle
+              </Badge>
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                Từ Điển Thế Giới (Codex)
+              </h1>
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Tra cứu thông số quái vật, Boss, trang bị, thuốc và tinh thể trong
+                thế giới <strong className="text-foreground">The Path Awakening</strong>.
+                Mọi thay đổi từ Game Master được đồng bộ trực tiếp từ cơ sở dữ liệu.
+              </p>
+            </div>
+
+            <Button asChild size="sm" className="w-fit">
+              <Link href="/saves">
+                <SwordsIcon aria-hidden="true" />
+                <span>Vào Save Slots</span>
+              </Link>
+            </Button>
           </div>
 
-          <Button asChild size="sm" className="w-fit">
-            <Link href="/saves">
-              <SwordsIcon aria-hidden="true" />
-              <span>Vào Save Slots</span>
-            </Link>
-          </Button>
+          <Suspense fallback={<CodexSkeleton />}>
+            <CodexContent searchParams={searchParams} />
+          </Suspense>
         </div>
-
-        <Suspense fallback={<CodexSkeleton />}>
-          <CodexContent searchParams={searchParams} />
-        </Suspense>
       </main>
-    </div>
+    </GameViewportStage>
   );
 }
