@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
 import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
-import { applyExpGain } from "@/lib/game/mechanics";
+import { applyExpGain, MQ7_MIN_LEVEL } from "@/lib/game/mechanics";
 import { prisma } from "@/lib/prisma";
 import {
   type AwakenPathwayInput,
@@ -323,6 +323,27 @@ export async function saveCheckpointAction(
           },
           data: { status: "AVAILABLE" },
         });
+      }
+
+      if (leveled.level >= MQ7_MIN_LEVEL) {
+        const mq6Completed = await tx.saveQuest.findFirst({
+          where: {
+            saveSlotId,
+            status: "COMPLETED",
+            quest: { code: "MQ6" },
+          },
+          select: { id: true },
+        });
+        if (mq6Completed) {
+          await tx.saveQuest.updateMany({
+            where: {
+              saveSlotId,
+              status: "LOCKED",
+              quest: { code: "MQ7" },
+            },
+            data: { status: "AVAILABLE" },
+          });
+        }
       }
     }
 

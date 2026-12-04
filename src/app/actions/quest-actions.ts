@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PathwayType, QuestStatus } from "@/generated/prisma/enums";
 import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
+import type { ActivePathway } from "@/lib/game/mechanics";
 import {
   type AcceptQuestInput,
   acceptQuestSchema,
@@ -76,6 +77,13 @@ export type CompleteQuestResult =
       levelsGained: number;
       unlockedQuestCodes: string[];
       rewardItems: QuestRewardItemEntry[];
+      forgedWeapon: {
+        slug: "pathway-blade";
+        infusedPathway: ActivePathway;
+        purifiedCrystalSlug: "blank-crystal";
+      } | null;
+      newRegionUnlocked: boolean;
+      newRegionMessage: string | null;
     }
   | { ok: false; error: string };
 
@@ -131,6 +139,7 @@ async function grantInventoryItemBySlugTx(
   itemSlug: string,
   quantity: number,
   infusedPathway: PathwayType = "NONE",
+  isEquipped = false,
 ): Promise<boolean> {
   if (quantity <= 0) return false;
   const item = await tx.item.findUnique({
@@ -149,12 +158,13 @@ async function grantInventoryItemBySlugTx(
     },
     update: {
       quantity: { increment: quantity },
+      ...(isEquipped ? { isEquipped: true } : {}),
     },
     create: {
       saveSlotId,
       itemId: item.id,
       quantity,
-      isEquipped: false,
+      isEquipped,
       infusedPathway,
     },
   });
@@ -329,6 +339,26 @@ export async function reportQuestProgressAction(
     const { updatedQuests } = applyQuestProgressEvent(snapshots, event);
     const grantedSpec = getGrantedItemFromQuestEvent(snapshots, event);
 
+    // MQ6: scooping Sacred Water at south_late_night consumes Empty Flask first
+    if (
+      grantedSpec?.itemSlug === "sacred-water-flask" &&
+      updatedQuests.some((q) => q.code === "MQ6")
+    ) {
+      const consumedFlask = await consumeInventoryItemBySlugTx(
+        tx,
+        saveSlotId,
+        "empty-flask",
+        1,
+      );
+      if (!consumedFlask) {
+        return {
+          ok: false as const,
+          error:
+            "Bạn cần mang Bình Thủy Tinh Rỗng từ thợ rèn Orin (MQ6) để múc nước Suối Thiêng.",
+        };
+      }
+    }
+
     let grantedItem: { itemSlug: string; quantity: number } | null = null;
     if (grantedSpec) {
       const ok = await grantInventoryItemBySlugTx(
@@ -366,6 +396,10 @@ export async function reportQuestProgressAction(
       grantedItem,
     };
   });
+
+  if (!txResult.ok) {
+    return txResult;
+  }
 
   revalidatePath(`/play/${saveSlotId}`);
   return txResult;
@@ -512,7 +546,21 @@ export async function completeQuestAction(
       return resolution;
     }
 
-    // Consume quest turn-in materials if present (MQ2 herbs, MQ4 iron-wood, etc.)
+    let wasKnightsBladeEquipped = false;
+    if (questCode === "MQ6") {
+      const knightsBladeEntry = await tx.saveInventory.findFirst({
+        where: {
+          saveSlotId,
+          item: { slug: "knights-blade" },
+        },
+        select: { isEquipped: true },
+      });
+      wasKnightsBladeEquipped = Boolean(knightsBladeEntry?.isEquipped);
+      // Purify any held phantomite-crystal into blank-crystal during MQ6 forging
+      await consumeInventoryItemBySlugTx(tx, saveSlotId, "phantomite-crystal", 1);
+    }
+
+    // Consume quest turn-in materials if present (MQ2 herbs, MQ4 iron-wood, MQ6 flask & knights-blade)
     for (const consumed of resolution.consumedItems) {
       await consumeInventoryItemBySlugTx(
         tx,
@@ -522,16 +570,18 @@ export async function completeQuestAction(
       );
     }
 
-    // Grant item rewards (e.g. MQ2 potions)
+    // Grant item rewards (MQ2 potions, MQ5 knights-blade + guardian-plate, MQ6 pathway-blade)
     for (const reward of resolution.rewardItems) {
-      const infused =
-        reward.itemSlug === "pathway-blade" ? latestSave.pathway : "NONE";
+      const isPathwayBlade = reward.itemSlug === "pathway-blade";
+      const infused = isPathwayBlade ? latestSave.pathway : "NONE";
+      const equipOnGrant = isPathwayBlade ? wasKnightsBladeEquipped : false;
       await grantInventoryItemBySlugTx(
         tx,
         saveSlotId,
         reward.itemSlug,
         reward.quantity,
         infused,
+        equipOnGrant,
       );
     }
 
@@ -605,6 +655,9 @@ export async function completeQuestAction(
       levelsGained: resolution.levelsGained,
       unlockedQuestCodes: resolution.unlockedQuestCodes,
       rewardItems: [...resolution.rewardItems],
+      forgedWeapon: resolution.forgedWeapon,
+      newRegionUnlocked: resolution.newRegionUnlocked,
+      newRegionMessage: resolution.newRegionMessage,
     };
   });
 

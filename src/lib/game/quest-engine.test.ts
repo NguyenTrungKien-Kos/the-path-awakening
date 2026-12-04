@@ -6,6 +6,7 @@ import {
   parseRewardItemsJson,
   type QuestPlayerSnapshot,
   type QuestStateSnapshot,
+  resolveMq6PathwayForging,
   resolveQuestTurnIn,
   validateAcceptQuest,
 } from "@/lib/game/quest-engine";
@@ -196,5 +197,143 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.nextPlayer.coin).toBe(90);
     expect(turnIn.consumedItems).toEqual([{ itemSlug: "iron-wood", quantity: 5 }]);
     expect(turnIn.unlockedQuestCodes).toContain("MQ5");
+  });
+
+  it("defeats The Big Wrecker in MQ5, rewards knights-blade & guardian-plate, and unlocks MQ6", () => {
+    const quests = buildTestQuests({
+      MQ1: { status: "COMPLETED", progress: 1 },
+      MQ2: { status: "COMPLETED", progress: 4 },
+      MQ3: { status: "COMPLETED", progress: 1 },
+      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ5: { status: "IN_PROGRESS", progress: 0 },
+    });
+
+    const progressed = applyQuestProgressEvent(quests, {
+      kind: "DEFEAT_BOSS",
+      targetSlug: "the-big-wrecker",
+      mapId: "east_late_night",
+    });
+    const mq5Ready = progressed.nextQuests.find((q) => q.code === "MQ5")!;
+    expect(mq5Ready.status).toBe("READY_TO_TURN_IN");
+
+    const turnIn = resolveQuestTurnIn(
+      mq5Ready,
+      progressed.nextQuests,
+      makePlayer({ level: 8 }),
+      "gareth",
+    );
+    expect(turnIn.ok).toBe(true);
+    if (!turnIn.ok) return;
+    expect(turnIn.nextPlayer.coin).toBe(140);
+    expect(turnIn.rewardItems).toEqual([
+      { itemSlug: "knights-blade", quantity: 1 },
+      { itemSlug: "guardian-plate", quantity: 1 },
+    ]);
+    expect(turnIn.unlockedQuestCodes).toContain("MQ6");
+  });
+
+  it("forges Pathway Blade in MQ6 with infusedPathway and locks MQ7 until Level 15", () => {
+    const forgeCheck = resolveMq6PathwayForging("AQUAMUS");
+    expect(forgeCheck.ok).toBe(true);
+    if (forgeCheck.ok) {
+      expect(forgeCheck.plan.purifiedCrystalSlug).toBe("blank-crystal");
+      expect(forgeCheck.plan.forgedWeaponSlug).toBe("pathway-blade");
+      expect(forgeCheck.plan.infusedPathway).toBe("AQUAMUS");
+    }
+
+    const quests = buildTestQuests({
+      MQ1: { status: "COMPLETED", progress: 1 },
+      MQ2: { status: "COMPLETED", progress: 4 },
+      MQ3: { status: "COMPLETED", progress: 1 },
+      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ5: { status: "COMPLETED", progress: 1 },
+      MQ6: { status: "IN_PROGRESS", progress: 0 },
+    });
+
+    // Interacting with sacred-spring in south_late_night completes MQ6 objective
+    const progressed = applyQuestProgressEvent(quests, {
+      kind: "INTERACT",
+      targetSlug: "sacred-spring",
+      mapId: "south_late_night",
+    });
+    const mq6Ready = progressed.nextQuests.find((q) => q.code === "MQ6")!;
+    expect(mq6Ready.status).toBe("READY_TO_TURN_IN");
+
+    // Player at Lv.11 -> MQ7 stays locked after MQ6 turn-in
+    const turnInLowLevel = resolveQuestTurnIn(
+      mq6Ready,
+      progressed.nextQuests,
+      makePlayer({ level: 11, pathway: "AQUAMUS" }),
+      "orin",
+    );
+    expect(turnInLowLevel.ok).toBe(true);
+    if (!turnInLowLevel.ok) return;
+    expect(turnInLowLevel.forgedWeapon).toEqual({
+      slug: "pathway-blade",
+      infusedPathway: "AQUAMUS",
+      purifiedCrystalSlug: "blank-crystal",
+    });
+    expect(turnInLowLevel.unlockedQuestCodes).not.toContain("MQ7");
+
+    // Verify MQ7 Level 15 gate
+    const mq7Locked = progressed.nextQuests.find((q) => q.code === "MQ7")!;
+    const completedMq6Quests = progressed.nextQuests.map((q) =>
+      q.code === "MQ6" ? { ...q, status: "COMPLETED" as const } : q,
+    );
+    expect(
+      validateAcceptQuest(mq7Locked, completedMq6Quests, 14, "AQUAMUS", "elder")
+        .ok,
+    ).toBe(false);
+    expect(
+      validateAcceptQuest(mq7Locked, completedMq6Quests, 15, "AQUAMUS", "elder")
+        .ok,
+    ).toBe(true);
+  });
+
+  it("purifies world, grants Guardian title on MQ7 Warlordz defeat, and unlocks new region at Lv.20", () => {
+    const quests = buildTestQuests({
+      MQ1: { status: "COMPLETED", progress: 1 },
+      MQ2: { status: "COMPLETED", progress: 4 },
+      MQ3: { status: "COMPLETED", progress: 1 },
+      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ5: { status: "COMPLETED", progress: 1 },
+      MQ6: { status: "COMPLETED", progress: 1 },
+      MQ7: { status: "IN_PROGRESS", progress: 0 },
+    });
+
+    const progressed = applyQuestProgressEvent(quests, {
+      kind: "DEFEAT_BOSS",
+      targetSlug: "warlordz",
+      mapId: "ancient_temple",
+    });
+    const mq7Ready = progressed.nextQuests.find((q) => q.code === "MQ7")!;
+    expect(mq7Ready.status).toBe("READY_TO_TURN_IN");
+
+    // Turn in at Lv.15: purifies torches & grants title, reaches ~Lv.17 (<20)
+    const turnIn15 = resolveQuestTurnIn(
+      mq7Ready,
+      progressed.nextQuests,
+      makePlayer({ level: 15 }),
+      "elder",
+    );
+    expect(turnIn15.ok).toBe(true);
+    if (!turnIn15.ok) return;
+    expect(turnIn15.nextPlayer.isWorldPurified).toBe(true);
+    expect(turnIn15.nextPlayer.title).toBe("Người Bảo Hộ Shivering Candle");
+    expect(turnIn15.nextPlayer.coin).toBe(500);
+    expect(turnIn15.newRegionUnlocked).toBe(false);
+
+    // Turn in at Lv.19 (+3200 EXP reaches Lv.20+): unlocks new region milestone
+    const turnIn20 = resolveQuestTurnIn(
+      mq7Ready,
+      progressed.nextQuests,
+      makePlayer({ level: 19 }),
+      "elder",
+    );
+    expect(turnIn20.ok).toBe(true);
+    if (!turnIn20.ok) return;
+    expect(turnIn20.nextPlayer.level).toBeGreaterThanOrEqual(20);
+    expect(turnIn20.newRegionUnlocked).toBe(true);
+    expect(turnIn20.newRegionMessage).toContain("Level 20");
   });
 });

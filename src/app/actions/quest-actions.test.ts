@@ -322,4 +322,184 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
       message: "Orin đã tiếp nhận Tinh Thể Phantomite để nghiên cứu thanh tẩy.",
     });
   });
+
+  it("handles MQ6 Sacred Water scooping, Pathway Blade forging with infusedPathway, and MQ7 Lv.15/Lv.20 server checks", async () => {
+    requireUserMock.mockResolvedValue({ id: "user-1", role: "PLAYER" });
+    requireOwnedSaveSlotMock.mockResolvedValue({
+      ...BASE_SAVE,
+      pathway: "BLOOMUS",
+      level: 12,
+    });
+
+    // 1. Scooping water at sacred-spring swaps empty-flask -> sacred-water-flask
+    const txWater = {
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ5: { status: "COMPLETED", progress: 1 },
+            MQ6: { status: "IN_PROGRESS", progress: 0 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      saveInventory: {
+        findFirst: vi.fn().mockResolvedValue({ id: "inv-empty", quantity: 1 }),
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+        upsert: vi.fn().mockResolvedValue({ id: "inv-sacred" }),
+      },
+      item: {
+        findUnique: vi.fn().mockResolvedValue({ id: "item-sacred" }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txWater) => unknown) => cb(txWater),
+    );
+
+    const waterRes = await reportQuestProgressAction({
+      saveSlotId: "save-1",
+      eventKind: "INTERACT",
+      targetSlug: "sacred-spring",
+      mapId: "south_late_night",
+    });
+    expect(waterRes.ok).toBe(true);
+    if (!waterRes.ok) return;
+    expect(waterRes.grantedItem).toEqual({
+      itemSlug: "sacred-water-flask",
+      quantity: 1,
+    });
+    expect(waterRes.updatedQuests[0]?.status).toBe("READY_TO_TURN_IN");
+
+    // 2. Completing MQ6 infuses save.pathway into pathway-blade and preserves equip state
+    const txForge = {
+      saveSlot: {
+        findFirst: vi.fn().mockResolvedValue({
+          ...BASE_SAVE,
+          pathway: "BLOOMUS",
+          level: 12,
+          coin: 200,
+        }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ5: { status: "COMPLETED", progress: 1 },
+            MQ6: { status: "READY_TO_TURN_IN", progress: 1 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      saveInventory: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValueOnce({ isEquipped: true }) // knights-blade equipped check
+          .mockResolvedValueOnce(null) // phantomite-crystal optional cleanup
+          .mockResolvedValueOnce({ id: "inv-sacred", quantity: 1 }) // sacred-water-flask
+          .mockResolvedValueOnce({ id: "inv-knight", quantity: 1 }), // knights-blade
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+        upsert: vi.fn().mockResolvedValue({ id: "inv-pathway-blade" }),
+      },
+      item: {
+        findUnique: vi.fn().mockResolvedValue({ id: "item-pathway-blade" }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txForge) => unknown) => cb(txForge),
+    );
+
+    const forgeRes = await completeQuestAction({
+      saveSlotId: "save-1",
+      questCode: "MQ6",
+      npcCode: "orin",
+    });
+    expect(forgeRes.ok).toBe(true);
+    if (!forgeRes.ok) return;
+    expect(forgeRes.forgedWeapon).toEqual({
+      slug: "pathway-blade",
+      infusedPathway: "BLOOMUS",
+      purifiedCrystalSlug: "blank-crystal",
+    });
+    expect(txForge.saveInventory.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          saveSlotId_itemId_infusedPathway: {
+            saveSlotId: "save-1",
+            itemId: "item-pathway-blade",
+            infusedPathway: "BLOOMUS",
+          },
+        },
+        create: expect.objectContaining({
+          isEquipped: true,
+          infusedPathway: "BLOOMUS",
+        }),
+      }),
+    );
+
+    // 3. Server rejects MQ7 accept below Level 15
+    const txMq7Blocked = {
+      saveSlot: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: "save-1",
+          level: 14,
+          pathway: "BLOOMUS",
+        }),
+      },
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ6: { status: "COMPLETED", progress: 1 },
+            MQ7: { status: "LOCKED", progress: 0 },
+          }),
+        ),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txMq7Blocked) => unknown) => cb(txMq7Blocked),
+    );
+
+    const mq7Blocked = await acceptQuestAction({
+      saveSlotId: "save-1",
+      questCode: "MQ7",
+      npcCode: "elder",
+    });
+    expect(mq7Blocked.ok).toBe(false);
+
+    // 4. Completing MQ7 at Level 19->20+ purifies world, grants title, and unlocks new region
+    const txMq7Complete = {
+      saveSlot: {
+        findFirst: vi.fn().mockResolvedValue({
+          ...BASE_SAVE,
+          pathway: "BLOOMUS",
+          level: 19,
+          coin: 400,
+        }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ6: { status: "COMPLETED", progress: 1 },
+            MQ7: { status: "READY_TO_TURN_IN", progress: 1 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txMq7Complete) => unknown) =>
+        cb(txMq7Complete),
+    );
+
+    const mq7Complete = await completeQuestAction({
+      saveSlotId: "save-1",
+      questCode: "MQ7",
+      npcCode: "elder",
+    });
+    expect(mq7Complete.ok).toBe(true);
+    if (!mq7Complete.ok) return;
+    expect(mq7Complete.isWorldPurified).toBe(true);
+    expect(mq7Complete.title).toBe("Người Bảo Hộ Shivering Candle");
+    expect(mq7Complete.coin).toBe(900);
+    expect(mq7Complete.newRegionUnlocked).toBe(true);
+  });
 });

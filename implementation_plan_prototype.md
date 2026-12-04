@@ -230,7 +230,7 @@ Yêu cầu bắt buộc:
     - Viết unit test trong `quest-engine.test.ts`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 5.3 `[CORE]`: Quest Engine & Server Actions cho `MQ5` – `MQ7` (The Big Wrecker, Hàn Kiếm & Warlordz)**
+- [x] **Task 5.3 `[CORE]`: Quest Engine & Server Actions cho `MQ5` – `MQ7` (The Big Wrecker, Hàn Kiếm & Warlordz)**
   - **File tác động:** `src/lib/game/quest-engine.ts`, `src/lib/game/quest-engine.test.ts`, `src/app/actions/quest-actions.ts`
   - **Chi tiết thực hiện:**
     - `MQ5`: Nhận lệnh từ Gareth → ra rìa `east_late_night` hạ Slime hộ vệ & **The Big Wrecker** → nhận Coin + **Kiếm mới (`knights-blade`)** + **Bộ áo giáp (`guardian-plate`)**.

@@ -1,10 +1,14 @@
 import { z } from "zod";
 import type { PathwayType, QuestStatus, QuestType } from "@/generated/prisma/enums";
 import {
+  type ActivePathway,
   applyExpGain,
   canAccessFinalQuestMQ7,
+  isActivePathway,
+  isNewRegionUnlocked,
   type LevelingSnapshot,
   MQ7_MIN_LEVEL,
+  NEW_REGION_UNLOCK_LEVEL,
 } from "@/lib/game/mechanics";
 import type { QuestRewardItemEntry } from "@/lib/game/seed-catalog";
 
@@ -208,11 +212,20 @@ function doesQuestMatchEvent(
     return false;
   }
 
-  if (quest.targetSlug !== event.targetSlug) {
+  if (quest.targetMap && event.mapId && quest.targetMap !== event.mapId) {
     return false;
   }
 
-  if (quest.targetMap && event.mapId && quest.targetMap !== event.mapId) {
+  // MQ6: Interacting with Sacred Spring (`sacred-spring`) in south_late_night fills the flask
+  if (
+    quest.code === "MQ6" &&
+    event.kind === "INTERACT" &&
+    event.targetSlug === "sacred-spring"
+  ) {
+    return true;
+  }
+
+  if (quest.targetSlug !== event.targetSlug) {
     return false;
   }
 
@@ -319,9 +332,42 @@ export function getGrantedItemFromQuestEvent(
   };
 }
 
+export interface Mq6PathwayForgingPlan {
+  purifiedCrystalSlug: "blank-crystal";
+  forgedWeaponSlug: "pathway-blade";
+  infusedPathway: ActivePathway;
+  consumedSlugs: readonly ["sacred-water-flask", "knights-blade", "phantomite-crystal"];
+}
+
+/**
+ * Validates and builds the MQ6 purification & forging plan:
+ * `phantomite-crystal` + `sacred-water-flask` -> `blank-crystal` -> infused with `playerPathway`
+ * -> welded onto `knights-blade` to forge `pathway-blade`.
+ */
+export function resolveMq6PathwayForging(
+  playerPathway: PathwayType,
+): { ok: true; plan: Mq6PathwayForgingPlan } | { ok: false; error: string } {
+  if (!isActivePathway(playerPathway)) {
+    return {
+      ok: false,
+      error: "Cần thức tỉnh một Pathway (Flamus, Aquamus hoặc Bloomus) trước khi hàn Thánh Kiếm.",
+    };
+  }
+
+  return {
+    ok: true,
+    plan: {
+      purifiedCrystalSlug: "blank-crystal",
+      forgedWeaponSlug: "pathway-blade",
+      infusedPathway: playerPathway,
+      consumedSlugs: ["sacred-water-flask", "knights-blade", "phantomite-crystal"],
+    },
+  };
+}
+
 /**
  * Resolves quest completion rewards, level-up growth, world purification (`MQ7`),
- * and newly unlocked follow-up quests.
+ * newly unlocked follow-up quests, and Level 20 new-region milestone messages.
  */
 export function resolveQuestTurnIn(
   quest: QuestStateSnapshot,
@@ -336,6 +382,13 @@ export function resolveQuestTurnIn(
       unlockedQuestCodes: string[];
       rewardItems: readonly QuestRewardItemEntry[];
       consumedItems: Array<{ itemSlug: string; quantity: number }>;
+      forgedWeapon: {
+        slug: "pathway-blade";
+        infusedPathway: ActivePathway;
+        purifiedCrystalSlug: "blank-crystal";
+      } | null;
+      newRegionUnlocked: boolean;
+      newRegionMessage: string | null;
     }
   | { ok: false; error: string } {
   if (npcCode && quest.turnInNpcCode !== npcCode) {
@@ -359,6 +412,37 @@ export function resolveQuestTurnIn(
     };
   }
 
+  let forgedWeapon: {
+    slug: "pathway-blade";
+    infusedPathway: ActivePathway;
+    purifiedCrystalSlug: "blank-crystal";
+  } | null = null;
+
+  if (quest.code === "MQ6") {
+    const forgeCheck = resolveMq6PathwayForging(player.pathway);
+    if (!forgeCheck.ok) {
+      return forgeCheck;
+    }
+    forgedWeapon = {
+      slug: forgeCheck.plan.forgedWeaponSlug,
+      infusedPathway: forgeCheck.plan.infusedPathway,
+      purifiedCrystalSlug: forgeCheck.plan.purifiedCrystalSlug,
+    };
+  }
+
+  if (quest.code === "MQ7") {
+    const mq6 = allQuests.find((q) => q.code === "MQ6");
+    const mq7Gate = canAccessFinalQuestMQ7(player.level, mq6?.status === "COMPLETED");
+    if (!mq7Gate.allowed) {
+      return {
+        ok: false,
+        error:
+          mq7Gate.reason ??
+          `Cần đạt tối thiểu Level ${MQ7_MIN_LEVEL} để hoàn thành MQ7.`,
+      };
+    }
+  }
+
   const leveled = applyExpGain(player, quest.rewardExp);
   const nextPlayer: QuestPlayerSnapshot = {
     pathway: player.pathway,
@@ -376,11 +460,17 @@ export function resolveQuestTurnIn(
   };
 
   const unlockedQuestCodes: string[] = [];
+  const mq6Done =
+    quest.code === "MQ6" ||
+    allQuests.some((q) => q.code === "MQ6" && q.status === "COMPLETED");
+
   for (const candidate of allQuests) {
     if (candidate.status !== "LOCKED") continue;
 
     const prereqMatched = candidate.prerequisiteQuestCode === quest.code;
     const isMainFollowUp = candidate.type === "MAIN" && prereqMatched;
+    const isLevelUnlockedMq7 =
+      candidate.code === "MQ7" && mq6Done && nextPlayer.level >= MQ7_MIN_LEVEL;
     const isLevelUnlockedSide =
       candidate.type === "SIDE" &&
       !candidate.prerequisiteQuestCode &&
@@ -391,9 +481,20 @@ export function resolveQuestTurnIn(
         continue;
       }
       unlockedQuestCodes.push(candidate.code);
-    } else if (isLevelUnlockedSide) {
+    } else if (isLevelUnlockedMq7 || isLevelUnlockedSide) {
       unlockedQuestCodes.push(candidate.code);
     }
+  }
+
+  const newRegionUnlocked = isNewRegionUnlocked(
+    nextPlayer.level,
+    nextPlayer.isWorldPurified,
+  );
+  let newRegionMessage: string | null = null;
+  if (quest.code === "MQ7") {
+    newRegionMessage = newRegionUnlocked
+      ? `Chúc mừng! Bạn đã đạt Level ${NEW_REGION_UNLOCK_LEVEL}+ và đánh bại Warlordz — Vùng đất mới ngoài Shivering Candle đã được mở khóa!`
+      : `Ngọn Đuốc Vĩnh Hằng đã hóa lại lửa đỏ Flamus! Hãy rèn luyện đến Level ${NEW_REGION_UNLOCK_LEVEL} để mở khóa vùng đất mới.`;
   }
 
   return {
@@ -403,5 +504,8 @@ export function resolveQuestTurnIn(
     unlockedQuestCodes,
     rewardItems: quest.rewardItems,
     consumedItems: getTurnInConsumedItems(quest.code),
+    forgedWeapon,
+    newRegionUnlocked,
+    newRegionMessage,
   };
 }
