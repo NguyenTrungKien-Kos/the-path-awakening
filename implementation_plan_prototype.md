@@ -278,7 +278,7 @@ Yêu cầu bắt buộc:
     - Viết unit test `gm.test.ts`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 6.4 `[CORE]`: GM CRUD Hội thoại NPC (`/gm/dialogues`) & Quái vật (`/gm/monsters`)**
+- [x] **Task 6.4 `[CORE]`: GM CRUD Hội thoại NPC (`/gm/dialogues`) & Quái vật (`/gm/monsters`)**
   - **File tác động:** `src/app/actions/gm-dialogue-actions.ts`, `src/app/actions/gm-monster-actions.ts`, `src/app/gm/dialogues/page.tsx`, `src/app/gm/monsters/page.tsx`
   - **Chi tiết thực hiện:**
     - `/gm/dialogues`: Lọc theo NPC (`Già Làng`, `Luna`, `Bloomer`, `Gareth`, `Orin`) qua `searchParams`; thêm/sửa/xóa từng dòng thoại Visual Novel (cập nhật tức thì vào game).

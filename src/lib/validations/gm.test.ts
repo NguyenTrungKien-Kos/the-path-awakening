@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildGmDialoguesHref,
   buildGmItemsHref,
+  buildGmMonstersHref,
   buildGmQuestsHref,
+  createGmDialogueSchema,
   createGmItemSchema,
   createSideQuestSchema,
+  deleteGmDialogueSchema,
   deleteGmItemSchema,
   deleteSideQuestSchema,
   formatFirstGmValidationError,
+  parseGmDialoguesSearchParams,
   parseGmItemsSearchParams,
+  parseGmMonstersSearchParams,
   parseGmQuestsSearchParams,
+  updateGmDialogueSchema,
   updateGmItemSchema,
+  updateGmMonsterSchema,
   updateGmQuestSchema,
 } from "@/lib/validations/gm";
 
@@ -188,6 +196,85 @@ describe("gm validations and searchParams helpers", () => {
     ).toEqual({ q: "Luna", type: "MAIN" });
     expect(buildGmQuestsHref({ q: "Sói", type: "SIDE" })).toBe(
       "/gm/quests?q=S%C3%B3i&type=SIDE",
+    );
+  });
+
+  it("validates NPC dialogue CRUD schemas and monster stats with coinMax >= coinMin", () => {
+    const validDialogue = createGmDialogueSchema.safeParse({
+      npcCode: "elder",
+      contextKey: "mq1_available",
+      stepOrder: 4,
+      speaker: "Già Làng",
+      text: "Hãy cẩn thận sương mù phía Đông nhé con.",
+    });
+    expect(validDialogue.success).toBe(true);
+
+    const invalidContext = createGmDialogueSchema.safeParse({
+      npcCode: "elder",
+      contextKey: "Bad Context!",
+      stepOrder: 1,
+      speaker: "Già Làng",
+      text: "Nội dung hợp lệ.",
+    });
+    expect(invalidContext.success).toBe(false);
+
+    expect(
+      updateGmDialogueSchema.safeParse({
+        id: "dlg-1",
+        stepOrder: 2,
+        speaker: "Luna",
+        text: "Cảm ơn bạn đã cứu bé mèo!",
+      }).success,
+    ).toBe(true);
+    expect(deleteGmDialogueSchema.safeParse({ id: "" }).success).toBe(false);
+
+    const validMonster = updateGmMonsterSchema.safeParse({
+      id: "mon-1",
+      maxHp: 180,
+      atk: 25,
+      def: 8,
+      speed: 75,
+      expReward: 120,
+      coinMin: 15,
+      coinMax: 30,
+      lore: "Quái vật sinh sống trong Đền Thờ Cổ.",
+    });
+    expect(validMonster.success).toBe(true);
+
+    const badCoins = updateGmMonsterSchema.safeParse({
+      id: "mon-1",
+      maxHp: 180,
+      atk: 25,
+      def: 8,
+      speed: 75,
+      expReward: 120,
+      coinMin: 40,
+      coinMax: 20,
+      lore: "Quái vật sinh sống trong Đền Thờ Cổ.",
+    });
+    expect(badCoins.success).toBe(false);
+    if (!badCoins.success) {
+      expect(formatFirstGmValidationError(badCoins.error)).toContain(
+        "Coin tối đa",
+      );
+    }
+
+    expect(
+      parseGmDialoguesSearchParams({ npc: "luna", q: "  mèo " }),
+    ).toEqual({ npc: "luna", q: "mèo" });
+    expect(parseGmDialoguesSearchParams({ npc: "unknown" })).toEqual({
+      npc: "ALL",
+      q: "",
+    });
+    expect(buildGmDialoguesHref({ npc: "orin", q: "kiếm" })).toBe(
+      "/gm/dialogues?npc=orin&q=ki%E1%BA%BFm",
+    );
+
+    expect(
+      parseGmMonstersSearchParams({ q: "Goblin", category: "BOSS" }),
+    ).toEqual({ q: "Goblin", category: "BOSS" });
+    expect(buildGmMonstersHref({ category: "SLIME" })).toBe(
+      "/gm/monsters?category=SLIME",
     );
   });
 });

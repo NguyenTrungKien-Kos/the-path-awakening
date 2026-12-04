@@ -7,10 +7,12 @@ import {
   getFirstSearchParam,
   ITEM_TYPES,
   MAX_SEARCH_QUERY_LENGTH,
+  MONSTER_CATEGORIES,
   pageNumberSchema,
   type RawSearchParams,
   searchQuerySchema,
 } from "@/lib/validations/search-params";
+import type { MonsterCategory } from "@/generated/prisma/enums";
 
 export const GM_ITEMS_PAGE_SIZE = 8;
 
@@ -240,6 +242,114 @@ export const deleteSideQuestSchema = z.object({
   id: z.string().trim().min(1, { error: "Thiếu mã nhiệm vụ cần xóa." }),
 });
 
+export type GmNpcCode = (typeof GM_NPC_CODES)[number];
+
+export const createGmDialogueSchema = z.object({
+  npcCode: z.enum(GM_NPC_CODES, {
+    error: "NPC không hợp lệ.",
+  }),
+  contextKey: z
+    .string()
+    .trim()
+    .min(2, { error: "Ngữ cảnh thoại phải có ít nhất 2 ký tự." })
+    .max(64, { error: "Ngữ cảnh thoại tối đa 64 ký tự." })
+    .regex(/^[a-z0-9_:-]+$/, {
+      error: "Ngữ cảnh thoại chỉ gồm chữ thường, số, '_', ':' hoặc '-'.",
+    }),
+  stepOrder: z.coerce
+    .number({ error: "Thứ tự bước thoại phải là số nguyên." })
+    .int({ error: "Thứ tự bước thoại phải là số nguyên." })
+    .min(1, { error: "Thứ tự bước thoại tối thiểu là 1." })
+    .max(99, { error: "Thứ tự bước thoại tối đa là 99." }),
+  speaker: z
+    .string()
+    .trim()
+    .min(2, { error: "Tên người nói phải có ít nhất 2 ký tự." })
+    .max(64, { error: "Tên người nói tối đa 64 ký tự." }),
+  text: z
+    .string()
+    .trim()
+    .min(2, { error: "Nội dung hội thoại phải có ít nhất 2 ký tự." })
+    .max(600, { error: "Nội dung hội thoại tối đa 600 ký tự." }),
+});
+
+export const updateGmDialogueSchema = z.object({
+  id: z.string().trim().min(1, { error: "Thiếu mã dòng thoại." }),
+  stepOrder: z.coerce
+    .number({ error: "Thứ tự bước thoại phải là số nguyên." })
+    .int({ error: "Thứ tự bước thoại phải là số nguyên." })
+    .min(1, { error: "Thứ tự bước thoại tối thiểu là 1." })
+    .max(99, { error: "Thứ tự bước thoại tối đa là 99." }),
+  speaker: z
+    .string()
+    .trim()
+    .min(2, { error: "Tên người nói phải có ít nhất 2 ký tự." })
+    .max(64, { error: "Tên người nói tối đa 64 ký tự." }),
+  text: z
+    .string()
+    .trim()
+    .min(2, { error: "Nội dung hội thoại phải có ít nhất 2 ký tự." })
+    .max(600, { error: "Nội dung hội thoại tối đa 600 ký tự." }),
+});
+
+export const deleteGmDialogueSchema = z.object({
+  id: z.string().trim().min(1, { error: "Thiếu mã dòng thoại cần xóa." }),
+});
+
+export const updateGmMonsterSchema = z
+  .object({
+    id: z.string().trim().min(1, { error: "Thiếu mã quái vật." }),
+    maxHp: z.coerce
+      .number({ error: "HP phải là số nguyên." })
+      .int({ error: "HP phải là số nguyên." })
+      .min(1, { error: "HP tối thiểu là 1." })
+      .max(99999, { error: "HP tối đa 99.999." }),
+    atk: z.coerce
+      .number({ error: "ATK phải là số nguyên." })
+      .int({ error: "ATK phải là số nguyên." })
+      .min(1, { error: "ATK tối thiểu là 1." })
+      .max(9999, { error: "ATK tối đa 9.999." }),
+    def: z.coerce
+      .number({ error: "DEF phải là số nguyên." })
+      .int({ error: "DEF phải là số nguyên." })
+      .min(0, { error: "DEF không được âm." })
+      .max(9999, { error: "DEF tối đa 9.999." }),
+    speed: z.coerce
+      .number({ error: "Tốc độ phải là số hợp lệ." })
+      .finite({ error: "Tốc độ phải là số hữu hạn." })
+      .min(10, { error: "Tốc độ tối thiểu là 10." })
+      .max(300, { error: "Tốc độ tối đa là 300." }),
+    expReward: z.coerce
+      .number({ error: "EXP thưởng phải là số nguyên." })
+      .int({ error: "EXP thưởng phải là số nguyên." })
+      .min(0, { error: "EXP thưởng không được âm." })
+      .max(99999, { error: "EXP thưởng tối đa 99.999." }),
+    coinMin: z.coerce
+      .number({ error: "Coin tối thiểu phải là số nguyên." })
+      .int({ error: "Coin tối thiểu phải là số nguyên." })
+      .min(0, { error: "Coin tối thiểu không được âm." })
+      .max(99999, { error: "Coin tối thiểu tối đa 99.999." }),
+    coinMax: z.coerce
+      .number({ error: "Coin tối đa phải là số nguyên." })
+      .int({ error: "Coin tối đa phải là số nguyên." })
+      .min(0, { error: "Coin tối đa không được âm." })
+      .max(99999, { error: "Coin tối đa không vượt quá 99.999." }),
+    lore: z
+      .string()
+      .trim()
+      .min(4, { error: "Mô tả Lore phải có ít nhất 4 ký tự." })
+      .max(500, { error: "Mô tả Lore tối đa 500 ký tự." }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.coinMax < data.coinMin) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["coinMax"],
+        message: "Coin tối đa phải lớn hơn hoặc bằng Coin tối thiểu.",
+      });
+    }
+  });
+
 export interface ParsedGmItemsSearchParams {
   q: string;
   type: "ALL" | ItemType;
@@ -358,3 +468,85 @@ export type DeleteGmItemInput = z.input<typeof deleteGmItemSchema>;
 export type UpdateGmQuestInput = z.input<typeof updateGmQuestSchema>;
 export type CreateSideQuestInput = z.input<typeof createSideQuestSchema>;
 export type DeleteSideQuestInput = z.input<typeof deleteSideQuestSchema>;
+export type CreateGmDialogueInput = z.input<typeof createGmDialogueSchema>;
+export type UpdateGmDialogueInput = z.input<typeof updateGmDialogueSchema>;
+export type DeleteGmDialogueInput = z.input<typeof deleteGmDialogueSchema>;
+export type UpdateGmMonsterInput = z.input<typeof updateGmMonsterSchema>;
+
+export interface ParsedGmDialoguesSearchParams {
+  npc: "ALL" | GmNpcCode;
+  q: string;
+}
+
+export function parseGmDialoguesSearchParams(
+  rawSearchParams: RawSearchParams,
+): ParsedGmDialoguesSearchParams {
+  const rawNpc = getFirstSearchParam(rawSearchParams.npc);
+  const rawQ = getFirstSearchParam(rawSearchParams.q);
+
+  const npcResult = z.enum(GM_NPC_CODES).safeParse(rawNpc?.trim());
+  const npc = npcResult.success ? npcResult.data : "ALL";
+
+  const qResult = searchQuerySchema.safeParse(rawQ ?? "");
+  const q = qResult.success
+    ? qResult.data
+    : (rawQ ?? "").trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+
+  return { npc, q };
+}
+
+export function buildGmDialoguesHref(params: {
+  npc?: "ALL" | GmNpcCode;
+  q?: string;
+}): string {
+  const search = new URLSearchParams();
+  if (params.npc && params.npc !== "ALL") {
+    search.set("npc", params.npc);
+  }
+  const trimmedQ = params.q?.trim();
+  if (trimmedQ) {
+    search.set("q", trimmedQ.slice(0, MAX_SEARCH_QUERY_LENGTH));
+  }
+  const query = search.toString();
+  return query ? `/gm/dialogues?${query}` : "/gm/dialogues";
+}
+
+export interface ParsedGmMonstersSearchParams {
+  q: string;
+  category: "ALL" | MonsterCategory;
+}
+
+export function parseGmMonstersSearchParams(
+  rawSearchParams: RawSearchParams,
+): ParsedGmMonstersSearchParams {
+  const rawQ = getFirstSearchParam(rawSearchParams.q);
+  const rawCategory = getFirstSearchParam(rawSearchParams.category);
+
+  const qResult = searchQuerySchema.safeParse(rawQ ?? "");
+  const q = qResult.success
+    ? qResult.data
+    : (rawQ ?? "").trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+
+  const categoryResult = z
+    .enum(MONSTER_CATEGORIES)
+    .safeParse(rawCategory?.trim());
+  const category = categoryResult.success ? categoryResult.data : "ALL";
+
+  return { q, category };
+}
+
+export function buildGmMonstersHref(params: {
+  q?: string;
+  category?: "ALL" | MonsterCategory;
+}): string {
+  const search = new URLSearchParams();
+  const trimmedQ = params.q?.trim();
+  if (trimmedQ) {
+    search.set("q", trimmedQ.slice(0, MAX_SEARCH_QUERY_LENGTH));
+  }
+  if (params.category && params.category !== "ALL") {
+    search.set("category", params.category);
+  }
+  const query = search.toString();
+  return query ? `/gm/monsters?${query}` : "/gm/monsters";
+}
