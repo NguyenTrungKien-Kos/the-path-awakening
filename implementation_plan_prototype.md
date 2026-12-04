@@ -198,7 +198,7 @@ Yêu cầu bắt buộc:
     - Viết **2 Component Tests**: `game-hud.test.tsx` và `inventory-panel.test.tsx`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 4.4 `[CORE]`: Panel Bestiary, Panel Quest (Chính & Phụ), Màn hình Tử trận & Route `/play/[saveId]`**
+- [x] **Task 4.4 `[CORE]`: Panel Bestiary, Panel Quest (Chính & Phụ), Màn hình Tử trận & Route `/play/[saveId]`**
   - **File tác động:** `src/components/game/bestiary-panel.tsx`, `src/components/game/quest-panel.tsx`, `src/components/game/death-overlay.tsx`, `src/components/game/game-shell.tsx`, `src/app/play/[saveId]/page.tsx`
   - **Chi tiết thực hiện:**
     - `<BestiaryPanel />`: Danh sách thú hoang & quái vật, click vào từng loài hiện Lore + chỉ số (kèm link qua `/codex`).

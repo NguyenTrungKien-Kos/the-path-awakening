@@ -36,17 +36,49 @@ export interface GameHudSnapshot {
   characterName: string;
   pathway: PathwayType;
   level: number;
+  exp: number;
   hp: number;
   maxHp: number;
   mana: number;
   maxMana: number;
   coin: number;
   currentMapId: string;
+  posX: number;
+  posY: number;
+}
+
+export interface NearbyNpcInfo {
+  npcCode: string;
+  displayName: string;
+}
+
+export interface GameCanvasSyncPatch {
+  version: number;
+  pathway?: PathwayType;
+  level?: number;
+  exp?: number;
+  hp?: number;
+  maxHp?: number;
+  mana?: number;
+  maxMana?: number;
+  baseAtk?: number;
+  baseDef?: number;
+  coin?: number;
+  currentMap?: string;
+  posX?: number;
+  posY?: number;
+  isWorldPurified?: boolean;
 }
 
 export interface GameCanvasProps {
   initialPlayer: InitialSimulationPlayer;
+  hideBuiltInHud?: boolean;
+  paused?: boolean;
+  externalMuted?: boolean;
+  syncPatch?: GameCanvasSyncPatch;
   onHudUpdate?: (snapshot: GameHudSnapshot) => void;
+  onNearbyNpcChange?: (npc: NearbyNpcInfo | null) => void;
+  onInteractNpc?: (npc: NearbyNpcInfo) => void;
 }
 
 function getFogAlphaForMap(mapId: string): number {
@@ -241,12 +273,51 @@ function renderWorldFrame(
   ctx.restore();
 }
 
+function findNearestNpc(
+  map: ParsedGameMap | undefined,
+  playerX: number,
+  playerY: number,
+  playerWidth: number,
+  playerHeight: number,
+  maxDistancePx = 34,
+): NearbyNpcInfo | null {
+  if (!map) return null;
+  const px = playerX + playerWidth / 2;
+  const py = playerY + playerHeight / 2;
+
+  let best: NearbyNpcInfo | null = null;
+  let bestDistSq = maxDistancePx * maxDistancePx;
+
+  for (const npc of map.npcs) {
+    const nx = npc.x + 8;
+    const ny = npc.y + 8;
+    const dx = px - nx;
+    const dy = py - ny;
+    const distSq = dx * dx + dy * dy;
+    if (distSq <= bestDistSq) {
+      bestDistSq = distSq;
+      best = { npcCode: npc.npcCode, displayName: npc.displayName };
+    }
+  }
+
+  return best;
+}
+
 /**
  * Interactive 2D HTML5 Canvas engine rendering the LDtk pixel world,
- * keyboard controls (WASD, Space, J, K), jsfxr sound effects, dark fog atmosphere,
+ * keyboard controls (WASD, Space, J, K, E), jsfxr sound effects, dark fog atmosphere,
  * Elder guiding arrow, and grayscale death state.
  */
-export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
+export function GameCanvas({
+  initialPlayer,
+  hideBuiltInHud = false,
+  paused = false,
+  externalMuted,
+  syncPatch,
+  onHudUpdate,
+  onNearbyNpcChange,
+  onInteractNpc,
+}: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simulationRef = useRef<WorldSimulationState | null>(null);
   const spriteLoaderRef = useRef<SpriteLoader | null>(null);
@@ -257,52 +328,115 @@ export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
     attackPressed: false,
     skillPressed: false,
   });
+  const pausedRef = useRef(paused);
+  const nearbyNpcRef = useRef<NearbyNpcInfo | null>(null);
+  const onNearbyNpcChangeRef = useRef(onNearbyNpcChange);
+  const onInteractNpcRef = useRef(onInteractNpc);
+  const onHudUpdateRef = useRef(onHudUpdate);
+  const initialMutedRef = useRef(Boolean(externalMuted));
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    if (paused) {
+      keysHeldRef.current.clear();
+    }
+  }, [paused]);
+
+  useEffect(() => {
+    onNearbyNpcChangeRef.current = onNearbyNpcChange;
+  }, [onNearbyNpcChange]);
+
+  useEffect(() => {
+    onInteractNpcRef.current = onInteractNpc;
+  }, [onInteractNpc]);
+
+  useEffect(() => {
+    onHudUpdateRef.current = onHudUpdate;
+  }, [onHudUpdate]);
+
+  useEffect(() => {
+    if (externalMuted === undefined) return;
+    const engine = soundEngineRef.current;
+    if (engine) {
+      engine.setMuted(externalMuted);
+    }
+  }, [externalMuted]);
+
+  useEffect(() => {
+    if (!syncPatch) return;
+    const sim = simulationRef.current;
+    if (!sim) return;
+
+    if (syncPatch.pathway !== undefined) sim.player.pathway = syncPatch.pathway;
+    if (syncPatch.level !== undefined) sim.player.level = syncPatch.level;
+    if (syncPatch.exp !== undefined) sim.player.exp = syncPatch.exp;
+    if (syncPatch.hp !== undefined) sim.player.hp = syncPatch.hp;
+    if (syncPatch.maxHp !== undefined) sim.player.maxHp = syncPatch.maxHp;
+    if (syncPatch.mana !== undefined) sim.player.mana = syncPatch.mana;
+    if (syncPatch.maxMana !== undefined) sim.player.maxMana = syncPatch.maxMana;
+    if (syncPatch.baseAtk !== undefined) sim.player.baseAtk = syncPatch.baseAtk;
+    if (syncPatch.baseDef !== undefined) sim.player.baseDef = syncPatch.baseDef;
+    if (syncPatch.coin !== undefined) sim.player.coin = syncPatch.coin;
+    if (syncPatch.isWorldPurified !== undefined) {
+      sim.player.isWorldPurified = syncPatch.isWorldPurified;
+    }
+    if (syncPatch.currentMap !== undefined && sim.world.mapsById[syncPatch.currentMap]) {
+      sim.currentMapId = syncPatch.currentMap;
+    }
+    if (syncPatch.posX !== undefined) sim.player.x = syncPatch.posX;
+    if (syncPatch.posY !== undefined) sim.player.y = syncPatch.posY;
+  }, [syncPatch]);
 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(Boolean(externalMuted));
   const [hud, setHud] = useState<GameHudSnapshot>({
     characterName: initialPlayer.characterName,
     pathway: initialPlayer.pathway,
     level: initialPlayer.level,
+    exp: initialPlayer.exp,
     hp: initialPlayer.hp,
     maxHp: initialPlayer.maxHp,
     mana: initialPlayer.mana,
     maxMana: initialPlayer.maxMana,
     coin: initialPlayer.coin,
     currentMapId: initialPlayer.currentMap,
+    posX: initialPlayer.posX,
+    posY: initialPlayer.posY,
   });
 
-  const syncHudFromSim = useCallback(
-    (sim: WorldSimulationState) => {
-      const next: GameHudSnapshot = {
-        characterName: sim.player.characterName,
-        pathway: sim.player.pathway,
-        level: sim.player.level,
-        hp: Math.round(sim.player.hp),
-        maxHp: sim.player.maxHp,
-        mana: Math.floor(sim.player.mana),
-        maxMana: sim.player.maxMana,
-        coin: sim.player.coin,
-        currentMapId: sim.currentMapId,
-      };
-      setHud((prev) => {
-        if (
-          prev.hp === next.hp &&
-          prev.mana === next.mana &&
-          prev.coin === next.coin &&
-          prev.currentMapId === next.currentMapId &&
-          prev.pathway === next.pathway &&
-          prev.level === next.level
-        ) {
-          return prev;
-        }
-        onHudUpdate?.(next);
-        return next;
-      });
-    },
-    [onHudUpdate],
-  );
+  const syncHudFromSim = useCallback((sim: WorldSimulationState) => {
+    const next: GameHudSnapshot = {
+      characterName: sim.player.characterName,
+      pathway: sim.player.pathway,
+      level: sim.player.level,
+      exp: sim.player.exp,
+      hp: Math.round(sim.player.hp),
+      maxHp: sim.player.maxHp,
+      mana: Math.floor(sim.player.mana),
+      maxMana: sim.player.maxMana,
+      coin: sim.player.coin,
+      currentMapId: sim.currentMapId,
+      posX: Math.round(sim.player.x),
+      posY: Math.round(sim.player.y),
+    };
+    setHud((prev) => {
+      if (
+        prev.hp === next.hp &&
+        prev.mana === next.mana &&
+        prev.coin === next.coin &&
+        prev.currentMapId === next.currentMapId &&
+        prev.pathway === next.pathway &&
+        prev.level === next.level &&
+        prev.posX === next.posX &&
+        prev.posY === next.posY
+      ) {
+        return prev;
+      }
+      onHudUpdateRef.current?.(next);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -310,11 +444,15 @@ export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
     let lastTimestamp = performance.now();
 
     const spriteLoader = createSpriteLoader();
-    const soundEngine = createSoundEngine(false);
+    const soundEngine = createSoundEngine(initialMutedRef.current);
     spriteLoaderRef.current = spriteLoader;
     soundEngineRef.current = soundEngine;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (pausedRef.current) {
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -346,6 +484,10 @@ export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
         if (code === "Space") pendingActionRef.current.dashPressed = true;
         if (code === "KeyJ") pendingActionRef.current.attackPressed = true;
         if (code === "KeyK") pendingActionRef.current.skillPressed = true;
+        if (code === "KeyE" && nearbyNpcRef.current) {
+          soundEngine.playSfx("dialogue");
+          onInteractNpcRef.current?.(nearbyNpcRef.current);
+        }
       }
     };
 
@@ -381,24 +523,43 @@ export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
           const dt = (now - lastTimestamp) / 1000;
           lastTimestamp = now;
 
-          const held = keysHeldRef.current;
-          const input: SimulationInput = {
-            up: held.has("KeyW") || held.has("ArrowUp"),
-            down: held.has("KeyS") || held.has("ArrowDown"),
-            left: held.has("KeyA") || held.has("ArrowLeft"),
-            right: held.has("KeyD") || held.has("ArrowRight"),
-            dashPressed: pendingActionRef.current.dashPressed,
-            attackPressed: pendingActionRef.current.attackPressed,
-            skillPressed: pendingActionRef.current.skillPressed,
-          };
+          if (!pausedRef.current) {
+            const held = keysHeldRef.current;
+            const input: SimulationInput = {
+              up: held.has("KeyW") || held.has("ArrowUp"),
+              down: held.has("KeyS") || held.has("ArrowDown"),
+              left: held.has("KeyA") || held.has("ArrowLeft"),
+              right: held.has("KeyD") || held.has("ArrowRight"),
+              dashPressed: pendingActionRef.current.dashPressed,
+              attackPressed: pendingActionRef.current.attackPressed,
+              skillPressed: pendingActionRef.current.skillPressed,
+            };
 
-          pendingActionRef.current.dashPressed = false;
-          pendingActionRef.current.attackPressed = false;
-          pendingActionRef.current.skillPressed = false;
+            pendingActionRef.current.dashPressed = false;
+            pendingActionRef.current.attackPressed = false;
+            pendingActionRef.current.skillPressed = false;
 
-          const stepResult = stepWorldSimulation(sim, input, dt);
-          for (const sound of stepResult.sounds) {
-            soundEngine.playSfx(sound);
+            const stepResult = stepWorldSimulation(sim, input, dt);
+            for (const sound of stepResult.sounds) {
+              soundEngine.playSfx(sound);
+            }
+          } else {
+            pendingActionRef.current.dashPressed = false;
+            pendingActionRef.current.attackPressed = false;
+            pendingActionRef.current.skillPressed = false;
+          }
+
+          const currentMap = sim.world.mapsById[sim.currentMapId];
+          const nearest = findNearestNpc(
+            currentMap,
+            sim.player.x,
+            sim.player.y,
+            sim.player.width,
+            sim.player.height,
+          );
+          if (nearest?.npcCode !== nearbyNpcRef.current?.npcCode) {
+            nearbyNpcRef.current = nearest;
+            onNearbyNpcChangeRef.current?.(nearest);
           }
 
           syncHudFromSim(sim);
@@ -460,8 +621,9 @@ export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
       aria-label="Màn hình chơi game The Path Awakening"
       className="flex flex-col gap-3"
     >
-      {/* Compact Vertical Slice Status Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-2.5">
+      {/* Compact Vertical Slice Status Strip (hidden when wrapped by GameShell) */}
+      {!hideBuiltInHud && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="ghost" size="sm">
             <Link href="/saves" aria-label="Thoát về danh sách Save Slots">
@@ -514,7 +676,8 @@ export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
             <span>{isMuted ? "Tắt tiếng" : "Âm thanh"}</span>
           </Button>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* 2D Pixel Viewport */}
       <div className="relative overflow-hidden rounded-xl border border-border bg-[#0b0c14] shadow-2xl">
