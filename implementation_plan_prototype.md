@@ -258,7 +258,7 @@ Yêu cầu bắt buộc:
     - Đồng bộ bộ lọc lên URL mượt mà, đầy đủ `<label>` và điều hướng bàn phím; viết unit test `search-params.test.ts`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 6.2 `[CORE]`: Layout `/gm` Bảo vệ bằng `requireGameMaster()` & 3 Biểu đồ Trực quan hóa Dữ liệu**
+- [x] **Task 6.2 `[CORE]`: Layout `/gm` Bảo vệ bằng `requireGameMaster()` & 3 Biểu đồ Trực quan hóa Dữ liệu**
   - **File tác động:** `src/app/gm/layout.tsx`, `src/app/gm/page.tsx`, `src/components/gm/gm-analytics-charts.tsx`, `src/components/gm/gm-analytics-charts.test.tsx`
   - **Chi tiết thực hiện:**
     - Khóa toàn bộ nhánh `/gm` bằng `await requireGameMaster({ redirectTo: "/saves" })`.
