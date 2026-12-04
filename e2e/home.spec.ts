@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("home title screen renders THE PATH AWAKENING, parchment login scroll, and codex link", async ({
+test("home title screen renders THE PATH AWAKENING and parchment login scroll without extra corner links or taglines", async ({
   page,
 }) => {
   await page.goto("/");
@@ -14,10 +14,11 @@ test("home title screen renders THE PATH AWAKENING, parchment login scroll, and 
   await expect(
     page.getByRole("button", { name: "CREATE ACCOUNT" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: /Codex/i })).toHaveAttribute(
-    "href",
-    "/codex",
-  );
+  await expect(page.getByRole("link", { name: /Codex/i })).toHaveCount(0);
+  await expect(
+    page.getByText("The Path Awakening · Shivering Candle"),
+  ).toHaveCount(0);
+  await expect(page.getByText("2D Pixel Dark Fantasy RPG")).toHaveCount(0);
 });
 
 test("auth scroll toggles cleanly between LOGIN and CREATE ACCOUNT", async ({
