@@ -9,9 +9,9 @@ test.describe("RBAC protection & Game Master console", () => {
     await expect(page).toHaveURL(/\/login/);
 
     // Log in as seeded PLAYER account
-    await page.getByLabel("Email").fill("player@pathawakening.demo");
-    await page.getByRole("textbox", { name: /Mật khẩu/i }).fill("Player1234!");
-    await page.getByRole("button", { name: "Đăng nhập" }).click();
+    await page.getByLabel("EMAIL").fill("player@pathawakening.demo");
+    await page.getByLabel("PASSWORD").fill("Player1234!");
+    await page.getByRole("button", { name: "LOGIN" }).click();
     await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
 
     // PLAYER attempting to visit /gm or /gm/items is redirected to /saves
@@ -26,9 +26,9 @@ test.describe("RBAC protection & Game Master console", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel("Email").fill("gm@pathawakening.demo");
-    await page.getByRole("textbox", { name: /Mật khẩu/i }).fill("Master1234!");
-    await page.getByRole("button", { name: "Đăng nhập" }).click();
+    await page.getByLabel("EMAIL").fill("gm@pathawakening.demo");
+    await page.getByLabel("PASSWORD").fill("Master1234!");
+    await page.getByRole("button", { name: "LOGIN" }).click();
 
     await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
     await expect(

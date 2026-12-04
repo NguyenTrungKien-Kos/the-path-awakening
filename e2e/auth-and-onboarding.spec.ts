@@ -8,20 +8,21 @@ test("registers a new Player, starts Save I, completes Intro Cutscene, and enter
   const password = "PlayerE2EPass123!";
   const characterName = "KaelE2E";
 
-  // 1. Register a brand-new Player account
+  // 1. Register a brand-new Player account via the parchment scroll
   await page.goto("/register");
-  await page.getByLabel(/Tên hiển thị/i).fill("Lữ Khách E2E");
-  await page.getByLabel("Email").fill(email);
-  await page.getByRole("textbox", { name: /Mật khẩu/i }).fill(password);
-  await page.getByRole("button", { name: "Tạo tài khoản & Vào game" }).click();
+  await page.getByLabel(/DISPLAY NAME/i).fill("Lữ Khách E2E");
+  await page.getByLabel("EMAIL").fill(email);
+  await page.getByLabel("PASSWORD").fill(password);
+  await page.getByRole("button", { name: "CREATE ACCOUNT" }).click();
 
   await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
   await expect(
-    page.getByRole("heading", { name: "Hồ Sơ Phiêu Lưu" }),
+    page.getByRole("heading", { name: "THE PATH AWAKENING" }),
   ).toBeVisible();
 
-  // 2. Initialize Save I from /saves
-  await page.getByRole("button", { name: "Bắt đầu Save I", exact: true }).click();
+  // 2. Select Save I scroll and click < GAME START >
+  await page.getByRole("button", { name: /Chọn Save I/i }).click();
+  await page.getByRole("button", { name: /GAME START/i }).click();
   await expect(page).toHaveURL(/\/play\/.+/, { timeout: 15_000 });
   const playUrl = page.url();
 
@@ -69,14 +70,15 @@ test("registers a new Player, starts Save I, completes Intro Cutscene, and enter
   await expect(hudHeader.getByText("60/60")).toBeVisible();
   await expect(hudHeader.getByLabel("Số Coin: 0")).toBeVisible();
 
-  // 5. Return to /saves and verify Save I now exposes "Game Start" back into Shivering Candle
+  // 5. Return to /saves and verify Save I -> < GAME START > enters Shivering Candle
   await hudHeader
     .getByRole("link", { name: "Thoát về danh sách Save Slots" })
     .click();
   await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
-  await expect(page.getByRole("main").getByText(characterName)).toBeVisible();
+  await expect(page.getByText(characterName)).toBeVisible();
 
-  await page.getByRole("link", { name: "Game Start" }).first().click();
+  await page.getByRole("button", { name: /Chọn Save I/i }).click();
+  await page.getByRole("button", { name: /GAME START/i }).click();
   await expect(page).toHaveURL(playUrl, { timeout: 15_000 });
   await expect(
     page

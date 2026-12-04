@@ -482,6 +482,7 @@ export async function toggleEquipItemAction(
     return txResult;
   }
 
+  revalidatePath("/saves");
   revalidatePath(`/play/${saveSlotId}`);
 
   return txResult;
@@ -637,6 +638,7 @@ export async function consumeItemAction(
     return txResult;
   }
 
+  revalidatePath("/saves");
   revalidatePath(`/play/${saveSlotId}`);
 
   return txResult;

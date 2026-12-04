@@ -1,20 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { EyeIcon, EyeOffIcon, FlameIcon, InfoIcon, ShieldCheckIcon } from "lucide-react";
-import Link from "next/link";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ParchmentScroll } from "@/components/title/parchment-scroll";
 import { authClient, signIn, signUp } from "@/lib/auth-client";
 import {
   deriveDisplayName,
@@ -25,7 +14,7 @@ import {
 } from "@/lib/validations/auth";
 
 export interface AuthFormProps {
-  mode: "login" | "register";
+  mode?: "login" | "register";
 }
 
 function mapAuthErrorMessage(
@@ -37,8 +26,11 @@ function mapAuthErrorMessage(
   if (normalized.includes("invalid email or password")) {
     return "Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.";
   }
-  if (normalized.includes("already exists") || normalized.includes("already in use")) {
-    return "Email này đã được đăng ký. Bạn hãy chuyển sang trang Đăng nhập.";
+  if (
+    normalized.includes("already exists") ||
+    normalized.includes("already in use")
+  ) {
+    return "Email này đã được đăng ký. Hãy chuyển sang đăng nhập.";
   }
   if (normalized.includes("password") && normalized.includes("short")) {
     return "Mật khẩu phải có ít nhất 8 ký tự.";
@@ -50,12 +42,13 @@ function mapAuthErrorMessage(
 }
 
 /**
- * Shared authentication card for `/login` and `/register`.
- * Validates with Zod 4 (`z.email()`, `z.flattenError()`) and routes users by server role.
+ * Pixel-fantasy Parchment Scroll authentication form supporting instant
+ * toggling between Login (`LOGIN`) and Registration (`CREATE ACCOUNT`).
  */
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode = "login" }: AuthFormProps) {
   const router = useRouter();
-  const isRegister = mode === "register";
+  const [activeMode, setActiveMode] = React.useState<"login" | "register">(mode);
+  const isRegister = activeMode === "register";
 
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -66,6 +59,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   >({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  function handleSwitchMode(nextMode: "login" | "register") {
+    setActiveMode(nextMode);
+    setFieldErrors({});
+    setFormError(null);
+  }
 
   async function resolveSignedInRole(userObj: unknown): Promise<string | null> {
     if (
@@ -78,7 +77,9 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
 
     const sessionResult = await authClient.getSession();
-    const sessionUser = sessionResult.data?.user as { role?: string } | undefined;
+    const sessionUser = sessionResult.data?.user as
+      | { role?: string }
+      | undefined;
     return sessionUser?.role ?? "PLAYER";
   }
 
@@ -138,206 +139,189 @@ export function AuthForm({ mode }: AuthFormProps) {
       router.push(resolvePostAuthRedirect(role, callbackUrl));
       router.refresh();
     } catch {
-      setFormError(mapAuthErrorMessage(undefined, mode));
+      setFormError(mapAuthErrorMessage(undefined, activeMode));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Card className="w-full max-w-md border-border/90 bg-card/95 shadow-2xl shadow-black/50">
-      <CardHeader className="space-y-2 border-b border-border/80 pb-4">
-        <div className="flex items-center justify-between gap-2">
-          <Badge variant="secondary" className="gap-1.5">
-            <FlameIcon aria-hidden="true" className="size-3 text-primary" />
-            <span>Shivering Candle</span>
-          </Badge>
-          <Badge variant="outline">
-            {isRegister ? "Tài khoản Player" : "Better Auth"}
-          </Badge>
+    <ParchmentScroll
+      className="w-full max-w-[360px]"
+      bodyClassName="px-5 py-5 sm:px-6 sm:py-6"
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+        <div className="border-b border-[#7c592d]/40 pb-2 text-center">
+          <h2 className="font-pixel-fantasy text-lg font-bold tracking-[0.14em] text-[#22160c] uppercase">
+            {isRegister ? "CREATE ACCOUNT" : "ADVENTURER LOGIN"}
+          </h2>
+          {isRegister && (
+            <p className="mt-0.5 text-[11px] leading-snug text-[#543a1c]">
+              Dùng email bất kỳ đúng định dạng và mật khẩu tối thiểu 8 ký tự.
+            </p>
+          )}
         </div>
 
-        <h1 className="text-xl leading-snug font-semibold tracking-tight text-foreground">
-          {isRegister ? "Đăng ký Nhà Thám Hiểm" : "Đăng nhập Hành Trình"}
-        </h1>
-        <CardDescription>
-          {isRegister
-            ? "Khởi tạo tài khoản để lưu trữ tối đa 5 Save Slots (Save I – Save V)."
-            : "Đăng nhập để tiếp tục Save Slots hoặc truy cập bảng điều khiển Game Master."}
-        </CardDescription>
-      </CardHeader>
-
-      <form onSubmit={handleSubmit} noValidate>
-        <CardContent className="space-y-4 pt-5">
-          <div className="rounded-lg border border-primary/35 bg-primary/10 p-3 text-xs leading-relaxed text-foreground">
-            <div className="flex items-start gap-2">
-              <InfoIcon
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-primary"
-              />
-              <p>
-                Bạn có thể dùng <strong>bất kỳ email đúng định dạng</strong> (ví dụ{" "}
-                <code className="rounded bg-background/70 px-1 py-0.5 font-mono text-primary">
-                  ten@example.com
-                </code>
-                ) và <strong>mật khẩu bất kỳ từ 8 ký tự trở lên</strong> để tạo
-                tài khoản ngay — không cần xác minh email.
-              </p>
-            </div>
+        {formError && (
+          <div
+            role="alert"
+            className="border-2 border-[#7f1d1d] bg-[#f8d7da]/80 px-2.5 py-2 text-xs font-medium text-[#7f1d1d]"
+          >
+            {formError}
           </div>
+        )}
 
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/45 bg-destructive/15 px-3 py-2.5 text-sm text-destructive"
+        {isRegister && (
+          <div className="space-y-1">
+            <label
+              htmlFor="auth-name"
+              className="font-pixel-fantasy block text-xs font-bold tracking-[0.1em] text-[#22160c] uppercase"
             >
-              {formError}
-            </div>
-          )}
-
-          {isRegister && (
-            <div className="space-y-1.5">
-              <Label htmlFor="auth-name">
-                Tên hiển thị <span className="text-xs text-muted-foreground">(tuỳ chọn)</span>
-              </Label>
-              <Input
-                id="auth-name"
-                name="name"
-                type="text"
-                autoComplete="nickname"
-                placeholder="Để trống sẽ tự lấy theo email"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                aria-invalid={Boolean(fieldErrors.name?.length)}
-                aria-describedby={fieldErrors.name?.length ? "auth-name-error" : undefined}
-              />
-              {fieldErrors.name?.[0] && (
-                <p id="auth-name-error" role="alert" className="text-xs text-destructive">
-                  {fieldErrors.name[0]}
-                </p>
-              )}
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label htmlFor="auth-email">Email</Label>
-            <Input
-              id="auth-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="ten@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.email?.length)}
-              aria-describedby={fieldErrors.email?.length ? "auth-email-error" : undefined}
-              required
+              DISPLAY NAME{" "}
+              <span className="font-sans text-[10px] font-normal normal-case text-[#5b3d1d]">
+                (tuỳ chọn)
+              </span>
+            </label>
+            <input
+              id="auth-name"
+              name="name"
+              type="text"
+              autoComplete="nickname"
+              placeholder="Để trống sẽ tự lấy theo email"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.name?.length)}
+              aria-describedby={
+                fieldErrors.name?.length ? "auth-name-error" : undefined
+              }
+              className="h-9 w-full border-2 border-[#4d3319] bg-[#f7e9c7] px-2.5 text-sm text-[#1e1309] shadow-[inset_0_2px_4px_rgba(61,38,14,0.22)] placeholder:text-[#846741] focus:border-[#1b1109] focus:ring-2 focus:ring-[#8f5e21]/50 focus:outline-none"
             />
-            {fieldErrors.email?.[0] && (
-              <p id="auth-email-error" role="alert" className="text-xs text-destructive">
-                {fieldErrors.email[0]}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="auth-password">Mật khẩu (tối thiểu 8 ký tự)</Label>
-            <div className="relative">
-              <Input
-                id="auth-password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete={isRegister ? "new-password" : "current-password"}
-                placeholder="Nhập ít nhất 8 ký tự"
-                className="pr-10"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-invalid={Boolean(fieldErrors.password?.length)}
-                aria-describedby={
-                  fieldErrors.password?.length ? "auth-password-error" : undefined
-                }
-                required
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="absolute top-1 right-1 text-muted-foreground hover:text-foreground"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            {fieldErrors.name?.[0] && (
+              <p
+                id="auth-name-error"
+                role="alert"
+                className="text-[11px] font-medium text-[#7f1d1d]"
               >
-                {showPassword ? (
-                  <EyeOffIcon aria-hidden="true" />
-                ) : (
-                  <EyeIcon aria-hidden="true" />
-                )}
-              </Button>
-            </div>
-            {fieldErrors.password?.[0] && (
-              <p id="auth-password-error" role="alert" className="text-xs text-destructive">
-                {fieldErrors.password[0]}
+                {fieldErrors.name[0]}
               </p>
             )}
           </div>
+        )}
 
-          {!isRegister && (
-            <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-              <div className="mb-1 flex items-center gap-1.5 font-medium text-foreground">
-                <ShieldCheckIcon aria-hidden="true" className="size-3.5 text-primary" />
-                <span>Điều hướng tự động theo vai trò</span>
-              </div>
-              <p>
-                <strong>Player</strong> vào thẳng{" "}
-                <code className="font-mono text-foreground">/saves</code>;{" "}
-                <strong>Game Master</strong> vào{" "}
-                <code className="font-mono text-foreground">/gm</code> (kèm lối vào{" "}
-                <code className="font-mono text-foreground">/saves</code> để thử game).
-              </p>
-            </div>
+        <div className="space-y-1">
+          <label
+            htmlFor="auth-email"
+            className="font-pixel-fantasy block text-xs font-bold tracking-[0.12em] text-[#22160c] uppercase"
+          >
+            EMAIL
+          </label>
+          <input
+            id="auth-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="ten@example.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.email?.length)}
+            aria-describedby={
+              fieldErrors.email?.length ? "auth-email-error" : undefined
+            }
+            required
+            className="h-9 w-full border-2 border-[#4d3319] bg-[#f7e9c7] px-2.5 text-sm text-[#1e1309] shadow-[inset_0_2px_4px_rgba(61,38,14,0.22)] placeholder:text-[#846741] focus:border-[#1b1109] focus:ring-2 focus:ring-[#8f5e21]/50 focus:outline-none"
+          />
+          {fieldErrors.email?.[0] && (
+            <p
+              id="auth-email-error"
+              role="alert"
+              className="text-[11px] font-medium text-[#7f1d1d]"
+            >
+              {fieldErrors.email[0]}
+            </p>
           )}
-        </CardContent>
+        </div>
 
-        <CardFooter className="mt-5 flex flex-col gap-3">
-          <Button
+        <div className="space-y-1">
+          <label
+            htmlFor="auth-password"
+            className="font-pixel-fantasy block text-xs font-bold tracking-[0.12em] text-[#22160c] uppercase"
+          >
+            PASSWORD
+          </label>
+          <div className="relative">
+            <input
+              id="auth-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              placeholder="Ít nhất 8 ký tự"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.password?.length)}
+              aria-describedby={
+                fieldErrors.password?.length ? "auth-password-error" : undefined
+              }
+              required
+              className="h-9 w-full border-2 border-[#4d3319] bg-[#f7e9c7] pr-9 pl-2.5 text-sm text-[#1e1309] shadow-[inset_0_2px_4px_rgba(61,38,14,0.22)] placeholder:text-[#846741] focus:border-[#1b1109] focus:ring-2 focus:ring-[#8f5e21]/50 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1 text-[#5b3d1d] hover:text-[#1b1109] focus:outline-none"
+            >
+              {showPassword ? (
+                <EyeOffIcon aria-hidden="true" className="size-4" />
+              ) : (
+                <EyeIcon aria-hidden="true" className="size-4" />
+              )}
+            </button>
+          </div>
+          {fieldErrors.password?.[0] && (
+            <p
+              id="auth-password-error"
+              role="alert"
+              className="text-[11px] font-medium text-[#7f1d1d]"
+            >
+              {fieldErrors.password[0]}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-col items-center gap-2.5 pt-2">
+          <button
             type="submit"
-            size="lg"
-            className="w-full font-semibold"
             disabled={isSubmitting}
+            className="font-pixel-fantasy w-full cursor-pointer border-2 border-[#1b1109] bg-[#3b2314] px-4 py-2 text-sm font-bold tracking-[0.16em] text-[#f5e3b3] uppercase shadow-[0_3px_0_#1b1109] transition-all hover:bg-[#52311c] active:translate-y-0.5 active:shadow-none focus-visible:ring-2 focus-visible:ring-[#1b1109] focus-visible:outline-none disabled:cursor-wait disabled:opacity-65"
           >
             {isSubmitting
               ? isRegister
-                ? "Đang tạo tài khoản..."
-                : "Đang đăng nhập..."
+                ? "CREATING..."
+                : "LOGGING IN..."
               : isRegister
-                ? "Tạo tài khoản & Vào game"
-                : "Đăng nhập"}
-          </Button>
+                ? "CREATE ACCOUNT"
+                : "LOGIN"}
+          </button>
 
-          <p className="text-center text-xs text-muted-foreground">
-            {isRegister ? (
-              <>
-                Đã có tài khoản?{" "}
-                <Link
-                  href="/login"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Đăng nhập ngay
-                </Link>
-              </>
-            ) : (
-              <>
-                Chưa có tài khoản?{" "}
-                <Link
-                  href="/register"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Đăng ký miễn phí
-                </Link>
-              </>
-            )}
-          </p>
-        </CardFooter>
+          {isRegister ? (
+            <button
+              type="button"
+              onClick={() => handleSwitchMode("login")}
+              className="font-pixel-fantasy cursor-pointer text-xs font-bold tracking-[0.1em] text-[#3b2314] underline decoration-[#3b2314]/60 underline-offset-4 transition-colors hover:text-[#0b0c14]"
+            >
+              BACK TO LOGIN
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleSwitchMode("register")}
+              className="font-pixel-fantasy cursor-pointer text-xs font-bold tracking-[0.1em] text-[#3b2314] underline decoration-[#3b2314]/60 underline-offset-4 transition-colors hover:text-[#0b0c14]"
+            >
+              CREATE ACCOUNT
+            </button>
+          )}
+        </div>
       </form>
-    </Card>
+    </ParchmentScroll>
   );
 }

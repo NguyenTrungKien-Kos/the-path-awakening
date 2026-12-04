@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SaveSlotList, type SaveSlotSummary } from "@/components/saves/save-slot-list";
+import {
+  SaveSlotList,
+  type SaveSlotSummary,
+} from "@/components/saves/save-slot-list";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
@@ -17,7 +20,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/actions/save-actions", () => ({
   startSaveSlotAction: (...args: unknown[]) => startSaveSlotActionMock(...args),
-  deleteSaveSlotAction: (...args: unknown[]) => deleteSaveSlotActionMock(...args),
+  deleteSaveSlotAction: (...args: unknown[]) =>
+    deleteSaveSlotActionMock(...args),
 }));
 
 const SAMPLE_SLOTS: SaveSlotSummary[] = [
@@ -34,6 +38,8 @@ const SAMPLE_SLOTS: SaveSlotSummary[] = [
     title: null,
     playTimeSeconds: 600,
     updatedAt: "2026-12-01T00:00:00.000Z",
+    equippedArmorSlug: "leather-armor",
+    equippedWeaponSlug: "iron-longsword",
   },
 ];
 
@@ -45,21 +51,48 @@ describe("SaveSlotList", () => {
     deleteSaveSlotActionMock.mockReset();
   });
 
-  it("renders Save I through Save V and shows Game Start for completed intro slots", () => {
+  it("renders 5 save scrolls with dynamic character preview and empty silhouettes", () => {
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
-    expect(screen.getByText("Save I")).toBeInTheDocument();
-    expect(screen.getByText("Save II")).toBeInTheDocument();
-    expect(screen.getByText("Save III")).toBeInTheDocument();
-    expect(screen.getByText("Save IV")).toBeInTheDocument();
-    expect(screen.getByText("Save V")).toBeInTheDocument();
+    expect(screen.getByText("SAVE I")).toBeInTheDocument();
+    expect(screen.getByText("SAVE II")).toBeInTheDocument();
+    expect(screen.getByText("SAVE III")).toBeInTheDocument();
+    expect(screen.getByText("SAVE IV")).toBeInTheDocument();
+    expect(screen.getByText("SAVE V")).toBeInTheDocument();
 
     expect(screen.getByText("Kael")).toBeInTheDocument();
-    const startLink = screen.getByRole("link", { name: "Game Start" });
-    expect(startLink).toHaveAttribute("href", "/play/save-slot-1");
+    expect(
+      screen.getByRole("img", {
+        name: /Kael: Giáp Da Rừng Đêm, Trường Kiếm Sắt/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("img", { name: /nhân vật rỗng/i }),
+    ).toHaveLength(4);
   });
 
-  it("starts an empty save slot and navigates to /play/[saveId]", async () => {
+  it("shows < GAME START > when clicking an existing save and navigates to /play/[saveId]", async () => {
+    const user = userEvent.setup();
+    render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
+
+    await user.click(
+      screen.getByRole("button", { name: /Chọn Save I: Kael/i }),
+    );
+
+    expect(screen.queryByText("SAVE II")).not.toBeInTheDocument();
+    const gameStartButton = screen.getByRole("button", {
+      name: /GAME START/i,
+    });
+    expect(gameStartButton).toBeInTheDocument();
+    expect(screen.getByText(/Vào làng Shivering Candle/i)).toBeInTheDocument();
+
+    await user.click(gameStartButton);
+
+    expect(pushMock).toHaveBeenCalledWith("/play/save-slot-1");
+    expect(startSaveSlotActionMock).not.toHaveBeenCalled();
+  });
+
+  it("initializes an empty save slot upon clicking < GAME START > and navigates to Intro Cutscene", async () => {
     const user = userEvent.setup();
     startSaveSlotActionMock.mockResolvedValueOnce({
       ok: true,
@@ -69,12 +102,34 @@ describe("SaveSlotList", () => {
 
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
-    await user.click(screen.getByRole("button", { name: "Bắt đầu Save II" }));
+    await user.click(
+      screen.getByRole("button", { name: /Chọn Save II \(Trống\)/i }),
+    );
+    expect(
+      screen.getByText(/Hành trình mới \(Intro Cutscene\)/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /GAME START/i }));
 
     await waitFor(() => {
       expect(startSaveSlotActionMock).toHaveBeenCalledWith({ slotNumber: 2 });
       expect(pushMock).toHaveBeenCalledWith("/play/save-slot-2");
     });
+  });
+
+  it("allows returning from < GAME START > back to the 5 save scrolls", async () => {
+    const user = userEvent.setup();
+    render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
+
+    await user.click(
+      screen.getByRole("button", { name: /Chọn Save I: Kael/i }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Quay lại chọn Save/i }),
+    );
+
+    expect(screen.getByText("SAVE I")).toBeInTheDocument();
+    expect(screen.getByText("SAVE V")).toBeInTheDocument();
   });
 
   it("requires dialog confirmation before calling deleteSaveSlotAction", async () => {

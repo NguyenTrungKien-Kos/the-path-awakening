@@ -37,26 +37,39 @@ describe("AuthForm", () => {
     getSessionMock.mockReset();
   });
 
-  it("displays open registration guidance and validates invalid input via Zod 4", async () => {
+  it("renders EMAIL, PASSWORD, LOGIN, and switches into CREATE ACCOUNT mode inside the scroll", async () => {
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" />);
+
+    expect(screen.getByLabelText("EMAIL")).toBeInTheDocument();
+    expect(screen.getByLabelText("PASSWORD")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LOGIN" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
+
+    expect(screen.getByLabelText(/DISPLAY NAME/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "CREATE ACCOUNT" }),
+    ).toHaveAttribute("type", "submit");
+    expect(
+      screen.getByRole("button", { name: "BACK TO LOGIN" }),
+    ).toBeInTheDocument();
+  });
+
+  it("validates invalid registration input via Zod 4", async () => {
     const user = userEvent.setup();
     render(<AuthForm mode="register" />);
 
-    expect(
-      screen.getByText(/bất kỳ email đúng định dạng/i),
-    ).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("Email"), "invalid-email");
-    await user.type(screen.getByLabelText(/Mật khẩu/), "12345");
-    await user.click(
-      screen.getByRole("button", { name: "Tạo tài khoản & Vào game" }),
-    );
+    await user.type(screen.getByLabelText("EMAIL"), "invalid-email");
+    await user.type(screen.getByLabelText("PASSWORD"), "12345");
+    await user.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
 
     expect(await screen.findByText(/email hợp lệ/i)).toBeInTheDocument();
     expect(screen.getByText(/ít nhất 8 ký tự/i)).toBeInTheDocument();
     expect(signUpEmailMock).not.toHaveBeenCalled();
   });
 
-  it("redirects GAME_MASTER to /gm after login", async () => {
+  it("redirects GAME_MASTER to /gm after LOGIN", async () => {
     const user = userEvent.setup();
     signInEmailMock.mockResolvedValueOnce({
       data: { user: { id: "gm-1", role: "GAME_MASTER" } },
@@ -65,9 +78,9 @@ describe("AuthForm", () => {
 
     render(<AuthForm mode="login" />);
 
-    await user.type(screen.getByLabelText("Email"), "gm@pathawakening.demo");
-    await user.type(screen.getByLabelText(/Mật khẩu/), "Master1234!");
-    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+    await user.type(screen.getByLabelText("EMAIL"), "gm@pathawakening.demo");
+    await user.type(screen.getByLabelText("PASSWORD"), "Master1234!");
+    await user.click(screen.getByRole("button", { name: "LOGIN" }));
 
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith("/gm");
@@ -75,7 +88,7 @@ describe("AuthForm", () => {
     });
   });
 
-  it("redirects PLAYER to /saves after register with derived display name", async () => {
+  it("redirects PLAYER to /saves after CREATE ACCOUNT with derived display name", async () => {
     const user = userEvent.setup();
     signUpEmailMock.mockResolvedValueOnce({
       data: { user: { id: "p-1", role: "PLAYER" } },
@@ -84,11 +97,9 @@ describe("AuthForm", () => {
 
     render(<AuthForm mode="register" />);
 
-    await user.type(screen.getByLabelText("Email"), "hero@example.com");
-    await user.type(screen.getByLabelText(/Mật khẩu/), "Hero1234!");
-    await user.click(
-      screen.getByRole("button", { name: "Tạo tài khoản & Vào game" }),
-    );
+    await user.type(screen.getByLabelText("EMAIL"), "hero@example.com");
+    await user.type(screen.getByLabelText("PASSWORD"), "Hero1234!");
+    await user.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
 
     await waitFor(() => {
       expect(signUpEmailMock).toHaveBeenCalledWith({
