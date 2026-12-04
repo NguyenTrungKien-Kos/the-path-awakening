@@ -1,18 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { MessageSquareIcon, SaveIcon, SparklesIcon } from "lucide-react";
+import { CrownIcon, MessageSquareIcon, SaveIcon, SparklesIcon } from "lucide-react";
 import { saveCheckpointAction } from "@/app/actions/gameplay-actions";
+import {
+  acceptQuestAction,
+  completeQuestAction,
+  deliverCrystalToOrinAction,
+  reportQuestProgressAction,
+} from "@/app/actions/quest-actions";
 import {
   BestiaryPanel,
   type BestiaryMonsterEntry,
 } from "@/components/game/bestiary-panel";
+import { ChapterCompleteBanner } from "@/components/game/chapter-complete-banner";
 import { DeathOverlay } from "@/components/game/death-overlay";
 import {
   GameCanvas,
   type GameCanvasSyncPatch,
   type GameHudSnapshot,
-  type NearbyNpcInfo,
 } from "@/components/game/game-canvas";
 import { GameHud } from "@/components/game/game-hud";
 import {
@@ -37,8 +43,23 @@ import { WorldMapPanel } from "@/components/game/world-map-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
-import type { ActivePathway } from "@/lib/game/mechanics";
-import type { InitialSimulationPlayer } from "@/lib/game/engine/world-simulation";
+import {
+  type NearbyInteractionTarget,
+  type NpcDialogueAction,
+  resolveNpcInteractionPlan,
+  resolveWorldObjectInteraction,
+} from "@/lib/game/engine/interaction-handler";
+import type {
+  DefeatedMonsterEvent,
+  InitialSimulationPlayer,
+} from "@/lib/game/engine/world-simulation";
+import {
+  type ActivePathway,
+  isNewRegionUnlocked,
+  MQ7_MIN_LEVEL,
+} from "@/lib/game/mechanics";
+import { getTurnInConsumedItems } from "@/lib/game/quest-engine";
+import { SEED_ITEMS } from "@/lib/game/seed-catalog";
 
 export interface GameShellShopItem extends ShopItemData {
   shopNpcCode: string | null;
@@ -87,7 +108,8 @@ interface ActiveDialogueState {
   npcName: string;
   contextKey: string;
   steps: VnDialogueStep[];
-  openPathwayOnComplete: boolean;
+  completeLabel: string;
+  actionOnComplete: NpcDialogueAction;
 }
 
 const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
@@ -98,65 +120,62 @@ const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   orin: "Orin",
 };
 
-function selectDialogueContext(
-  npcCode: string,
-  pathway: PathwayType,
-  quests: readonly QuestPanelEntry[],
-  allDialogues: readonly VnDialogueStep[],
-): { contextKey: string; steps: VnDialogueStep[]; openPathwayOnComplete: boolean } {
-  const npcDialogues = allDialogues.filter((d) => d.npcCode === npcCode);
-
-  if (npcCode === "elder" && pathway === "NONE") {
-    const introSteps = npcDialogues.filter(
-      (d) => d.contextKey === "intro_greeting",
-    );
-    if (introSteps.length > 0) {
-      return {
-        contextKey: "intro_greeting",
-        steps: introSteps,
-        openPathwayOnComplete: true,
-      };
-    }
-  }
-
-  const relevantQuest = quests.find(
-    (q) =>
-      (q.giverNpcCode === npcCode || q.turnInNpcCode === npcCode) &&
-      (q.status === "READY_TO_TURN_IN" ||
-        q.status === "IN_PROGRESS" ||
-        q.status === "AVAILABLE"),
+function applyInventoryItemDelta(
+  items: readonly InventoryItemEntry[],
+  itemSlug: string,
+  delta: number,
+  infusedPathway: PathwayType = "NONE",
+  forceEquipped?: boolean,
+): InventoryItemEntry[] {
+  const next = [...items];
+  const idx = next.findIndex(
+    (entry) =>
+      entry.slug === itemSlug &&
+      (delta < 0 || entry.infusedPathway === infusedPathway),
   );
 
-  if (relevantQuest) {
-    const codeLower = relevantQuest.code.toLowerCase();
-    const suffix =
-      relevantQuest.status === "READY_TO_TURN_IN"
-        ? "complete"
-        : relevantQuest.status === "IN_PROGRESS"
-          ? "progress"
-          : "start";
-    const candidateKey = `${codeLower}_${suffix}`;
-    const matched = npcDialogues.filter((d) => d.contextKey === candidateKey);
-    if (matched.length > 0) {
-      return {
-        contextKey: candidateKey,
-        steps: matched,
-        openPathwayOnComplete: false,
-      };
+  if (delta < 0) {
+    if (idx < 0) return next;
+    const target = next[idx];
+    const remaining = target.quantity + delta;
+    if (remaining <= 0) {
+      next.splice(idx, 1);
+    } else {
+      next[idx] = { ...target, quantity: remaining };
     }
+    return next;
   }
 
-  const idleSteps = npcDialogues.filter((d) => d.contextKey === "idle");
-  if (idleSteps.length > 0) {
-    return { contextKey: "idle", steps: idleSteps, openPathwayOnComplete: false };
+  if (idx >= 0) {
+    const existing = next[idx];
+    next[idx] = {
+      ...existing,
+      quantity: existing.quantity + delta,
+      isEquipped: forceEquipped ?? existing.isEquipped,
+    };
+    return next;
   }
 
-  const fallbackSteps = npcDialogues.slice(0, 1);
-  return {
-    contextKey: fallbackSteps[0]?.contextKey ?? "idle",
-    steps: fallbackSteps,
-    openPathwayOnComplete: false,
-  };
+  const seedItem = SEED_ITEMS.find((i) => i.slug === itemSlug);
+  if (!seedItem) return next;
+
+  next.push({
+    saveInventoryId: `client-${itemSlug}-${infusedPathway}`,
+    itemId: seedItem.slug,
+    slug: seedItem.slug,
+    name: seedItem.name,
+    type: seedItem.type,
+    lore: seedItem.lore,
+    iconKey: seedItem.iconKey,
+    quantity: delta,
+    isEquipped: Boolean(forceEquipped),
+    infusedPathway,
+    atkBonus: seedItem.atkBonus,
+    defBonus: seedItem.defBonus,
+    hpRestore: seedItem.hpRestore,
+    manaRestore: seedItem.manaRestore,
+  });
+  return next;
 }
 
 function getEquippedCombatBonuses(items: readonly InventoryItemEntry[]): {
@@ -226,7 +245,15 @@ export function GameShell({
   const [activeShopNpc, setActiveShopNpc] = React.useState<
     "bloomer" | "orin" | null
   >(null);
-  const [nearbyNpc, setNearbyNpc] = React.useState<NearbyNpcInfo | null>(null);
+  const [nearbyTarget, setNearbyTarget] =
+    React.useState<NearbyInteractionTarget | null>(null);
+  const [collectedObjectKeys, setCollectedObjectKeys] = React.useState<string[]>(
+    [],
+  );
+  const [actionFeedback, setActionFeedback] = React.useState<string | null>(
+    null,
+  );
+  const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
   const [checkpointStatus, setCheckpointStatus] = React.useState<string | null>(
     null,
@@ -236,6 +263,9 @@ export function GameShell({
     GameCanvasSyncPatch | undefined
   >(undefined);
 
+  const chapterBannerShownRef = React.useRef(
+    isNewRegionUnlocked(initialSave.level, initialSave.isWorldPurified),
+  );
   const syncedCoinRef = React.useRef(initialSave.coin);
   const pendingExpRef = React.useRef(0);
   const lastMapRef = React.useRef(initialSave.currentMap);
@@ -323,8 +353,42 @@ export function GameShell({
         posY: snapshot.posY,
       }));
 
+      // Unlock eligible SIDE quests / MQ7 in client UI immediately on level-up
+      setQuests((prev) => {
+        const mq6Completed = prev.some(
+          (q) => q.code === "MQ6" && q.status === "COMPLETED",
+        );
+        let changed = false;
+        const next = prev.map((q) => {
+          if (q.status !== "LOCKED") return q;
+          if (q.type === "SIDE" && snapshot.level >= q.minLevel) {
+            changed = true;
+            return { ...q, status: "AVAILABLE" as const };
+          }
+          if (
+            q.code === "MQ7" &&
+            mq6Completed &&
+            snapshot.level >= MQ7_MIN_LEVEL
+          ) {
+            changed = true;
+            return { ...q, status: "AVAILABLE" as const };
+          }
+          return q;
+        });
+        return changed ? next : prev;
+      });
+
+      if (
+        !chapterBannerShownRef.current &&
+        isNewRegionUnlocked(snapshot.level, player.isWorldPurified)
+      ) {
+        chapterBannerShownRef.current = true;
+        setShowChapterComplete(true);
+      }
+
       if (snapshot.currentMapId !== lastMapRef.current) {
         lastMapRef.current = snapshot.currentMapId;
+        setCollectedObjectKeys([]);
         void persistCheckpoint({
           currentMap: snapshot.currentMapId,
           posX: snapshot.posX,
@@ -335,27 +399,334 @@ export function GameShell({
         });
       }
     },
-    [persistCheckpoint],
+    [persistCheckpoint, player.isWorldPurified],
   );
 
   const openNpcDialogue = React.useCallback(
-    (npc: NearbyNpcInfo) => {
-      const selected = selectDialogueContext(
-        npc.npcCode,
+    (npcCode: string, displayName: string) => {
+      const hasCrystal = inventory.some(
+        (item) => item.slug === "phantomite-crystal" && item.quantity > 0,
+      );
+      const plan = resolveNpcInteractionPlan(
+        npcCode,
         player.pathway,
         quests,
+        player.level,
         dialogues,
+        hasCrystal,
       );
       setActiveDialogue({
-        npcCode: npc.npcCode,
-        npcName: npc.displayName || NPC_DISPLAY_NAMES[npc.npcCode] || npc.npcCode,
-        contextKey: selected.contextKey,
-        steps: selected.steps,
-        openPathwayOnComplete: selected.openPathwayOnComplete,
+        npcCode,
+        npcName: displayName || NPC_DISPLAY_NAMES[npcCode] || npcCode,
+        contextKey: plan.contextKey,
+        steps: plan.steps,
+        completeLabel: plan.completeLabel,
+        actionOnComplete: plan.actionOnComplete,
       });
     },
-    [dialogues, player.pathway, quests],
+    [dialogues, inventory, player.level, player.pathway, quests],
   );
+
+  const syncQuestUpdatesFromServer = React.useCallback(
+    (
+      updatedQuests: ReadonlyArray<{
+        code: string;
+        progress: number;
+        status: QuestPanelEntry["status"];
+      }>,
+      grantedItem: { itemSlug: string; quantity: number } | null,
+    ) => {
+      if (updatedQuests.length > 0) {
+        setQuests((prev) =>
+          prev.map((q) => {
+            const match = updatedQuests.find((u) => u.code === q.code);
+            return match
+              ? { ...q, progress: match.progress, status: match.status }
+              : q;
+          }),
+        );
+      }
+
+      if (grantedItem) {
+        setInventory((prev) => {
+          let next = prev;
+          if (grantedItem.itemSlug === "sacred-water-flask") {
+            next = applyInventoryItemDelta(next, "empty-flask", -1);
+          }
+          return applyInventoryItemDelta(
+            next,
+            grantedItem.itemSlug,
+            grantedItem.quantity,
+          );
+        });
+      }
+    },
+    [],
+  );
+
+  const handleInteractTarget = React.useCallback(
+    async (target: NearbyInteractionTarget) => {
+      if (target.kind === "npc") {
+        openNpcDialogue(target.npcCode, target.displayName);
+        return;
+      }
+
+      const hasEmptyFlask = inventory.some(
+        (item) => item.slug === "empty-flask" && item.quantity > 0,
+      );
+      const outcome = resolveWorldObjectInteraction(
+        target,
+        quests,
+        hasEmptyFlask,
+      );
+      setActionFeedback(outcome.feedbackMessage);
+
+      if (outcome.consumeObjectNode && target.kind === "quest-object") {
+        setCollectedObjectKeys((prev) =>
+          prev.includes(target.objectKey) ? prev : [...prev, target.objectKey],
+        );
+      }
+
+      if (outcome.shouldReportProgress) {
+        const res = await reportQuestProgressAction({
+          saveSlotId: initialSave.id,
+          eventKind: outcome.eventKind,
+          targetSlug: outcome.targetSlug,
+          mapId: outcome.mapId,
+        });
+        if (res.ok) {
+          syncQuestUpdatesFromServer(res.updatedQuests, res.grantedItem);
+        } else {
+          setActionFeedback(res.error);
+        }
+      }
+    },
+    [initialSave.id, inventory, openNpcDialogue, quests, syncQuestUpdatesFromServer],
+  );
+
+  const handleMonstersDefeated = React.useCallback(
+    async (events: DefeatedMonsterEvent[]) => {
+      for (const defeated of events) {
+        const hasKillOrBossQuest = quests.some(
+          (q) =>
+            q.status === "IN_PROGRESS" &&
+            ((q.code === "MQ5" && defeated.slug === "the-big-wrecker") ||
+              (q.code === "MQ7" && defeated.slug === "warlordz") ||
+              (q.code === "SQ1" && defeated.slug === "shadow-wolf") ||
+              (q.code === "SQ2" && defeated.slug === "green-slime") ||
+              (q.code === "SQ3" && defeated.slug === "corrupted-goblin") ||
+              (q.code === "SQ4" && defeated.slug === "goblin-stalker")),
+        );
+
+        if (hasKillOrBossQuest) {
+          const res = await reportQuestProgressAction({
+            saveSlotId: initialSave.id,
+            eventKind: defeated.isBoss ? "DEFEAT_BOSS" : "KILL",
+            targetSlug: defeated.slug,
+            mapId: latestPosRef.current.currentMap,
+          });
+          if (res.ok) {
+            syncQuestUpdatesFromServer(res.updatedQuests, res.grantedItem);
+          }
+        }
+
+        // Slimes in MQ2/MQ4 and Goblins in MQ3 can yield quest collection materials
+        let collectSlug: string | null = defeated.droppedItemSlug;
+        if (
+          !collectSlug &&
+          defeated.slug === "green-slime" &&
+          quests.some((q) => q.code === "MQ2" && q.status === "IN_PROGRESS")
+        ) {
+          collectSlug = "forest-herb";
+        } else if (
+          (defeated.slug === "corrupted-goblin" ||
+            defeated.slug === "goblin-stalker") &&
+          quests.some((q) => q.code === "MQ3" && q.status === "IN_PROGRESS")
+        ) {
+          collectSlug = "phantomite-crystal";
+        } else if (
+          defeated.slug === "green-slime" &&
+          quests.some((q) => q.code === "MQ4" && q.status === "IN_PROGRESS")
+        ) {
+          collectSlug = "iron-wood";
+        }
+
+        if (collectSlug) {
+          const collectRes = await reportQuestProgressAction({
+            saveSlotId: initialSave.id,
+            eventKind: "COLLECT",
+            targetSlug: collectSlug,
+            mapId: latestPosRef.current.currentMap,
+          });
+          if (collectRes.ok) {
+            syncQuestUpdatesFromServer(
+              collectRes.updatedQuests,
+              collectRes.grantedItem,
+            );
+          }
+        }
+      }
+    },
+    [initialSave.id, quests, syncQuestUpdatesFromServer],
+  );
+
+  const handleDialogueComplete = React.useCallback(async () => {
+    if (!activeDialogue) return;
+    const action = activeDialogue.actionOnComplete;
+    const npcCode = activeDialogue.npcCode;
+    setActiveDialogue(null);
+
+    if (action.type === "OPEN_PATHWAY") {
+      if (player.pathway === "NONE") {
+        setActivePanel("pathway");
+      }
+      return;
+    }
+
+    if (action.type === "ACCEPT_QUEST") {
+      const res = await acceptQuestAction({
+        saveSlotId: initialSave.id,
+        questCode: action.questCode,
+        npcCode,
+      });
+      if (!res.ok) {
+        setActionFeedback(res.error);
+        return;
+      }
+
+      setQuests((prev) =>
+        prev.map((q) =>
+          q.code === res.questCode ? { ...q, status: res.status } : q,
+        ),
+      );
+      if (res.grantedItemSlug) {
+        const grantedSlug = res.grantedItemSlug;
+        setInventory((prev) => applyInventoryItemDelta(prev, grantedSlug, 1));
+      }
+      setActionFeedback(`Đã nhận nhiệm vụ ${res.questCode}!`);
+      return;
+    }
+
+    if (action.type === "DELIVER_CRYSTAL_ORIN") {
+      const res = await deliverCrystalToOrinAction({
+        saveSlotId: initialSave.id,
+      });
+      if (!res.ok) {
+        setActionFeedback(res.error);
+        return;
+      }
+      if (!res.alreadyDelivered) {
+        setInventory((prev) =>
+          applyInventoryItemDelta(prev, "phantomite-crystal", -1),
+        );
+      }
+      setActionFeedback(res.message);
+      return;
+    }
+
+    if (action.type === "COMPLETE_QUEST") {
+      const res = await completeQuestAction({
+        saveSlotId: initialSave.id,
+        questCode: action.questCode,
+        npcCode,
+      });
+      if (!res.ok) {
+        setActionFeedback(res.error);
+        return;
+      }
+
+      syncedCoinRef.current = res.coin;
+      latestPosRef.current.coin = res.coin;
+      latestPosRef.current.hp = res.hp;
+      latestPosRef.current.mana = res.mana;
+
+      setPlayer((prev) => ({
+        ...prev,
+        level: res.level,
+        exp: res.exp,
+        hp: res.hp,
+        maxHp: res.maxHp,
+        mana: res.mana,
+        maxMana: res.maxMana,
+        baseAtk: res.baseAtk,
+        baseDef: res.baseDef,
+        coin: res.coin,
+        title: res.title,
+        isWorldPurified: res.isWorldPurified,
+      }));
+
+      setQuests((prev) =>
+        prev.map((q) => {
+          if (q.code === res.questCode) {
+            return { ...q, status: "COMPLETED" };
+          }
+          if (res.unlockedQuestCodes.includes(q.code)) {
+            return { ...q, status: "AVAILABLE" };
+          }
+          return q;
+        }),
+      );
+
+      let nextInventory = [...inventory];
+      const wasKnightsBladeEquipped = nextInventory.some(
+        (item) => item.slug === "knights-blade" && item.isEquipped,
+      );
+      if (res.questCode === "MQ6") {
+        nextInventory = applyInventoryItemDelta(
+          nextInventory,
+          "phantomite-crystal",
+          -1,
+        );
+      }
+      for (const consumed of getTurnInConsumedItems(res.questCode)) {
+        nextInventory = applyInventoryItemDelta(
+          nextInventory,
+          consumed.itemSlug,
+          -consumed.quantity,
+        );
+      }
+      for (const reward of res.rewardItems) {
+        const isPathwayBlade = reward.itemSlug === "pathway-blade";
+        nextInventory = applyInventoryItemDelta(
+          nextInventory,
+          reward.itemSlug,
+          reward.quantity,
+          isPathwayBlade ? player.pathway : "NONE",
+          isPathwayBlade ? wasKnightsBladeEquipped : undefined,
+        );
+      }
+      setInventory(nextInventory);
+
+      pushCanvasPatch({
+        level: res.level,
+        exp: res.exp,
+        hp: res.hp,
+        maxHp: res.maxHp,
+        mana: res.mana,
+        maxMana: res.maxMana,
+        baseAtk: res.baseAtk,
+        baseDef: res.baseDef,
+        coin: res.coin,
+        isWorldPurified: res.isWorldPurified,
+        ...getEquippedCombatBonuses(nextInventory),
+      });
+
+      if (res.newRegionMessage) {
+        setActionFeedback(res.newRegionMessage);
+      } else if (res.forgedWeapon) {
+        setActionFeedback(
+          `Đã thanh tẩy tinh thể và hàn thành công Thánh Kiếm Pathway (${res.forgedWeapon.infusedPathway})!`,
+        );
+      } else {
+        setActionFeedback(`Hoàn thành nhiệm vụ ${res.questCode}!`);
+      }
+
+      if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
+        chapterBannerShownRef.current = true;
+        setShowChapterComplete(true);
+      }
+    }
+  }, [activeDialogue, initialSave.id, inventory, player.pathway, pushCanvasPatch]);
 
   const handlePathwayAwakened = (pathway: ActivePathway) => {
     setActivePanel("none");
@@ -379,7 +750,8 @@ export function GameShell({
         npcName: "Già Làng",
         contextKey: awakenKey,
         steps: followUp,
-        openPathwayOnComplete: false,
+        completeLabel: "Bắt đầu hành trình",
+        actionOnComplete: { type: "NONE" },
       });
     }
   };
@@ -523,8 +895,13 @@ export function GameShell({
   }, [activeShopNpc, shopItems]);
 
   const isDead = player.hp <= 0;
+  const chapterCompleted = isNewRegionUnlocked(
+    player.level,
+    player.isWorldPurified,
+  );
   const isPaused =
     isDead ||
+    showChapterComplete ||
     activePanel !== "none" ||
     activeDialogue !== null ||
     activeShopNpc !== null;
@@ -551,21 +928,26 @@ export function GameShell({
         onToggleMute={() => setIsMuted((prev) => !prev)}
       />
 
-      {/* Contextual Action Bar: NPC Talk Prompt, Pathway Reminder, Checkpoint Save */}
+      {/* Contextual Action Bar: [E] Interact Prompt, Pathway Reminder, Feedback, Checkpoint Save */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/80 px-3.5 py-2">
         <div className="flex flex-wrap items-center gap-2">
-          {nearbyNpc ? (
+          {nearbyTarget ? (
             <Button
               type="button"
               size="sm"
-              onClick={() => openNpcDialogue(nearbyNpc)}
+              onClick={() => void handleInteractTarget(nearbyTarget)}
             >
               <MessageSquareIcon aria-hidden="true" className="size-4" />
-              <span>[E] Nói chuyện với {nearbyNpc.displayName}</span>
+              <span>
+                {nearbyTarget.kind === "npc"
+                  ? `[E] Nói chuyện với ${nearbyTarget.displayName}`
+                  : `[E] ${nearbyTarget.label}`}
+              </span>
             </Button>
           ) : (
             <span className="text-xs text-muted-foreground">
-              Tiến lại gần NPC trong làng và bấm <strong className="text-foreground">E</strong> để trò chuyện.
+              Tiến lại gần NPC, Bé Mèo, Thảo Dược, Gỗ Thiết Mộc hoặc Suối Thiêng và bấm{" "}
+              <strong className="text-foreground">E</strong> để tương tác.
             </span>
           )}
 
@@ -580,9 +962,26 @@ export function GameShell({
               <span>Thức tỉnh Pathway Spark</span>
             </Button>
           )}
+
+          {chapterCompleted && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowChapterComplete(true)}
+            >
+              <CrownIcon aria-hidden="true" className="size-4 text-primary" />
+              <span>Chương I Hoàn Tất</span>
+            </Button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {actionFeedback && (
+            <Badge variant="secondary" className="max-w-sm truncate text-xs text-foreground">
+              {actionFeedback}
+            </Badge>
+          )}
           {checkpointStatus && (
             <Badge variant="outline" className="text-xs text-muted-foreground">
               {checkpointStatus}
@@ -604,6 +1003,8 @@ export function GameShell({
       <GameCanvas
         initialPlayer={canvasInitialPlayer}
         monsterDefinitions={monsters}
+        quests={quests}
+        collectedObjectKeys={collectedObjectKeys}
         hideBuiltInHud={true}
         paused={isPaused}
         externalMuted={isMuted}
@@ -612,8 +1013,13 @@ export function GameShell({
         onExpEarned={(amount) => {
           pendingExpRef.current += amount;
         }}
-        onNearbyNpcChange={setNearbyNpc}
-        onInteractNpc={openNpcDialogue}
+        onMonstersDefeated={(events) => {
+          void handleMonstersDefeated(events);
+        }}
+        onNearbyTargetChange={setNearbyTarget}
+        onInteractTarget={(target) => {
+          void handleInteractTarget(target);
+        }}
       />
 
       {/* Modals & Panels */}
@@ -623,6 +1029,7 @@ export function GameShell({
           npcCode={activeDialogue.npcCode}
           npcName={activeDialogue.npcName}
           steps={activeDialogue.steps}
+          completeLabel={activeDialogue.completeLabel}
           hasShop={
             activeDialogue.npcCode === "bloomer" ||
             activeDialogue.npcCode === "orin"
@@ -637,11 +1044,7 @@ export function GameShell({
             setActiveShopNpc(targetShop);
           }}
           onComplete={() => {
-            const shouldOpenPathway = activeDialogue.openPathwayOnComplete;
-            setActiveDialogue(null);
-            if (shouldOpenPathway && player.pathway === "NONE") {
-              setActivePanel("pathway");
-            }
+            void handleDialogueComplete();
           }}
           onClose={() => setActiveDialogue(null)}
         />
@@ -709,6 +1112,16 @@ export function GameShell({
         open={isDead}
         saveSlotId={player.id}
         onRevived={handleRevived}
+      />
+
+      <ChapterCompleteBanner
+        open={showChapterComplete}
+        characterName={player.characterName}
+        title={player.title}
+        pathway={player.pathway}
+        level={player.level}
+        coin={player.coin}
+        onDismiss={() => setShowChapterComplete(false)}
       />
     </div>
   );

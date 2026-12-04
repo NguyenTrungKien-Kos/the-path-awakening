@@ -239,7 +239,7 @@ Yêu cầu bắt buộc:
     - Bổ sung unit test cho điều kiện Lv.15, hàn kiếm Pathway và mở khóa Lv.20.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 5.4 `[CORE]`: Kết nối Tương tác Bản đồ (`[E]`) & Kích hoạt 4 Nhiệm vụ Phụ (`SQ1`–`SQ4`)**
+- [x] **Task 5.4 `[CORE]`: Kết nối Tương tác Bản đồ (`[E]`) & Kích hoạt 4 Nhiệm vụ Phụ (`SQ1`–`SQ4`)**
   - **File tác động:** `src/lib/game/engine/interaction-handler.ts`, `src/components/game/chapter-complete-banner.tsx`
   - **Chi tiết thực hiện:**
     - Hoàn thiện tương tác `[E]` với 5 NPC, Bé mèo, Thảo dược, Gỗ Iron Wood, Bờ suối thiêng, chuyển cảnh giữa 5 khu vực và kích hoạt 4 Nhiệm vụ phụ (`SQ1`–`SQ4`) hiển thị phía dưới bảng Quest để người chơi dễ dàng cày lên Lv.15 và Lv.20.

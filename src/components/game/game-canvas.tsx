@@ -17,6 +17,12 @@ import type { SpriteKey } from "@/lib/game/assets/manifest";
 import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
 import { createSoundEngine, type SoundEngine } from "@/lib/game/audio/sound-engine";
 import {
+  buildQuestObjectKey,
+  findNearestInteractable,
+  type InteractableQuestSummary,
+  type NearbyInteractionTarget,
+} from "@/lib/game/engine/interaction-handler";
+import {
   findActiveBoss,
   type MonsterTemplateInput,
 } from "@/lib/game/engine/monster-ai";
@@ -83,6 +89,8 @@ export interface GameCanvasSyncPatch {
 export interface GameCanvasProps {
   initialPlayer: InitialSimulationPlayer;
   monsterDefinitions?: readonly MonsterTemplateInput[];
+  quests?: readonly InteractableQuestSummary[];
+  collectedObjectKeys?: readonly string[];
   hideBuiltInHud?: boolean;
   paused?: boolean;
   externalMuted?: boolean;
@@ -92,6 +100,8 @@ export interface GameCanvasProps {
   onMonstersDefeated?: (events: DefeatedMonsterEvent[]) => void;
   onNearbyNpcChange?: (npc: NearbyNpcInfo | null) => void;
   onInteractNpc?: (npc: NearbyNpcInfo) => void;
+  onNearbyTargetChange?: (target: NearbyInteractionTarget | null) => void;
+  onInteractTarget?: (target: NearbyInteractionTarget) => void;
 }
 
 function getFogAlphaForMap(mapId: string): number {
@@ -135,6 +145,7 @@ function renderWorldFrame(
   ctx: CanvasRenderingContext2D,
   sim: WorldSimulationState,
   sprites: SpriteLoader,
+  collectedObjectKeys: ReadonlySet<string>,
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
   if (!map) return;
@@ -188,8 +199,10 @@ function renderWorldFrame(
     sprites.drawSprite(ctx, torchSprite, torch.x, torch.y, 16, 16);
   }
 
-  // 4. Quest Objects
+  // 4. Quest Objects (hide harvested nodes in the current map visit)
   for (const obj of map.questObjects) {
+    const objKey = buildQuestObjectKey(map.id, obj.objectCode, obj.x, obj.y);
+    if (collectedObjectKeys.has(objKey)) continue;
     sprites.drawSprite(ctx, obj.spriteKey, obj.x, obj.y, obj.width, obj.height);
   }
 
@@ -404,34 +417,11 @@ function renderWorldFrame(
   ctx.restore();
 }
 
-function findNearestNpc(
-  map: ParsedGameMap | undefined,
-  playerX: number,
-  playerY: number,
-  playerWidth: number,
-  playerHeight: number,
-  maxDistancePx = 34,
-): NearbyNpcInfo | null {
-  if (!map) return null;
-  const px = playerX + playerWidth / 2;
-  const py = playerY + playerHeight / 2;
-
-  let best: NearbyNpcInfo | null = null;
-  let bestDistSq = maxDistancePx * maxDistancePx;
-
-  for (const npc of map.npcs) {
-    const nx = npc.x + 8;
-    const ny = npc.y + 8;
-    const dx = px - nx;
-    const dy = py - ny;
-    const distSq = dx * dx + dy * dy;
-    if (distSq <= bestDistSq) {
-      bestDistSq = distSq;
-      best = { npcCode: npc.npcCode, displayName: npc.displayName };
-    }
-  }
-
-  return best;
+function getTargetIdentity(target: NearbyInteractionTarget | null): string {
+  if (!target) return "";
+  if (target.kind === "npc") return `npc:${target.npcCode}`;
+  if (target.kind === "quest-object") return `obj:${target.objectKey}`;
+  return `torch:${target.torchId}`;
 }
 
 /**
@@ -442,6 +432,8 @@ function findNearestNpc(
 export function GameCanvas({
   initialPlayer,
   monsterDefinitions,
+  quests = [],
+  collectedObjectKeys = [],
   hideBuiltInHud = false,
   paused = false,
   externalMuted,
@@ -451,6 +443,8 @@ export function GameCanvas({
   onMonstersDefeated,
   onNearbyNpcChange,
   onInteractNpc,
+  onNearbyTargetChange,
+  onInteractTarget,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simulationRef = useRef<WorldSimulationState | null>(null);
@@ -463,9 +457,15 @@ export function GameCanvas({
     skillPressed: false,
   });
   const pausedRef = useRef(paused);
-  const nearbyNpcRef = useRef<NearbyNpcInfo | null>(null);
+  const nearbyTargetRef = useRef<NearbyInteractionTarget | null>(null);
+  const questsRef = useRef(quests);
+  const collectedObjectKeysRef = useRef<ReadonlySet<string>>(
+    new Set(collectedObjectKeys),
+  );
   const onNearbyNpcChangeRef = useRef(onNearbyNpcChange);
   const onInteractNpcRef = useRef(onInteractNpc);
+  const onNearbyTargetChangeRef = useRef(onNearbyTargetChange);
+  const onInteractTargetRef = useRef(onInteractTarget);
   const onHudUpdateRef = useRef(onHudUpdate);
   const onExpEarnedRef = useRef(onExpEarned);
   const onMonstersDefeatedRef = useRef(onMonstersDefeated);
@@ -480,12 +480,28 @@ export function GameCanvas({
   }, [paused]);
 
   useEffect(() => {
+    questsRef.current = quests;
+  }, [quests]);
+
+  useEffect(() => {
+    collectedObjectKeysRef.current = new Set(collectedObjectKeys);
+  }, [collectedObjectKeys]);
+
+  useEffect(() => {
     onNearbyNpcChangeRef.current = onNearbyNpcChange;
   }, [onNearbyNpcChange]);
 
   useEffect(() => {
     onInteractNpcRef.current = onInteractNpc;
   }, [onInteractNpc]);
+
+  useEffect(() => {
+    onNearbyTargetChangeRef.current = onNearbyTargetChange;
+  }, [onNearbyTargetChange]);
+
+  useEffect(() => {
+    onInteractTargetRef.current = onInteractTarget;
+  }, [onInteractTarget]);
 
   useEffect(() => {
     onHudUpdateRef.current = onHudUpdate;
@@ -649,9 +665,16 @@ export function GameCanvas({
         if (code === "Space") pendingActionRef.current.dashPressed = true;
         if (code === "KeyJ") pendingActionRef.current.attackPressed = true;
         if (code === "KeyK") pendingActionRef.current.skillPressed = true;
-        if (code === "KeyE" && nearbyNpcRef.current) {
+        if (code === "KeyE" && nearbyTargetRef.current) {
           soundEngine.playSfx("dialogue");
-          onInteractNpcRef.current?.(nearbyNpcRef.current);
+          const target = nearbyTargetRef.current;
+          onInteractTargetRef.current?.(target);
+          if (target.kind === "npc") {
+            onInteractNpcRef.current?.({
+              npcCode: target.npcCode,
+              displayName: target.displayName,
+            });
+          }
         }
       }
     };
@@ -725,16 +748,30 @@ export function GameCanvas({
           }
 
           const currentMap = sim.world.mapsById[sim.currentMapId];
-          const nearest = findNearestNpc(
+          const nearestTarget = findNearestInteractable(
             currentMap,
             sim.player.x,
             sim.player.y,
             sim.player.width,
             sim.player.height,
+            questsRef.current,
+            collectedObjectKeysRef.current,
+            sim.player.isWorldPurified,
           );
-          if (nearest?.npcCode !== nearbyNpcRef.current?.npcCode) {
-            nearbyNpcRef.current = nearest;
-            onNearbyNpcChangeRef.current?.(nearest);
+          if (
+            getTargetIdentity(nearestTarget) !==
+            getTargetIdentity(nearbyTargetRef.current)
+          ) {
+            nearbyTargetRef.current = nearestTarget;
+            onNearbyTargetChangeRef.current?.(nearestTarget);
+            onNearbyNpcChangeRef.current?.(
+              nearestTarget?.kind === "npc"
+                ? {
+                    npcCode: nearestTarget.npcCode,
+                    displayName: nearestTarget.displayName,
+                  }
+                : null,
+            );
           }
 
           syncHudFromSim(sim);
@@ -742,7 +779,7 @@ export function GameCanvas({
           const canvas = canvasRef.current;
           const ctx = canvas?.getContext("2d");
           if (ctx) {
-            renderWorldFrame(ctx, sim, spriteLoader);
+            renderWorldFrame(ctx, sim, spriteLoader, collectedObjectKeysRef.current);
           }
 
           rafId = requestAnimationFrame(loop);
