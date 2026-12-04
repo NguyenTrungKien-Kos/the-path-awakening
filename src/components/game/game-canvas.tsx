@@ -593,6 +593,16 @@ export function GameCanvas({
     posY: initialPlayer.posY,
   });
 
+  const lastNotifiedHudRef = useRef<GameHudSnapshot | null>(null);
+
+  useEffect(() => {
+    if (lastNotifiedHudRef.current === hud) {
+      return;
+    }
+    lastNotifiedHudRef.current = hud;
+    onHudUpdateRef.current?.(hud);
+  }, [hud]);
+
   const syncHudFromSim = useCallback((sim: WorldSimulationState) => {
     const next: GameHudSnapshot = {
       characterName: sim.player.characterName,
@@ -621,7 +631,6 @@ export function GameCanvas({
       ) {
         return prev;
       }
-      onHudUpdateRef.current?.(next);
       return next;
     });
   }, []);

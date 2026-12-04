@@ -12,7 +12,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -158,9 +157,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Badge>
         </div>
 
-        <CardTitle className="text-xl text-foreground">
+        <h1 className="text-xl leading-snug font-semibold tracking-tight text-foreground">
           {isRegister ? "Đăng ký Nhà Thám Hiểm" : "Đăng nhập Hành Trình"}
-        </CardTitle>
+        </h1>
         <CardDescription>
           {isRegister
             ? "Khởi tạo tài khoản để lưu trữ tối đa 5 Save Slots (Save I – Save V)."

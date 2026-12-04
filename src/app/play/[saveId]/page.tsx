@@ -166,6 +166,7 @@ export default function PlaySavePage({ params }: PageProps<"/play/[saveId]">) {
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+        <h1 className="sr-only">Chơi Game — The Path Awakening</h1>
         <Suspense
           fallback={
             <div

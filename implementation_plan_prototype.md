@@ -312,7 +312,7 @@ Yêu cầu bắt buộc:
     3. `e2e/rbac-and-gm.spec.ts`: Player vào `/gm` bị chặn; Game Master vào `/gm` thấy biểu đồ và chỉnh sửa giá một vật phẩm ở `/gm/items` thành công.
   - **Kiểm chứng:** `npx playwright test` pass.
 
-- [ ] **Task 7.3 `[CORE]`: Tối ưu Lighthouse (Accessibility ≥ 90, Performance ≥ 80) & Xác nhận Build CI**
+- [x] **Task 7.3 `[CORE]`: Tối ưu Lighthouse (Accessibility ≥ 90, Performance ≥ 80) & Xác nhận Build CI**
   - **File tác động:** `src/app/page.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/codex/page.tsx`, `src/app/play/[saveId]/page.tsx`
   - **Chi tiết thực hiện:**
     - Kiểm tra dynamic import cho `<GameCanvas />` để giữ bundle các trang `/`, `/login`, `/codex` siêu nhẹ; rà soát heading hierarchy, `<label>`, `aria-label` và độ tương phản.

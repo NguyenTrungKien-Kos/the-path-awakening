@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { CrownIcon, MessageSquareIcon, SaveIcon, SparklesIcon } from "lucide-react";
 import { saveCheckpointAction } from "@/app/actions/gameplay-actions";
 import {
@@ -15,11 +16,26 @@ import {
 } from "@/components/game/bestiary-panel";
 import { ChapterCompleteBanner } from "@/components/game/chapter-complete-banner";
 import { DeathOverlay } from "@/components/game/death-overlay";
-import {
-  GameCanvas,
-  type GameCanvasSyncPatch,
-  type GameHudSnapshot,
+import type {
+  GameCanvasSyncPatch,
+  GameHudSnapshot,
 } from "@/components/game/game-canvas";
+
+const GameCanvas = dynamic(
+  () => import("@/components/game/game-canvas").then((mod) => mod.GameCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Đang tải màn hình chơi game"
+        className="flex h-[512px] w-full animate-pulse items-center justify-center rounded-xl border border-border bg-card/70 text-sm text-muted-foreground"
+      >
+        Đang khởi tạo bản đồ Shivering Candle...
+      </div>
+    ),
+  },
+);
 import { GameHud } from "@/components/game/game-hud";
 import { GmIngameBar } from "@/components/game/gm-ingame-bar";
 import {
