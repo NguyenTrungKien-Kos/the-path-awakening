@@ -220,7 +220,7 @@ Yêu cầu bắt buộc:
     - **Boss MQ7 — Warlordz (Lv.20):** Đánh cận chiến + bắn chùm tia tím *Phantomite*, hiển thị thanh máu Boss lớn khi giao chiến.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 5.2 `[CORE]`: Quest Engine & Server Actions cho `MQ1` – `MQ4` (Luna, Bloomer, Gareth & Già Làng)**
+- [x] **Task 5.2 `[CORE]`: Quest Engine & Server Actions cho `MQ1` – `MQ4` (Luna, Bloomer, Gareth & Già Làng)**
   - **File tác động:** `src/lib/game/quest-engine.ts`, `src/lib/game/quest-engine.test.ts`, `src/app/actions/quest-actions.ts`
   - **Chi tiết thực hiện:**
     - `MQ1`: Cứu Bé mèo của Luna ở `east_late_night` (phát hiện chất nhầy xanh lá trên lưng mèo) → nhận Coin.
