@@ -1,0 +1,150 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  createWorldSimulation,
+  type InitialSimulationPlayer,
+  type SimulationInput,
+  spawnCoinDrop,
+  stepWorldSimulation,
+} from "@/lib/game/engine/world-simulation";
+import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+
+function loadWorld() {
+  const filePath = path.resolve(
+    process.cwd(),
+    "public/assets/maps/world.ldtk.json",
+  );
+  return parseLdtkWorld(JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown);
+}
+
+const IDLE_INPUT: SimulationInput = {
+  up: false,
+  down: false,
+  left: false,
+  right: false,
+  dashPressed: false,
+  attackPressed: false,
+  skillPressed: false,
+};
+
+function makeBasePlayer(
+  overrides: Partial<InitialSimulationPlayer> = {},
+): InitialSimulationPlayer {
+  return {
+    characterName: "Kaelen",
+    pathway: "FLAMUS",
+    level: 1,
+    exp: 0,
+    hp: 100,
+    maxHp: 100,
+    mana: 60,
+    maxMana: 60,
+    baseAtk: 10,
+    baseDef: 5,
+    coin: 0,
+    isWorldPurified: false,
+    currentMap: "shivering_candle",
+    posX: 0,
+    posY: 0,
+    ...overrides,
+  };
+}
+
+describe("2D world simulation engine", () => {
+  it("moves player with WASD and slides along walls without getting stuck", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(world, makeBasePlayer());
+    const startX = sim.player.x;
+    const startY = sim.player.y;
+
+    stepWorldSimulation(sim, { ...IDLE_INPUT, right: true }, 0.05);
+    expect(sim.player.x).toBeGreaterThan(startX);
+    expect(sim.player.y).toBe(startY);
+    expect(sim.player.facing).toBe("right");
+
+    // Push diagonally against top village wall (row 0 is solid, row 1 is walkable at y=16)
+    sim.player.x = 120;
+    sim.player.y = 16;
+    const beforeSlideX = sim.player.x;
+    stepWorldSimulation(sim, { ...IDLE_INPUT, up: true, right: true }, 0.05);
+    expect(sim.player.y).toBe(16);
+    expect(sim.player.x).toBeGreaterThan(beforeSlideX);
+  });
+
+  it("handles J sword slash (0 Mana), Space dash (12 Mana), and K Pathway skill", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(world, makeBasePlayer({ mana: 60 }));
+
+    // Sword slash (J) -> 0 Mana cost
+    const slashStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, attackPressed: true },
+      0.016,
+    );
+    expect(slashStep.sounds).toContain("slash");
+    expect(sim.player.swingTimer).toBeGreaterThan(0);
+    expect(sim.player.mana).toBeGreaterThanOrEqual(60);
+
+    // Dash (Space) -> 12 Mana cost (60 -> ~48)
+    const dashStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, right: true, dashPressed: true },
+      0.016,
+    );
+    expect(dashStep.sounds).toContain("dash");
+    expect(sim.player.mana).toBeLessThan(50);
+
+    // Pathway skill (K) -> spawns projectile & emits skill sound
+    const manaBeforeSkill = sim.player.mana;
+    const skillStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, skillPressed: true },
+      0.016,
+    );
+    expect(skillStep.sounds).toContain("skill-flamus");
+    expect(sim.projectiles).toHaveLength(1);
+    expect(sim.player.mana).toBeLessThan(manaBeforeSkill);
+  });
+
+  it("collects dropped gold coins and transitions maps via portals", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(world, makeBasePlayer());
+
+    spawnCoinDrop(sim, sim.player.x, sim.player.y, 12);
+    const coinStep = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(coinStep.pickedCoins).toBe(12);
+    expect(coinStep.sounds).toContain("coin");
+    expect(sim.player.coin).toBe(12);
+    expect(sim.coins).toHaveLength(0);
+
+    // Walk into East gate portal of shivering_candle (col 29, row 10 -> x=464, y=160)
+    sim.player.x = 29 * 16;
+    sim.player.y = 10 * 16;
+    const portalStep = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(portalStep.mapChangedTo).toBe("east_late_night");
+    expect(sim.currentMapId).toBe("east_late_night");
+  });
+
+  it("freezes movement and combat inputs when hp <= 0", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(world, makeBasePlayer({ hp: 0 }));
+    const startX = sim.player.x;
+
+    const step = stepWorldSimulation(
+      sim,
+      {
+        ...IDLE_INPUT,
+        right: true,
+        attackPressed: true,
+        dashPressed: true,
+        skillPressed: true,
+      },
+      0.05,
+    );
+
+    expect(sim.player.x).toBe(startX);
+    expect(step.sounds).toEqual([]);
+    expect(sim.projectiles).toHaveLength(0);
+  });
+});

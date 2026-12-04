@@ -156,7 +156,7 @@ Yêu cầu bắt buộc:
     - Viết **≥ 12 Unit Tests** trong `mechanics.test.ts` (đạt vượt mốc ≥ 10 unit test bắt buộc của đề bài ngay ở giai đoạn này!).
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 3.4 `[CORE]`: Bộ Âm thanh `jsfxr` Web Audio & Engine Vòng lặp `<GameCanvas />`**
+- [x] **Task 3.4 `[CORE]`: Bộ Âm thanh `jsfxr` Web Audio & Engine Vòng lặp `<GameCanvas />`**
   - **File tác động:** `src/lib/game/audio/sound-engine.ts`, `src/lib/game/engine/world-simulation.ts`, `src/components/game/game-canvas.tsx`
   - **Chi tiết thực hiện:**
     - Tạo `sound-engine.ts` tổng hợp tiếng chém, lướt, 3 chiêu thức, nhặt Coin, thoại, lên cấp, tử trận và nhạc nền Dark Fantasy (có nút Mute và ưu tiên file ngoài nếu có).

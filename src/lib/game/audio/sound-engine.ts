@@ -1,0 +1,346 @@
+export type SoundEffectKey =
+  | "slash"
+  | "dash"
+  | "skill-flamus"
+  | "skill-aquamus"
+  | "skill-bloomus"
+  | "coin"
+  | "dialogue"
+  | "level-up"
+  | "hit"
+  | "death";
+
+export interface AudioManifestEntry {
+  key: SoundEffectKey | "bgm";
+  externalPath: `/assets/audio/${string}`;
+  externalOverride: boolean;
+}
+
+/**
+ * Central audio manifest. Drop `.wav`/`.mp3`/`.ogg` files into `public/assets/audio/`
+ * and flip `externalOverride` to `true` to replace synthesized jsfxr audio.
+ */
+export const AUDIO_MANIFEST: Readonly<
+  Record<SoundEffectKey | "bgm", AudioManifestEntry>
+> = {
+  slash: { key: "slash", externalPath: "/assets/audio/slash.wav", externalOverride: false },
+  dash: { key: "dash", externalPath: "/assets/audio/dash.wav", externalOverride: false },
+  "skill-flamus": {
+    key: "skill-flamus",
+    externalPath: "/assets/audio/skill-flamus.wav",
+    externalOverride: false,
+  },
+  "skill-aquamus": {
+    key: "skill-aquamus",
+    externalPath: "/assets/audio/skill-aquamus.wav",
+    externalOverride: false,
+  },
+  "skill-bloomus": {
+    key: "skill-bloomus",
+    externalPath: "/assets/audio/skill-bloomus.wav",
+    externalOverride: false,
+  },
+  coin: { key: "coin", externalPath: "/assets/audio/coin.wav", externalOverride: false },
+  dialogue: {
+    key: "dialogue",
+    externalPath: "/assets/audio/dialogue.wav",
+    externalOverride: false,
+  },
+  "level-up": {
+    key: "level-up",
+    externalPath: "/assets/audio/level-up.wav",
+    externalOverride: false,
+  },
+  hit: { key: "hit", externalPath: "/assets/audio/hit.wav", externalOverride: false },
+  death: { key: "death", externalPath: "/assets/audio/death.wav", externalOverride: false },
+  bgm: { key: "bgm", externalPath: "/assets/audio/bgm.ogg", externalOverride: false },
+};
+
+export interface JsfxrToneParams {
+  waveform: OscillatorType | "noise";
+  startFreq: number;
+  endFreq: number;
+  durationSec: number;
+  volume: number;
+  attackSec?: number;
+}
+
+export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrToneParams[]>> = {
+  slash: [
+    { waveform: "noise", startFreq: 950, endFreq: 240, durationSec: 0.09, volume: 0.16 },
+    { waveform: "sawtooth", startFreq: 520, endFreq: 160, durationSec: 0.08, volume: 0.1 },
+  ],
+  dash: [
+    { waveform: "triangle", startFreq: 260, endFreq: 680, durationSec: 0.12, volume: 0.12 },
+    { waveform: "noise", startFreq: 700, endFreq: 350, durationSec: 0.11, volume: 0.09 },
+  ],
+  "skill-flamus": [
+    { waveform: "sawtooth", startFreq: 220, endFreq: 75, durationSec: 0.24, volume: 0.15 },
+    { waveform: "noise", startFreq: 620, endFreq: 110, durationSec: 0.25, volume: 0.18 },
+  ],
+  "skill-aquamus": [
+    { waveform: "sine", startFreq: 420, endFreq: 840, durationSec: 0.16, volume: 0.14 },
+    { waveform: "triangle", startFreq: 680, endFreq: 320, durationSec: 0.18, volume: 0.12 },
+  ],
+  "skill-bloomus": [
+    { waveform: "triangle", startFreq: 180, endFreq: 420, durationSec: 0.2, volume: 0.15 },
+    { waveform: "sine", startFreq: 540, endFreq: 720, durationSec: 0.15, volume: 0.1 },
+  ],
+  coin: [
+    { waveform: "square", startFreq: 987.77, endFreq: 987.77, durationSec: 0.07, volume: 0.1 },
+    { waveform: "square", startFreq: 1318.51, endFreq: 1318.51, durationSec: 0.14, volume: 0.11, attackSec: 0.06 },
+  ],
+  dialogue: [
+    { waveform: "square", startFreq: 540, endFreq: 480, durationSec: 0.04, volume: 0.07 },
+  ],
+  "level-up": [
+    { waveform: "triangle", startFreq: 440, endFreq: 440, durationSec: 0.1, volume: 0.12 },
+    { waveform: "triangle", startFreq: 554.37, endFreq: 554.37, durationSec: 0.1, volume: 0.12, attackSec: 0.09 },
+    { waveform: "triangle", startFreq: 659.25, endFreq: 659.25, durationSec: 0.1, volume: 0.12, attackSec: 0.18 },
+    { waveform: "triangle", startFreq: 880, endFreq: 880, durationSec: 0.22, volume: 0.14, attackSec: 0.27 },
+  ],
+  hit: [
+    { waveform: "sawtooth", startFreq: 190, endFreq: 65, durationSec: 0.11, volume: 0.16 },
+  ],
+  death: [
+    { waveform: "sawtooth", startFreq: 260, endFreq: 110, durationSec: 0.42, volume: 0.16 },
+    { waveform: "triangle", startFreq: 196, endFreq: 82, durationSec: 0.55, volume: 0.14, attackSec: 0.12 },
+  ],
+};
+
+// Dark Fantasy D-minor ambient progression (D3, F3, A3, C4, Bb3, A3)
+const BGM_ARPEGGIO_HZ = [146.83, 174.61, 220.0, 261.63, 233.08, 220.0, 174.61, 164.81] as const;
+
+export interface SoundEngine {
+  playSfx: (key: SoundEffectKey) => void;
+  startBgm: () => void;
+  stopBgm: () => void;
+  isMuted: () => boolean;
+  setMuted: (muted: boolean) => void;
+  toggleMute: () => boolean;
+  isBgmPlaying: () => boolean;
+  dispose: () => void;
+}
+
+function getAudioContextConstructor(): typeof AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const win = window as Window & {
+    AudioContext?: typeof AudioContext;
+    webkitAudioContext?: typeof AudioContext;
+  };
+  return win.AudioContext ?? win.webkitAudioContext ?? null;
+}
+
+function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+  const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+  const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+  const channel = buffer.getChannelData(0);
+  for (let i = 0; i < sampleCount; i += 1) {
+    channel[i] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+/**
+ * Creates a Web Audio synthesizer emulating jsfxr sound effects and minimalist Dark Fantasy BGM,
+ * automatically preferring external audio assets when `externalOverride` is enabled.
+ */
+export function createSoundEngine(initialMuted = false): SoundEngine {
+  let muted = initialMuted;
+  let ctx: AudioContext | null = null;
+  let bgmTimer: ReturnType<typeof setInterval> | null = null;
+  let bgmAudioEl: HTMLAudioElement | null = null;
+  let bgmStep = 0;
+  let bgmActive = false;
+
+  function ensureContext(): AudioContext | null {
+    if (muted) return null;
+    if (!ctx) {
+      const Ctor = getAudioContextConstructor();
+      if (!Ctor) return null;
+      ctx = new Ctor();
+    }
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+    return ctx;
+  }
+
+  function playTone(audioCtx: AudioContext, params: JsfxrToneParams): void {
+    const startTime = audioCtx.currentTime + (params.attackSec ?? 0);
+    const endTime = startTime + params.durationSec;
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, params.volume), startTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    gain.connect(audioCtx.destination);
+
+    if (params.waveform === "noise") {
+      const source = audioCtx.createBufferSource();
+      source.buffer = createNoiseBuffer(audioCtx, params.durationSec);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(params.startFreq, startTime);
+      filter.frequency.exponentialRampToValueAtTime(
+        Math.max(40, params.endFreq),
+        endTime,
+      );
+
+      source.connect(filter);
+      filter.connect(gain);
+      source.start(startTime);
+      source.stop(endTime);
+      return;
+    }
+
+    const osc = audioCtx.createOscillator();
+    osc.type = params.waveform;
+    osc.frequency.setValueAtTime(Math.max(20, params.startFreq), startTime);
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(20, params.endFreq),
+      endTime,
+    );
+    osc.connect(gain);
+    osc.start(startTime);
+    osc.stop(endTime);
+  }
+
+  function tryPlayExternalSfx(entry: AudioManifestEntry): boolean {
+    if (!entry.externalOverride || typeof Audio === "undefined") {
+      return false;
+    }
+    try {
+      const audio = new Audio(entry.externalPath);
+      audio.volume = 0.45;
+      void audio.play().catch(() => {
+        // Fallback silently to synth if browser blocks or file is missing
+        const audioCtx = ensureContext();
+        if (audioCtx && entry.key !== "bgm") {
+          for (const tone of JSFXR_PRESETS[entry.key]) {
+            playTone(audioCtx, tone);
+          }
+        }
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function playSfx(key: SoundEffectKey): void {
+    if (muted) return;
+    const entry = AUDIO_MANIFEST[key];
+    if (tryPlayExternalSfx(entry)) return;
+
+    const audioCtx = ensureContext();
+    if (!audioCtx) return;
+
+    for (const tone of JSFXR_PRESETS[key]) {
+      playTone(audioCtx, tone);
+    }
+  }
+
+  function tickBgmNote(): void {
+    if (muted || !bgmActive) return;
+    const audioCtx = ensureContext();
+    if (!audioCtx) return;
+
+    const freq = BGM_ARPEGGIO_HZ[bgmStep % BGM_ARPEGGIO_HZ.length];
+    bgmStep += 1;
+
+    playTone(audioCtx, {
+      waveform: "triangle",
+      startFreq: freq,
+      endFreq: freq,
+      durationSec: 0.65,
+      volume: 0.035,
+    });
+
+    if (bgmStep % 4 === 1) {
+      playTone(audioCtx, {
+        waveform: "sine",
+        startFreq: 73.42, // low D2 dark drone
+        endFreq: 73.42,
+        durationSec: 1.8,
+        volume: 0.04,
+      });
+    }
+  }
+
+  function startBgm(): void {
+    if (bgmActive) return;
+    bgmActive = true;
+    if (muted) return;
+
+    const bgmEntry = AUDIO_MANIFEST.bgm;
+    if (bgmEntry.externalOverride && typeof Audio !== "undefined") {
+      bgmAudioEl = new Audio(bgmEntry.externalPath);
+      bgmAudioEl.loop = true;
+      bgmAudioEl.volume = 0.25;
+      void bgmAudioEl.play().catch(() => {});
+      return;
+    }
+
+    tickBgmNote();
+    bgmTimer = setInterval(tickBgmNote, 750);
+  }
+
+  function stopBgm(): void {
+    bgmActive = false;
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+    if (bgmAudioEl) {
+      bgmAudioEl.pause();
+      bgmAudioEl.currentTime = 0;
+      bgmAudioEl = null;
+    }
+  }
+
+  function setMuted(nextMuted: boolean): void {
+    muted = nextMuted;
+    if (muted) {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+      if (bgmAudioEl) {
+        bgmAudioEl.pause();
+      }
+    } else if (bgmActive) {
+      if (bgmAudioEl) {
+        void bgmAudioEl.play().catch(() => {});
+      } else if (!bgmTimer) {
+        tickBgmNote();
+        bgmTimer = setInterval(tickBgmNote, 750);
+      }
+    }
+  }
+
+  function toggleMute(): boolean {
+    setMuted(!muted);
+    return muted;
+  }
+
+  function dispose(): void {
+    stopBgm();
+    if (ctx && typeof ctx.close === "function") {
+      void ctx.close();
+      ctx = null;
+    }
+  }
+
+  return {
+    playSfx,
+    startBgm,
+    stopBgm,
+    isMuted: () => muted,
+    setMuted,
+    toggleMute,
+    isBgmPlaying: () => bgmActive && !muted,
+    dispose,
+  };
+}

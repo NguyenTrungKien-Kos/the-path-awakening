@@ -1,0 +1,556 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeftIcon,
+  CoinsIcon,
+  FlameIcon,
+  MapPinIcon,
+  Volume2Icon,
+  VolumeXIcon,
+} from "lucide-react";
+import Link from "next/link";
+import type { PathwayType } from "@/generated/prisma/enums";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { SpriteKey } from "@/lib/game/assets/manifest";
+import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
+import { createSoundEngine, type SoundEngine } from "@/lib/game/audio/sound-engine";
+import {
+  createWorldSimulation,
+  type InitialSimulationPlayer,
+  type SimulationInput,
+  spawnCoinDrop,
+  stepWorldSimulation,
+  type WorldSimulationState,
+} from "@/lib/game/engine/world-simulation";
+import { fetchWorldMaps } from "@/lib/game/maps/ldtk-loader";
+import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
+import { formatMapDisplayName } from "@/lib/validations/save";
+
+const VIEWPORT_WIDTH = 640;
+const VIEWPORT_HEIGHT = 400;
+const CAMERA_ZOOM = 2;
+
+export interface GameHudSnapshot {
+  characterName: string;
+  pathway: PathwayType;
+  level: number;
+  hp: number;
+  maxHp: number;
+  mana: number;
+  maxMana: number;
+  coin: number;
+  currentMapId: string;
+}
+
+export interface GameCanvasProps {
+  initialPlayer: InitialSimulationPlayer;
+  onHudUpdate?: (snapshot: GameHudSnapshot) => void;
+}
+
+function getFogAlphaForMap(mapId: string): number {
+  if (mapId === "shivering_candle") return 0.32;
+  if (mapId === "ancient_temple") return 0.72;
+  return 0.62;
+}
+
+function drawRedArrowAboveElder(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  elapsedTime: number,
+): void {
+  const bob = Math.sin(elapsedTime * 5) * 3;
+  const cx = Math.floor(x);
+  const tipY = Math.floor(y + bob);
+
+  ctx.save();
+  ctx.fillStyle = "#0b0c14";
+  ctx.fillRect(cx - 4, tipY - 12, 8, 7);
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, tipY - 6);
+  ctx.lineTo(cx + 7, tipY - 6);
+  ctx.lineTo(cx, tipY + 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(cx - 2, tipY - 11, 4, 6);
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, tipY - 5);
+  ctx.lineTo(cx + 5, tipY - 5);
+  ctx.lineTo(cx, tipY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function renderWorldFrame(
+  ctx: CanvasRenderingContext2D,
+  sim: WorldSimulationState,
+  sprites: SpriteLoader,
+): void {
+  const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
+  if (!map) return;
+
+  const isDead = sim.player.hp <= 0;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (isDead) {
+    ctx.filter = "grayscale(100%) contrast(115%)";
+  }
+
+  ctx.fillStyle = map.bgColor;
+  ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+
+  const worldViewW = VIEWPORT_WIDTH / CAMERA_ZOOM;
+  const worldViewH = VIEWPORT_HEIGHT / CAMERA_ZOOM;
+
+  const targetCamX = sim.player.x + sim.player.width / 2 - worldViewW / 2;
+  const targetCamY = sim.player.y + sim.player.height / 2 - worldViewH / 2;
+
+  const maxCamX = Math.max(0, map.widthPx - worldViewW);
+  const maxCamY = Math.max(0, map.heightPx - worldViewH);
+
+  const camX =
+    map.widthPx <= worldViewW
+      ? -(worldViewW - map.widthPx) / 2
+      : Math.max(0, Math.min(maxCamX, targetCamX));
+  const camY =
+    map.heightPx <= worldViewH
+      ? -(worldViewH - map.heightPx) / 2
+      : Math.max(0, Math.min(maxCamY, targetCamY));
+
+  ctx.save();
+  ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
+  ctx.translate(-Math.floor(camX), -Math.floor(camY));
+
+  // 1. Tiles
+  for (const tile of map.tiles) {
+    sprites.drawSprite(ctx, tile.spriteKey, tile.x, tile.y, map.gridSize, map.gridSize);
+  }
+
+  // 2. Portals shimmer
+  for (const portal of map.portals) {
+    sprites.drawSprite(ctx, "object-portal", portal.x, portal.y, 16, 16);
+  }
+
+  // 3. Eternal Torches
+  for (const torch of map.eternalTorches) {
+    const isRed = torch.defaultColor === "red" || sim.player.isWorldPurified;
+    const torchSprite: SpriteKey = isRed ? "object-torch-red" : "object-torch-purple";
+    sprites.drawSprite(ctx, torchSprite, torch.x, torch.y, 16, 16);
+  }
+
+  // 4. Quest Objects
+  for (const obj of map.questObjects) {
+    sprites.drawSprite(ctx, obj.spriteKey, obj.x, obj.y, obj.width, obj.height);
+  }
+
+  // 5. Dropped Coins
+  for (const coin of sim.coins) {
+    const bob = Math.sin(sim.elapsedTime * 5 + coin.id) * 1.5;
+    sprites.drawSprite(ctx, "object-coin", coin.x, coin.y + bob, 16, 16);
+  }
+
+  // 6. NPCs (+ red guiding arrow over Già Làng before choosing Pathway)
+  for (const npc of map.npcs) {
+    sprites.drawSprite(ctx, npc.spriteKey, npc.x - 4, npc.y - 8, 24, 24);
+    ctx.font = "6px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(11, 12, 20, 0.78)";
+    const textWidth = ctx.measureText(npc.displayName).width + 6;
+    ctx.fillRect(npc.x + 8 - textWidth / 2, npc.y - 16, textWidth, 8);
+    ctx.fillStyle = "#f3efe6";
+    ctx.fillText(npc.displayName, npc.x + 8, npc.y - 10);
+
+    if (npc.npcCode === "elder" && sim.player.pathway === "NONE") {
+      drawRedArrowAboveElder(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime);
+    }
+  }
+
+  // 7. Player
+  const isSwinging = sim.player.swingTimer > 0;
+  const playerSpriteKey: SpriteKey = isSwinging
+    ? `player-swing-${sim.player.facing}`
+    : `player-${sim.player.facing}`;
+  sprites.drawSprite(
+    ctx,
+    playerSpriteKey,
+    sim.player.x - 5,
+    sim.player.y - 8,
+    24,
+    24,
+  );
+
+  // 8. Projectiles
+  for (const proj of sim.projectiles) {
+    sprites.drawSprite(ctx, proj.spriteKey, proj.x, proj.y, 16, 16);
+  }
+
+  // 9. Visual Effects
+  for (const effect of sim.effects) {
+    const progress = Math.max(0, Math.min(1, effect.ttl / effect.maxTtl));
+    ctx.save();
+    ctx.globalAlpha = progress;
+    if (effect.kind === "text" && effect.text) {
+      ctx.font = "bold 7px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = effect.color;
+      ctx.fillText(effect.text, effect.x, effect.y - (1 - progress) * 12);
+    } else {
+      ctx.strokeStyle = effect.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(effect.x, effect.y, effect.radius * (1.15 - progress * 0.35), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 10. Late-Night Forest Atmospheric Darkness & Vignette
+  const fogAlpha = getFogAlphaForMap(sim.currentMapId);
+  const playerScreenCenterX = sim.player.x + sim.player.width / 2;
+  const playerScreenCenterY = sim.player.y + sim.player.height / 2;
+  const gradient = ctx.createRadialGradient(
+    playerScreenCenterX,
+    playerScreenCenterY,
+    46,
+    playerScreenCenterX,
+    playerScreenCenterY,
+    185,
+  );
+  gradient.addColorStop(0, "rgba(11, 12, 20, 0)");
+  gradient.addColorStop(0.55, `rgba(11, 12, 20, ${(fogAlpha * 0.55).toFixed(2)})`);
+  gradient.addColorStop(1, `rgba(7, 8, 14, ${fogAlpha.toFixed(2)})`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
+
+  ctx.restore();
+
+  if (isDead) {
+    ctx.fillStyle = "rgba(11, 12, 20, 0.58)";
+    ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+    ctx.fillStyle = "#ef4444";
+    ctx.font = "bold 28px serif";
+    ctx.textAlign = "center";
+    ctx.fillText("You Have Fallen", VIEWPORT_WIDTH / 2, VIEWPORT_HEIGHT / 2);
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Interactive 2D HTML5 Canvas engine rendering the LDtk pixel world,
+ * keyboard controls (WASD, Space, J, K), jsfxr sound effects, dark fog atmosphere,
+ * Elder guiding arrow, and grayscale death state.
+ */
+export function GameCanvas({ initialPlayer, onHudUpdate }: GameCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const simulationRef = useRef<WorldSimulationState | null>(null);
+  const spriteLoaderRef = useRef<SpriteLoader | null>(null);
+  const soundEngineRef = useRef<SoundEngine | null>(null);
+  const keysHeldRef = useRef<Set<string>>(new Set());
+  const pendingActionRef = useRef({
+    dashPressed: false,
+    attackPressed: false,
+    skillPressed: false,
+  });
+
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
+  const [hud, setHud] = useState<GameHudSnapshot>({
+    characterName: initialPlayer.characterName,
+    pathway: initialPlayer.pathway,
+    level: initialPlayer.level,
+    hp: initialPlayer.hp,
+    maxHp: initialPlayer.maxHp,
+    mana: initialPlayer.mana,
+    maxMana: initialPlayer.maxMana,
+    coin: initialPlayer.coin,
+    currentMapId: initialPlayer.currentMap,
+  });
+
+  const syncHudFromSim = useCallback(
+    (sim: WorldSimulationState) => {
+      const next: GameHudSnapshot = {
+        characterName: sim.player.characterName,
+        pathway: sim.player.pathway,
+        level: sim.player.level,
+        hp: Math.round(sim.player.hp),
+        maxHp: sim.player.maxHp,
+        mana: Math.floor(sim.player.mana),
+        maxMana: sim.player.maxMana,
+        coin: sim.player.coin,
+        currentMapId: sim.currentMapId,
+      };
+      setHud((prev) => {
+        if (
+          prev.hp === next.hp &&
+          prev.mana === next.mana &&
+          prev.coin === next.coin &&
+          prev.currentMapId === next.currentMapId &&
+          prev.pathway === next.pathway &&
+          prev.level === next.level
+        ) {
+          return prev;
+        }
+        onHudUpdate?.(next);
+        return next;
+      });
+    },
+    [onHudUpdate],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    let rafId = 0;
+    let lastTimestamp = performance.now();
+
+    const spriteLoader = createSpriteLoader();
+    const soundEngine = createSoundEngine(false);
+    spriteLoaderRef.current = spriteLoader;
+    soundEngineRef.current = soundEngine;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const code = event.code;
+      if (
+        code === "Space" ||
+        code === "ArrowUp" ||
+        code === "ArrowDown" ||
+        code === "ArrowLeft" ||
+        code === "ArrowRight"
+      ) {
+        event.preventDefault();
+      }
+
+      if (!soundEngine.isBgmPlaying() && !soundEngine.isMuted()) {
+        soundEngine.startBgm();
+      }
+
+      keysHeldRef.current.add(code);
+
+      if (!event.repeat) {
+        if (code === "Space") pendingActionRef.current.dashPressed = true;
+        if (code === "KeyJ") pendingActionRef.current.attackPressed = true;
+        if (code === "KeyK") pendingActionRef.current.skillPressed = true;
+      }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      keysHeldRef.current.delete(event.code);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+
+    async function bootEngine() {
+      try {
+        const [world] = await Promise.all([
+          fetchWorldMaps(),
+          spriteLoader.preloadAll(),
+        ]);
+
+        if (cancelled) return;
+
+        const sim = createWorldSimulation(world, initialPlayer);
+        // Spawn a couple of starter coins in Shivering Candle so Coin pickup is immediately testable
+        if (sim.currentMapId === "shivering_candle") {
+          spawnCoinDrop(sim, 16 * 16, 15 * 16, 5);
+          spawnCoinDrop(sim, 18 * 16, 15 * 16, 5);
+        }
+
+        simulationRef.current = sim;
+        syncHudFromSim(sim);
+        setIsLoading(false);
+
+        const loop = (now: number) => {
+          if (cancelled) return;
+          const dt = (now - lastTimestamp) / 1000;
+          lastTimestamp = now;
+
+          const held = keysHeldRef.current;
+          const input: SimulationInput = {
+            up: held.has("KeyW") || held.has("ArrowUp"),
+            down: held.has("KeyS") || held.has("ArrowDown"),
+            left: held.has("KeyA") || held.has("ArrowLeft"),
+            right: held.has("KeyD") || held.has("ArrowRight"),
+            dashPressed: pendingActionRef.current.dashPressed,
+            attackPressed: pendingActionRef.current.attackPressed,
+            skillPressed: pendingActionRef.current.skillPressed,
+          };
+
+          pendingActionRef.current.dashPressed = false;
+          pendingActionRef.current.attackPressed = false;
+          pendingActionRef.current.skillPressed = false;
+
+          const stepResult = stepWorldSimulation(sim, input, dt);
+          for (const sound of stepResult.sounds) {
+            soundEngine.playSfx(sound);
+          }
+
+          syncHudFromSim(sim);
+
+          const canvas = canvasRef.current;
+          const ctx = canvas?.getContext("2d");
+          if (ctx) {
+            renderWorldFrame(ctx, sim, spriteLoader);
+          }
+
+          rafId = requestAnimationFrame(loop);
+        };
+
+        rafId = requestAnimationFrame(loop);
+      } catch (err) {
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error ? err.message : "Không thể khởi chạy Game Canvas.",
+          );
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void bootEngine();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      soundEngine.dispose();
+    };
+  }, [initialPlayer, syncHudFromSim]);
+
+  const handleToggleMute = () => {
+    const engine = soundEngineRef.current;
+    if (!engine) return;
+    const nextMuted = engine.toggleMute();
+    setIsMuted(nextMuted);
+  };
+
+  if (loadError) {
+    return (
+      <div className="rounded-xl border border-destructive/40 bg-card p-6 text-center">
+        <p className="font-medium text-destructive">{loadError}</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/saves">
+            <ArrowLeftIcon aria-hidden="true" />
+            <span>Quay lại Save Slots</span>
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Màn hình chơi game The Path Awakening"
+      className="flex flex-col gap-3"
+    >
+      {/* Compact Vertical Slice Status Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/saves" aria-label="Thoát về danh sách Save Slots">
+              <ArrowLeftIcon aria-hidden="true" className="size-4" />
+              <span>Save Slots</span>
+            </Link>
+          </Button>
+          <Badge variant="outline" className="font-mono text-primary">
+            <MapPinIcon aria-hidden="true" className="size-3" />
+            <span>{formatMapDisplayName(hud.currentMapId)}</span>
+          </Badge>
+          {hud.pathway === "NONE" ? (
+            <Badge variant="secondary" className="text-destructive">
+              Chưa thức tỉnh Pathway — Hãy tìm Già Làng
+            </Badge>
+          ) : (
+            <Badge variant="secondary">
+              <FlameIcon aria-hidden="true" className="size-3 text-primary" />
+              <span>{hud.pathway}</span>
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+          <span className="font-semibold text-foreground">
+            {hud.characterName} <span className="font-mono text-muted-foreground">Lv.{hud.level}</span>
+          </span>
+          <span className="font-mono text-red-400">
+            HP {hud.hp}/{hud.maxHp}
+          </span>
+          <span className="font-mono text-sky-400">
+            MN {hud.mana}/{hud.maxMana}
+          </span>
+          <span className="flex items-center gap-1 font-mono font-semibold text-primary">
+            <CoinsIcon aria-hidden="true" className="size-3.5" />
+            <span>{hud.coin}</span>
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleToggleMute}
+            aria-label={isMuted ? "Bật âm thanh game" : "Tắt âm thanh game"}
+          >
+            {isMuted ? (
+              <VolumeXIcon aria-hidden="true" className="size-4" />
+            ) : (
+              <Volume2Icon aria-hidden="true" className="size-4" />
+            )}
+            <span>{isMuted ? "Tắt tiếng" : "Âm thanh"}</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* 2D Pixel Viewport */}
+      <div className="relative overflow-hidden rounded-xl border border-border bg-[#0b0c14] shadow-2xl">
+        {isLoading && (
+          <div
+            className="flex h-[400px] items-center justify-center text-sm text-muted-foreground"
+            aria-busy="true"
+          >
+            Đang tải bản đồ Shivering Candle & đồ họa Pixel...
+          </div>
+        )}
+        <canvas
+          ref={canvasRef}
+          width={VIEWPORT_WIDTH}
+          height={VIEWPORT_HEIGHT}
+          tabIndex={0}
+          aria-label="Khung bản đồ 2D Shivering Candle"
+          className={`pixel-art mx-auto block h-auto w-full max-w-[960px] focus:outline-none ${
+            isLoading ? "hidden" : ""
+          } ${hud.hp <= 0 ? "grayscale" : ""}`}
+        />
+      </div>
+
+      {/* Controls Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+        <span>
+          <strong className="text-foreground">WASD / Mũi tên:</strong> Di chuyển
+          {" · "}
+          <strong className="text-foreground">Space:</strong> Phóng nhanh (12 MN)
+          {" · "}
+          <strong className="text-foreground">J:</strong> Đánh kiếm (0 MN)
+          {" · "}
+          <strong className="text-foreground">K:</strong> Chiêu Pathway (16–20 MN)
+        </span>
+        <span>Bấm phím bất kỳ để kích hoạt nhạc nền Dark Fantasy</span>
+      </div>
+    </section>
+  );
+}
