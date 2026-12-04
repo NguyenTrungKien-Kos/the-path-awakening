@@ -180,7 +180,7 @@ Yêu cầu bắt buộc:
       - `comeBackToVillageAction`: Khi ấn **Come Back**, hồi 100% HP/MN và đưa nhân vật về làng `shivering_candle`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 4.2 `[CORE]`: Visual Novel Dialogue, Modal Chọn 3 Pathway Spark & Shop NPC**
+- [x] **Task 4.2 `[CORE]`: Visual Novel Dialogue, Modal Chọn 3 Pathway Spark & Shop NPC**
   - **File tác động:** `src/components/game/vn-dialogue-modal.tsx`, `src/components/game/pathway-selector-modal.tsx`, `src/components/game/npc-shop-modal.tsx`, `src/components/game/pathway-selector-modal.test.tsx`
   - **Chi tiết thực hiện:**
     - Hộp thoại kiểu Visual Novel đọc lời thoại trực tiếp từ DB (`NpcDialogue`) để các sửa đổi của GM có hiệu lực ngay.
