@@ -285,7 +285,7 @@ Yêu cầu bắt buộc:
     - `/gm/monsters`: Chỉnh sửa HP, ATK, DEF, lượng Coin rơi (`coinMin`, `coinMax`), EXP và Lore trong Bestiary.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 6.5 `[CORE]`: GM Quản lý Người chơi, Tra cứu Log Save Đã Xóa (`/gm/players`) & Thanh Test In-Game**
+- [x] **Task 6.5 `[CORE]`: GM Quản lý Người chơi, Tra cứu Log Save Đã Xóa (`/gm/players`) & Thanh Test In-Game**
   - **File tác động:** `src/app/gm/players/page.tsx`, `src/components/gm/deleted-save-modal.tsx`, `src/components/game/gm-ingame-bar.tsx`, `src/components/game/game-shell.tsx`
   - **Chi tiết thực hiện:**
     - `/gm/players`: Tìm kiếm/lọc/phân trang người chơi qua `searchParams`, xem trạng thái các Slot Save và bảng **Nhật ký Save Đã Xóa (`SaveDeletionLog`)** — bấm vào từng log mở `<DeletedSaveModal />` xem toàn bộ `snapshotJson` (tên nhân vật, cấp độ, Pathway, Coin, trang bị, nhiệm vụ trước lúc xóa).

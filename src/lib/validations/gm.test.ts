@@ -3,6 +3,7 @@ import {
   buildGmDialoguesHref,
   buildGmItemsHref,
   buildGmMonstersHref,
+  buildGmPlayersHref,
   buildGmQuestsHref,
   createGmDialogueSchema,
   createGmItemSchema,
@@ -11,9 +12,13 @@ import {
   deleteGmItemSchema,
   deleteSideQuestSchema,
   formatFirstGmValidationError,
+  gmTestLevelSchema,
+  gmTeleportMapSchema,
+  parseDeletionSnapshot,
   parseGmDialoguesSearchParams,
   parseGmItemsSearchParams,
   parseGmMonstersSearchParams,
+  parseGmPlayersSearchParams,
   parseGmQuestsSearchParams,
   updateGmDialogueSchema,
   updateGmItemSchema,
@@ -276,5 +281,93 @@ describe("gm validations and searchParams helpers", () => {
     expect(buildGmMonstersHref({ category: "SLIME" })).toBe(
       "/gm/monsters?category=SLIME",
     );
+  });
+
+  it("parses /gm/players searchParams, deletion snapshots, and GM in-game test schemas", () => {
+    expect(
+      parseGmPlayersSearchParams({
+        q: "  player@demo.com ",
+        role: "PLAYER",
+        page: "2",
+        logPage: "3",
+      }),
+    ).toEqual({
+      q: "player@demo.com",
+      role: "PLAYER",
+      page: 2,
+      logPage: 3,
+    });
+
+    expect(
+      parseGmPlayersSearchParams({
+        role: "ADMIN",
+        page: "0",
+        logPage: "-2",
+      }),
+    ).toEqual({
+      q: "",
+      role: "ALL",
+      page: 1,
+      logPage: 1,
+    });
+
+    expect(
+      buildGmPlayersHref({ q: "Aria", role: "PLAYER", page: 2, logPage: 3 }),
+    ).toBe("/gm/players?q=Aria&role=PLAYER&page=2&logPage=3");
+    expect(buildGmPlayersHref({})).toBe("/gm/players");
+
+    const parsedSnapshot = parseDeletionSnapshot({
+      characterName: "Kael",
+      slotNumber: 1,
+      pathway: "FLAMUS",
+      level: 15,
+      coin: 320,
+      inventories: [
+        {
+          itemSlug: "pathway-blade",
+          itemName: "Thánh Kiếm Pathway",
+          itemType: "WEAPON",
+          quantity: 1,
+          isEquipped: true,
+          infusedPathway: "FLAMUS",
+        },
+      ],
+      quests: [
+        {
+          questCode: "MQ1",
+          questTitle: "Bé Mèo Của Luna",
+          questType: "MAIN",
+          status: "COMPLETED",
+          progress: 1,
+          completedAt: null,
+        },
+      ],
+    });
+
+    expect(parsedSnapshot).not.toBeNull();
+    expect(parsedSnapshot?.inventories).toHaveLength(1);
+    expect(parsedSnapshot?.quests[0]?.questCode).toBe("MQ1");
+    expect(parseDeletionSnapshot("invalid")).toBeNull();
+
+    expect(
+      gmTestLevelSchema.safeParse({ saveSlotId: "s-1", targetLevel: 15 })
+        .success,
+    ).toBe(true);
+    expect(
+      gmTestLevelSchema.safeParse({ saveSlotId: "s-1", targetLevel: 99 })
+        .success,
+    ).toBe(false);
+    expect(
+      gmTeleportMapSchema.safeParse({
+        saveSlotId: "s-1",
+        targetMap: "ancient_temple",
+      }).success,
+    ).toBe(true);
+    expect(
+      gmTeleportMapSchema.safeParse({
+        saveSlotId: "s-1",
+        targetMap: "unknown_map",
+      }).success,
+    ).toBe(false);
   });
 });

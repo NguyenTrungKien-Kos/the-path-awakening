@@ -21,6 +21,7 @@ import {
   type GameHudSnapshot,
 } from "@/components/game/game-canvas";
 import { GameHud } from "@/components/game/game-hud";
+import { GmIngameBar } from "@/components/game/gm-ingame-bar";
 import {
   InventoryPanel,
   type InventoryItemEntry,
@@ -93,6 +94,7 @@ export interface GameShellProps {
   shopItems: readonly GameShellShopItem[];
   monsters: readonly BestiaryMonsterEntry[];
   dialogues: readonly VnDialogueStep[];
+  isGameMaster?: boolean;
 }
 
 type ActivePanel =
@@ -206,6 +208,7 @@ export function GameShell({
   shopItems,
   monsters,
   dialogues,
+  isGameMaster = false,
 }: GameShellProps) {
   const [canvasInitialPlayer] = React.useState<InitialSimulationPlayer>(() => {
     const equipped = getEquippedCombatBonuses(initialInventory);
@@ -870,6 +873,58 @@ export function GameShell({
     });
   };
 
+  const handleGmTeleported = (targetMap: string) => {
+    lastMapRef.current = targetMap;
+    latestPosRef.current = {
+      ...latestPosRef.current,
+      currentMap: targetMap,
+    };
+    setPlayer((prev) => ({
+      ...prev,
+      currentMap: targetMap,
+    }));
+    pushCanvasPatch({
+      currentMap: targetMap,
+    });
+  };
+
+  const handleGmLevelAdjusted = (stats: {
+    level: number;
+    exp: number;
+    hp: number;
+    maxHp: number;
+    mana: number;
+    maxMana: number;
+    baseAtk: number;
+    baseDef: number;
+  }) => {
+    latestPosRef.current = {
+      ...latestPosRef.current,
+      hp: stats.hp,
+      mana: stats.mana,
+    };
+    setPlayer((prev) => ({
+      ...prev,
+      ...stats,
+    }));
+    setQuests((prev) => {
+      const mq6Completed = prev.some(
+        (q) => q.code === "MQ6" && q.status === "COMPLETED",
+      );
+      return prev.map((q) => {
+        if (q.status !== "LOCKED") return q;
+        if (q.type === "SIDE" && stats.level >= q.minLevel) {
+          return { ...q, status: "AVAILABLE" };
+        }
+        if (q.code === "MQ7" && mq6Completed && stats.level >= MQ7_MIN_LEVEL) {
+          return { ...q, status: "AVAILABLE" };
+        }
+        return q;
+      });
+    });
+    pushCanvasPatch(stats);
+  };
+
   const ownedQuantities = React.useMemo(() => {
     const counts: Record<string, number> = {};
     for (const entry of inventory) {
@@ -1123,6 +1178,16 @@ export function GameShell({
         coin={player.coin}
         onDismiss={() => setShowChapterComplete(false)}
       />
+
+      {isGameMaster && (
+        <GmIngameBar
+          saveSlotId={player.id}
+          currentMapId={player.currentMap}
+          currentLevel={player.level}
+          onTeleported={handleGmTeleported}
+          onLevelAdjusted={handleGmLevelAdjusted}
+        />
+      )}
     </div>
   );
 }

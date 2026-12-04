@@ -155,6 +155,7 @@ async function PlaySaveLoader({
         portraitKey: row.portraitKey,
         text: row.text,
       }))}
+      isGameMaster={user.role === "GAME_MASTER"}
     />
   );
 }

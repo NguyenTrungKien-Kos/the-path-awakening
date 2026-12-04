@@ -535,6 +535,177 @@ export function parseGmMonstersSearchParams(
   return { q, category };
 }
 
+export const GM_PLAYERS_PAGE_SIZE = 8;
+export const GM_LOGS_PAGE_SIZE = 8;
+
+export const gmRoleFilterSchema = z.enum(["ALL", "PLAYER", "GAME_MASTER"]);
+export type GmRoleFilter = z.infer<typeof gmRoleFilterSchema>;
+
+export const gmTestLevelSchema = z.object({
+  saveSlotId: z.string().trim().min(1, { error: "Thiếu mã Save Slot." }),
+  targetLevel: z.coerce
+    .number({ error: "Cấp độ test phải là số nguyên." })
+    .int({ error: "Cấp độ test phải là số nguyên." })
+    .min(1, { error: "Cấp độ test tối thiểu là 1." })
+    .max(30, { error: "Cấp độ test tối đa là 30." }),
+});
+
+export const gmTeleportMapSchema = z.object({
+  saveSlotId: z.string().trim().min(1, { error: "Thiếu mã Save Slot." }),
+  targetMap: z.enum(VALID_MAP_IDS, {
+    error: "Bản đồ đích không hợp lệ.",
+  }),
+});
+
+export interface ParsedGmPlayersSearchParams {
+  q: string;
+  role: GmRoleFilter;
+  page: number;
+  logPage: number;
+}
+
+export function parseGmPlayersSearchParams(
+  rawSearchParams: RawSearchParams,
+): ParsedGmPlayersSearchParams {
+  const rawQ = getFirstSearchParam(rawSearchParams.q);
+  const rawRole = getFirstSearchParam(rawSearchParams.role);
+  const rawPage = getFirstSearchParam(rawSearchParams.page);
+  const rawLogPage = getFirstSearchParam(rawSearchParams.logPage);
+
+  const qResult = searchQuerySchema.safeParse(rawQ ?? "");
+  const q = qResult.success
+    ? qResult.data
+    : (rawQ ?? "").trim().slice(0, MAX_SEARCH_QUERY_LENGTH);
+
+  const roleResult = gmRoleFilterSchema.safeParse(rawRole?.trim());
+  const role = roleResult.success ? roleResult.data : "ALL";
+
+  const pageResult = pageNumberSchema.safeParse(rawPage ?? 1);
+  const page = pageResult.success ? clampPage(pageResult.data, 9999) : 1;
+
+  const logPageResult = pageNumberSchema.safeParse(rawLogPage ?? 1);
+  const logPage = logPageResult.success
+    ? clampPage(logPageResult.data, 9999)
+    : 1;
+
+  return { q, role, page, logPage };
+}
+
+export function buildGmPlayersHref(params: {
+  q?: string;
+  role?: GmRoleFilter;
+  page?: number;
+  logPage?: number;
+}): string {
+  const search = new URLSearchParams();
+  const trimmedQ = params.q?.trim();
+  if (trimmedQ) {
+    search.set("q", trimmedQ.slice(0, MAX_SEARCH_QUERY_LENGTH));
+  }
+  if (params.role && params.role !== "ALL") {
+    search.set("role", params.role);
+  }
+  if (params.page && params.page > 1) {
+    search.set("page", String(Math.floor(params.page)));
+  }
+  if (params.logPage && params.logPage > 1) {
+    search.set("logPage", String(Math.floor(params.logPage)));
+  }
+
+  const query = search.toString();
+  return query ? `/gm/players?${query}` : "/gm/players";
+}
+
+export interface ParsedDeletionSnapshot {
+  characterName: string;
+  slotNumber: number;
+  pathway: string;
+  level: number;
+  exp: number;
+  hp: number;
+  maxHp: number;
+  mana: number;
+  maxMana: number;
+  baseAtk: number;
+  baseDef: number;
+  coin: number;
+  currentMap: string;
+  isWorldPurified: boolean;
+  title: string | null;
+  playTimeSeconds: number;
+  inventories: Array<{
+    itemSlug: string;
+    itemName: string;
+    itemType: string;
+    quantity: number;
+    isEquipped: boolean;
+    infusedPathway: string;
+  }>;
+  quests: Array<{
+    questCode: string;
+    questTitle: string;
+    questType: string;
+    status: string;
+    progress: number;
+    completedAt: string | null;
+  }>;
+}
+
+const deletionSnapshotSchema = z.object({
+  characterName: z.string().default(""),
+  slotNumber: z.number().int().default(1),
+  pathway: z.string().default("NONE"),
+  level: z.number().int().default(1),
+  exp: z.number().int().default(0),
+  hp: z.number().int().default(100),
+  maxHp: z.number().int().default(100),
+  mana: z.number().int().default(60),
+  maxMana: z.number().int().default(60),
+  baseAtk: z.number().int().default(10),
+  baseDef: z.number().int().default(5),
+  coin: z.number().int().default(0),
+  currentMap: z.string().default("shivering_candle"),
+  isWorldPurified: z.boolean().default(false),
+  title: z.string().nullable().default(null),
+  playTimeSeconds: z.number().int().default(0),
+  inventories: z
+    .array(
+      z.object({
+        itemSlug: z.string().default(""),
+        itemName: z.string().default(""),
+        itemType: z.string().default(""),
+        quantity: z.number().int().default(1),
+        isEquipped: z.boolean().default(false),
+        infusedPathway: z.string().default("NONE"),
+      }),
+    )
+    .default([]),
+  quests: z
+    .array(
+      z.object({
+        questCode: z.string().default(""),
+        questTitle: z.string().default(""),
+        questType: z.string().default("MAIN"),
+        status: z.string().default("LOCKED"),
+        progress: z.number().int().default(0),
+        completedAt: z.string().nullable().default(null),
+      }),
+    )
+    .default([]),
+});
+
+/** Safely parses `SaveDeletionLog.snapshotJson` for display in `<DeletedSaveModal />`. */
+export function parseDeletionSnapshot(raw: unknown): ParsedDeletionSnapshot | null {
+  const parsed = deletionSnapshotSchema.safeParse(raw);
+  if (!parsed.success) {
+    return null;
+  }
+  return parsed.data;
+}
+
+export type GmSetTestLevelInput = z.input<typeof gmTestLevelSchema>;
+export type GmTeleportMapInput = z.input<typeof gmTeleportMapSchema>;
+
 export function buildGmMonstersHref(params: {
   q?: string;
   category?: "ALL" | MonsterCategory;

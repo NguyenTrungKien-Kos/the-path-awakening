@@ -1,0 +1,146 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GmIngameBar } from "@/components/game/gm-ingame-bar";
+import { DeletedSaveModal } from "@/components/gm/deleted-save-modal";
+
+const gmSetTestLevelActionMock = vi.fn();
+const gmTeleportMapActionMock = vi.fn();
+
+vi.mock("@/app/actions/gm-ingame-actions", () => ({
+  gmSetTestLevelAction: (...args: unknown[]) =>
+    gmSetTestLevelActionMock(...args),
+  gmTeleportMapAction: (...args: unknown[]) => gmTeleportMapActionMock(...args),
+}));
+
+describe("DeletedSaveModal and GmIngameBar", () => {
+  beforeEach(() => {
+    gmSetTestLevelActionMock.mockReset();
+    gmTeleportMapActionMock.mockReset();
+  });
+
+  it("renders full snapshotJson details inside DeletedSaveModal", () => {
+    render(
+      <DeletedSaveModal
+        open={true}
+        onOpenChange={vi.fn()}
+        log={{
+          id: "log-1",
+          slotNumber: 2,
+          characterName: "Kael",
+          pathway: "FLAMUS",
+          level: 16,
+          coin: 420,
+          title: "Người Bảo Hộ Shivering Candle",
+          deletedAt: "2026-12-04T03:00:00.000Z",
+          ownerName: "Player One",
+          ownerEmail: "player@pathawakening.demo",
+          snapshotJson: {
+            characterName: "Kael",
+            slotNumber: 2,
+            pathway: "FLAMUS",
+            level: 16,
+            exp: 240,
+            hp: 370,
+            maxHp: 370,
+            mana: 180,
+            maxMana: 180,
+            baseAtk: 55,
+            baseDef: 35,
+            coin: 420,
+            currentMap: "ancient_temple",
+            isWorldPurified: true,
+            title: "Người Bảo Hộ Shivering Candle",
+            playTimeSeconds: 3720,
+            inventories: [
+              {
+                itemSlug: "pathway-blade",
+                itemName: "Thánh Kiếm Pathway",
+                itemType: "WEAPON",
+                quantity: 1,
+                isEquipped: true,
+                infusedPathway: "FLAMUS",
+              },
+            ],
+            quests: [
+              {
+                questCode: "MQ7",
+                questTitle: "Ngọn Lửa Vĩnh Hằng & Warlordz",
+                questType: "MAIN",
+                status: "COMPLETED",
+                progress: 1,
+                completedAt: "2026-12-04T02:50:00.000Z",
+              },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/Snapshot Save Đã Xóa: Kael/i)).toBeInTheDocument();
+    expect(screen.getByText("Save II")).toBeInTheDocument();
+    expect(screen.getByText("Flamus")).toBeInTheDocument();
+    expect(screen.getByText("420 Coin")).toBeInTheDocument();
+    expect(screen.getByText("Thánh Kiếm Pathway")).toBeInTheDocument();
+    expect(screen.getByText("Đang mặc")).toBeInTheDocument();
+    expect(screen.getByText("MQ7")).toBeInTheDocument();
+    expect(screen.getByText("Hoàn thành")).toBeInTheDocument();
+  });
+
+  it("teleports between maps, boosts Lv.15/20, and links to /gm in GmIngameBar", async () => {
+    const user = userEvent.setup();
+    const onTeleported = vi.fn();
+    const onLevelAdjusted = vi.fn();
+
+    gmTeleportMapActionMock.mockResolvedValue({
+      ok: true,
+      currentMap: "ancient_temple",
+    });
+    gmSetTestLevelActionMock.mockResolvedValue({
+      ok: true,
+      level: 15,
+      exp: 0,
+      hp: 352,
+      maxHp: 352,
+      mana: 172,
+      maxMana: 172,
+      baseAtk: 52,
+      baseDef: 33,
+    });
+
+    render(
+      <GmIngameBar
+        saveSlotId="save-gm-1"
+        currentMapId="shivering_candle"
+        currentLevel={1}
+        onTeleported={onTeleported}
+        onLevelAdjusted={onLevelAdjusted}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Mở \/gm/i })).toHaveAttribute(
+      "href",
+      "/gm",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Đền Thờ Cổ" }));
+    await waitFor(() => {
+      expect(gmTeleportMapActionMock).toHaveBeenCalledWith({
+        saveSlotId: "save-gm-1",
+        targetMap: "ancient_temple",
+      });
+      expect(onTeleported).toHaveBeenCalledWith("ancient_temple");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Lv.15" }));
+    await waitFor(() => {
+      expect(gmSetTestLevelActionMock).toHaveBeenCalledWith({
+        saveSlotId: "save-gm-1",
+        targetLevel: 15,
+      });
+      expect(onLevelAdjusted).toHaveBeenCalledWith(
+        expect.objectContaining({ level: 15, maxHp: 352 }),
+      );
+    });
+  });
+});

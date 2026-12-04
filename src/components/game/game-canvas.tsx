@@ -558,9 +558,16 @@ export function GameCanvas({
       sim.player.isWorldPurified = syncPatch.isWorldPurified;
     }
     if (syncPatch.currentMap !== undefined && sim.world.mapsById[syncPatch.currentMap]) {
+      const nextMap = sim.world.mapsById[syncPatch.currentMap];
       const mapChanged = sim.currentMapId !== syncPatch.currentMap;
       sim.currentMapId = syncPatch.currentMap;
       if (mapChanged) {
+        if (syncPatch.posX === undefined) {
+          sim.player.x = nextMap.playerSpawn.x;
+        }
+        if (syncPatch.posY === undefined) {
+          sim.player.y = nextMap.playerSpawn.y;
+        }
         respawnMonstersForCurrentMap(sim);
       }
     }
