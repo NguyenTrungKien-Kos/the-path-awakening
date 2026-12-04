@@ -1,0 +1,193 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildGmItemsHref,
+  buildGmQuestsHref,
+  createGmItemSchema,
+  createSideQuestSchema,
+  deleteGmItemSchema,
+  deleteSideQuestSchema,
+  formatFirstGmValidationError,
+  parseGmItemsSearchParams,
+  parseGmQuestsSearchParams,
+  updateGmItemSchema,
+  updateGmQuestSchema,
+} from "@/lib/validations/gm";
+
+describe("gm validations and searchParams helpers", () => {
+  it("validates GM item creation and rejects shop item without shopNpcCode", () => {
+    const valid = createGmItemSchema.safeParse({
+      slug: "sunfire-elixir",
+      name: "Dược Thủy Thái Dương",
+      type: "POTION",
+      lore: "Thuốc hồi phục cao cấp của thầy thuốc Bloomer.",
+      iconKey: "item-hp-potion",
+      buyPrice: 75,
+      sellPrice: 35,
+      atkBonus: 0,
+      defBonus: 0,
+      hpRestore: 120,
+      manaRestore: 40,
+      isShopAvailable: true,
+      shopNpcCode: "bloomer",
+    });
+
+    expect(valid.success).toBe(true);
+
+    const missingShopNpc = createGmItemSchema.safeParse({
+      slug: "sunfire-elixir",
+      name: "Dược Thủy Thái Dương",
+      type: "POTION",
+      lore: "Thuốc hồi phục cao cấp của thầy thuốc Bloomer.",
+      iconKey: "item-hp-potion",
+      buyPrice: 75,
+      sellPrice: 35,
+      atkBonus: 0,
+      defBonus: 0,
+      hpRestore: 120,
+      manaRestore: 40,
+      isShopAvailable: true,
+      shopNpcCode: null,
+    });
+
+    expect(missingShopNpc.success).toBe(false);
+    if (!missingShopNpc.success) {
+      expect(formatFirstGmValidationError(missingShopNpc.error)).toContain(
+        "NPC bán hàng",
+      );
+    }
+  });
+
+  it("rejects invalid slug, negative price, and unknown sprite key on GM item", () => {
+    const badSlug = createGmItemSchema.safeParse({
+      slug: "Bad Slug!",
+      name: "Kiếm Thử",
+      type: "WEAPON",
+      lore: "Mô tả hợp lệ tối thiểu 4 ký tự.",
+      iconKey: "item-rusty-sword",
+      buyPrice: 10,
+      sellPrice: 5,
+      atkBonus: 5,
+      defBonus: 0,
+      hpRestore: 0,
+      manaRestore: 0,
+      isShopAvailable: false,
+      shopNpcCode: null,
+    });
+    expect(badSlug.success).toBe(false);
+
+    const badPrice = updateGmItemSchema.safeParse({
+      id: "item-1",
+      name: "Kiếm Thử",
+      type: "WEAPON",
+      lore: "Mô tả hợp lệ tối thiểu 4 ký tự.",
+      iconKey: "unknown-sprite",
+      buyPrice: -5,
+      sellPrice: 5,
+      atkBonus: 5,
+      defBonus: 0,
+      hpRestore: 0,
+      manaRestore: 0,
+      isShopAvailable: false,
+      shopNpcCode: null,
+    });
+    expect(badPrice.success).toBe(false);
+
+    expect(deleteGmItemSchema.safeParse({ id: "" }).success).toBe(false);
+  });
+
+  it("validates quest updates and SIDE quest creation while blocking MQ prefix", () => {
+    const validUpdate = updateGmQuestSchema.safeParse({
+      id: "quest-1",
+      title: "Săn Sói Rừng Đông",
+      summary: "Hạ 5 Sói Bóng Đêm ngoài bìa rừng Đông.",
+      description: "Lũ sói đang áp sát làng Shivering Candle vào ban đêm.",
+      minLevel: 2,
+      targetCount: 5,
+      rewardCoin: 60,
+      rewardExp: 420,
+      rewardTitle: null,
+    });
+    expect(validUpdate.success).toBe(true);
+
+    const validSide = createSideQuestSchema.safeParse({
+      code: "sq5",
+      title: "Tuần Tra Rừng Nam",
+      summary: "Tiêu diệt thú hoang gần dòng suối Aquamus.",
+      description: "Giúp Gareth kiểm tra khu vực rừng phía Nam để giữ an toàn.",
+      minLevel: 5,
+      targetCount: 4,
+      rewardCoin: 80,
+      rewardExp: 650,
+      rewardTitle: "",
+      giverNpcCode: "gareth",
+      turnInNpcCode: "gareth",
+      objectiveType: "KILL",
+      targetSlug: "moss-boar",
+      targetMap: "south_late_night",
+    });
+    expect(validSide.success).toBe(true);
+    if (validSide.success) {
+      expect(validSide.data.code).toBe("SQ5");
+    }
+
+    const mqPrefix = createSideQuestSchema.safeParse({
+      code: "MQ8",
+      title: "Nhiệm vụ giả",
+      summary: "Không được phép dùng tiền tố MQ.",
+      description: "Kiểm tra chặn tiền tố MQ khi tạo nhiệm vụ phụ.",
+      minLevel: 1,
+      targetCount: 1,
+      rewardCoin: 10,
+      rewardExp: 10,
+      giverNpcCode: "elder",
+      turnInNpcCode: "elder",
+      objectiveType: "KILL",
+      targetSlug: "shadow-wolf",
+      targetMap: "east_late_night",
+    });
+    expect(mqPrefix.success).toBe(false);
+
+    expect(deleteSideQuestSchema.safeParse({ id: "  " }).success).toBe(false);
+  });
+
+  it("parses and builds GM items and quests searchParams cleanly", () => {
+    expect(
+      parseGmItemsSearchParams({
+        q: "  Kiếm  ",
+        type: "WEAPON",
+        shop: "SHOP",
+        page: "2",
+      }),
+    ).toEqual({
+      q: "Kiếm",
+      type: "WEAPON",
+      shop: "SHOP",
+      page: 2,
+    });
+
+    expect(
+      parseGmItemsSearchParams({
+        type: "INVALID",
+        shop: "UNKNOWN",
+        page: "-1",
+      }),
+    ).toEqual({
+      q: "",
+      type: "ALL",
+      shop: "ALL",
+      page: 1,
+    });
+
+    expect(
+      buildGmItemsHref({ q: "HP", type: "POTION", shop: "SHOP", page: 2 }),
+    ).toBe("/gm/items?q=HP&type=POTION&shop=SHOP&page=2");
+    expect(buildGmItemsHref({})).toBe("/gm/items");
+
+    expect(
+      parseGmQuestsSearchParams({ q: "  Luna ", type: "MAIN" }),
+    ).toEqual({ q: "Luna", type: "MAIN" });
+    expect(buildGmQuestsHref({ q: "Sói", type: "SIDE" })).toBe(
+      "/gm/quests?q=S%C3%B3i&type=SIDE",
+    );
+  });
+});

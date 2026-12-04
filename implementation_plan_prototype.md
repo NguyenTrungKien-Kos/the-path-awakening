@@ -269,7 +269,7 @@ Yêu cầu bắt buộc:
     - Viết **Component Test** `gm-analytics-charts.test.tsx`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 6.3 `[CORE]`: GM CRUD Vật phẩm / Giá bán (`/gm/items`) & Nhiệm vụ / Tài nguyên Thưởng (`/gm/quests`)**
+- [x] **Task 6.3 `[CORE]`: GM CRUD Vật phẩm / Giá bán (`/gm/items`) & Nhiệm vụ / Tài nguyên Thưởng (`/gm/quests`)**
   - **File tác động:** `src/lib/validations/gm.ts`, `src/lib/validations/gm.test.ts`, `src/app/actions/gm-item-actions.ts`, `src/app/actions/gm-quest-actions.ts`, `src/app/gm/items/page.tsx`, `src/app/gm/quests/page.tsx`
   - **Chi tiết thực hiện:**
     - Toàn bộ action gọi `requireGameMaster()` + Zod 4 (`z.flattenError()`).
