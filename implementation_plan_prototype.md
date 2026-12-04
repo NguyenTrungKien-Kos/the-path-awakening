@@ -147,7 +147,7 @@ Yêu cầu bắt buộc:
     - Viết unit test `ldtk-loader.test.ts` kiểm chứng cả 5 map parse sạch, cổng chuyển khu vực khớp hai chiều và không bị kẹt tường.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 3.3 `[CORE]`: Pure Game Mechanics (Leveling, Mana, Sát thương & 3 Chiêu Pathway + Unit Tests)**
+- [x] **Task 3.3 `[CORE]`: Pure Game Mechanics (Leveling, Mana, Sát thương & 3 Chiêu Pathway + Unit Tests)**
   - **File tác động:** `src/lib/game/mechanics.ts`, `src/lib/game/mechanics.test.ts`
   - **Chi tiết thực hiện:**
     - Tách 100% logic game thành pure functions:
