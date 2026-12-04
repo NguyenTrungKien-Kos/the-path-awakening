@@ -297,7 +297,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 7: Kiểm thử Toàn diện, Tối ưu Lighthouse & Tài liệu Bàn giao
 > **Checkpoint 7 (Release Ready):** Toàn bộ Unit, Component, Playwright E2E và CI đều xanh; 3 trang chính đạt Lighthouse Accessibility ≥ 90 & Performance ≥ 80; `README.md` và hướng dẫn tự thay đồ họa/âm thanh hoàn tất.
 
-- [ ] **Task 7.1 `[CORE]`: Audit Bảo mật Server Actions & Unit Test Chống IDOR / Leo thang Quyền**
+- [x] **Task 7.1 `[CORE]`: Audit Bảo mật Server Actions & Unit Test Chống IDOR / Leo thang Quyền**
   - **File tác động:** `src/app/actions/__tests__/security-actions.test.ts`
   - **Chi tiết thực hiện:**
     - Rà soát 100% Server Actions bảo đảm đúng luật `AGENTS.md` (`requireUser()` / `requireGameMaster()`, Zod 4, lọc `userId` từ session, `updateMany`/`deleteMany` kiểm tra `count`, không `dangerouslySetInnerHTML`, không `$queryRawUnsafe`, không lộ secret).
