@@ -169,7 +169,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 4: Gameplay Lõi — Thức tỉnh Pathway, Hội thoại, HUD, 4 Panels & Tử trận
 > **Checkpoint 4:** Vào game tại *Shivering Candle*, nói chuyện với Già Làng chọn 1 trong 3 Pathway Spark, dùng đầy đủ HUD + 4 Panels (Trang bị Minecraft-style, Bản đồ, Bestiary, Quest), mua thuốc/vũ khí ở Shop, và trải nghiệm màn hình `You Have Fallen` → `Come Back`.
 
-- [ ] **Task 4.1 `[CORE]`: Server Actions Cơ bản (Chọn Pathway, Lưu Checkpoint, Túi đồ, Shop & Hồi sinh)**
+- [x] **Task 4.1 `[CORE]`: Server Actions Cơ bản (Chọn Pathway, Lưu Checkpoint, Túi đồ, Shop & Hồi sinh)**
   - **File tác động:** `src/lib/validations/gameplay.ts`, `src/app/actions/gameplay-actions.ts`
   - **Chi tiết thực hiện:**
     - Mọi action bắt đầu bằng `requireUser()` + `requireOwnedSaveSlot()` + Zod 4:
