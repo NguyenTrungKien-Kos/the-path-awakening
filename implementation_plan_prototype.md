@@ -132,7 +132,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 3: Lõi Game 2D Playable Đầu Tiên (Đồ họa & Âm thanh Tạm thời, Map LDtk & Điều khiển)
 > **Checkpoint 3 (Vertical Slice):** Bạn mở được màn hình `/play/[saveId]`, nhìn thấy nhân vật di chuyển `WASD`, phóng nhanh `Space`, vung kiếm `J`, bắn chiêu `K` trên bản đồ `Shivering Candle` với đồ họa pixel tạm thời và âm thanh `jsfxr`!
 
-- [ ] **Task 3.1 `[CORE]`: Hệ thống Manifest & Đồ họa Pixel Tạm thời (Swappable)**
+- [x] **Task 3.1 `[CORE]`: Hệ thống Manifest & Đồ họa Pixel Tạm thời (Swappable)**
   - **File tác động:** `src/lib/game/assets/manifest.ts`, `src/lib/game/assets/sprite-loader.ts`, `src/lib/game/assets/sprites-player-and-items.ts`, `src/lib/game/assets/sprites-world-and-enemies.ts`
   - **Chi tiết thực hiện:**
     - Xây dựng bảng đăng ký `ASSET_MANIFEST` ánh xạ tới `public/assets/sprites/<key>.png` kèm cờ `externalOverride` (khi bạn có ảnh PNG thật chỉ cần bật cờ này để thay thế).
