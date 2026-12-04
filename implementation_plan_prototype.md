@@ -251,7 +251,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 6: Trang `/codex` (`searchParams`) & Trung tâm Quyền lực Game Master (`/gm`)
 > **Checkpoint 6:** Đáp ứng đầy đủ các tiêu chí Web Full-stack của học phần: Tìm kiếm/lọc/phân trang bằng URL `searchParams` ở `/codex` & `/gm`, Trực quan hóa dữ liệu bằng 3 biểu đồ tại `/gm`, và GM chỉnh sửa trực tiếp hội thoại NPC / giá vật phẩm / phần thưởng / quái vật / xem log các Save bị xóa.
 
-- [ ] **Task 6.1 `[CORE]`: Xây dựng Trang `/codex` Tìm kiếm, Lọc & Phân trang qua URL `searchParams`**
+- [x] **Task 6.1 `[CORE]`: Xây dựng Trang `/codex` Tìm kiếm, Lọc & Phân trang qua URL `searchParams`**
   - **File tác động:** `src/lib/validations/search-params.ts`, `src/lib/validations/search-params.test.ts`, `src/lib/queries/codex-queries.ts`, `src/components/codex/codex-filter-bar.tsx`, `src/app/codex/page.tsx`
   - **Chi tiết thực hiện:**
     - Đọc `searchParams` bất đồng bộ theo Next.js 16.4 (`tab=monsters|items`, `q`, `category`, `page`), validate bằng Zod 4 và truy vấn Prisma (`skip`/`take`/`count`) phía server.
