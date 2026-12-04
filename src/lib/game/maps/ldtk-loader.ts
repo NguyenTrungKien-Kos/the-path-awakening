@@ -409,6 +409,57 @@ export function isRectWalkable(
   return true;
 }
 
+/**
+ * Moves an axis-aligned bounding box by `(dx, dy)`, resolving X and Y axes
+ * independently for smooth wall sliding against solid/water tiles.
+ */
+export function moveRectWithWallSlide(
+  map: ParsedGameMap,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  dx: number,
+  dy: number,
+): { x: number; y: number } {
+  let nextX = x;
+  let nextY = y;
+
+  if (dx !== 0) {
+    if (isRectWalkable(map, nextX + dx, nextY, width, height)) {
+      nextX += dx;
+    } else {
+      const step = Math.sign(dx);
+      const maxSteps = Math.ceil(Math.abs(dx));
+      for (let i = 0; i < maxSteps; i += 1) {
+        if (isRectWalkable(map, nextX + step, nextY, width, height)) {
+          nextX += step;
+        } else {
+          break;
+        }
+      }
+    }
+  }
+
+  if (dy !== 0) {
+    if (isRectWalkable(map, nextX, nextY + dy, width, height)) {
+      nextY += dy;
+    } else {
+      const step = Math.sign(dy);
+      const maxSteps = Math.ceil(Math.abs(dy));
+      for (let i = 0; i < maxSteps; i += 1) {
+        if (isRectWalkable(map, nextX, nextY + step, width, height)) {
+          nextY += step;
+        } else {
+          break;
+        }
+      }
+    }
+  }
+
+  return { x: nextX, y: nextY };
+}
+
 function rectsOverlap(
   ax: number,
   ay: number,

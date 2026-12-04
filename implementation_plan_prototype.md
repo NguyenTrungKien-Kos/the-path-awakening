@@ -212,7 +212,7 @@ Yêu cầu bắt buộc:
 ## GIAI ĐOẠN 5: Hoàn thiện Thế giới, Quái vật, 2 Boss & Chuỗi 7 Nhiệm vụ Chính (`MQ1`–`MQ7`)
 > **Checkpoint 5:** Bạn chơi liền mạch trọn bộ 7 nhiệm vụ chính (từ tìm mèo cho Luna → chữa bệnh → đuốc tím ở đền thờ → Iron Wood → Boss The Big Wrecker → thanh tẩy & hàn tinh thể vào kiếm → đạt Lv.15 hạ Boss Warlordz Lv.20 nhận danh hiệu Người Bảo Hộ Shivering Candle).
 
-- [ ] **Task 5.1 `[CORE]`: AI Quái vật (Thú hoang, Slime, Goblin) & Cơ chế Chiến đấu 2 Boss**
+- [x] **Task 5.1 `[CORE]`: AI Quái vật (Thú hoang, Slime, Goblin) & Cơ chế Chiến đấu 2 Boss**
   - **File tác động:** `src/lib/game/engine/monster-ai.ts`, `src/lib/game/engine/world-simulation.ts`
   - **Chi tiết thực hiện:**
     - AI tuần tra, truy đuổi, tấn công và tự hồi sinh khi chuyển khu vực để cày cấp.

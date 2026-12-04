@@ -1,0 +1,206 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  buildMonsterTemplateLookup,
+  findActiveBoss,
+  spawnMonstersForMap,
+  stepMonstersAndBosses,
+  THE_BIG_WRECKER_SLAM_WINDUP_SECONDS,
+} from "@/lib/game/engine/monster-ai";
+import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+
+function loadWorld() {
+  const filePath = path.resolve(
+    process.cwd(),
+    "public/assets/maps/world.ldtk.json",
+  );
+  return parseLdtkWorld(JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown);
+}
+
+describe("monster AI & 2 Boss combat mechanics", () => {
+  it("spawns regular monsters per zone and accompanies The Big Wrecker with Slime escorts", () => {
+    const world = loadWorld();
+    const templates = buildMonsterTemplateLookup();
+
+    const village = spawnMonstersForMap(
+      world.mapsById.shivering_candle,
+      templates,
+      1,
+    );
+    expect(village.monsters).toHaveLength(0);
+
+    const east = spawnMonstersForMap(
+      world.mapsById.east_late_night,
+      templates,
+      1,
+    );
+    const wrecker = east.monsters.find((m) => m.slug === "the-big-wrecker");
+    const escorts = east.monsters.filter((m) => m.isBossMinion);
+    expect(wrecker).toBeDefined();
+    expect(wrecker?.isBoss).toBe(true);
+    expect(escorts.length).toBeGreaterThanOrEqual(2);
+    expect(escorts.every((m) => m.slug === "green-slime")).toBe(true);
+  });
+
+  it("patrols when player is far, chases when close, and deals melee damage in reach", () => {
+    const world = loadWorld();
+    const templates = buildMonsterTemplateLookup();
+    const eastMap = world.mapsById.east_late_night;
+    const { monsters, nextEntityId } = spawnMonstersForMap(eastMap, templates, 1);
+
+    const wolf = monsters.find((m) => m.slug === "shadow-wolf");
+    expect(wolf).toBeDefined();
+    if (!wolf) return;
+
+    wolf.patrolWaitTimer = 0;
+    const startX = wolf.x;
+    const startY = wolf.y;
+
+    // Far player -> wolf stays in patrol state
+    const farResult = stepMonstersAndBosses({
+      map: eastMap,
+      monsters: [wolf],
+      enemyProjectiles: [],
+      telegraphs: [],
+      templates,
+      playerCenterX: 16,
+      playerCenterY: 16,
+      playerDef: 5,
+      dt: 0.05,
+      nextEntityId,
+    });
+    expect(wolf.aiState).toBe("patrol");
+    expect(Math.hypot(wolf.x - startX, wolf.y - startY)).toBeGreaterThan(0);
+    expect(farResult.playerDamageTaken).toBe(0);
+
+    // Move player into melee range -> chases & attacks
+    wolf.attackCooldown = 0;
+    const closeResult = stepMonstersAndBosses({
+      map: eastMap,
+      monsters: [wolf],
+      enemyProjectiles: [],
+      telegraphs: [],
+      templates,
+      playerCenterX: wolf.x + wolf.width / 2 + 12,
+      playerCenterY: wolf.y + wolf.height / 2,
+      playerDef: 4,
+      dt: 0.05,
+      nextEntityId: farResult.nextEntityId,
+    });
+    expect(wolf.aiState).toBe("chase");
+    expect(closeResult.playerHitOccurred).toBe(true);
+    expect(closeResult.playerDamageTaken).toBeGreaterThan(0);
+  });
+
+  it("executes The Big Wrecker leap-slam with red warning telegraph and summons Slime backup below 50% HP", () => {
+    const world = loadWorld();
+    const templates = buildMonsterTemplateLookup();
+    const eastMap = world.mapsById.east_late_night;
+    const { monsters, nextEntityId } = spawnMonstersForMap(eastMap, templates, 1);
+
+    const wrecker = monsters.find((m) => m.slug === "the-big-wrecker");
+    expect(wrecker).toBeDefined();
+    if (!wrecker) return;
+
+    wrecker.specialCooldown = 0;
+    wrecker.hp = Math.floor(wrecker.maxHp * 0.45);
+    const activeList = [wrecker];
+    const telegraphs: Parameters<typeof stepMonstersAndBosses>[0]["telegraphs"] = [];
+
+    const playerX = wrecker.x + wrecker.width / 2 + 24;
+    const playerY = wrecker.y + wrecker.height / 2;
+
+    const windupRes = stepMonstersAndBosses({
+      map: eastMap,
+      monsters: activeList,
+      enemyProjectiles: [],
+      telegraphs,
+      templates,
+      playerCenterX: playerX,
+      playerCenterY: playerY,
+      playerDef: 5,
+      dt: 0.05,
+      nextEntityId,
+    });
+
+    expect(wrecker.aiState).toBe("windup");
+    expect(telegraphs).toHaveLength(1);
+    expect(telegraphs[0]?.kind).toBe("slam-warning");
+    expect(activeList.some((m) => m.slug === "green-slime" && m.isBossMinion)).toBe(
+      true,
+    );
+
+    // Advance past windup duration so the slam detonates
+    let currNextId = windupRes.nextEntityId;
+    let totalSlamDamage = 0;
+    let detonated = false;
+    const steps = Math.ceil((THE_BIG_WRECKER_SLAM_WINDUP_SECONDS + 0.1) / 0.05);
+    for (let i = 0; i < steps; i += 1) {
+      const res = stepMonstersAndBosses({
+        map: eastMap,
+        monsters: activeList,
+        enemyProjectiles: [],
+        telegraphs,
+        templates,
+        playerCenterX: playerX,
+        playerCenterY: playerY,
+        playerDef: 5,
+        dt: 0.05,
+        nextEntityId: currNextId,
+      });
+      currNextId = res.nextEntityId;
+      if (res.slamDetonations.length > 0) {
+        detonated = true;
+        totalSlamDamage += res.playerDamageTaken;
+      }
+    }
+
+    expect(detonated).toBe(true);
+    expect(totalSlamDamage).toBeGreaterThan(0);
+    expect(telegraphs).toHaveLength(0);
+  });
+
+  it("fires Warlordz purple Phantomite beam burst and exposes active Boss for large HP bar", () => {
+    const world = loadWorld();
+    const templates = buildMonsterTemplateLookup();
+    const templeMap = world.mapsById.ancient_temple;
+    const { monsters, nextEntityId } = spawnMonstersForMap(
+      templeMap,
+      templates,
+      1,
+    );
+
+    const warlordz = monsters.find((m) => m.slug === "warlordz");
+    expect(warlordz).toBeDefined();
+    if (!warlordz) return;
+
+    warlordz.specialCooldown = 0;
+    const enemyProjectiles: Parameters<typeof stepMonstersAndBosses>[0]["enemyProjectiles"] =
+      [];
+
+    const playerX = warlordz.x + warlordz.width / 2 + 80;
+    const playerY = warlordz.y + warlordz.height / 2;
+
+    const activeBoss = findActiveBoss(monsters, playerX, playerY);
+    expect(activeBoss?.slug).toBe("warlordz");
+
+    const stepRes = stepMonstersAndBosses({
+      map: templeMap,
+      monsters: [warlordz],
+      enemyProjectiles,
+      telegraphs: [],
+      templates,
+      playerCenterX: playerX,
+      playerCenterY: playerY,
+      playerDef: 10,
+      dt: 0.05,
+      nextEntityId,
+    });
+
+    expect(stepRes.beamCastPositions).toHaveLength(1);
+    expect(enemyProjectiles).toHaveLength(3);
+    expect(enemyProjectiles.every((p) => p.kind === "phantomite-beam")).toBe(true);
+    expect(enemyProjectiles.every((p) => p.color === "#a855f7")).toBe(true);
+  });
+});

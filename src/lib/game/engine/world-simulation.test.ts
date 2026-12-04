@@ -147,4 +147,100 @@ describe("2D world simulation engine", () => {
     expect(step.sounds).toEqual([]);
     expect(sim.projectiles).toHaveLength(0);
   });
+
+  it("kills monsters with sword/skills, grants EXP & coins, and respawns monsters on map transition", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "BLOOMUS",
+        currentMap: "east_late_night",
+        baseAtk: 120,
+        mana: 100,
+        maxMana: 100,
+      }),
+    );
+
+    const wolf = sim.monsters.find((m) => m.slug === "shadow-wolf");
+    expect(wolf).toBeDefined();
+    if (!wolf) return;
+
+    // Position player right to the left of the wolf facing right
+    sim.player.x = wolf.x - 16;
+    sim.player.y = wolf.y;
+    sim.player.facing = "right";
+
+    const killStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, right: true, attackPressed: true },
+      0.016,
+    );
+
+    expect(killStep.defeatedMonsters).toHaveLength(1);
+    expect(killStep.defeatedMonsters[0]?.slug).toBe("shadow-wolf");
+    expect(killStep.expEarned).toBeGreaterThan(0);
+    expect(sim.coins.length).toBeGreaterThanOrEqual(1);
+
+    // Walk back through West gate of east_late_night -> shivering_candle, then re-enter east_late_night
+    const totalEastBeforeReturn = sim.monsters.filter((m) => m.hp > 0).length;
+    const toVillagePortal = world.mapsById.east_late_night.portals.find(
+      (p) => p.targetMap === "shivering_candle",
+    );
+    expect(toVillagePortal).toBeDefined();
+    if (!toVillagePortal) return;
+
+    sim.player.x = toVillagePortal.x;
+    sim.player.y = toVillagePortal.y;
+    const toVillage = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(toVillage.mapChangedTo).toBe("shivering_candle");
+    expect(sim.monsters).toHaveLength(0);
+
+    const toEastPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "east_late_night",
+    );
+    expect(toEastPortal).toBeDefined();
+    if (!toEastPortal) return;
+
+    sim.player.portalCooldown = 0;
+    sim.player.x = toEastPortal.x;
+    sim.player.y = toEastPortal.y;
+    const backEast = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(backEast.mapChangedTo).toBe("east_late_night");
+    expect(sim.monsters.length).toBeGreaterThan(totalEastBeforeReturn);
+  });
+
+  it("applies Bloomus Seed Grow slow on monsters hit by skill K", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "BLOOMUS",
+        currentMap: "east_late_night",
+        baseAtk: 8,
+        mana: 100,
+        maxMana: 100,
+      }),
+    );
+
+    const target = sim.monsters.find((m) => m.slug === "green-slime");
+    expect(target).toBeDefined();
+    if (!target) return;
+
+    sim.player.x = target.x - 28;
+    sim.player.y = target.y;
+    sim.player.facing = "right";
+
+    stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, right: true, skillPressed: true },
+      0.016,
+    );
+    for (let i = 0; i < 12; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.02);
+    }
+
+    expect(target.hp).toBeLessThan(target.maxHp);
+    expect(target.slowTimer).toBeGreaterThan(0);
+    expect(target.slowFactor).toBeLessThan(1);
+  });
 });

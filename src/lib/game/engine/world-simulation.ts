@@ -1,19 +1,35 @@
-import type { PathwayType } from "@/generated/prisma/enums";
+import type { MonsterCategory, PathwayType } from "@/generated/prisma/enums";
 import type { SoundEffectKey } from "@/lib/game/audio/sound-engine";
+import {
+  buildMonsterTemplateLookup,
+  type EnemyProjectile,
+  type MonsterInstance,
+  type MonsterTemplate,
+  type MonsterTemplateInput,
+  applyMonsterCrowdControl,
+  spawnMonstersForMap,
+  stepMonstersAndBosses,
+  type TelegraphZone,
+} from "@/lib/game/engine/monster-ai";
 import {
   findPortalAtRect,
   isRectWalkable,
+  moveRectWithWallSlide,
   resolvePortalDestination,
 } from "@/lib/game/maps/ldtk-loader";
 import type { ParsedGameMap, ParsedWorldMaps } from "@/lib/game/maps/ldtk-types";
 import {
   type ActivePathway,
+  applyExpGain,
   BASIC_ATTACK_COOLDOWN_SECONDS,
   calculateDamage,
   computeEffectiveStats,
   DASH_COOLDOWN_SECONDS,
+  getElementalSynergyMultiplier,
+  getPathwaySkill,
   performBasicSwordAttack,
   regenerateMana,
+  rollMonsterLoot,
   tryCastPathwaySkill,
   tryDash,
 } from "@/lib/game/mechanics";
@@ -48,6 +64,10 @@ export interface PlayerSimulationState {
   maxMana: number;
   baseAtk: number;
   baseDef: number;
+  weaponAtkBonus: number;
+  weaponDefBonus: number;
+  armorDefBonus: number;
+  weaponInfusedPathway: PathwayType;
   coin: number;
   isWorldPurified: boolean;
   x: number;
@@ -78,6 +98,10 @@ export interface SkillProjectile {
   damage: number;
   explosionRadiusPx: number;
   piercing: boolean;
+  knockbackPx: number;
+  slowFactor: number;
+  slowDurationSeconds: number;
+  hitMonsterIds: number[];
 }
 
 export interface DroppedCoin {
@@ -100,10 +124,23 @@ export interface VisualEffect {
   text?: string;
 }
 
+export interface DefeatedMonsterEvent {
+  slug: string;
+  name: string;
+  category: MonsterCategory;
+  isBoss: boolean;
+  expReward: number;
+  droppedItemSlug: string | null;
+}
+
 export interface WorldSimulationState {
   world: ParsedWorldMaps;
   currentMapId: string;
+  monsterTemplates: Readonly<Record<string, MonsterTemplate>>;
   player: PlayerSimulationState;
+  monsters: MonsterInstance[];
+  enemyProjectiles: EnemyProjectile[];
+  telegraphs: TelegraphZone[];
   projectiles: SkillProjectile[];
   coins: DroppedCoin[];
   effects: VisualEffect[];
@@ -115,6 +152,10 @@ export interface SimulationStepResult {
   sounds: SoundEffectKey[];
   pickedCoins: number;
   mapChangedTo: string | null;
+  defeatedMonsters: DefeatedMonsterEvent[];
+  expEarned: number;
+  levelsGained: number;
+  playerDied: boolean;
 }
 
 export interface InitialSimulationPlayer {
@@ -128,6 +169,10 @@ export interface InitialSimulationPlayer {
   maxMana: number;
   baseAtk: number;
   baseDef: number;
+  weaponAtkBonus?: number;
+  weaponDefBonus?: number;
+  armorDefBonus?: number;
+  weaponInfusedPathway?: PathwayType;
   coin: number;
   isWorldPurified: boolean;
   currentMap: string;
@@ -172,6 +217,7 @@ function resolveInitialSpawn(
 export function createWorldSimulation(
   world: ParsedWorldMaps,
   initialPlayer: InitialSimulationPlayer,
+  monsterDefinitions?: readonly MonsterTemplateInput[],
 ): WorldSimulationState {
   const spawn = resolveInitialSpawn(
     world,
@@ -179,10 +225,13 @@ export function createWorldSimulation(
     initialPlayer.posX,
     initialPlayer.posY,
   );
+  const monsterTemplates = buildMonsterTemplateLookup(monsterDefinitions);
+  const initialSpawn = spawnMonstersForMap(spawn.map, monsterTemplates, 1);
 
   return {
     world,
     currentMapId: spawn.map.id,
+    monsterTemplates,
     player: {
       characterName: initialPlayer.characterName,
       pathway: initialPlayer.pathway,
@@ -194,6 +243,10 @@ export function createWorldSimulation(
       maxMana: initialPlayer.maxMana,
       baseAtk: initialPlayer.baseAtk,
       baseDef: initialPlayer.baseDef,
+      weaponAtkBonus: initialPlayer.weaponAtkBonus ?? 0,
+      weaponDefBonus: initialPlayer.weaponDefBonus ?? 0,
+      armorDefBonus: initialPlayer.armorDefBonus ?? 0,
+      weaponInfusedPathway: initialPlayer.weaponInfusedPathway ?? "NONE",
       coin: initialPlayer.coin,
       isWorldPurified: initialPlayer.isWorldPurified,
       x: spawn.x,
@@ -210,12 +263,33 @@ export function createWorldSimulation(
       skillCooldown: 0,
       portalCooldown: 0,
     },
+    monsters: initialSpawn.monsters,
+    enemyProjectiles: [],
+    telegraphs: [],
     projectiles: [],
     coins: [],
     effects: [],
     elapsedTime: 0,
-    nextEntityId: 1,
+    nextEntityId: initialSpawn.nextEntityId,
   };
+}
+
+/**
+ * Respawns all monsters for the current active map (used on area transition or revive).
+ */
+export function respawnMonstersForCurrentMap(state: WorldSimulationState): void {
+  const map = state.world.mapsById[state.currentMapId];
+  if (!map) {
+    state.monsters = [];
+    state.enemyProjectiles = [];
+    state.telegraphs = [];
+    return;
+  }
+  const spawned = spawnMonstersForMap(map, state.monsterTemplates, state.nextEntityId);
+  state.monsters = spawned.monsters;
+  state.nextEntityId = spawned.nextEntityId;
+  state.enemyProjectiles = [];
+  state.telegraphs = [];
 }
 
 /**
@@ -251,43 +325,7 @@ export function moveWithWallSlide(
   dx: number,
   dy: number,
 ): { x: number; y: number } {
-  let nextX = x;
-  let nextY = y;
-
-  if (dx !== 0) {
-    if (isRectWalkable(map, nextX + dx, nextY, width, height)) {
-      nextX += dx;
-    } else {
-      // Slide cleanly to tile boundary when pressing against a wall
-      const step = Math.sign(dx);
-      const maxSteps = Math.ceil(Math.abs(dx));
-      for (let i = 0; i < maxSteps; i += 1) {
-        if (isRectWalkable(map, nextX + step, nextY, width, height)) {
-          nextX += step;
-        } else {
-          break;
-        }
-      }
-    }
-  }
-
-  if (dy !== 0) {
-    if (isRectWalkable(map, nextX, nextY + dy, width, height)) {
-      nextY += dy;
-    } else {
-      const step = Math.sign(dy);
-      const maxSteps = Math.ceil(Math.abs(dy));
-      for (let i = 0; i < maxSteps; i += 1) {
-        if (isRectWalkable(map, nextX, nextY + step, width, height)) {
-          nextY += step;
-        } else {
-          break;
-        }
-      }
-    }
-  }
-
-  return { x: nextX, y: nextY };
+  return moveRectWithWallSlide(map, x, y, width, height, dx, dy);
 }
 
 function resolveFacingFromInput(
@@ -340,10 +378,228 @@ function pushEffect(
   state.nextEntityId += 1;
 }
 
+function getPlayerCombatStats(player: PlayerSimulationState) {
+  return computeEffectiveStats({
+    baseAtk: player.baseAtk,
+    baseDef: player.baseDef,
+    maxHp: player.maxHp,
+    maxMana: player.maxMana,
+    weaponAtkBonus: player.weaponAtkBonus,
+    weaponDefBonus: player.weaponDefBonus,
+    armorDefBonus: player.armorDefBonus,
+    weaponInfusedPathway: player.weaponInfusedPathway,
+    playerPathway: player.pathway,
+  });
+}
+
+function applyDamageToMonster(
+  state: WorldSimulationState,
+  monster: MonsterInstance,
+  rawAtk: number,
+  skillMultiplier: number,
+  knockbackPx: number,
+  slowFactor: number,
+  slowDurationSeconds: number,
+  sourceX: number,
+  sourceY: number,
+  sounds: SoundEffectKey[],
+  defeatedMonsters: DefeatedMonsterEvent[],
+): { expAwarded: number; levelsGained: number } {
+  if (monster.hp <= 0) {
+    return { expAwarded: 0, levelsGained: 0 };
+  }
+
+  const player = state.player;
+  const elementalMultiplier = getElementalSynergyMultiplier(
+    player.pathway,
+    player.weaponInfusedPathway,
+    monster.category,
+  );
+  const damage = calculateDamage({
+    rawAtk,
+    targetDef: monster.def,
+    skillMultiplier,
+    elementalMultiplier,
+  });
+
+  monster.hp = Math.max(0, monster.hp - damage);
+  monster.hitFlashTimer = 0.14;
+
+  const monsterCenterX = monster.x + monster.width / 2;
+  const monsterCenterY = monster.y + monster.height / 2;
+  applyMonsterCrowdControl(
+    monster,
+    monsterCenterX - sourceX,
+    monsterCenterY - sourceY,
+    knockbackPx,
+    slowFactor,
+    slowDurationSeconds,
+  );
+
+  sounds.push("hit");
+  pushEffect(state, {
+    kind: "text",
+    x: monsterCenterX,
+    y: monster.y - 4,
+    radius: 0,
+    color: "#fca5a5",
+    ttl: 0.55,
+    maxTtl: 0.55,
+    text: `-${damage}`,
+  });
+
+  if (monster.hp > 0) {
+    return { expAwarded: 0, levelsGained: 0 };
+  }
+
+  const loot = rollMonsterLoot(monster);
+  if (loot.coins > 0) {
+    spawnCoinDrop(state, monsterCenterX - 8, monsterCenterY - 8, loot.coins);
+  }
+
+  defeatedMonsters.push({
+    slug: monster.slug,
+    name: monster.name,
+    category: monster.category,
+    isBoss: monster.isBoss,
+    expReward: monster.expReward,
+    droppedItemSlug: loot.droppedItemSlug,
+  });
+
+  const levelResult = applyExpGain(
+    {
+      level: player.level,
+      exp: player.exp,
+      hp: player.hp,
+      maxHp: player.maxHp,
+      mana: player.mana,
+      maxMana: player.maxMana,
+      baseAtk: player.baseAtk,
+      baseDef: player.baseDef,
+    },
+    monster.expReward,
+  );
+
+  player.level = levelResult.level;
+  player.exp = levelResult.exp;
+  player.hp = levelResult.hp;
+  player.maxHp = levelResult.maxHp;
+  player.mana = levelResult.mana;
+  player.maxMana = levelResult.maxMana;
+  player.baseAtk = levelResult.baseAtk;
+  player.baseDef = levelResult.baseDef;
+
+  if (levelResult.levelsGained > 0) {
+    sounds.push("level-up");
+    pushEffect(state, {
+      kind: "text",
+      x: player.x + player.width / 2,
+      y: player.y - 12,
+      radius: 0,
+      color: "#fde047",
+      ttl: 1.1,
+      maxTtl: 1.1,
+      text: `LEVEL ${player.level}!`,
+    });
+  }
+
+  return {
+    expAwarded: monster.expReward,
+    levelsGained: levelResult.levelsGained,
+  };
+}
+
+function triggerProjectileImpact(
+  state: WorldSimulationState,
+  proj: SkillProjectile,
+  rawAtk: number,
+  sounds: SoundEffectKey[],
+  defeatedMonsters: DefeatedMonsterEvent[],
+): { expEarned: number; levelsGained: number } {
+  const impactX = proj.x + 8;
+  const impactY = proj.y + 8;
+  let expEarned = 0;
+  let levelsGained = 0;
+
+  if (proj.pathway === "FLAMUS") {
+    pushEffect(state, {
+      kind: "explosion",
+      x: impactX,
+      y: impactY,
+      radius: proj.explosionRadiusPx,
+      color: getSkillColor(proj.pathway),
+      ttl: 0.28,
+      maxTtl: 0.28,
+    });
+
+    const spec = getPathwaySkill("FLAMUS");
+    const multiplier = spec?.damageMultiplier ?? 1.85;
+    for (const monster of state.monsters) {
+      if (monster.hp <= 0) continue;
+      const mx = monster.x + monster.width / 2;
+      const my = monster.y + monster.height / 2;
+      if (Math.hypot(mx - impactX, my - impactY) <= proj.explosionRadiusPx + monster.width * 0.5) {
+        const res = applyDamageToMonster(
+          state,
+          monster,
+          rawAtk,
+          multiplier,
+          proj.knockbackPx,
+          1,
+          0,
+          impactX,
+          impactY,
+          sounds,
+          defeatedMonsters,
+        );
+        expEarned += res.expAwarded;
+        levelsGained += res.levelsGained;
+      }
+    }
+  } else if (proj.pathway === "BLOOMUS") {
+    pushEffect(state, {
+      kind: "roots",
+      x: impactX,
+      y: impactY,
+      radius: proj.explosionRadiusPx,
+      color: getSkillColor(proj.pathway),
+      ttl: 0.45,
+      maxTtl: 0.45,
+    });
+
+    const spec = getPathwaySkill("BLOOMUS");
+    const multiplier = spec?.damageMultiplier ?? 1.4;
+    for (const monster of state.monsters) {
+      if (monster.hp <= 0) continue;
+      const mx = monster.x + monster.width / 2;
+      const my = monster.y + monster.height / 2;
+      if (Math.hypot(mx - impactX, my - impactY) <= proj.explosionRadiusPx + monster.width * 0.5) {
+        const res = applyDamageToMonster(
+          state,
+          monster,
+          rawAtk,
+          multiplier,
+          proj.knockbackPx,
+          proj.slowFactor,
+          proj.slowDurationSeconds,
+          impactX,
+          impactY,
+          sounds,
+          defeatedMonsters,
+        );
+        expEarned += res.expAwarded;
+        levelsGained += res.levelsGained;
+      }
+    }
+  }
+
+  return { expEarned, levelsGained };
+}
+
 /**
  * Advances the 2D world simulation by `deltaSeconds` (clamped for stability).
  * Handles WASD movement, wall sliding, Space dash, J sword slash, K Pathway skill,
- * passive Mana regeneration, Coin pickup, and MapPortal transitions.
+ * passive Mana regeneration, Monster/Boss AI & combat, Coin pickup, and MapPortal transitions.
  */
 export function stepWorldSimulation(
   state: WorldSimulationState,
@@ -356,6 +612,10 @@ export function stepWorldSimulation(
   const sounds: SoundEffectKey[] = [];
   let pickedCoins = 0;
   let mapChangedTo: string | null = null;
+  const defeatedMonsters: DefeatedMonsterEvent[] = [];
+  let expEarned = 0;
+  let levelsGained = 0;
+  let playerDied = false;
 
   // Always tick active visual effects
   state.effects = state.effects
@@ -364,12 +624,28 @@ export function stepWorldSimulation(
 
   const player = state.player;
   if (player.hp <= 0) {
-    return { sounds, pickedCoins, mapChangedTo };
+    return {
+      sounds,
+      pickedCoins,
+      mapChangedTo,
+      defeatedMonsters,
+      expEarned,
+      levelsGained,
+      playerDied,
+    };
   }
 
   const currentMap = state.world.mapsById[state.currentMapId];
   if (!currentMap) {
-    return { sounds, pickedCoins, mapChangedTo };
+    return {
+      sounds,
+      pickedCoins,
+      mapChangedTo,
+      defeatedMonsters,
+      expEarned,
+      levelsGained,
+      playerDied,
+    };
   }
 
   // Tick cooldowns & passive Mana regen
@@ -383,6 +659,8 @@ export function stepWorldSimulation(
 
   const { vx, vy, facing } = resolveFacingFromInput(input, player.facing);
   player.facing = facing;
+
+  const combatStats = getPlayerCombatStats(player);
 
   // Dash (Space - 12 Mana)
   if (input.dashPressed && player.dashCooldown <= 0 && player.dashTimer <= 0) {
@@ -429,6 +707,9 @@ export function stepWorldSimulation(
     player.y = moved.y;
   }
 
+  const playerCenterX = player.x + player.width / 2;
+  const playerCenterY = player.y + player.height / 2;
+
   // Basic Sword Slash (J - 0 Mana)
   if (input.attackPressed && player.swingCooldown <= 0) {
     const slash = performBasicSwordAttack(player.mana);
@@ -438,15 +719,41 @@ export function stepWorldSimulation(
     sounds.push("slash");
 
     const [fx, fy] = FACING_VECTORS[player.facing];
+    const slashCenterX = playerCenterX + fx * 15;
+    const slashCenterY = playerCenterY + fy * 15;
     pushEffect(state, {
       kind: "slash",
-      x: player.x + player.width / 2 + fx * 14,
-      y: player.y + player.height / 2 + fy * 14,
+      x: slashCenterX,
+      y: slashCenterY,
       radius: 12,
       color: "#fef08a",
       ttl: 0.16,
       maxTtl: 0.16,
     });
+
+    for (const monster of state.monsters) {
+      if (monster.hp <= 0) continue;
+      const mx = monster.x + monster.width / 2;
+      const my = monster.y + monster.height / 2;
+      const hitReach = 18 + monster.width * 0.5;
+      if (Math.hypot(mx - slashCenterX, my - slashCenterY) <= hitReach) {
+        const res = applyDamageToMonster(
+          state,
+          monster,
+          combatStats.totalAtk,
+          1,
+          16,
+          1,
+          0,
+          playerCenterX,
+          playerCenterY,
+          sounds,
+          defeatedMonsters,
+        );
+        expEarned += res.expAwarded;
+        levelsGained += res.levelsGained;
+      }
+    }
   }
 
   // Pathway Skill (K - 16-20 Mana)
@@ -458,15 +765,8 @@ export function stepWorldSimulation(
       sounds.push(getSkillSound(cast.skill.pathway));
 
       const [fx, fy] = FACING_VECTORS[player.facing];
-      const stats = computeEffectiveStats({
-        baseAtk: player.baseAtk,
-        baseDef: player.baseDef,
-        maxHp: player.maxHp,
-        maxMana: player.maxMana,
-        playerPathway: player.pathway,
-      });
       const damage = calculateDamage({
-        rawAtk: stats.totalAtk,
+        rawAtk: combatStats.totalAtk,
         targetDef: 0,
         skillMultiplier: cast.skill.damageMultiplier,
       });
@@ -475,8 +775,8 @@ export function stepWorldSimulation(
         id: state.nextEntityId,
         pathway: cast.skill.pathway,
         spriteKey: cast.skill.spriteKey,
-        x: player.x + player.width / 2 - 8 + fx * 10,
-        y: player.y + player.height / 2 - 8 + fy * 10,
+        x: playerCenterX - 8 + fx * 10,
+        y: playerCenterY - 8 + fy * 10,
         vx: fx * cast.skill.projectileSpeed,
         vy: fy * cast.skill.projectileSpeed,
         distanceTraveled: 0,
@@ -484,12 +784,16 @@ export function stepWorldSimulation(
         damage,
         explosionRadiusPx: cast.skill.explosionRadiusPx,
         piercing: cast.skill.piercing,
+        knockbackPx: cast.skill.knockbackPx,
+        slowFactor: cast.skill.slowFactor,
+        slowDurationSeconds: cast.skill.slowDurationSeconds,
+        hitMonsterIds: [],
       });
       state.nextEntityId += 1;
     }
   }
 
-  // Advance projectiles & trigger impact effects on walls or max range
+  // Advance player Pathway projectiles & resolve monster hits / wall impacts
   const survivingProjectiles: SkillProjectile[] = [];
   for (const proj of state.projectiles) {
     const stepX = proj.vx * dt;
@@ -498,31 +802,55 @@ export function stepWorldSimulation(
     const nextY = proj.y + stepY;
     const traveled = proj.distanceTraveled + Math.hypot(stepX, stepY);
 
+    const projCenterX = nextX + 8;
+    const projCenterY = nextY + 8;
+
+    let collidedMonster: MonsterInstance | null = null;
+    for (const monster of state.monsters) {
+      if (monster.hp <= 0) continue;
+      if (proj.hitMonsterIds.includes(monster.id)) continue;
+
+      const mx = monster.x + monster.width / 2;
+      const my = monster.y + monster.height / 2;
+      if (Math.hypot(mx - projCenterX, my - projCenterY) <= 8 + monster.width * 0.5) {
+        if (proj.piercing) {
+          proj.hitMonsterIds.push(monster.id);
+          const spec = getPathwaySkill(proj.pathway);
+          const res = applyDamageToMonster(
+            state,
+            monster,
+            combatStats.totalAtk,
+            spec?.damageMultiplier ?? 1.5,
+            proj.knockbackPx,
+            proj.slowFactor,
+            proj.slowDurationSeconds,
+            projCenterX - proj.vx * 0.05,
+            projCenterY - proj.vy * 0.05,
+            sounds,
+            defeatedMonsters,
+          );
+          expEarned += res.expAwarded;
+          levelsGained += res.levelsGained;
+        } else {
+          collidedMonster = monster;
+          break;
+        }
+      }
+    }
+
     const hitsWall = !isRectWalkable(currentMap, nextX + 3, nextY + 3, 10, 10);
     const expired = traveled >= proj.maxRange;
 
-    if (hitsWall || expired) {
-      if (proj.pathway === "FLAMUS") {
-        pushEffect(state, {
-          kind: "explosion",
-          x: proj.x + 8,
-          y: proj.y + 8,
-          radius: proj.explosionRadiusPx,
-          color: getSkillColor(proj.pathway),
-          ttl: 0.28,
-          maxTtl: 0.28,
-        });
-      } else if (proj.pathway === "BLOOMUS") {
-        pushEffect(state, {
-          kind: "roots",
-          x: proj.x + 8,
-          y: proj.y + 8,
-          radius: proj.explosionRadiusPx,
-          color: getSkillColor(proj.pathway),
-          ttl: 0.45,
-          maxTtl: 0.45,
-        });
-      }
+    if (collidedMonster || hitsWall || expired) {
+      const impactRes = triggerProjectileImpact(
+        state,
+        { ...proj, x: nextX, y: nextY },
+        combatStats.totalAtk,
+        sounds,
+        defeatedMonsters,
+      );
+      expEarned += impactRes.expEarned;
+      levelsGained += impactRes.levelsGained;
       continue;
     }
 
@@ -535,14 +863,91 @@ export function stepWorldSimulation(
   }
   state.projectiles = survivingProjectiles;
 
+  // Prune defeated monsters before AI step
+  state.monsters = state.monsters.filter((m) => m.hp > 0);
+
+  // Advance Monster & Boss AI
+  const aiResult = stepMonstersAndBosses({
+    map: currentMap,
+    monsters: state.monsters,
+    enemyProjectiles: state.enemyProjectiles,
+    telegraphs: state.telegraphs,
+    templates: state.monsterTemplates,
+    playerCenterX,
+    playerCenterY,
+    playerDef: combatStats.totalDef,
+    dt,
+    nextEntityId: state.nextEntityId,
+  });
+  state.nextEntityId = aiResult.nextEntityId;
+
+  for (const slam of aiResult.slamDetonations) {
+    sounds.push("hit");
+    pushEffect(state, {
+      kind: "explosion",
+      x: slam.x,
+      y: slam.y,
+      radius: slam.radius,
+      color: "#ef4444",
+      ttl: 0.35,
+      maxTtl: 0.35,
+    });
+  }
+
+  for (const beamPos of aiResult.beamCastPositions) {
+    pushEffect(state, {
+      kind: "explosion",
+      x: beamPos.x,
+      y: beamPos.y,
+      radius: 20,
+      color: "#a855f7",
+      ttl: 0.25,
+      maxTtl: 0.25,
+    });
+  }
+
+  if (aiResult.playerHitOccurred && aiResult.playerDamageTaken > 0) {
+    player.hp = Math.max(0, player.hp - aiResult.playerDamageTaken);
+    sounds.push("hit");
+    pushEffect(state, {
+      kind: "text",
+      x: playerCenterX,
+      y: player.y - 6,
+      radius: 0,
+      color: "#ef4444",
+      ttl: 0.65,
+      maxTtl: 0.65,
+      text: `-${aiResult.playerDamageTaken}`,
+    });
+
+    if (aiResult.playerHitKnockbackX !== 0 || aiResult.playerHitKnockbackY !== 0) {
+      const nudged = moveWithWallSlide(
+        currentMap,
+        player.x,
+        player.y,
+        player.width,
+        player.height,
+        aiResult.playerHitKnockbackX,
+        aiResult.playerHitKnockbackY,
+      );
+      player.x = nudged.x;
+      player.y = nudged.y;
+    }
+
+    if (player.hp <= 0) {
+      sounds.push("death");
+      playerDied = true;
+    }
+  }
+
   // Coin pickups
-  const playerCenterX = player.x + player.width / 2;
-  const playerCenterY = player.y + player.height / 2;
+  const postMoveCenterX = player.x + player.width / 2;
+  const postMoveCenterY = player.y + player.height / 2;
   const remainingCoins: DroppedCoin[] = [];
   for (const coin of state.coins) {
     const dist = Math.hypot(
-      playerCenterX - (coin.x + 8),
-      playerCenterY - (coin.y + 8),
+      postMoveCenterX - (coin.x + 8),
+      postMoveCenterY - (coin.y + 8),
     );
     if (dist <= 16) {
       player.coin += coin.amount;
@@ -564,8 +969,8 @@ export function stepWorldSimulation(
   }
   state.coins = remainingCoins;
 
-  // Map portal traversal
-  if (player.portalCooldown <= 0) {
+  // Map portal traversal (auto-respawns monsters in target zone for leveling)
+  if (player.hp > 0 && player.portalCooldown <= 0) {
     const portal = findPortalAtRect(
       currentMap,
       player.x,
@@ -583,6 +988,7 @@ export function stepWorldSimulation(
         player.portalCooldown = PORTAL_COOLDOWN_SECONDS;
         state.projectiles = [];
         state.coins = [];
+        respawnMonstersForCurrentMap(state);
         mapChangedTo = dest.targetMap.id;
       }
     }
@@ -592,5 +998,9 @@ export function stepWorldSimulation(
     sounds,
     pickedCoins,
     mapChangedTo,
+    defeatedMonsters,
+    expEarned,
+    levelsGained,
+    playerDied,
   };
 }

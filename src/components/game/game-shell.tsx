@@ -159,6 +159,22 @@ function selectDialogueContext(
   };
 }
 
+function getEquippedCombatBonuses(items: readonly InventoryItemEntry[]): {
+  weaponAtkBonus: number;
+  weaponDefBonus: number;
+  armorDefBonus: number;
+  weaponInfusedPathway: PathwayType;
+} {
+  const weapon = items.find((item) => item.isEquipped && item.type === "WEAPON");
+  const armor = items.find((item) => item.isEquipped && item.type === "ARMOR");
+  return {
+    weaponAtkBonus: weapon?.atkBonus ?? 0,
+    weaponDefBonus: weapon?.defBonus ?? 0,
+    armorDefBonus: armor?.defBonus ?? 0,
+    weaponInfusedPathway: weapon?.infusedPathway ?? "NONE",
+  };
+}
+
 /**
  * Coordinates the 2D Canvas engine with the HUD, Visual Novel dialogues,
  * Pathway Spark selector, NPC Shops, Minecraft-style Inventory, World Map,
@@ -172,23 +188,30 @@ export function GameShell({
   monsters,
   dialogues,
 }: GameShellProps) {
-  const [canvasInitialPlayer] = React.useState<InitialSimulationPlayer>(() => ({
-    characterName: initialSave.characterName,
-    pathway: initialSave.pathway,
-    level: initialSave.level,
-    exp: initialSave.exp,
-    hp: initialSave.hp,
-    maxHp: initialSave.maxHp,
-    mana: initialSave.mana,
-    maxMana: initialSave.maxMana,
-    baseAtk: initialSave.baseAtk,
-    baseDef: initialSave.baseDef,
-    coin: initialSave.coin,
-    isWorldPurified: initialSave.isWorldPurified,
-    currentMap: initialSave.currentMap,
-    posX: initialSave.posX,
-    posY: initialSave.posY,
-  }));
+  const [canvasInitialPlayer] = React.useState<InitialSimulationPlayer>(() => {
+    const equipped = getEquippedCombatBonuses(initialInventory);
+    return {
+      characterName: initialSave.characterName,
+      pathway: initialSave.pathway,
+      level: initialSave.level,
+      exp: initialSave.exp,
+      hp: initialSave.hp,
+      maxHp: initialSave.maxHp,
+      mana: initialSave.mana,
+      maxMana: initialSave.maxMana,
+      baseAtk: initialSave.baseAtk,
+      baseDef: initialSave.baseDef,
+      weaponAtkBonus: equipped.weaponAtkBonus,
+      weaponDefBonus: equipped.weaponDefBonus,
+      armorDefBonus: equipped.armorDefBonus,
+      weaponInfusedPathway: equipped.weaponInfusedPathway,
+      coin: initialSave.coin,
+      isWorldPurified: initialSave.isWorldPurified,
+      currentMap: initialSave.currentMap,
+      posX: initialSave.posX,
+      posY: initialSave.posY,
+    };
+  });
 
   const [player, setPlayer] = React.useState<GameShellSaveData>(initialSave);
   const [inventory, setInventory] =
@@ -214,6 +237,7 @@ export function GameShell({
   >(undefined);
 
   const syncedCoinRef = React.useRef(initialSave.coin);
+  const pendingExpRef = React.useRef(0);
   const lastMapRef = React.useRef(initialSave.currentMap);
   const latestPosRef = React.useRef({
     currentMap: initialSave.currentMap,
@@ -237,7 +261,8 @@ export function GameShell({
   const persistCheckpoint = React.useCallback(
     async (override?: Partial<typeof latestPosRef.current>) => {
       const target = { ...latestPosRef.current, ...override };
-      const coinGained = Math.max(0, target.coin - syncedCoinRef.current);
+      const coinGained = Math.max(0, Math.min(5000, target.coin - syncedCoinRef.current));
+      const expToFlush = Math.max(0, Math.min(5000, Math.floor(pendingExpRef.current)));
 
       setIsSavingCheckpoint(true);
       try {
@@ -254,12 +279,13 @@ export function GameShell({
           hp: Math.max(0, Math.round(target.hp)),
           mana: Math.max(0, Math.round(target.mana)),
           coinGained,
-          expGained: 0,
+          expGained: expToFlush,
           playTimeDeltaSeconds: 0,
         });
 
         if (result.ok) {
           syncedCoinRef.current = result.coin;
+          pendingExpRef.current = Math.max(0, pendingExpRef.current - expToFlush);
           setCheckpointStatus("Đã lưu checkpoint");
         }
       } catch {
@@ -405,17 +431,17 @@ export function GameShell({
     itemType: ItemType;
     isEquipped: boolean;
   }) => {
-    setInventory((prev) =>
-      prev.map((entry) => {
-        if (entry.saveInventoryId === result.saveInventoryId) {
-          return { ...entry, isEquipped: result.isEquipped };
-        }
-        if (result.isEquipped && entry.type === result.itemType) {
-          return { ...entry, isEquipped: false };
-        }
-        return entry;
-      }),
-    );
+    const nextInventory = inventory.map((entry) => {
+      if (entry.saveInventoryId === result.saveInventoryId) {
+        return { ...entry, isEquipped: result.isEquipped };
+      }
+      if (result.isEquipped && entry.type === result.itemType) {
+        return { ...entry, isEquipped: false };
+      }
+      return entry;
+    });
+    setInventory(nextInventory);
+    pushCanvasPatch(getEquippedCombatBonuses(nextInventory));
   };
 
   const handleItemConsumed = (result: {
@@ -577,11 +603,15 @@ export function GameShell({
 
       <GameCanvas
         initialPlayer={canvasInitialPlayer}
+        monsterDefinitions={monsters}
         hideBuiltInHud={true}
         paused={isPaused}
         externalMuted={isMuted}
         syncPatch={syncPatch}
         onHudUpdate={handleHudUpdate}
+        onExpEarned={(amount) => {
+          pendingExpRef.current += amount;
+        }}
         onNearbyNpcChange={setNearbyNpc}
         onInteractNpc={openNpcDialogue}
       />

@@ -17,8 +17,14 @@ import type { SpriteKey } from "@/lib/game/assets/manifest";
 import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
 import { createSoundEngine, type SoundEngine } from "@/lib/game/audio/sound-engine";
 import {
+  findActiveBoss,
+  type MonsterTemplateInput,
+} from "@/lib/game/engine/monster-ai";
+import {
   createWorldSimulation,
+  type DefeatedMonsterEvent,
   type InitialSimulationPlayer,
+  respawnMonstersForCurrentMap,
   type SimulationInput,
   spawnCoinDrop,
   stepWorldSimulation,
@@ -63,6 +69,10 @@ export interface GameCanvasSyncPatch {
   maxMana?: number;
   baseAtk?: number;
   baseDef?: number;
+  weaponAtkBonus?: number;
+  weaponDefBonus?: number;
+  armorDefBonus?: number;
+  weaponInfusedPathway?: PathwayType;
   coin?: number;
   currentMap?: string;
   posX?: number;
@@ -72,11 +82,14 @@ export interface GameCanvasSyncPatch {
 
 export interface GameCanvasProps {
   initialPlayer: InitialSimulationPlayer;
+  monsterDefinitions?: readonly MonsterTemplateInput[];
   hideBuiltInHud?: boolean;
   paused?: boolean;
   externalMuted?: boolean;
   syncPatch?: GameCanvasSyncPatch;
   onHudUpdate?: (snapshot: GameHudSnapshot) => void;
+  onExpEarned?: (expAmount: number) => void;
+  onMonstersDefeated?: (events: DefeatedMonsterEvent[]) => void;
   onNearbyNpcChange?: (npc: NearbyNpcInfo | null) => void;
   onInteractNpc?: (npc: NearbyNpcInfo) => void;
 }
@@ -202,6 +215,76 @@ function renderWorldFrame(
     }
   }
 
+  // 6.5 Boss Slam Red Warning Telegraphs
+  for (const telegraph of sim.telegraphs) {
+    const progress = 1 - Math.max(0, Math.min(1, telegraph.remaining / telegraph.duration));
+    ctx.save();
+    ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
+    ctx.beginPath();
+    ctx.arc(telegraph.x, telegraph.y, telegraph.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(telegraph.x, telegraph.y, telegraph.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Expanding inner countdown ring
+    ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+    ctx.beginPath();
+    ctx.arc(telegraph.x, telegraph.y, Math.max(2, telegraph.radius * progress), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 6.75 Monsters & Bosses
+  for (const monster of sim.monsters) {
+    if (monster.hp <= 0) continue;
+    const drawSize = monster.isBoss ? 48 : 24;
+    const drawX = monster.x + (monster.width - drawSize) / 2;
+    const drawY = monster.y + monster.height - drawSize;
+
+    if (monster.slowTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(
+        monster.x + monster.width / 2,
+        monster.y + monster.height - 2,
+        monster.width * 0.65,
+        4,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    sprites.drawSprite(ctx, monster.spriteKey, drawX, drawY, drawSize, drawSize);
+
+    if (monster.hitFlashTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
+      ctx.restore();
+    }
+
+    if (!monster.isBoss && monster.hp < monster.maxHp) {
+      const barW = 20;
+      const barH = 3;
+      const barX = monster.x + monster.width / 2 - barW / 2;
+      const barY = drawY - 4;
+      const ratio = Math.max(0, Math.min(1, monster.hp / monster.maxHp));
+      ctx.fillStyle = "rgba(11, 12, 20, 0.85)";
+      ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(barX, barY, Math.round(barW * ratio), barH);
+    }
+  }
+
   // 7. Player
   const isSwinging = sim.player.swingTimer > 0;
   const playerSpriteKey: SpriteKey = isSwinging
@@ -216,9 +299,22 @@ function renderWorldFrame(
     24,
   );
 
-  // 8. Projectiles
+  // 8. Player Projectiles & Enemy Phantomite Beams
   for (const proj of sim.projectiles) {
     sprites.drawSprite(ctx, proj.spriteKey, proj.x, proj.y, 16, 16);
+  }
+
+  for (const eProj of sim.enemyProjectiles) {
+    ctx.save();
+    ctx.fillStyle = eProj.color;
+    ctx.beginPath();
+    ctx.arc(eProj.x, eProj.y, eProj.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f3e8ff";
+    ctx.beginPath();
+    ctx.arc(eProj.x, eProj.y, Math.max(2, eProj.radius * 0.45), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   // 9. Visual Effects
@@ -260,6 +356,41 @@ function renderWorldFrame(
   ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
 
   ctx.restore();
+
+  // Large Boss Health Bar in screen space when engaged
+  const activeBoss = !isDead
+    ? findActiveBoss(sim.monsters, sim.player.x, sim.player.y)
+    : null;
+  if (activeBoss) {
+    const barWidth = 340;
+    const barX = (VIEWPORT_WIDTH - barWidth) / 2;
+    const barY = 12;
+    const hpRatio = Math.max(0, Math.min(1, activeBoss.hp / activeBoss.maxHp));
+    const accent = activeBoss.slug === "warlordz" ? "#a855f7" : "#ef4444";
+
+    ctx.save();
+    ctx.fillStyle = "rgba(11, 12, 20, 0.88)";
+    ctx.fillRect(barX - 8, barY - 4, barWidth + 16, 32);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX - 8, barY - 4, barWidth + 16, 32);
+
+    ctx.font = "bold 11px serif";
+    ctx.fillStyle = "#f3efe6";
+    ctx.textAlign = "left";
+    ctx.fillText(`${activeBoss.name} (Lv.${activeBoss.level})`, barX, barY + 9);
+
+    ctx.font = "10px monospace";
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(`${activeBoss.hp} / ${activeBoss.maxHp}`, barX + barWidth, barY + 9);
+
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(barX, barY + 14, barWidth, 8);
+    ctx.fillStyle = accent;
+    ctx.fillRect(barX, barY + 14, Math.round(barWidth * hpRatio), 8);
+    ctx.restore();
+  }
 
   if (isDead) {
     ctx.fillStyle = "rgba(11, 12, 20, 0.58)";
@@ -310,11 +441,14 @@ function findNearestNpc(
  */
 export function GameCanvas({
   initialPlayer,
+  monsterDefinitions,
   hideBuiltInHud = false,
   paused = false,
   externalMuted,
   syncPatch,
   onHudUpdate,
+  onExpEarned,
+  onMonstersDefeated,
   onNearbyNpcChange,
   onInteractNpc,
 }: GameCanvasProps) {
@@ -333,6 +467,9 @@ export function GameCanvas({
   const onNearbyNpcChangeRef = useRef(onNearbyNpcChange);
   const onInteractNpcRef = useRef(onInteractNpc);
   const onHudUpdateRef = useRef(onHudUpdate);
+  const onExpEarnedRef = useRef(onExpEarned);
+  const onMonstersDefeatedRef = useRef(onMonstersDefeated);
+  const monsterDefinitionsRef = useRef(monsterDefinitions);
   const initialMutedRef = useRef(Boolean(externalMuted));
 
   useEffect(() => {
@@ -353,6 +490,18 @@ export function GameCanvas({
   useEffect(() => {
     onHudUpdateRef.current = onHudUpdate;
   }, [onHudUpdate]);
+
+  useEffect(() => {
+    onExpEarnedRef.current = onExpEarned;
+  }, [onExpEarned]);
+
+  useEffect(() => {
+    onMonstersDefeatedRef.current = onMonstersDefeated;
+  }, [onMonstersDefeated]);
+
+  useEffect(() => {
+    monsterDefinitionsRef.current = monsterDefinitions;
+  }, [monsterDefinitions]);
 
   useEffect(() => {
     if (externalMuted === undefined) return;
@@ -376,12 +525,28 @@ export function GameCanvas({
     if (syncPatch.maxMana !== undefined) sim.player.maxMana = syncPatch.maxMana;
     if (syncPatch.baseAtk !== undefined) sim.player.baseAtk = syncPatch.baseAtk;
     if (syncPatch.baseDef !== undefined) sim.player.baseDef = syncPatch.baseDef;
+    if (syncPatch.weaponAtkBonus !== undefined) {
+      sim.player.weaponAtkBonus = syncPatch.weaponAtkBonus;
+    }
+    if (syncPatch.weaponDefBonus !== undefined) {
+      sim.player.weaponDefBonus = syncPatch.weaponDefBonus;
+    }
+    if (syncPatch.armorDefBonus !== undefined) {
+      sim.player.armorDefBonus = syncPatch.armorDefBonus;
+    }
+    if (syncPatch.weaponInfusedPathway !== undefined) {
+      sim.player.weaponInfusedPathway = syncPatch.weaponInfusedPathway;
+    }
     if (syncPatch.coin !== undefined) sim.player.coin = syncPatch.coin;
     if (syncPatch.isWorldPurified !== undefined) {
       sim.player.isWorldPurified = syncPatch.isWorldPurified;
     }
     if (syncPatch.currentMap !== undefined && sim.world.mapsById[syncPatch.currentMap]) {
+      const mapChanged = sim.currentMapId !== syncPatch.currentMap;
       sim.currentMapId = syncPatch.currentMap;
+      if (mapChanged) {
+        respawnMonstersForCurrentMap(sim);
+      }
     }
     if (syncPatch.posX !== undefined) sim.player.x = syncPatch.posX;
     if (syncPatch.posY !== undefined) sim.player.y = syncPatch.posY;
@@ -507,7 +672,11 @@ export function GameCanvas({
 
         if (cancelled) return;
 
-        const sim = createWorldSimulation(world, initialPlayer);
+        const sim = createWorldSimulation(
+          world,
+          initialPlayer,
+          monsterDefinitionsRef.current,
+        );
         // Spawn a couple of starter coins in Shivering Candle so Coin pickup is immediately testable
         if (sim.currentMapId === "shivering_candle") {
           spawnCoinDrop(sim, 16 * 16, 15 * 16, 5);
@@ -542,6 +711,12 @@ export function GameCanvas({
             const stepResult = stepWorldSimulation(sim, input, dt);
             for (const sound of stepResult.sounds) {
               soundEngine.playSfx(sound);
+            }
+            if (stepResult.expEarned > 0) {
+              onExpEarnedRef.current?.(stepResult.expEarned);
+            }
+            if (stepResult.defeatedMonsters.length > 0) {
+              onMonstersDefeatedRef.current?.(stepResult.defeatedMonsters);
             }
           } else {
             pendingActionRef.current.dashPressed = false;
