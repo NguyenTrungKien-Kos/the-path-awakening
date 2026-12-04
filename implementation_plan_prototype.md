@@ -189,7 +189,7 @@ Yêu cầu bắt buộc:
     - Viết **Component Test** `pathway-selector-modal.test.tsx`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 4.3 `[CORE]`: HUD Góc Phải Trên, Panel Trang bị (kiểu Minecraft) & Panel Bản đồ**
+- [x] **Task 4.3 `[CORE]`: HUD Góc Phải Trên, Panel Trang bị (kiểu Minecraft) & Panel Bản đồ**
   - **File tác động:** `src/components/game/game-hud.tsx`, `src/components/game/game-hud.test.tsx`, `src/components/game/inventory-panel.tsx`, `src/components/game/inventory-panel.test.tsx`, `src/components/game/world-map-panel.tsx`
   - **Chi tiết thực hiện:**
     - `<GameHud />`: Góc trên bên phải hiện **Tên nhân vật** (+ danh hiệu nếu có), **thanh HP**, **thanh MN**, **số Coin**; bên trái có nút icon **Quest** cùng các nút mở Trang bị / Map / Bestiary / Âm thanh / Thoát (đủ `aria-label`).
