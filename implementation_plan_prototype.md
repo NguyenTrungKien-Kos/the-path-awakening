@@ -304,7 +304,7 @@ Yêu cầu bắt buộc:
     - Viết unit test kiểm chứng chặn `User A` sửa/xóa Save của `User B` và chặn `PLAYER` gọi action của `GAME_MASTER`.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 7.2 `[CORE]`: Viết Bộ Kiểm thử E2E Playwright (≥ 3 Luồng Nghiệp vụ Chính)**
+- [x] **Task 7.2 `[CORE]`: Viết Bộ Kiểm thử E2E Playwright (≥ 3 Luồng Nghiệp vụ Chính)**
   - **File tác động:** `e2e/codex-search.spec.ts`, `e2e/auth-and-onboarding.spec.ts`, `e2e/rbac-and-gm.spec.ts`
   - **Chi tiết thực hiện:**
     1. `e2e/codex-search.spec.ts`: Kiểm tra tìm kiếm, lọc và phân trang qua URL `searchParams` ở `/codex`.
