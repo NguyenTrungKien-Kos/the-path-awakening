@@ -1,0 +1,195 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  findPortalAtRect,
+  getCollisionAtTile,
+  isRectWalkable,
+  parseLdtkWorld,
+  resolvePortalDestination,
+  validateWorldIntegrity,
+} from "@/lib/game/maps/ldtk-loader";
+import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
+import { MAP_IDS, NPC_CODES, SEED_MONSTERS } from "@/lib/game/seed-catalog";
+
+function loadWorldJsonFromPublic() {
+  const filePath = path.resolve(
+    process.cwd(),
+    "public/assets/maps/world.ldtk.json",
+  );
+  const raw = fs.readFileSync(filePath, "utf8");
+  return JSON.parse(raw) as unknown;
+}
+
+function findReachableTiles(map: ParsedGameMap): Set<string> {
+  const startCol = Math.floor(map.playerSpawn.x / map.gridSize);
+  const startRow = Math.floor(map.playerSpawn.y / map.gridSize);
+  const visited = new Set<string>();
+  const queue: Array<[number, number]> = [[startCol, startRow]];
+  visited.add(`${startCol},${startRow}`);
+
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const;
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) continue;
+    const [col, row] = current;
+
+    for (const [dc, dr] of dirs) {
+      const nc = col + dc;
+      const nr = row + dr;
+      const key = `${nc},${nr}`;
+      if (visited.has(key)) continue;
+      if (getCollisionAtTile(map, nc, nr) !== 0) continue;
+      visited.add(key);
+      queue.push([nc, nr]);
+    }
+  }
+
+  return visited;
+}
+
+describe("LDtk world map parser and 5-area world.ldtk.json", () => {
+  it("parses all 5 areas cleanly and passes world integrity checks", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+
+    expect(world.mapIds).toHaveLength(5);
+    for (const mapId of Object.values(MAP_IDS)) {
+      expect(world.mapsById[mapId]).toBeDefined();
+      expect(world.mapsById[mapId].tiles.length).toBeGreaterThan(0);
+    }
+
+    expect(validateWorldIntegrity(world)).toEqual([]);
+  });
+
+  it("places all 5 village NPCs, quest objects, monster zones, and eternal torches correctly", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+
+    const village = world.mapsById[MAP_IDS.SHIVERING_CANDLE];
+    const villageNpcs = new Set(village.npcs.map((npc) => npc.npcCode));
+    for (const code of Object.values(NPC_CODES)) {
+      expect(villageNpcs.has(code)).toBe(true);
+    }
+
+    const east = world.mapsById[MAP_IDS.EAST_LATE_NIGHT];
+    expect(east.questObjects.some((o) => o.objectCode === "luna-cat")).toBe(true);
+    expect(east.questObjects.filter((o) => o.objectCode === "forest-herb")).toHaveLength(4);
+    expect(east.questObjects.filter((o) => o.objectCode === "iron-wood")).toHaveLength(3);
+    expect(east.monsterZones.some((m) => m.monsterSlug === "the-big-wrecker" && m.isBoss)).toBe(true);
+
+    const west = world.mapsById[MAP_IDS.WEST_LATE_NIGHT];
+    expect(west.questObjects.some((o) => o.objectCode === "guard-post-ruin")).toBe(true);
+    expect(west.eternalTorches.some((t) => t.defaultColor === "purple")).toBe(true);
+
+    const south = world.mapsById[MAP_IDS.SOUTH_LATE_NIGHT];
+    expect(south.questObjects.some((o) => o.objectCode === "sacred-spring")).toBe(true);
+    expect(south.collisionGrid.includes(2)).toBe(true);
+
+    const temple = world.mapsById[MAP_IDS.ANCIENT_TEMPLE];
+    expect(temple.monsterZones.some((m) => m.monsterSlug === "warlordz" && m.isBoss)).toBe(true);
+    expect(
+      temple.eternalTorches.some(
+        (t) => t.defaultColor === "purple" && t.purifiedByQuest === "MQ7",
+      ),
+    ).toBe(true);
+
+    const validMonsterSlugs = new Set(SEED_MONSTERS.map((m) => m.slug));
+    for (const mapId of world.mapIds) {
+      for (const zone of world.mapsById[mapId].monsterZones) {
+        expect(validMonsterSlugs.has(zone.monsterSlug)).toBe(true);
+      }
+    }
+  });
+
+  it("supports two-way portal traversal without landing on solid walls or triggering portal loops", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+
+    for (const mapId of world.mapIds) {
+      const map = world.mapsById[mapId];
+      for (const portal of map.portals) {
+        const hit = findPortalAtRect(map, portal.x + 2, portal.y + 2, 12, 12);
+        expect(hit?.portalId).toBe(portal.portalId);
+
+        const destination = resolvePortalDestination(world, portal);
+        expect(destination).not.toBeNull();
+        if (!destination) continue;
+
+        expect(
+          isRectWalkable(
+            destination.targetMap,
+            destination.x,
+            destination.y,
+            14,
+            14,
+          ),
+        ).toBe(true);
+
+        const immediateLoopPortal = findPortalAtRect(
+          destination.targetMap,
+          destination.x,
+          destination.y,
+          14,
+          14,
+        );
+        expect(immediateLoopPortal).toBeNull();
+      }
+    }
+  });
+
+  it("keeps all portals, NPCs, monster zones, and quest objects reachable from PlayerSpawn without wall trapping", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+
+    for (const mapId of world.mapIds) {
+      const map = world.mapsById[mapId];
+      const reachable = findReachableTiles(map);
+
+      for (const portal of map.portals) {
+        const col = Math.floor(portal.x / map.gridSize);
+        const row = Math.floor(portal.y / map.gridSize);
+        expect(reachable.has(`${col},${row}`)).toBe(true);
+      }
+
+      for (const npc of map.npcs) {
+        const col = Math.floor(npc.x / map.gridSize);
+        const row = Math.floor(npc.y / map.gridSize);
+        expect(reachable.has(`${col},${row}`)).toBe(true);
+      }
+
+      for (const obj of map.questObjects) {
+        const col = Math.floor(obj.x / map.gridSize);
+        const row = Math.floor(obj.y / map.gridSize);
+        expect(reachable.has(`${col},${row}`)).toBe(true);
+      }
+
+      for (const zone of map.monsterZones) {
+        const col = Math.floor(zone.x / map.gridSize);
+        const row = Math.floor(zone.y / map.gridSize);
+        expect(reachable.has(`${col},${row}`)).toBe(true);
+      }
+    }
+  });
+
+  it("blocks movement on solid boundaries and rejects invalid LDtk payloads", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+    const village = world.mapsById[MAP_IDS.SHIVERING_CANDLE];
+
+    expect(isRectWalkable(village, 0, 0, 14, 14)).toBe(false);
+    expect(isRectWalkable(village, -16, 160, 14, 14)).toBe(false);
+    expect(
+      isRectWalkable(
+        village,
+        village.playerSpawn.x,
+        village.playerSpawn.y,
+        14,
+        14,
+      ),
+    ).toBe(true);
+
+    expect(() => parseLdtkWorld({})).toThrow(/Invalid LDtk world JSON/);
+  });
+});

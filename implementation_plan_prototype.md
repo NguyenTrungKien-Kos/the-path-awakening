@@ -139,7 +139,7 @@ Yêu cầu bắt buộc:
     - Tạo sẵn bộ Pixel Art tạm thời sắc nét (`16x16` / `24x24` / `48x48`) cho: Nhân vật 4 hướng + vung kiếm, 3 chiêu Pathway (`First Flame`, `High Flow`, `Seed Grow`), 5 NPC (**Già Làng**, **Luna**, **Bloomer**, **Gareth**, **Orin**), Bé mèo (có vết nhầy xanh), 5 loài quái + 2 Boss (**The Big Wrecker**, **Warlordz**), 16 icon vật phẩm, và tileset làng / rừng tối / đền thờ / đuốc đỏ & đuốc tím / suối thiêng.
   - **Kiểm chứng:** `npm run lint`, `npm run typecheck`, `npx vitest run`.
 
-- [ ] **Task 3.2 `[CORE]`: Trình Đọc Bản đồ Chuẩn LDtk & Thiết kế 5 Khu vực (`world.ldtk.json`)**
+- [x] **Task 3.2 `[CORE]`: Trình Đọc Bản đồ Chuẩn LDtk & Thiết kế 5 Khu vực (`world.ldtk.json`)**
   - **File tác động:** `src/lib/game/maps/ldtk-types.ts`, `src/lib/game/maps/ldtk-loader.ts`, `src/lib/game/maps/ldtk-loader.test.ts`, `public/assets/maps/world.ldtk.json`
   - **Chi tiết thực hiện:**
     - Cài đặt parser đọc định dạng JSON của **Level Designer Toolkit (LDtk)** (`levels`, `IntGrid` va chạm, `Tiles`, `Entities`: `PlayerSpawn`, `MapPortal`, `NpcSpawn`, `MonsterZone`, `QuestObject`, `EternalTorch`).
