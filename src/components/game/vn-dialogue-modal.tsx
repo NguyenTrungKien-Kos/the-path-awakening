@@ -1,18 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRightIcon, CheckIcon, ShoppingBagIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ArrowRightIcon, CheckIcon, ShoppingBagIcon, XIcon } from "lucide-react";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+  GameSlotFrame,
+  resolveTinySwordsAvatar,
+} from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
-import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
 
 export interface VnDialogueStep {
   id?: string;
@@ -127,13 +132,9 @@ function VnDialogueContent({
     return () => window.clearInterval(timer);
   }, [fullText.length, stepIndex, typingIntervalMs]);
 
-  const portraitSprite = resolveDialoguePortraitSprite(
-    currentStep.portraitKey,
-    currentStep.npcCode,
-  );
   const portraitSrc = React.useMemo(
-    () => getSpriteSrc(portraitSprite),
-    [portraitSprite],
+    () => resolveTinySwordsAvatar(currentStep.portraitKey, currentStep.npcCode),
+    [currentStep.npcCode, currentStep.portraitKey],
   );
 
   function handleRevealAll() {
@@ -156,109 +157,156 @@ function VnDialogueContent({
   }
 
   return (
-    <DialogContent className="border-primary/30 bg-card/95 sm:max-w-2xl">
-      <DialogHeader>
-        <div className="flex flex-wrap items-center gap-2 pr-8">
-          <DialogTitle className="text-lg text-primary">
-            {currentStep.speaker || npcName}
-          </DialogTitle>
-          <Badge variant="outline" className="font-mono text-xs">
-            {stepIndex + 1} / {totalSteps}
-          </Badge>
-        </div>
-        <DialogDescription className="sr-only">
-          Dialogue with {npcName}
-        </DialogDescription>
-      </DialogHeader>
+    <DialogContent
+      showCloseButton={false}
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-2xl"
+    >
+      <GamePanel
+        variant="banner"
+        scale="md"
+        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.88)]"
+      >
+        <div className="space-y-4">
+          <DialogHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle asChild>
+                  <GameRibbonTitle color="red" size="small" as="h2">
+                    {currentStep.speaker || npcName}
+                  </GameRibbonTitle>
+                </DialogTitle>
+                <GameRibbonTitle color="black" size="tag" as="span">
+                  {stepIndex + 1} / {totalSteps}
+                </GameRibbonTitle>
+              </div>
+              <DialogClose asChild>
+                <GameButton
+                  type="button"
+                  variant="red"
+                  size="tiny"
+                  shape="square"
+                  aria-label="Close dialog"
+                  icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                />
+              </DialogClose>
+            </div>
+            <DialogDescription className="sr-only">
+              Dialogue with {npcName}
+            </DialogDescription>
+          </DialogHeader>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
-        <div className="flex shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-muted/60 p-3 sm:w-28">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={portraitSrc}
-            alt={currentStep.speaker || npcName}
-            width={64}
-            height={64}
-            className="pixel-art size-16 object-contain"
-          />
-          <span className="mt-2 text-center text-xs font-medium text-muted-foreground">
-            {currentStep.speaker || npcName}
-          </span>
-        </div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
+            <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 sm:w-32">
+              <GameSlotFrame
+                variant="banner"
+                size="lg"
+                className="size-24 sm:size-28"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={portraitSrc}
+                  alt={currentStep.speaker || npcName}
+                  width={80}
+                  height={80}
+                  className="pixel-art size-20 object-contain"
+                />
+              </GameSlotFrame>
+              <span className="text-center text-xs font-bold text-[#3a2310]">
+                {currentStep.speaker || npcName}
+              </span>
+            </div>
 
-        <div
-          onClick={isTyping ? handleRevealAll : undefined}
-          aria-live="polite"
-          className="flex min-h-28 flex-1 flex-col justify-between rounded-xl border border-border bg-background/70 p-4 text-sm leading-relaxed text-foreground sm:text-base"
-        >
-          <p>
-            {displayedText}
-            {isTyping && (
-              <span
-                aria-hidden="true"
-                className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-primary align-middle"
-              />
-            )}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {hasShop && onOpenShop && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onOpenShop}
+            <GamePanel
+              variant="regular-paper"
+              scale="sm"
+              onClick={isTyping ? handleRevealAll : undefined}
+              aria-live="polite"
+              className="flex min-h-28 flex-1 flex-col justify-between text-sm leading-relaxed font-medium text-[#221409] sm:text-base"
             >
-              <ShoppingBagIcon aria-hidden="true" className="size-4" />
-              <span>{shopLabel}</span>
-            </Button>
-          )}
-          {isTyping && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleRevealAll}
-            >
-              Reveal All
-            </Button>
-          )}
-        </div>
+              <p>
+                {displayedText}
+                {isTyping && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-[#4a2e14] align-middle"
+                  />
+                )}
+              </p>
+            </GamePanel>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Close
-          </Button>
-          <Button type="button" size="sm" onClick={handleAdvance}>
-            {isTyping ? (
-              <>
-                <span>Skip Typing</span>
-                <ArrowRightIcon aria-hidden="true" className="size-4" />
-              </>
-            ) : isLastStep ? (
-              <>
-                <CheckIcon aria-hidden="true" className="size-4" />
-                <span>{completeLabel}</span>
-              </>
-            ) : (
-              <>
-                <span>Next</span>
-                <ArrowRightIcon aria-hidden="true" className="size-4" />
-              </>
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/30 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {hasShop && onOpenShop && (
+                <GameButton
+                  type="button"
+                  variant="red"
+                  size="big"
+                  onClick={onOpenShop}
+                  icon={<ShoppingBagIcon aria-hidden="true" className="size-4" />}
+                  className="min-h-10 text-xs"
+                >
+                  <span>{shopLabel}</span>
+                </GameButton>
+              )}
+              {isTyping && (
+                <GameButton
+                  type="button"
+                  variant="blue"
+                  size="big"
+                  onClick={handleRevealAll}
+                  className="min-h-10 text-xs"
+                >
+                  Reveal All
+                </GameButton>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <GameButton
+                type="button"
+                variant="red"
+                size="big"
+                onClick={onClose}
+                className="min-h-10 text-xs"
+              >
+                Close
+              </GameButton>
+              <GameButton
+                type="button"
+                variant="blue"
+                size="big"
+                onClick={handleAdvance}
+                className="min-h-10 text-xs"
+              >
+                {isTyping ? (
+                  <>
+                    <span>Skip Typing</span>
+                    <ArrowRightIcon aria-hidden="true" className="size-4" />
+                  </>
+                ) : isLastStep ? (
+                  <>
+                    <CheckIcon aria-hidden="true" className="size-4" />
+                    <span>{completeLabel}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Next</span>
+                    <ArrowRightIcon aria-hidden="true" className="size-4" />
+                  </>
+                )}
+              </GameButton>
+            </div>
+          </div>
         </div>
-      </div>
+      </GamePanel>
     </DialogContent>
   );
 }
 
 /**
  * Visual Novel dialogue modal displaying `NpcDialogue` steps directly from PostgreSQL
- * so Game Master edits take effect immediately in-game.
+ * in a Tiny Swords Banner frame with Human Avatars portraits.
  */
 export function VnDialogueModal({
   open,

@@ -75,6 +75,12 @@ describe("NpcShopModal", () => {
 
     expect(screen.getByText("40 Coin")).toBeInTheDocument();
     expect(screen.getByText(/Owned: 1/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "wood-table");
+    expect(
+      screen.getByRole("img", { name: "Bloomer" }).closest("[data-slot='game-slot-frame']"),
+    ).toHaveAttribute("data-variant", "wood-table");
 
     fireEvent.click(
       screen.getByRole("button", { name: "Increase quantity for HP Potion" }),

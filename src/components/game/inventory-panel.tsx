@@ -6,21 +6,27 @@ import {
   ShieldIcon,
   SparklesIcon,
   SwordIcon,
+  XIcon,
 } from "lucide-react";
 import {
   consumeItemAction,
   toggleEquipItemAction,
 } from "@/app/actions/gameplay-actions";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+  GameSlotFrame,
+} from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import { computeEffectiveStats } from "@/lib/game/mechanics";
@@ -231,327 +237,400 @@ function InventoryPanelBody({
   }
 
   return (
-    <DialogContent className="border-primary/30 bg-card/95 sm:max-w-4xl">
-      <DialogHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
-          <DialogTitle className="flex items-center gap-2 text-lg text-foreground">
-            <BackpackIcon aria-hidden="true" className="size-5 text-primary" />
-            <span>Equipment &amp; Inventory — {characterName}</span>
-          </DialogTitle>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <Badge variant="outline">Lv.{level}</Badge>
-            <Badge variant="outline" className="text-amber-300">
-              ATK {effectiveStats.totalAtk}
-            </Badge>
-            <Badge variant="outline" className="text-sky-300">
-              DEF {effectiveStats.totalDef}
-            </Badge>
-          </div>
-        </div>
-        <DialogDescription>
-          Click an item slot in the bag grid to enlarge its sprite, read its Lore,
-          and equip or consume it.
-        </DialogDescription>
-      </DialogHeader>
-
-      {statusMessage && (
-        <p
-          role={statusMessage.kind === "error" ? "alert" : "status"}
-          className={
-            statusMessage.kind === "error"
-              ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              : "rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300"
-          }
-        >
-          {statusMessage.text}
-        </p>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-[1.15fr_0.85fr]">
-        {/* Left: Minecraft-style Equipment Slots + Bag Grid */}
-        <div className="space-y-4 rounded-xl border border-border bg-muted/35 p-3.5">
-          {/* Equipped Gear Slots */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Equipped Gear
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={!equippedWeapon}
-                onClick={() =>
-                  equippedWeapon && setSelectedId(equippedWeapon.saveInventoryId)
-                }
-                aria-label={
-                  equippedWeapon
-                    ? `Equipped weapon slot: ${equippedWeapon.name}`
-                    : "Empty weapon slot"
-                }
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
-                  equippedWeapon
-                    ? "border-primary/40 bg-background/80 hover:border-primary"
-                    : "border-dashed border-border bg-background/40 text-muted-foreground",
-                )}
-              >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded border border-border bg-muted/60">
-                  {equippedWeapon ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={getSpriteSrc(resolveItemSprite(equippedWeapon.iconKey))}
-                      alt={equippedWeapon.name}
-                      width={28}
-                      height={28}
-                      className="pixel-art size-7 object-contain"
-                    />
-                  ) : (
-                    <SwordIcon aria-hidden="true" className="size-4 opacity-50" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-[11px] text-muted-foreground">
-                    Weapon
-                  </span>
-                  <span className="block truncate text-xs font-medium text-foreground">
-                    {equippedWeapon ? equippedWeapon.name : "Empty"}
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                disabled={!equippedArmor}
-                onClick={() =>
-                  equippedArmor && setSelectedId(equippedArmor.saveInventoryId)
-                }
-                aria-label={
-                  equippedArmor
-                    ? `Equipped armor slot: ${equippedArmor.name}`
-                    : "Empty armor slot"
-                }
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
-                  equippedArmor
-                    ? "border-primary/40 bg-background/80 hover:border-primary"
-                    : "border-dashed border-border bg-background/40 text-muted-foreground",
-                )}
-              >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded border border-border bg-muted/60">
-                  {equippedArmor ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={getSpriteSrc(resolveItemSprite(equippedArmor.iconKey))}
-                      alt={equippedArmor.name}
-                      width={28}
-                      height={28}
-                      className="pixel-art size-7 object-contain"
-                    />
-                  ) : (
-                    <ShieldIcon aria-hidden="true" className="size-4 opacity-50" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-[11px] text-muted-foreground">
-                    Armor
-                  </span>
-                  <span className="block truncate text-xs font-medium text-foreground">
-                    {equippedArmor ? equippedArmor.name : "Empty"}
-                  </span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Minecraft-style Grid */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Bag Grid ({items.length}/{BAG_GRID_SLOTS})
-            </p>
-            <div
-              role="grid"
-              aria-label="Inventory grid"
-              className="grid grid-cols-4 gap-2 sm:grid-cols-5"
-            >
-              {bagSlots.map((slotItem, index) => {
-                if (!slotItem) {
-                  return (
-                    <div
-                      key={`empty-slot-${index}`}
-                      aria-hidden="true"
-                      className="aspect-square rounded-lg border border-border/60 bg-[#0b0d16] shadow-inner"
-                    />
-                  );
-                }
-
-                const isSelected =
-                  selectedItem?.saveInventoryId === slotItem.saveInventoryId;
-
-                return (
-                  <button
-                    key={slotItem.saveInventoryId}
+    <DialogContent
+      showCloseButton={false}
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-4xl"
+    >
+      <GamePanel
+        variant="wood-table"
+        scale="md"
+        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+      >
+        <div className="space-y-4">
+          <DialogHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <DialogTitle asChild>
+                <GameRibbonTitle color="yellow" size="small" as="h2">
+                  <BackpackIcon aria-hidden="true" className="mr-1.5 size-4" />
+                  <span>Equipment &amp; Inventory — {characterName}</span>
+                </GameRibbonTitle>
+              </DialogTitle>
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+                <GameRibbonTitle color="black" size="tag" as="span">
+                  Lv.{level}
+                </GameRibbonTitle>
+                <GameRibbonTitle color="red" size="tag" as="span">
+                  ATK {effectiveStats.totalAtk}
+                </GameRibbonTitle>
+                <GameRibbonTitle color="blue" size="tag" as="span">
+                  DEF {effectiveStats.totalDef}
+                </GameRibbonTitle>
+                <DialogClose asChild>
+                  <GameButton
                     type="button"
-                    aria-label={`Select ${slotItem.name}`}
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setSelectedId(slotItem.saveInventoryId);
-                      setStatusMessage(null);
-                    }}
-                    className={cn(
-                      "relative flex aspect-square items-center justify-center rounded-lg border p-2 transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                      isSelected
-                        ? "border-primary bg-primary/20 shadow-md"
-                        : "border-border bg-[#121626] hover:border-primary/50 hover:bg-[#191f34]",
-                    )}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={getSpriteSrc(resolveItemSprite(slotItem.iconKey))}
-                      alt={slotItem.name}
-                      width={36}
-                      height={36}
-                      className="pixel-art size-9 object-contain"
-                    />
-                    {slotItem.isEquipped && (
-                      <span
-                        title="Equipped"
-                        className="absolute top-1 left-1 rounded bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground"
-                      >
-                        E
-                      </span>
-                    )}
-                    {slotItem.quantity > 1 && (
-                      <span className="absolute right-1 bottom-0.5 font-mono text-[11px] font-bold text-foreground drop-shadow">
-                        ×{slotItem.quantity}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Empty Inspector Panel until an item is clicked */}
-        <aside
-          aria-label="Selected item details"
-          aria-live="polite"
-          className="flex flex-col justify-between rounded-xl border border-border bg-background/70 p-4"
-        >
-          {selectedItem ? (
-            <div className="space-y-4">
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-border/80 bg-muted/40 p-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={getSpriteSrc(resolveItemSprite(selectedItem.iconKey))}
-                  alt={`Enlarged ${selectedItem.name}`}
-                  width={96}
-                  height={96}
-                  className="pixel-art size-24 object-contain"
-                />
-                <div className="space-y-1 text-center">
-                  <h3 className="text-base font-bold text-foreground">
-                    {selectedItem.name}
-                  </h3>
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    <Badge variant="secondary" className="text-xs">
-                      {ITEM_TYPE_LABELS[selectedItem.type]}
-                    </Badge>
-                    {selectedItem.isEquipped && (
-                      <Badge variant="default" className="text-xs">
-                        Equipped
-                      </Badge>
-                    )}
-                    {selectedItem.infusedPathway !== "NONE" && (
-                      <Badge variant="outline" className="gap-1 text-xs text-primary">
-                        <SparklesIcon aria-hidden="true" className="size-3" />
-                        <span>{selectedItem.infusedPathway}</span>
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Lore
-                </p>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {selectedItem.lore}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Detailed Stats
-                </p>
-                <dl className="grid grid-cols-2 gap-2 text-xs">
-                  {formatDetailedStats(selectedItem).map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-lg border border-border/70 bg-muted/35 px-2.5 py-2"
-                    >
-                      <dt className="text-muted-foreground">{stat.label}</dt>
-                      <dd className="font-mono font-semibold text-primary">
-                        {stat.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                    variant="red"
+                    size="tiny"
+                    shape="square"
+                    aria-label="Close dialog"
+                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                  />
+                </DialogClose>
               </div>
             </div>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center">
-              <div className="flex size-16 items-center justify-center rounded-xl border border-dashed border-border bg-muted/20">
-                <BackpackIcon
-                  aria-hidden="true"
-                  className="size-7 text-muted-foreground/60"
-                />
-              </div>
-              <p className="max-w-56 text-sm text-muted-foreground">
-                Select an item from the bag grid to enlarge its sprite, view Lore,
-                and inspect stats.
-              </p>
-            </div>
+            <DialogDescription className="text-sm text-[#e5d5b5]">
+              Click an item slot in the bag grid to enlarge its sprite, read its
+              Lore, and equip or consume it.
+            </DialogDescription>
+          </DialogHeader>
+
+          {statusMessage && (
+            <p
+              role={statusMessage.kind === "error" ? "alert" : "status"}
+              className={
+                statusMessage.kind === "error"
+                  ? "rounded-lg border-2 border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-200"
+                  : "rounded-lg border-2 border-emerald-400/50 bg-emerald-950/75 px-3 py-2 text-sm text-emerald-200"
+              }
+            >
+              {statusMessage.text}
+            </p>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-            {selectedItem &&
-              (selectedItem.type === "WEAPON" ||
-                selectedItem.type === "ARMOR") && (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={isMutating}
-                  onClick={() => handleToggleEquip(selectedItem)}
+          <div className="grid gap-4 md:grid-cols-[1.15fr_0.85fr]">
+            {/* Left: WoodTable_Slots Equipment + Bag Grid */}
+            <div className="space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
+              {/* Equipped Gear Slots */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
+                  Equipped Gear
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={!equippedWeapon}
+                    onClick={() =>
+                      equippedWeapon &&
+                      setSelectedId(equippedWeapon.saveInventoryId)
+                    }
+                    aria-label={
+                      equippedWeapon
+                        ? `Equipped weapon slot: ${equippedWeapon.name}`
+                        : "Empty weapon slot"
+                    }
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
+                      equippedWeapon
+                        ? "ts-cursor-pointer border-amber-300/45 bg-black/35 hover:border-amber-300"
+                        : "border-dashed border-amber-200/20 bg-black/20 text-[#d9ceb8]/60",
+                    )}
+                  >
+                    <GameSlotFrame variant="wood-table" size="sm">
+                      {equippedWeapon ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={getSpriteSrc(
+                            resolveItemSprite(equippedWeapon.iconKey),
+                          )}
+                          alt={equippedWeapon.name}
+                          width={28}
+                          height={28}
+                          className="pixel-art size-7 object-contain"
+                        />
+                      ) : (
+                        <SwordIcon
+                          aria-hidden="true"
+                          className="size-4 opacity-50"
+                        />
+                      )}
+                    </GameSlotFrame>
+                    <div className="min-w-0">
+                      <span className="block text-[11px] text-[#d9ceb8]">
+                        Weapon
+                      </span>
+                      <span className="block truncate text-xs font-semibold text-[#fff8ea]">
+                        {equippedWeapon ? equippedWeapon.name : "Empty"}
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!equippedArmor}
+                    onClick={() =>
+                      equippedArmor &&
+                      setSelectedId(equippedArmor.saveInventoryId)
+                    }
+                    aria-label={
+                      equippedArmor
+                        ? `Equipped armor slot: ${equippedArmor.name}`
+                        : "Empty armor slot"
+                    }
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
+                      equippedArmor
+                        ? "ts-cursor-pointer border-amber-300/45 bg-black/35 hover:border-amber-300"
+                        : "border-dashed border-amber-200/20 bg-black/20 text-[#d9ceb8]/60",
+                    )}
+                  >
+                    <GameSlotFrame variant="wood-table" size="sm">
+                      {equippedArmor ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={getSpriteSrc(
+                            resolveItemSprite(equippedArmor.iconKey),
+                          )}
+                          alt={equippedArmor.name}
+                          width={28}
+                          height={28}
+                          className="pixel-art size-7 object-contain"
+                        />
+                      ) : (
+                        <ShieldIcon
+                          aria-hidden="true"
+                          className="size-4 opacity-50"
+                        />
+                      )}
+                    </GameSlotFrame>
+                    <div className="min-w-0">
+                      <span className="block text-[11px] text-[#d9ceb8]">
+                        Armor
+                      </span>
+                      <span className="block truncate text-xs font-semibold text-[#fff8ea]">
+                        {equippedArmor ? equippedArmor.name : "Empty"}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* WoodTable_Slots Bag Grid */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
+                  Bag Grid ({items.length}/{BAG_GRID_SLOTS})
+                </p>
+                <div
+                  role="grid"
+                  aria-label="Inventory grid"
+                  className="grid grid-cols-4 gap-2 sm:grid-cols-5"
                 >
-                  {selectedItem.isEquipped ? "Unequip" : "Equip"}
-                </Button>
-              )}
+                  {bagSlots.map((slotItem, index) => {
+                    if (!slotItem) {
+                      return (
+                        <GameSlotFrame
+                          key={`empty-slot-${index}`}
+                          variant="wood-table"
+                          size="md"
+                          aria-hidden="true"
+                          className="w-full opacity-55"
+                        />
+                      );
+                    }
 
-            {selectedItem && selectedItem.type === "POTION" && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={isMutating}
-                onClick={() => handleConsume(selectedItem)}
+                    const isSelected =
+                      selectedItem?.saveInventoryId === slotItem.saveInventoryId;
+
+                    return (
+                      <GameSlotFrame
+                        key={slotItem.saveInventoryId}
+                        variant="wood-table"
+                        size="md"
+                        selected={isSelected}
+                        aria-label={`Select ${slotItem.name}`}
+                        badge={
+                          slotItem.quantity > 1
+                            ? `×${slotItem.quantity}`
+                            : undefined
+                        }
+                        onClick={() => {
+                          setSelectedId(slotItem.saveInventoryId);
+                          setStatusMessage(null);
+                        }}
+                        className="w-full"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getSpriteSrc(resolveItemSprite(slotItem.iconKey))}
+                          alt={slotItem.name}
+                          width={36}
+                          height={36}
+                          className="pixel-art size-9 object-contain"
+                        />
+                        {slotItem.isEquipped && (
+                          <span
+                            title="Equipped"
+                            className="absolute top-0.5 left-0.5 rounded bg-amber-400 px-1 font-mono text-[10px] font-bold text-[#1b1109]"
+                          >
+                            E
+                          </span>
+                        )}
+                      </GameSlotFrame>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: SpecialPaper Inspector Panel */}
+            <aside aria-label="Selected item details" aria-live="polite">
+              <GamePanel
+                variant="special-paper"
+                scale="sm"
+                className="flex h-full flex-col justify-between"
               >
-                Use
-              </Button>
-            )}
+                {selectedItem ? (
+                  <div className="space-y-4">
+                    <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200/15 bg-black/25 p-4">
+                      <GameSlotFrame
+                        variant="banner"
+                        size="lg"
+                        className="size-24"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getSpriteSrc(
+                            resolveItemSprite(selectedItem.iconKey),
+                          )}
+                          alt={`Enlarged ${selectedItem.name}`}
+                          width={72}
+                          height={72}
+                          className="pixel-art size-18 object-contain"
+                        />
+                      </GameSlotFrame>
+                      <div className="space-y-1.5 text-center">
+                        <h3 className="text-base font-bold text-[#fff8ea]">
+                          {selectedItem.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          <GameRibbonTitle
+                            color="black"
+                            size="tag"
+                            as="span"
+                            className="min-h-6 text-[11px]"
+                          >
+                            {ITEM_TYPE_LABELS[selectedItem.type]}
+                          </GameRibbonTitle>
+                          {selectedItem.isEquipped && (
+                            <GameRibbonTitle
+                              color="yellow"
+                              size="tag"
+                              as="span"
+                              className="min-h-6 text-[11px]"
+                            >
+                              Equipped
+                            </GameRibbonTitle>
+                          )}
+                          {selectedItem.infusedPathway !== "NONE" && (
+                            <GameRibbonTitle
+                              color="purple"
+                              size="tag"
+                              as="span"
+                              className="min-h-6 text-[11px]"
+                            >
+                              <SparklesIcon
+                                aria-hidden="true"
+                                className="mr-1 size-3"
+                              />
+                              <span>{selectedItem.infusedPathway}</span>
+                            </GameRibbonTitle>
+                          )}
+                        </div>
+                      </div>
+                    </div>
 
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Close
-            </Button>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
+                        Lore
+                      </p>
+                      <p className="text-sm leading-relaxed text-[#f6ecd7]">
+                        {selectedItem.lore}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
+                        Detailed Stats
+                      </p>
+                      <dl className="grid grid-cols-2 gap-2 text-xs">
+                        {formatDetailedStats(selectedItem).map((stat) => (
+                          <div
+                            key={stat.label}
+                            className="rounded border border-amber-200/15 bg-black/30 px-2.5 py-2"
+                          >
+                            <dt className="text-[#d9ceb8]">{stat.label}</dt>
+                            <dd className="font-mono font-semibold text-amber-300">
+                              {stat.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center">
+                    <GameSlotFrame variant="wood-table" size="md">
+                      <BackpackIcon
+                        aria-hidden="true"
+                        className="size-6 text-amber-200/60"
+                      />
+                    </GameSlotFrame>
+                    <p className="max-w-56 text-sm text-[#d9ceb8]">
+                      Select an item from the bag grid to enlarge its sprite, view
+                      Lore, and inspect stats.
+                    </p>
+                  </div>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3">
+                  {selectedItem &&
+                    (selectedItem.type === "WEAPON" ||
+                      selectedItem.type === "ARMOR") && (
+                      <GameButton
+                        type="button"
+                        variant="blue"
+                        size="big"
+                        disabled={isMutating}
+                        onClick={() => handleToggleEquip(selectedItem)}
+                        className="min-h-10 text-xs"
+                      >
+                        {selectedItem.isEquipped ? "Unequip" : "Equip"}
+                      </GameButton>
+                    )}
+
+                  {selectedItem && selectedItem.type === "POTION" && (
+                    <GameButton
+                      type="button"
+                      variant="blue"
+                      size="big"
+                      disabled={isMutating}
+                      onClick={() => handleConsume(selectedItem)}
+                      className="min-h-10 text-xs"
+                    >
+                      Use
+                    </GameButton>
+                  )}
+
+                  <GameButton
+                    type="button"
+                    variant="red"
+                    size="big"
+                    onClick={onClose}
+                    className="min-h-10 text-xs"
+                  >
+                    Close
+                  </GameButton>
+                </div>
+              </GamePanel>
+            </aside>
           </div>
-        </aside>
-      </div>
+        </div>
+      </GamePanel>
     </DialogContent>
   );
 }
 
 /**
- * Minecraft-style equipment & bag grid paired with an adjacent inspector panel
- * showing enlarged pixel sprite, Lore, detailed stats, and Equip/Consume actions.
+ * Minecraft-style equipment & bag grid in a Tiny Swords `WoodTable` + `WoodTable_Slots`
+ * panel paired with an adjacent `SpecialPaper` inspector.
  */
 export function InventoryPanel({
   open,

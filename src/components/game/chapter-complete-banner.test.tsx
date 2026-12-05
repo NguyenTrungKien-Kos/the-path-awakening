@@ -21,6 +21,14 @@ describe("ChapterCompleteBanner", () => {
     expect(
       screen.getByText(/CHAPTER I COMPLETE — SHIVERING CANDLE/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "banner");
+    expect(
+      screen
+        .getByText(/CHAPTER I COMPLETE — SHIVERING CANDLE/i)
+        .closest("[data-slot='game-ribbon-title']"),
+    ).toHaveAttribute("data-color", "yellow");
     expect(screen.getByText(/Congratulations, Kaelen!/i)).toBeInTheDocument();
     expect(
       screen.getByText("Guardian of Shivering Candle"),

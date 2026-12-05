@@ -1,17 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { FlameIcon, DropletsIcon, LeafIcon, SparklesIcon } from "lucide-react";
+import { DropletsIcon, FlameIcon, LeafIcon, SparklesIcon, XIcon } from "lucide-react";
 import { awakenPathwayAction } from "@/app/actions/gameplay-actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+  GameSlotFrame,
+  type GameRibbonColor,
+} from "@/components/ui/tiny-swords";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import { type ActivePathway, PATHWAY_SKILLS } from "@/lib/game/mechanics";
 import { cn } from "@/lib/utils";
@@ -22,10 +28,8 @@ export interface PathwayMetadata {
   subtitle: string;
   lore: string;
   effectSummary: string;
+  ribbonColor: GameRibbonColor;
   accentTextClass: string;
-  accentBorderClass: string;
-  accentBgClass: string;
-  badgeClass: string;
 }
 
 export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>> = {
@@ -35,11 +39,8 @@ export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>
     subtitle: "The Primordial Flame",
     lore: "The spark of Fire God Flamus — the eternal torch that once kept humanity warm through the long night. Those who awaken Flamus hurl explosive fireballs that incinerate monster packs.",
     effectSummary: "Area Blast (44px radius)",
+    ribbonColor: "red",
     accentTextClass: "text-[var(--color-flamus)]",
-    accentBorderClass: "border-[var(--color-flamus)]",
-    accentBgClass: "bg-[var(--color-flamus)]/15",
-    badgeClass:
-      "border-[var(--color-flamus)]/50 bg-[var(--color-flamus)]/15 text-[var(--color-flamus)]",
   },
   AQUAMUS: {
     pathway: "AQUAMUS",
@@ -47,11 +48,8 @@ export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>
     subtitle: "The Abyssal Current",
     lore: "The spark of Water God Aquamus — the sacred spring that purifies all dark corruption. Those who awaken Aquamus command piercing currents that cut through multiple enemies and knock them back.",
     effectSummary: "Piercing & Knockback (42px)",
+    ribbonColor: "blue",
     accentTextClass: "text-[var(--color-aquamus)]",
-    accentBorderClass: "border-[var(--color-aquamus)]",
-    accentBgClass: "bg-[var(--color-aquamus)]/15",
-    badgeClass:
-      "border-[var(--color-aquamus)]/50 bg-[var(--color-aquamus)]/15 text-[var(--color-aquamus)]",
   },
   BLOOMUS: {
     pathway: "BLOOMUS",
@@ -59,11 +57,8 @@ export const PATHWAY_SPARK_INFO: Readonly<Record<ActivePathway, PathwayMetadata>
     subtitle: "The Undying Sprout",
     lore: "The spark of Growth God Bloomus — resilient life blooming amid the Late-Night Woods. Those who awaken Bloomus summon thorny roots from the earth to damage and slow foes.",
     effectSummary: "Root & 55% Slow (2.8s)",
-    accentTextClass: "text-[var(--color-bloomus)]",
-    accentBorderClass: "border-[var(--color-bloomus)]",
-    accentBgClass: "bg-[var(--color-bloomus)]/15",
-    badgeClass:
-      "border-[var(--color-bloomus)]/50 bg-[var(--color-bloomus)]/15 text-[var(--color-bloomus)]",
+    ribbonColor: "yellow",
+    accentTextClass: "text-[#2d1b0e]",
   },
 };
 
@@ -139,183 +134,214 @@ function PathwaySelectorBody({
 
   return (
     <DialogContent
-      showCloseButton={Boolean(onClose)}
-      className="border-primary/40 bg-card/95 sm:max-w-3xl"
+      showCloseButton={false}
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl"
     >
-      <DialogHeader>
-        <div className="flex items-center gap-2">
-          <SparklesIcon aria-hidden="true" className="size-5 text-primary" />
-          <DialogTitle className="text-xl text-foreground">
-            Awaken Your Pathway Spark
-          </DialogTitle>
-        </div>
-        <DialogDescription>
-          Choose 1 of the 3 ancient elemental sparks. This choice is permanent and
-          unlocks your [K] skill and first main quest.
-        </DialogDescription>
-      </DialogHeader>
-
-      <div
-        role="radiogroup"
-        aria-label="Choose a Pathway Spark emblem"
-        className="grid gap-3 sm:grid-cols-3"
+      <GamePanel
+        variant="wood-table"
+        scale="md"
+        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        {PATHWAY_ORDER.map((pathway) => {
-          const meta = PATHWAY_SPARK_INFO[pathway];
-          const skill = PATHWAY_SKILLS[pathway];
-          const isSelected = selectedPathway === pathway;
-          const spriteSrc = getSpriteSrc(skill.spriteKey);
-
-          return (
-            <button
-              key={pathway}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => {
-                setSelectedPathway(pathway);
-                setErrorMessage(null);
-              }}
-              className={cn(
-                "group flex flex-col items-center gap-2.5 rounded-xl border p-4 text-center transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                isSelected
-                  ? cn(meta.accentBorderClass, meta.accentBgClass, "shadow-lg")
-                  : "border-border bg-muted/40 hover:border-primary/40 hover:bg-muted/70",
-              )}
-            >
-              <div
-                className={cn(
-                  "flex size-16 items-center justify-center rounded-xl border bg-background/80 p-2",
-                  isSelected ? meta.accentBorderClass : "border-border",
-                )}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={spriteSrc}
-                  alt={`${meta.title} emblem`}
-                  width={48}
-                  height={48}
-                  className="pixel-art size-12 object-contain"
-                />
+        <div className="space-y-4">
+          <DialogHeader>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SparklesIcon aria-hidden="true" className="size-5 text-amber-300" />
+                <DialogTitle className="font-pixel-fantasy text-xl text-[#fff8ea]">
+                  Awaken Your Pathway Spark
+                </DialogTitle>
               </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-center gap-1.5">
-                  <PathwayEmblemIcon
-                    pathway={pathway}
-                    className={cn("size-4", meta.accentTextClass)}
+              {onClose && (
+                <DialogClose asChild>
+                  <GameButton
+                    type="button"
+                    variant="red"
+                    size="tiny"
+                    shape="square"
+                    aria-label="Close dialog"
+                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
-                  <span className={cn("text-base font-bold", meta.accentTextClass)}>
-                    {meta.title}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">{meta.subtitle}</p>
-                <Badge variant="outline" className={cn("text-xs", meta.badgeClass)}>
-                  {skill.name}
-                </Badge>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      <section
-        aria-live="polite"
-        className={cn(
-          "rounded-xl border p-4 transition-colors",
-          selectedMeta
-            ? cn(selectedMeta.accentBorderClass, selectedMeta.accentBgClass)
-            : "border-border bg-muted/30",
-        )}
-      >
-        {selectedMeta && selectedSkill ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className={cn("text-base font-bold", selectedMeta.accentTextClass)}>
-                {selectedMeta.title} — {selectedSkill.name}
-              </h3>
-              <Badge variant="outline" className="font-mono text-xs">
-                Key [K] • {selectedSkill.manaCost} Mana
-              </Badge>
+                </DialogClose>
+              )}
             </div>
+            <DialogDescription className="text-sm text-[#e5d5b5]">
+              Choose 1 of the 3 ancient elemental sparks. This choice is permanent and
+              unlocks your [K] skill and first main quest.
+            </DialogDescription>
+          </DialogHeader>
 
-            <p className="text-sm leading-relaxed text-foreground">
-              {selectedMeta.lore}
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Skill</span>
-                <span className="font-semibold text-foreground">
-                  {selectedSkill.name}
-                </span>
-              </div>
-              <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Damage</span>
-                <span className="font-semibold text-foreground">
-                  {selectedSkill.damageMultiplier}x ATK
-                </span>
-              </div>
-              <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Cooldown</span>
-                <span className="font-semibold text-foreground">
-                  {selectedSkill.cooldownSeconds}s
-                </span>
-              </div>
-              <div className="rounded-lg border border-border/80 bg-background/60 px-3 py-2">
-                <span className="block text-muted-foreground">Effect</span>
-                <span className="font-semibold text-foreground">
-                  {selectedMeta.effectSummary}
-                </span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <p className="text-center text-sm text-muted-foreground">
-            Click one of the three Pathway Spark emblems above to view its lore and
-            detailed skill breakdown.
-          </p>
-        )}
-      </section>
-
-      {errorMessage && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {errorMessage}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-        {onClose && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
+          <div
+            role="radiogroup"
+            aria-label="Choose a Pathway Spark emblem"
+            className="grid gap-3 sm:grid-cols-3"
           >
-            Later
-          </Button>
-        )}
-        <Button
-          type="button"
-          onClick={handleConfirm}
-          disabled={!selectedPathway || isSubmitting}
-        >
-          <SparklesIcon aria-hidden="true" className="size-4" />
-          <span>
-            {isSubmitting ? "Awakening..." : "Confirm Awakening"}
-          </span>
-        </Button>
-      </div>
+            {PATHWAY_ORDER.map((pathway) => {
+              const meta = PATHWAY_SPARK_INFO[pathway];
+              const skill = PATHWAY_SKILLS[pathway];
+              const isSelected = selectedPathway === pathway;
+              const spriteSrc = getSpriteSrc(skill.spriteKey);
+
+              return (
+                <button
+                  key={pathway}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => {
+                    setSelectedPathway(pathway);
+                    setErrorMessage(null);
+                  }}
+                  className="ts-cursor-pointer group rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                >
+                  <GamePanel
+                    variant="special-paper"
+                    scale="sm"
+                    className={cn(
+                      "flex h-full w-full flex-col items-center gap-2.5 transition-all",
+                      isSelected
+                        ? "ring-2 ring-amber-300 brightness-110"
+                        : "opacity-90 hover:opacity-100 hover:brightness-105",
+                    )}
+                  >
+                    <GameSlotFrame
+                      variant="wood-table"
+                      size="md"
+                      selected={isSelected}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={spriteSrc}
+                        alt={`${meta.title} emblem`}
+                        width={44}
+                        height={44}
+                        className="pixel-art size-11 object-contain"
+                      />
+                    </GameSlotFrame>
+
+                    <GameRibbonTitle
+                      color={meta.ribbonColor}
+                      size="small"
+                      as="div"
+                      className="w-full"
+                    >
+                      <PathwayEmblemIcon
+                        pathway={pathway}
+                        className="mr-1 size-4 shrink-0"
+                      />
+                      <span>{meta.title}</span>
+                    </GameRibbonTitle>
+
+                    <p className="text-xs text-[#d9ceb8]">{meta.subtitle}</p>
+                    <GameRibbonTitle
+                      color={meta.ribbonColor}
+                      size="tag"
+                      as="span"
+                      className="min-h-6 text-[11px]"
+                    >
+                      {skill.name}
+                    </GameRibbonTitle>
+                  </GamePanel>
+                </button>
+              );
+            })}
+          </div>
+
+          <section aria-live="polite">
+            <GamePanel variant="regular-paper" scale="sm" className="w-full">
+              {selectedMeta && selectedSkill ? (
+                <div className="space-y-3 text-[#221409]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-[#221409]">
+                      {selectedMeta.title} — {selectedSkill.name}
+                    </h3>
+                    <GameRibbonTitle color="black" size="tag" as="span">
+                      Key [K] • {selectedSkill.manaCost} Mana
+                    </GameRibbonTitle>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-[#3a2310]">
+                    {selectedMeta.lore}
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                      <span className="block text-[#6e4a1e]">Skill</span>
+                      <span className="font-bold text-[#221409]">
+                        {selectedSkill.name}
+                      </span>
+                    </div>
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                      <span className="block text-[#6e4a1e]">Damage</span>
+                      <span className="font-bold text-[#221409]">
+                        {selectedSkill.damageMultiplier}x ATK
+                      </span>
+                    </div>
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                      <span className="block text-[#6e4a1e]">Cooldown</span>
+                      <span className="font-bold text-[#221409]">
+                        {selectedSkill.cooldownSeconds}s
+                      </span>
+                    </div>
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                      <span className="block text-[#6e4a1e]">Effect</span>
+                      <span className="font-bold text-[#221409]">
+                        {selectedMeta.effectSummary}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-center text-sm font-medium text-[#4f3416]">
+                  Click one of the three Pathway Spark emblems above to view its lore
+                  and detailed skill breakdown.
+                </p>
+              )}
+            </GamePanel>
+          </section>
+
+          {errorMessage && (
+            <p
+              role="alert"
+              className="rounded-lg border-2 border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-200"
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/20 pt-3">
+            {onClose && (
+              <GameButton
+                type="button"
+                variant="red"
+                size="big"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="min-h-10 text-xs"
+              >
+                Later
+              </GameButton>
+            )}
+            <GameButton
+              type="button"
+              variant="blue"
+              size="big"
+              onClick={handleConfirm}
+              disabled={!selectedPathway || isSubmitting}
+              icon={<SparklesIcon aria-hidden="true" className="size-4" />}
+              className="min-h-10 text-xs"
+            >
+              <span>{isSubmitting ? "Awakening..." : "Confirm Awakening"}</span>
+            </GameButton>
+          </div>
+        </div>
+      </GamePanel>
     </DialogContent>
   );
 }
 
 /**
- * Modal displaying the 3 Pathway Sparks (`Flamus`, `Aquamus`, `Bloomus`) with
- * lore and skill breakdown, wired to `awakenPathwayAction`.
+ * Modal displaying the 3 Pathway Sparks (`Flamus`, `Aquamus`, `Bloomus`) in
+ * SpecialPaper cards with elemental ribbons, wired to `awakenPathwayAction`.
  */
 export function PathwaySelectorModal({
   open,

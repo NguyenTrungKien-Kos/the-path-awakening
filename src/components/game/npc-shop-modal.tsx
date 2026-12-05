@@ -1,18 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { CoinsIcon, MinusIcon, PlusIcon, ShoppingBagIcon } from "lucide-react";
+import { MinusIcon, PlusIcon, ShoppingBagIcon, XIcon } from "lucide-react";
 import { buyNpcItemAction } from "@/app/actions/gameplay-actions";
 import type { ItemType } from "@/generated/prisma/enums";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+  GameSlotFrame,
+  resolveTinySwordsAvatar,
+  TINY_SWORDS_ICONS,
+} from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
 
@@ -96,11 +103,9 @@ function NpcShopBody({
     text: string;
   } | null>(null);
 
-  const npcSpriteKey: SpriteKey =
-    npcCode === "orin" ? "npc-orin" : "npc-bloomer";
   const npcPortraitSrc = React.useMemo(
-    () => getSpriteSrc(npcSpriteKey),
-    [npcSpriteKey],
+    () => resolveTinySwordsAvatar(npcCode),
+    [npcCode],
   );
   const shopTitle =
     npcCode === "orin" ? `${npcName}'s Smithy` : `${npcName}'s Apothecary`;
@@ -165,175 +170,223 @@ function NpcShopBody({
   }
 
   return (
-    <DialogContent className="border-primary/30 bg-card/95 sm:max-w-2xl">
-      <DialogHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-          <div className="flex items-center gap-3">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 p-1.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={npcPortraitSrc}
-                alt={npcName}
-                width={36}
-                height={36}
-                className="pixel-art size-9 object-contain"
-              />
-            </div>
-            <div>
-              <DialogTitle className="flex items-center gap-2 text-lg text-foreground">
-                <ShoppingBagIcon
-                  aria-hidden="true"
-                  className="size-4 text-primary"
-                />
-                <span>{shopTitle}</span>
-              </DialogTitle>
-              <DialogDescription>{shopSubtitle}</DialogDescription>
-            </div>
-          </div>
-
-          <Badge
-            variant="outline"
-            className="gap-1.5 border-primary/50 bg-primary/15 px-3 py-1 font-mono text-sm text-primary"
-          >
-            <CoinsIcon aria-hidden="true" className="size-4" />
-            <span>{playerCoin} Coin</span>
-          </Badge>
-        </div>
-      </DialogHeader>
-
-      {statusMessage && (
-        <p
-          role={statusMessage.kind === "error" ? "alert" : "status"}
-          className={
-            statusMessage.kind === "error"
-              ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              : "rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300"
-          }
-        >
-          {statusMessage.text}
-        </p>
-      )}
-
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-          This shop has no items available for sale right now.
-        </div>
-      ) : (
-        <ul className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
-          {items.map((item) => {
-            const quantity = getQuantity(item.slug);
-            const totalCost = item.buyPrice * quantity;
-            const canAfford = playerCoin >= totalCost;
-            const ownedCount = ownedQuantities?.[item.slug] ?? 0;
-            const stats = formatItemStats(item);
-            const isBuying = pendingSlug === item.slug;
-
-            return (
-              <li
-                key={item.id}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-muted/35 p-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border bg-background/80 p-1.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={getSpriteSrc(resolveItemSprite(item.iconKey))}
-                      alt={item.name}
-                      width={32}
-                      height={32}
-                      className="pixel-art size-8 object-contain"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">
-                        {item.name}
-                      </span>
-                      <Badge variant="secondary" className="text-xs">
-                        {ITEM_TYPE_LABELS[item.type]}
-                      </Badge>
-                      {stats.map((stat) => (
-                        <Badge
-                          key={stat}
-                          variant="outline"
-                          className="font-mono text-xs text-primary"
-                        >
-                          {stat}
-                        </Badge>
-                      ))}
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {item.lore}
-                    </p>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      Unit price: <span className="text-primary">{item.buyPrice} Coin</span>
-                      {ownedCount > 0 && ` • Owned: ${ownedCount}`}
-                    </p>
-                  </div>
+    <DialogContent
+      showCloseButton={false}
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-2xl"
+    >
+      <GamePanel
+        variant="wood-table"
+        scale="md"
+        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+      >
+        <div className="space-y-4">
+          <DialogHeader>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <GameSlotFrame variant="wood-table" size="md">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={npcPortraitSrc}
+                    alt={npcName}
+                    width={48}
+                    height={48}
+                    className="pixel-art size-12 object-contain"
+                  />
+                </GameSlotFrame>
+                <div className="space-y-1">
+                  <DialogTitle asChild>
+                    <GameRibbonTitle color="red" size="small" as="h2">
+                      <ShoppingBagIcon aria-hidden="true" className="mr-1.5 size-4" />
+                      <span>{shopTitle}</span>
+                    </GameRibbonTitle>
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-[#e5d5b5] sm:text-sm">
+                    {shopSubtitle}
+                  </DialogDescription>
                 </div>
+              </div>
 
-                <div className="flex shrink-0 items-center justify-end gap-2">
-                  <div className="flex items-center rounded-lg border border-border bg-background/70">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Decrease quantity for ${item.name}`}
-                      disabled={quantity <= 1 || Boolean(pendingSlug)}
-                      onClick={() => adjustQuantity(item.slug, -1)}
-                    >
-                      <MinusIcon aria-hidden="true" className="size-3" />
-                    </Button>
-                    <span
-                      aria-label={`Quantity for ${item.name}`}
-                      className="min-w-7 text-center font-mono text-xs text-foreground"
-                    >
-                      {quantity}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Increase quantity for ${item.name}`}
-                      disabled={quantity >= 99 || Boolean(pendingSlug)}
-                      onClick={() => adjustQuantity(item.slug, 1)}
-                    >
-                      <PlusIcon aria-hidden="true" className="size-3" />
-                    </Button>
-                  </div>
-
-                  <Button
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded border border-amber-400/50 bg-black/50 px-2.5 py-1 font-mono text-sm font-bold text-amber-300">
+                  <span
+                    aria-hidden="true"
+                    className="ts-pixelated inline-block size-4 bg-contain bg-center bg-no-repeat"
+                    style={{ backgroundImage: `url(${TINY_SWORDS_ICONS.coin})` }}
+                  />
+                  <span>{playerCoin} Coin</span>
+                </span>
+                <DialogClose asChild>
+                  <GameButton
                     type="button"
-                    size="sm"
-                    disabled={!canAfford || Boolean(pendingSlug)}
-                    onClick={() => handleBuy(item)}
-                  >
-                    {isBuying
-                      ? "Buying..."
-                      : canAfford
-                        ? `Buy (${totalCost})`
-                        : `Not Enough Coin (${totalCost})`}
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                    variant="red"
+                    size="tiny"
+                    shape="square"
+                    aria-label="Close dialog"
+                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                  />
+                </DialogClose>
+              </div>
+            </div>
+          </DialogHeader>
 
-      <div className="flex justify-end border-t border-border pt-3">
-        <Button type="button" variant="outline" size="sm" onClick={onClose}>
-          Leave Shop
-        </Button>
-      </div>
+          {statusMessage && (
+            <p
+              role={statusMessage.kind === "error" ? "alert" : "status"}
+              className={
+                statusMessage.kind === "error"
+                  ? "rounded-lg border-2 border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-200"
+                  : "rounded-lg border-2 border-emerald-400/50 bg-emerald-950/75 px-3 py-2 text-sm text-emerald-200"
+              }
+            >
+              {statusMessage.text}
+            </p>
+          )}
+
+          {items.length === 0 ? (
+            <GamePanel variant="special-paper" scale="sm" className="w-full">
+              <p className="py-4 text-center text-sm text-[#d9ceb8]">
+                This shop has no items available for sale right now.
+              </p>
+            </GamePanel>
+          ) : (
+            <ul className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+              {items.map((item) => {
+                const quantity = getQuantity(item.slug);
+                const totalCost = item.buyPrice * quantity;
+                const canAfford = playerCoin >= totalCost;
+                const ownedCount = ownedQuantities?.[item.slug] ?? 0;
+                const stats = formatItemStats(item);
+                const isBuying = pendingSlug === item.slug;
+
+                return (
+                  <li key={item.id}>
+                    <GamePanel variant="special-paper" scale="sm" className="w-full">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                          <GameSlotFrame variant="wood-table" size="md">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getSpriteSrc(resolveItemSprite(item.iconKey))}
+                              alt={item.name}
+                              width={36}
+                              height={36}
+                              className="pixel-art size-9 object-contain"
+                            />
+                          </GameSlotFrame>
+
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-[#fff8ea]">
+                                {item.name}
+                              </span>
+                              <GameRibbonTitle
+                                color="black"
+                                size="tag"
+                                as="span"
+                                className="min-h-6 text-[10px]"
+                              >
+                                {ITEM_TYPE_LABELS[item.type]}
+                              </GameRibbonTitle>
+                              {stats.map((stat) => (
+                                <GameRibbonTitle
+                                  key={stat}
+                                  color="yellow"
+                                  size="tag"
+                                  as="span"
+                                  className="min-h-6 text-[10px]"
+                                >
+                                  {stat}
+                                </GameRibbonTitle>
+                              ))}
+                            </div>
+                            <p className="text-xs leading-relaxed text-[#d9ceb8]">
+                              {item.lore}
+                            </p>
+                            <p className="font-mono text-xs text-[#d9ceb8]">
+                              Unit price:{" "}
+                              <span className="font-semibold text-amber-300">
+                                {item.buyPrice} Coin
+                              </span>
+                              {ownedCount > 0 && ` • Owned: ${ownedCount}`}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center justify-end gap-2">
+                          <div className="flex items-center gap-1 rounded border border-amber-200/20 bg-black/35 px-1 py-1">
+                            <GameButton
+                              type="button"
+                              variant="red"
+                              size="tiny"
+                              shape="square"
+                              aria-label={`Decrease quantity for ${item.name}`}
+                              disabled={quantity <= 1 || Boolean(pendingSlug)}
+                              onClick={() => adjustQuantity(item.slug, -1)}
+                              icon={<MinusIcon aria-hidden="true" className="size-3" />}
+                              className="h-6 w-6"
+                            />
+                            <span
+                              aria-label={`Quantity for ${item.name}`}
+                              className="min-w-7 text-center font-mono text-xs font-bold text-[#fff8ea]"
+                            >
+                              {quantity}
+                            </span>
+                            <GameButton
+                              type="button"
+                              variant="blue"
+                              size="tiny"
+                              shape="square"
+                              aria-label={`Increase quantity for ${item.name}`}
+                              disabled={quantity >= 99 || Boolean(pendingSlug)}
+                              onClick={() => adjustQuantity(item.slug, 1)}
+                              icon={<PlusIcon aria-hidden="true" className="size-3" />}
+                              className="h-6 w-6"
+                            />
+                          </div>
+
+                          <GameButton
+                            type="button"
+                            variant={canAfford ? "blue" : "red"}
+                            size="big"
+                            disabled={!canAfford || Boolean(pendingSlug)}
+                            onClick={() => handleBuy(item)}
+                            className="min-h-10 text-xs"
+                          >
+                            {isBuying
+                              ? "Buying..."
+                              : canAfford
+                                ? `Buy (${totalCost})`
+                                : `Not Enough Coin (${totalCost})`}
+                          </GameButton>
+                        </div>
+                      </div>
+                    </GamePanel>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="flex justify-end border-t border-amber-200/20 pt-3">
+            <GameButton
+              type="button"
+              variant="red"
+              size="big"
+              onClick={onClose}
+              className="min-h-10 text-xs"
+            >
+              Leave Shop
+            </GameButton>
+          </div>
+        </div>
+      </GamePanel>
     </DialogContent>
   );
 }
 
 /**
- * NPC Shop modal for Bloomer (potions) and Orin (weapons/armor), reading live DB
- * prices and executing purchases via `buyNpcItemAction`.
+ * NPC Shop modal for Bloomer (potions) and Orin (weapons/armor), styled with
+ * Tiny Swords `WoodTable` + `WoodTable_Slots` and `Human Avatars`.
  */
 export function NpcShopModal({
   open,

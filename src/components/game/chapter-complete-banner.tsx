@@ -1,17 +1,21 @@
 "use client";
 
-import { CrownIcon, FlameIcon, SparklesIcon } from "lucide-react";
+import { CrownIcon, FlameIcon, SparklesIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import type { PathwayType } from "@/generated/prisma/enums";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+} from "@/components/ui/tiny-swords";
 
 export interface ChapterCompleteBannerProps {
   open: boolean;
@@ -25,7 +29,8 @@ export interface ChapterCompleteBannerProps {
 
 /**
  * Celebratory modal/banner shown once the player defeats Warlordz (MQ7),
- * restores the Eternal Torch of Shivering Candle, and reaches Level 20+.
+ * restores the Eternal Torch of Shivering Candle, and reaches Level 20+,
+ * framed in Tiny Swords `Banner` + `Ribbon_Yellow`.
  */
 export function ChapterCompleteBanner({
   open,
@@ -45,69 +50,119 @@ export function ChapterCompleteBanner({
         }
       }}
     >
-      <DialogContent className="border-primary/50 bg-card/95 sm:max-w-xl">
-        <DialogHeader>
-          <div className="flex flex-wrap items-center gap-2 pr-8">
-            <Badge variant="outline" className="border-primary/60 bg-primary/15 text-primary">
-              <SparklesIcon aria-hidden="true" className="mr-1 size-3.5" />
-              <span>CHAPTER I COMPLETE — SHIVERING CANDLE</span>
-            </Badge>
-          </div>
-          <DialogTitle className="flex items-center gap-2 pt-2 text-2xl font-bold text-primary">
-            <CrownIcon aria-hidden="true" className="size-6 shrink-0" />
-            <span>
-              Congratulations, {characterName}!
-            </span>
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-            You have completed all 7 main quests in Shivering Candle and awakened
-            your strength at Level {level}.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        showCloseButton={false}
+        className="border-0 bg-transparent p-0 shadow-none sm:max-w-xl"
+      >
+        <GamePanel
+          variant="banner"
+          scale="md"
+          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.92)]"
+        >
+          <div className="space-y-4">
+            <DialogHeader>
+              <div className="flex items-start justify-between gap-2">
+                <GameRibbonTitle color="yellow" size="small" as="div">
+                  <SparklesIcon aria-hidden="true" className="mr-1.5 size-3.5" />
+                  <span>CHAPTER I COMPLETE — SHIVERING CANDLE</span>
+                </GameRibbonTitle>
+                <DialogClose asChild>
+                  <GameButton
+                    type="button"
+                    variant="red"
+                    size="tiny"
+                    shape="square"
+                    aria-label="Close dialog"
+                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                  />
+                </DialogClose>
+              </div>
+              <DialogTitle className="flex items-center gap-2 pt-2 text-2xl font-bold text-[#221409]">
+                <CrownIcon
+                  aria-hidden="true"
+                  className="size-6 shrink-0 text-[#9b5b10]"
+                />
+                <span>Congratulations, {characterName}!</span>
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed text-[#4f3416]">
+                You have completed all 7 main quests in Shivering Candle and
+                awakened your strength at Level {level}.
+              </DialogDescription>
+            </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="rounded-xl border border-primary/40 bg-background/80 p-4 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <FlameIcon aria-hidden="true" className="size-4 text-[var(--color-flamus)]" />
-              <span className="text-sm font-semibold text-foreground">
-                The Eternal Torch blazes once more with the fire of Flamus!
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Warlordz Lv.20 has fallen within the Ancient Temple. The villagers honor
-              you with the title{" "}
-              <strong className="text-primary">
-                {title ?? "Guardian of Shivering Candle"}
-              </strong>
-              . The gate to the new region beyond Shivering Candle is now ready to
-              open (concluding the current chapter).
-            </p>
-          </div>
+            <div className="space-y-4">
+              <GamePanel variant="regular-paper" scale="sm" className="w-full">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FlameIcon
+                      aria-hidden="true"
+                      className="size-4 text-[var(--color-flamus)]"
+                    />
+                    <span className="text-sm font-bold text-[#221409]">
+                      The Eternal Torch blazes once more with the fire of Flamus!
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#4f3416] sm:text-sm">
+                    Warlordz Lv.20 has fallen within the Ancient Temple. The
+                    villagers honor you with the title{" "}
+                    <strong className="text-[#7c3e10]">
+                      {title ?? "Guardian of Shivering Candle"}
+                    </strong>
+                    . The gate to the new region beyond Shivering Candle is now
+                    ready to open (concluding the current chapter).
+                  </p>
+                </div>
+              </GamePanel>
 
-          <dl className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-muted/40 p-3 text-center">
-            <div>
-              <dt className="text-[11px] text-muted-foreground uppercase">Pathway</dt>
-              <dd className="font-mono text-sm font-bold text-foreground">{pathway}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted-foreground uppercase">Level</dt>
-              <dd className="font-mono text-sm font-bold text-primary">Lv.{level}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted-foreground uppercase">Treasure</dt>
-              <dd className="font-mono text-sm font-bold text-foreground">{coin} Coin</dd>
-            </div>
-          </dl>
+              <dl className="grid grid-cols-3 gap-2 rounded-lg border border-[#6e4a1e]/35 bg-[#f8ebc8]/70 p-3 text-center">
+                <div>
+                  <dt className="text-[11px] font-semibold text-[#5a3b1a] uppercase">
+                    Pathway
+                  </dt>
+                  <dd className="font-mono text-sm font-bold text-[#221409]">
+                    {pathway}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold text-[#5a3b1a] uppercase">
+                    Level
+                  </dt>
+                  <dd className="font-mono text-sm font-bold text-[#7c3e10]">
+                    Lv.{level}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold text-[#5a3b1a] uppercase">
+                    Treasure
+                  </dt>
+                  <dd className="font-mono text-sm font-bold text-[#221409]">
+                    {coin} Coin
+                  </dd>
+                </div>
+              </dl>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/codex">Open Codex (/codex)</Link>
-            </Button>
-            <Button type="button" size="sm" onClick={onDismiss}>
-              Continue Exploring Shivering Candle
-            </Button>
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#6e4a1e]/30 pt-3">
+                <GameButton
+                  asChild
+                  variant="red"
+                  size="big"
+                  className="min-h-10 text-xs"
+                >
+                  <Link href="/codex">Open Codex (/codex)</Link>
+                </GameButton>
+                <GameButton
+                  type="button"
+                  variant="blue"
+                  size="big"
+                  onClick={onDismiss}
+                  className="min-h-10 text-xs"
+                >
+                  Continue Exploring Shivering Candle
+                </GameButton>
+              </div>
+            </div>
           </div>
-        </div>
+        </GamePanel>
       </DialogContent>
     </Dialog>
   );

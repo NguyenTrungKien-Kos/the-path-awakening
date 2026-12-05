@@ -3,7 +3,11 @@
 import * as React from "react";
 import { RotateCcwIcon, SkullIcon } from "lucide-react";
 import { comeBackToVillageAction } from "@/app/actions/gameplay-actions";
-import { Button } from "@/components/ui/button";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+} from "@/components/ui/tiny-swords";
 
 export interface DeathOverlayProps {
   open: boolean;
@@ -19,7 +23,7 @@ export interface DeathOverlayProps {
 
 /**
  * Monochrome death overlay presenting the crimson "You Have Fallen" message
- * and a "Come Back" action that revives the player in Shivering Candle.
+ * in a Tiny Swords `SpecialPaper` frame with a `BigRedButton` "Come Back" action.
  */
 export function DeathOverlay({
   open,
@@ -53,7 +57,9 @@ export function DeathOverlay({
         posY: result.posY,
       });
     } catch {
-      setErrorMessage("Unable to revive in the village right now. Please try again.");
+      setErrorMessage(
+        "Unable to revive in the village right now. Please try again.",
+      );
     } finally {
       setIsReviving(false);
     }
@@ -65,46 +71,58 @@ export function DeathOverlay({
       aria-modal="true"
       aria-labelledby="death-overlay-title"
       aria-describedby="death-overlay-desc"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 px-4 backdrop-blur-xs backdrop-grayscale"
+      className="ts-cursor-default fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 px-4 backdrop-blur-xs backdrop-grayscale"
     >
-      <div className="w-full max-w-md space-y-5 rounded-2xl border border-zinc-700 bg-zinc-950/95 p-8 text-center shadow-2xl">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full border border-red-500/40 bg-red-950/40">
-          <SkullIcon aria-hidden="true" className="size-7 text-red-500" />
-        </div>
+      <GamePanel
+        variant="special-paper"
+        scale="md"
+        className="w-full max-w-md text-center drop-shadow-[0_24px_48px_rgba(0,0,0,0.95)]"
+      >
+        <div className="flex flex-col items-center gap-4">
+          <div className="flex size-14 items-center justify-center rounded-full border-2 border-red-400/50 bg-red-950/60">
+            <SkullIcon aria-hidden="true" className="size-7 text-red-400" />
+          </div>
 
-        <div className="space-y-2">
-          <h2
-            id="death-overlay-title"
-            className="font-serif text-3xl font-bold tracking-wide text-red-500 sm:text-4xl"
+          <div className="space-y-2">
+            <GameRibbonTitle
+              id="death-overlay-title"
+              color="red"
+              size="big"
+              as="h2"
+              className="w-full"
+            >
+              You Have Fallen
+            </GameRibbonTitle>
+            <p id="death-overlay-desc" className="text-sm text-[#d9ceb8]">
+              Your flame of life was extinguished in the dark woods. Revive in
+              Shivering Candle with full HP and Mana.
+            </p>
+          </div>
+
+          {errorMessage && (
+            <p
+              role="alert"
+              className="w-full rounded-lg border-2 border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-200"
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          <GameButton
+            type="button"
+            variant="red"
+            size="big"
+            disabled={isReviving}
+            onClick={handleComeBack}
+            icon={<RotateCcwIcon aria-hidden="true" className="size-4" />}
+            className="w-full tracking-wider uppercase"
           >
-            You Have Fallen
-          </h2>
-          <p id="death-overlay-desc" className="text-sm text-zinc-300">
-            Your flame of life was extinguished in the dark woods. Revive in
-            Shivering Candle with full HP and Mana.
-          </p>
+            <span>
+              {isReviving ? "Returning to village..." : "Come Back"}
+            </span>
+          </GameButton>
         </div>
-
-        {errorMessage && (
-          <p
-            role="alert"
-            className="rounded-lg border border-red-500/40 bg-red-950/50 px-3 py-2 text-sm text-red-300"
-          >
-            {errorMessage}
-          </p>
-        )}
-
-        <Button
-          type="button"
-          size="lg"
-          disabled={isReviving}
-          onClick={handleComeBack}
-          className="w-full bg-red-600 text-white hover:bg-red-500"
-        >
-          <RotateCcwIcon aria-hidden="true" className="size-4" />
-          <span>{isReviving ? "Returning to village..." : "Come Back"}</span>
-        </Button>
-      </div>
+      </GamePanel>
     </div>
   );
 }

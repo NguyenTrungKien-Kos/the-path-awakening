@@ -43,6 +43,12 @@ describe("PathwaySelectorModal", () => {
     expect(flamusRadio).toBeInTheDocument();
     expect(aquamusRadio).toBeInTheDocument();
     expect(bloomusRadio).toBeInTheDocument();
+    expect(
+      flamusRadio.querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "special-paper");
+    expect(
+      flamusRadio.querySelector("[data-slot='game-ribbon-title']"),
+    ).toHaveAttribute("data-color", "red");
 
     fireEvent.click(flamusRadio);
     expect(flamusRadio).toHaveAttribute("aria-checked", "true");

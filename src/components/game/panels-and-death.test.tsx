@@ -9,6 +9,7 @@ import {
   QuestPanel,
   type QuestPanelEntry,
 } from "@/components/game/quest-panel";
+import { WorldMapPanel } from "@/components/game/world-map-panel";
 
 const comeBackToVillageActionMock = vi.fn();
 
@@ -183,9 +184,15 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(
       screen.getByRole("heading", { name: "You Have Fallen" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("alertdialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "special-paper");
+
+    const comeBackBtn = screen.getByRole("button", { name: /Come Back/i });
+    expect(comeBackBtn).toHaveAttribute("data-variant", "red");
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Come Back/i }));
+      fireEvent.click(comeBackBtn);
     });
 
     expect(comeBackToVillageActionMock).toHaveBeenCalledWith({
@@ -198,5 +205,25 @@ describe("Task 4.4 panels and DeathOverlay", () => {
       posX: 240,
       posY: 192,
     });
+  });
+
+  it("WorldMapPanel renders explored regions and updates details on tile selection", () => {
+    render(
+      <WorldMapPanel
+        open={true}
+        currentMapId="shivering_candle"
+        playerLevel={12}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "wood-table");
+
+    fireEvent.click(screen.getByRole("button", { name: /Ancient Temple/i }));
+    expect(
+      screen.getByText(/final boss Warlordz Lv\.20/i),
+    ).toBeInTheDocument();
   });
 });

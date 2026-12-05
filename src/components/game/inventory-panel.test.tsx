@@ -116,6 +116,14 @@ describe("InventoryPanel", () => {
     // Effective stats reflect equipped rusty-sword (16 + 6 = 22 ATK)
     expect(screen.getByText("ATK 22")).toBeInTheDocument();
     expect(screen.getByText("DEF 9")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "wood-table");
+    const longswordSlot = screen.getByRole("button", {
+      name: "Select Iron Longsword",
+    });
+    expect(longswordSlot).toHaveAttribute("data-slot", "game-slot-frame");
+    expect(longswordSlot).toHaveAttribute("data-variant", "wood-table");
 
     // Adjacent inspector panel starts empty
     expect(
