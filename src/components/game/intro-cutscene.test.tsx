@@ -54,15 +54,24 @@ describe("IntroCutscene", () => {
       continueButton.closest("[data-slot='game-panel']"),
     ).toHaveAttribute("data-variant", "regular-paper");
 
-    // Advance partway through the first slide -> still typing
+    // Advance partway through the first slide -> still typing (no tiny hint line)
     act(() => {
       vi.advanceTimersByTime(120);
     });
     expect(continueButton).toBeDisabled();
+    expect(
+      screen.queryByText(/Click text or press Space to reveal/i),
+    ).not.toBeInTheDocument();
 
-    // Finish typewriter on slide 1
+    // Finish typewriter on slide 1 (no tiny caption line)
     completeCurrentSlideTypewriter();
     expect(continueButton).toBeEnabled();
+    expect(
+      screen.queryByText(new RegExp(INTRO_CUTSCENE_SLIDES[0]!.caption, "i")),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Press Space or click Continue/i),
+    ).not.toBeInTheDocument();
 
     // Click CONTINUE >> -> advance to slide 2 and switch background
     fireEvent.click(continueButton);

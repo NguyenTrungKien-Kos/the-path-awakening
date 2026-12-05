@@ -205,14 +205,8 @@ export function CutscenePlayer({
               </p>
             </div>
 
-            {/* Bottom row: subtle caption / hint + CONTINUE >> button */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <p className="text-xs italic text-[#5c3d1c] sm:text-sm">
-                {isTyping
-                  ? "Click text or press Space to reveal..."
-                  : `${currentSlide.caption} — Press Space or click Continue`}
-              </p>
-
+            {/* Bottom row: CONTINUE >> button */}
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
               <GameButton
                 type="button"
                 variant="blue"
