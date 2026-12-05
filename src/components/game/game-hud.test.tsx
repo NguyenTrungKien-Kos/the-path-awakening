@@ -147,5 +147,10 @@ describe("GameHud", () => {
     });
     expect(header.className).toContain("pointer-events-none");
     expect(screen.getByText("Aquamus")).toBeInTheDocument();
+
+    const panels = header.querySelectorAll(":scope > [data-slot='game-panel']");
+    expect(panels).toHaveLength(2);
+    expect(panels[0]).toHaveAttribute("data-variant", "special-paper");
+    expect(panels[1]).toHaveAttribute("data-variant", "wood-table");
   });
 });
