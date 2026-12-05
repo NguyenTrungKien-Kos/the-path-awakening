@@ -185,6 +185,9 @@ describe("Task 4.4 panels and DeathOverlay", () => {
       screen.getByRole("heading", { name: "You Have Fallen" }),
     ).toBeInTheDocument();
     expect(
+      screen.queryByText(/Your flame of life was extinguished/i),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("alertdialog").querySelector("[data-slot='game-panel']"),
     ).toHaveAttribute("data-variant", "special-paper");
 

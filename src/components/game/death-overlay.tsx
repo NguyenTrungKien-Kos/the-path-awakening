@@ -70,7 +70,6 @@ export function DeathOverlay({
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="death-overlay-title"
-      aria-describedby="death-overlay-desc"
       className="ts-cursor-default fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 px-4 backdrop-blur-xs backdrop-grayscale"
     >
       <GamePanel
@@ -83,21 +82,15 @@ export function DeathOverlay({
             <SkullIcon aria-hidden="true" className="size-7 text-red-400" />
           </div>
 
-          <div className="space-y-2">
-            <GameRibbonTitle
-              id="death-overlay-title"
-              color="red"
-              size="big"
-              as="h2"
-              className="w-full"
-            >
-              You Have Fallen
-            </GameRibbonTitle>
-            <p id="death-overlay-desc" className="text-sm text-[#d9ceb8]">
-              Your flame of life was extinguished in the dark woods. Revive in
-              Shivering Candle with full HP and Mana.
-            </p>
-          </div>
+          <GameRibbonTitle
+            id="death-overlay-title"
+            color="red"
+            size="big"
+            as="h2"
+            className="w-full"
+          >
+            You Have Fallen
+          </GameRibbonTitle>
 
           {errorMessage && (
             <p
