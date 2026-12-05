@@ -132,6 +132,14 @@ describe("IntroCutscene", () => {
       "data-variant",
       "banner",
     );
+    expect(
+      screen.queryByRole("button", { name: /Replay Cutscene/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Choose your adventurer name. This name is permanent and cannot be changed later",
+      ),
+    ).toBeInTheDocument();
 
     // Too short -> client Zod validation error
     fireEvent.change(nameInput, { target: { value: "A" } });

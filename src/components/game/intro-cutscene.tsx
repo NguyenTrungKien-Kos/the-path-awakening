@@ -107,20 +107,10 @@ export function IntroCutscene({
           className="relative z-10 space-y-4 px-1 py-1 sm:px-2"
           noValidate
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#6e4a1e]/35 pb-2">
+          <div className="flex items-center justify-start gap-2 border-b border-[#6e4a1e]/35 pb-2">
             <GameRibbonTitle color="yellow" size="small" as="span">
               {formatSaveRomanLabel(slotNumber)}
             </GameRibbonTitle>
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMessage(null);
-                setPhase("cutscene");
-              }}
-              className="ts-cursor-pointer text-xs font-semibold text-[#5a3b1a] underline decoration-[#5a3b1a]/60 underline-offset-2 hover:text-[#1b1109]"
-            >
-              Replay Cutscene
-            </button>
           </div>
 
           <div className="space-y-1">
@@ -128,8 +118,8 @@ export function IntroCutscene({
               Inscribe Your Name
             </h2>
             <p className="text-sm text-[#4f3416]">
-              Choose your adventurer name for Shivering Candle. This name is
-              permanent and cannot be changed later.
+              Choose your adventurer name. This name is permanent and cannot be
+              changed later
             </p>
           </div>
 
