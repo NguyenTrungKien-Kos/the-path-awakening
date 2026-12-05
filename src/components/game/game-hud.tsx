@@ -38,6 +38,7 @@ export interface GameHudProps {
   onOpenMap: () => void;
   onOpenBestiary: () => void;
   onToggleMute: () => void;
+  onBeforeExit?: () => void | Promise<void>;
   exitHref?: string;
   overlay?: boolean;
 }
@@ -87,6 +88,7 @@ export function GameHud({
   onOpenMap,
   onOpenBestiary,
   onToggleMute,
+  onBeforeExit,
   exitHref = "/saves",
   overlay = false,
 }: GameHudProps) {
@@ -259,6 +261,20 @@ export function GameHud({
               href={exitHref}
               aria-label="Exit to Save Slots"
               title="Exit to Save Slots"
+              onClick={(event) => {
+                if (
+                  !onBeforeExit ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.button !== 0
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                void onBeforeExit();
+              }}
             >
               <SpriteIcon src={TINY_SWORDS_ICONS.exit} />
             </Link>

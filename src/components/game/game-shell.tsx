@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { CrownIcon, MessageSquareIcon, SaveIcon, SparklesIcon } from "lucide-react";
+import { CrownIcon, MessageSquareIcon, SparklesIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { saveCheckpointAction } from "@/app/actions/gameplay-actions";
 import {
   acceptQuestAction,
@@ -135,6 +136,37 @@ interface ActiveDialogueState {
   actionOnComplete: NpcDialogueAction;
 }
 
+const AUTO_SAVE_DEBOUNCE_MS = 1500;
+const AUTO_SAVE_MONSTER_DEBOUNCE_MS = 400;
+const AUTO_SAVE_INTERVAL_MS = 5000;
+
+type AutoSaveState =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved"; savedAt: Date }
+  | { kind: "retrying" };
+
+function formatAutoSaveTime(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${hours}:${minutes}:${seconds}`;
+}
+
+function getAutoSaveLabel(state: AutoSaveState): string {
+  switch (state.kind) {
+    case "saving":
+      return "Auto-saving...";
+    case "saved":
+      return `Auto-saved ${formatAutoSaveTime(state.savedAt)}`;
+    case "retrying":
+      return "Auto-save retrying...";
+    case "idle":
+    default:
+      return "Auto-save active";
+  }
+}
+
 const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   elder: "Village Elder",
   luna: "Luna",
@@ -220,7 +252,7 @@ function getEquippedCombatBonuses(items: readonly InventoryItemEntry[]): {
 /**
  * Coordinates the 2D Canvas engine with the HUD, Visual Novel dialogues,
  * Pathway Spark selector, NPC Shops, Minecraft-style Inventory, World Map,
- * Bestiary, Quest log, Death Overlay, and DB checkpoint syncing.
+ * Bestiary, Quest log, Death Overlay, and automatic latest-progress DB syncing.
  */
 export function GameShell({
   initialSave,
@@ -231,6 +263,7 @@ export function GameShell({
   dialogues,
   isGameMaster = false,
 }: GameShellProps) {
+  const router = useRouter();
   const [canvasInitialPlayer] = React.useState<InitialSimulationPlayer>(() => {
     const equipped = getEquippedCombatBonuses(initialInventory);
     return {
@@ -279,10 +312,9 @@ export function GameShell({
   );
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
-  const [checkpointStatus, setCheckpointStatus] = React.useState<string | null>(
-    null,
-  );
-  const [isSavingCheckpoint, setIsSavingCheckpoint] = React.useState(false);
+  const [autoSaveState, setAutoSaveState] = React.useState<AutoSaveState>({
+    kind: "idle",
+  });
   const [activeBoss, setActiveBoss] =
     React.useState<ActiveBossSnapshot | null>(null);
   const [syncPatch, setSyncPatch] = React.useState<
@@ -303,6 +335,27 @@ export function GameShell({
     mana: initialSave.mana,
     coin: initialSave.coin,
   });
+  const lastSavedSnapshotRef = React.useRef({
+    currentMap: initialSave.currentMap,
+    posX: initialSave.posX,
+    posY: initialSave.posY,
+    hp: initialSave.hp,
+    mana: initialSave.mana,
+    coin: initialSave.coin,
+  });
+  const pendingPlayMsRef = React.useRef(0);
+  const lastPlayTickRef = React.useRef<number | null>(null);
+  const wasPausedRef = React.useRef(false);
+  const changeVersionRef = React.useRef(0);
+  const savedVersionRef = React.useRef(0);
+  const serverSyncEpochRef = React.useRef(0);
+  const isSavingRef = React.useRef(false);
+  const queuedSaveRef = React.useRef(false);
+  const inFlightSavePromiseRef = React.useRef<Promise<void> | null>(null);
+  const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const isMountedRef = React.useRef(true);
 
   const pushCanvasPatch = React.useCallback(
     (patch: Omit<GameCanvasSyncPatch, "version">) => {
@@ -314,47 +367,177 @@ export function GameShell({
     [],
   );
 
-  const persistCheckpoint = React.useCallback(
-    async (override?: Partial<typeof latestPosRef.current>) => {
-      const target = { ...latestPosRef.current, ...override };
-      const coinGained = Math.max(0, Math.min(5000, target.coin - syncedCoinRef.current));
-      const expToFlush = Math.max(0, Math.min(5000, Math.floor(pendingExpRef.current)));
+  const accumulatePlayTime = React.useCallback((currentlyPaused: boolean) => {
+    const now = Date.now();
+    if (!wasPausedRef.current && lastPlayTickRef.current !== null) {
+      pendingPlayMsRef.current += Math.max(0, now - lastPlayTickRef.current);
+    }
+    lastPlayTickRef.current = now;
+    wasPausedRef.current = currentlyPaused;
+  }, []);
 
-      setIsSavingCheckpoint(true);
-      try {
-        const result = await saveCheckpointAction({
-          saveSlotId: initialSave.id,
-          currentMap: target.currentMap as
-            | "shivering_candle"
-            | "east_late_night"
-            | "west_late_night"
-            | "south_late_night"
-            | "ancient_temple",
-          posX: Math.max(0, target.posX),
-          posY: Math.max(0, target.posY),
-          hp: Math.max(0, Math.round(target.hp)),
-          mana: Math.max(0, Math.round(target.mana)),
-          coinGained,
-          expGained: expToFlush,
-          playTimeDeltaSeconds: 0,
-        });
+  const hasPendingProgress = React.useCallback(() => {
+    const latest = latestPosRef.current;
+    const saved = lastSavedSnapshotRef.current;
+    const snapshotDirty =
+      latest.currentMap !== saved.currentMap ||
+      latest.posX !== saved.posX ||
+      latest.posY !== saved.posY ||
+      latest.hp !== saved.hp ||
+      latest.mana !== saved.mana ||
+      latest.coin !== saved.coin;
 
-        if (result.ok) {
-          syncedCoinRef.current = result.coin;
-          pendingExpRef.current = Math.max(0, pendingExpRef.current - expToFlush);
-          setCheckpointStatus("Checkpoint saved");
-        }
-      } catch {
-        setCheckpointStatus("Unable to save checkpoint");
-      } finally {
-        setIsSavingCheckpoint(false);
+    return (
+      changeVersionRef.current > savedVersionRef.current ||
+      snapshotDirty ||
+      latest.coin > syncedCoinRef.current ||
+      Math.floor(pendingExpRef.current) > 0 ||
+      Math.floor(pendingPlayMsRef.current / 1000) > 0
+    );
+  }, []);
+
+  const flushAutoSave = React.useCallback(async () => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+
+    accumulatePlayTime(wasPausedRef.current);
+
+    if (isSavingRef.current) {
+      queuedSaveRef.current = true;
+      if (inFlightSavePromiseRef.current) {
+        await inFlightSavePromiseRef.current;
       }
+      return;
+    }
+
+    if (!hasPendingProgress()) {
+      return;
+    }
+
+    const runSaveLoop = async () => {
+      isSavingRef.current = true;
+      if (isMountedRef.current) {
+        setAutoSaveState({ kind: "saving" });
+      }
+
+      try {
+        do {
+          queuedSaveRef.current = false;
+          accumulatePlayTime(wasPausedRef.current);
+
+          if (!hasPendingProgress()) {
+            break;
+          }
+
+          const capturedVersion = changeVersionRef.current;
+          const epochAtStart = serverSyncEpochRef.current;
+          const target = { ...latestPosRef.current };
+          const coinGained = Math.max(
+            0,
+            Math.min(5000, target.coin - syncedCoinRef.current),
+          );
+          const expToFlush = Math.max(
+            0,
+            Math.min(5000, Math.floor(pendingExpRef.current)),
+          );
+          const playSecondsToFlush = Math.max(
+            0,
+            Math.min(3600, Math.floor(pendingPlayMsRef.current / 1000)),
+          );
+
+          const result = await saveCheckpointAction({
+            saveSlotId: initialSave.id,
+            currentMap: target.currentMap as
+              | "shivering_candle"
+              | "east_late_night"
+              | "west_late_night"
+              | "south_late_night"
+              | "ancient_temple",
+            posX: Math.max(0, target.posX),
+            posY: Math.max(0, target.posY),
+            hp: Math.max(0, Math.round(target.hp)),
+            mana: Math.max(0, Math.round(target.mana)),
+            coinGained,
+            expGained: expToFlush,
+            playTimeDeltaSeconds: playSecondsToFlush,
+          });
+
+          if (result.ok) {
+            pendingExpRef.current = Math.max(
+              0,
+              pendingExpRef.current - expToFlush,
+            );
+            pendingPlayMsRef.current = Math.max(
+              0,
+              pendingPlayMsRef.current - playSecondsToFlush * 1000,
+            );
+            savedVersionRef.current = Math.max(
+              savedVersionRef.current,
+              capturedVersion,
+            );
+
+            if (serverSyncEpochRef.current === epochAtStart) {
+              syncedCoinRef.current = result.coin;
+              lastSavedSnapshotRef.current = { ...target };
+            }
+
+            if (isMountedRef.current) {
+              setAutoSaveState({
+                kind: "saved",
+                savedAt: new Date(),
+              });
+            }
+          } else {
+            if (isMountedRef.current) {
+              setAutoSaveState({ kind: "retrying" });
+            }
+            break;
+          }
+        } while (
+          queuedSaveRef.current ||
+          changeVersionRef.current > savedVersionRef.current
+        );
+      } catch {
+        if (isMountedRef.current) {
+          setAutoSaveState({ kind: "retrying" });
+        }
+      } finally {
+        isSavingRef.current = false;
+        inFlightSavePromiseRef.current = null;
+      }
+    };
+
+    const promise = runSaveLoop();
+    inFlightSavePromiseRef.current = promise;
+    await promise;
+  }, [accumulatePlayTime, hasPendingProgress, initialSave.id]);
+
+  const scheduleAutoSave = React.useCallback(
+    (delayMs = AUTO_SAVE_DEBOUNCE_MS) => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = setTimeout(() => {
+        debounceTimerRef.current = null;
+        void flushAutoSave();
+      }, delayMs);
     },
-    [initialSave.id],
+    [flushAutoSave],
   );
 
   const handleHudUpdate = React.useCallback(
     (snapshot: GameHudSnapshot) => {
+      const prev = latestPosRef.current;
+      const snapshotChanged =
+        prev.currentMap !== snapshot.currentMapId ||
+        prev.posX !== snapshot.posX ||
+        prev.posY !== snapshot.posY ||
+        prev.hp !== snapshot.hp ||
+        prev.mana !== snapshot.mana ||
+        prev.coin !== snapshot.coin;
+
       latestPosRef.current = {
         currentMap: snapshot.currentMapId,
         posX: snapshot.posX,
@@ -364,8 +547,8 @@ export function GameShell({
         coin: snapshot.coin,
       };
 
-      setPlayer((prev) => ({
-        ...prev,
+      setPlayer((prevPlayer) => ({
+        ...prevPlayer,
         pathway: snapshot.pathway,
         level: snapshot.level,
         exp: snapshot.exp,
@@ -381,12 +564,12 @@ export function GameShell({
       setActiveBoss(snapshot.activeBoss);
 
       // Unlock eligible SIDE quests / MQ7 in client UI immediately on level-up
-      setQuests((prev) => {
-        const mq6Completed = prev.some(
+      setQuests((prevQuests) => {
+        const mq6Completed = prevQuests.some(
           (q) => q.code === "MQ6" && q.status === "COMPLETED",
         );
         let changed = false;
-        const next = prev.map((q) => {
+        const next = prevQuests.map((q) => {
           if (q.status !== "LOCKED") return q;
           if (q.type === "SIDE" && snapshot.level >= q.minLevel) {
             changed = true;
@@ -402,7 +585,7 @@ export function GameShell({
           }
           return q;
         });
-        return changed ? next : prev;
+        return changed ? next : prevQuests;
       });
 
       if (
@@ -415,18 +598,15 @@ export function GameShell({
 
       if (snapshot.currentMapId !== lastMapRef.current) {
         lastMapRef.current = snapshot.currentMapId;
+        changeVersionRef.current += 1;
         setCollectedObjectKeys([]);
-        void persistCheckpoint({
-          currentMap: snapshot.currentMapId,
-          posX: snapshot.posX,
-          posY: snapshot.posY,
-          hp: snapshot.hp,
-          mana: snapshot.mana,
-          coin: snapshot.coin,
-        });
+        void flushAutoSave();
+      } else if (snapshotChanged) {
+        changeVersionRef.current += 1;
+        scheduleAutoSave(AUTO_SAVE_DEBOUNCE_MS);
       }
     },
-    [persistCheckpoint, player.isWorldPurified],
+    [flushAutoSave, player.isWorldPurified, scheduleAutoSave],
   );
 
   const openNpcDialogue = React.useCallback(
@@ -593,8 +773,11 @@ export function GameShell({
           }
         }
       }
+      if (events.length > 0) {
+        scheduleAutoSave(AUTO_SAVE_MONSTER_DEBOUNCE_MS);
+      }
     },
-    [initialSave.id, quests, syncQuestUpdatesFromServer],
+    [initialSave.id, quests, scheduleAutoSave, syncQuestUpdatesFromServer],
   );
 
   const handleDialogueComplete = React.useCallback(async () => {
@@ -666,6 +849,13 @@ export function GameShell({
       latestPosRef.current.coin = res.coin;
       latestPosRef.current.hp = res.hp;
       latestPosRef.current.mana = res.mana;
+      lastSavedSnapshotRef.current = {
+        ...lastSavedSnapshotRef.current,
+        coin: res.coin,
+        hp: res.hp,
+        mana: res.mana,
+      };
+      serverSyncEpochRef.current += 1;
 
       setPlayer((prev) => ({
         ...prev,
@@ -786,6 +976,11 @@ export function GameShell({
   const handleShopPurchased = (summary: NpcShopPurchaseSummary) => {
     syncedCoinRef.current = summary.remainingCoin;
     latestPosRef.current.coin = summary.remainingCoin;
+    lastSavedSnapshotRef.current = {
+      ...lastSavedSnapshotRef.current,
+      coin: summary.remainingCoin,
+    };
+    serverSyncEpochRef.current += 1;
     setPlayer((prev) => ({ ...prev, coin: summary.remainingCoin }));
     pushCanvasPatch({ coin: summary.remainingCoin });
 
@@ -860,6 +1055,12 @@ export function GameShell({
     );
     latestPosRef.current.hp = result.hp;
     latestPosRef.current.mana = result.mana;
+    lastSavedSnapshotRef.current = {
+      ...lastSavedSnapshotRef.current,
+      hp: result.hp,
+      mana: result.mana,
+    };
+    serverSyncEpochRef.current += 1;
     setPlayer((prev) => ({ ...prev, hp: result.hp, mana: result.mana }));
     pushCanvasPatch({ hp: result.hp, mana: result.mana });
   };
@@ -880,6 +1081,10 @@ export function GameShell({
       hp: result.hp,
       mana: result.mana,
     };
+    lastSavedSnapshotRef.current = {
+      ...latestPosRef.current,
+    };
+    serverSyncEpochRef.current += 1;
     setPlayer((prev) => ({
       ...prev,
       hp: result.hp,
@@ -903,6 +1108,11 @@ export function GameShell({
       ...latestPosRef.current,
       currentMap: targetMap,
     };
+    lastSavedSnapshotRef.current = {
+      ...lastSavedSnapshotRef.current,
+      currentMap: targetMap,
+    };
+    serverSyncEpochRef.current += 1;
     setPlayer((prev) => ({
       ...prev,
       currentMap: targetMap,
@@ -927,6 +1137,12 @@ export function GameShell({
       hp: stats.hp,
       mana: stats.mana,
     };
+    lastSavedSnapshotRef.current = {
+      ...lastSavedSnapshotRef.current,
+      hp: stats.hp,
+      mana: stats.mana,
+    };
+    serverSyncEpochRef.current += 1;
     setPlayer((prev) => ({
       ...prev,
       ...stats,
@@ -985,6 +1201,61 @@ export function GameShell({
     activeDialogue !== null ||
     activeShopNpc !== null;
 
+  React.useEffect(() => {
+    accumulatePlayTime(isPaused);
+    if (activeDialogue !== null || activeShopNpc !== null || isDead) {
+      void flushAutoSave();
+    }
+  }, [accumulatePlayTime, activeDialogue, activeShopNpc, flushAutoSave, isDead, isPaused]);
+
+  React.useEffect(() => {
+    isMountedRef.current = true;
+    if (lastPlayTickRef.current === null) {
+      lastPlayTickRef.current = Date.now();
+    }
+
+    const intervalId = setInterval(() => {
+      accumulatePlayTime(wasPausedRef.current);
+      if (hasPendingProgress()) {
+        void flushAutoSave();
+      }
+    }, AUTO_SAVE_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        void flushAutoSave();
+      }
+    };
+
+    const handlePageHide = () => {
+      void flushAutoSave();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+
+    return () => {
+      isMountedRef.current = false;
+      clearInterval(intervalId);
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [accumulatePlayTime, flushAutoSave, hasPendingProgress]);
+
+  const handleExitToSaves = React.useCallback(async () => {
+    try {
+      await flushAutoSave();
+    } finally {
+      router.push("/saves");
+    }
+  }, [flushAutoSave, router]);
+
+  const autoSaveLabel = getAutoSaveLabel(autoSaveState);
+
   return (
     <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
       {/* Full-Stage 16:9 Game Canvas */}
@@ -1000,6 +1271,10 @@ export function GameShell({
         onHudUpdate={handleHudUpdate}
         onExpEarned={(amount) => {
           pendingExpRef.current += amount;
+          if (amount > 0) {
+            changeVersionRef.current += 1;
+            scheduleAutoSave(AUTO_SAVE_DEBOUNCE_MS);
+          }
         }}
         onMonstersDefeated={(events) => {
           void handleMonstersDefeated(events);
@@ -1031,6 +1306,7 @@ export function GameShell({
           onOpenMap={() => setActivePanel("map")}
           onOpenBestiary={() => setActivePanel("bestiary")}
           onToggleMute={() => setIsMuted((prev) => !prev)}
+          onBeforeExit={handleExitToSaves}
         />
       </div>
 
@@ -1067,7 +1343,7 @@ export function GameShell({
         </div>
       )}
 
-      {/* Bottom Action Prompt, Controls & Checkpoint Overlay */}
+      {/* Bottom Action Prompt, Controls & Auto-Save Status Overlay */}
       <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 flex items-end justify-between gap-3">
         <div className="pointer-events-auto flex max-w-[66%] flex-col items-start gap-1.5">
           <GamePanel
@@ -1197,23 +1473,14 @@ export function GameShell({
             scale="sm"
             className="drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              {checkpointStatus && (
-                <span className="rounded border border-amber-300/35 bg-black/45 px-2 py-0.5 text-xs text-amber-100">
-                  {checkpointStatus}
-                </span>
-              )}
-              <GameButton
-                type="button"
-                variant="blue"
-                size="big"
-                disabled={isSavingCheckpoint || isDead}
-                onClick={() => void persistCheckpoint()}
-                icon={<SaveIcon aria-hidden="true" className="size-4" />}
-                className="min-h-10 text-xs tracking-wide"
-              >
-                <span>{isSavingCheckpoint ? "Saving..." : "Save Checkpoint"}</span>
-              </GameButton>
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 text-xs text-amber-100"
+            >
+              <span className="rounded border border-amber-300/35 bg-black/45 px-2 py-0.5">
+                {autoSaveLabel}
+              </span>
             </div>
           </GamePanel>
         </div>

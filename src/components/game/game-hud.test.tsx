@@ -153,4 +153,35 @@ describe("GameHud", () => {
     expect(panels[0]).toHaveAttribute("data-variant", "special-paper");
     expect(panels[1]).toHaveAttribute("data-variant", "wood-table");
   });
+
+  it("calls onBeforeExit on plain left-click of Exit to Save Slots", () => {
+    const onBeforeExit = vi.fn();
+    render(
+      <GameHud
+        characterName="Kael"
+        pathway="FLAMUS"
+        level={5}
+        hp={100}
+        maxHp={100}
+        mana={60}
+        maxMana={60}
+        coin={10}
+        currentMapId="shivering_candle"
+        isMuted={false}
+        onOpenQuest={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenBestiary={vi.fn()}
+        onToggleMute={vi.fn()}
+        onBeforeExit={onBeforeExit}
+      />,
+    );
+
+    const exitLink = screen.getByRole("link", { name: "Exit to Save Slots" });
+    fireEvent.click(exitLink, { ctrlKey: true });
+    expect(onBeforeExit).not.toHaveBeenCalled();
+
+    fireEvent.click(exitLink, { button: 0 });
+    expect(onBeforeExit).toHaveBeenCalledTimes(1);
+  });
 });

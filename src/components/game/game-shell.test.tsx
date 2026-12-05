@@ -1,9 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameCanvasProps } from "@/components/game/game-canvas";
 import { GameShell } from "@/components/game/game-shell";
 
 let latestCanvasProps: GameCanvasProps | null = null;
+const pushMock = vi.fn();
+const refreshMock = vi.fn();
+const saveCheckpointActionMock = vi.fn();
 
 vi.mock("next/dynamic", () => ({
   default: () => {
@@ -16,35 +19,73 @@ vi.mock("next/dynamic", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    push: vi.fn(),
-    refresh: vi.fn(),
+    push: pushMock,
+    refresh: refreshMock,
   }),
 }));
 
-describe("GameShell Boss Bar & Controls Overlay", () => {
-  it("renders BigBar + Ribbon_Red Boss HP bar, [E] interaction prompt, and keyboard shortcut bar", () => {
+vi.mock("@/app/actions/gameplay-actions", () => ({
+  saveCheckpointAction: (...args: unknown[]) =>
+    saveCheckpointActionMock(...args),
+}));
+
+const BASE_SAVE = {
+  id: "save-1",
+  slotNumber: 1,
+  characterName: "Kael",
+  title: null,
+  pathway: "FLAMUS" as const,
+  level: 10,
+  exp: 0,
+  hp: 150,
+  maxHp: 150,
+  mana: 90,
+  maxMana: 90,
+  baseAtk: 20,
+  baseDef: 10,
+  coin: 50,
+  currentMap: "south_late_night",
+  posX: 160,
+  posY: 160,
+  isWorldPurified: false,
+};
+
+describe("GameShell Boss Bar, Controls & Auto-Save", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T00:35:00.000"));
+    latestCanvasProps = null;
+    pushMock.mockReset();
+    refreshMock.mockReset();
+    saveCheckpointActionMock.mockReset();
+    saveCheckpointActionMock.mockResolvedValue({
+      ok: true,
+      saveSlotId: "save-1",
+      currentMap: "south_late_night",
+      posX: 160,
+      posY: 160,
+      level: 10,
+      exp: 0,
+      hp: 150,
+      maxHp: 150,
+      mana: 90,
+      maxMana: 90,
+      baseAtk: 20,
+      baseDef: 10,
+      coin: 50,
+      playTimeSeconds: 0,
+      levelsGained: 0,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("renders BigBar + Ribbon_Red Boss HP bar, [E] interaction prompt, keyboard shortcuts, and auto-save status without Save Checkpoint button", () => {
     render(
       <GameShell
-        initialSave={{
-          id: "save-1",
-          slotNumber: 1,
-          characterName: "Kael",
-          title: null,
-          pathway: "FLAMUS",
-          level: 10,
-          exp: 0,
-          hp: 150,
-          maxHp: 150,
-          mana: 90,
-          maxMana: 90,
-          baseAtk: 20,
-          baseDef: 10,
-          coin: 50,
-          currentMap: "south_late_night",
-          posX: 160,
-          posY: 160,
-          isWorldPurified: false,
-        }}
+        initialSave={BASE_SAVE}
         initialInventory={[]}
         initialQuests={[]}
         shopItems={[]}
@@ -54,8 +95,13 @@ describe("GameShell Boss Bar & Controls Overlay", () => {
     );
 
     expect(screen.getByText(/WASD \/ Arrows/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Save Checkpoint/i })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Active Boss Health" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Save Checkpoint/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Auto-save active");
+    expect(
+      screen.queryByRole("region", { name: "Active Boss Health" }),
+    ).not.toBeInTheDocument();
 
     act(() => {
       latestCanvasProps?.onHudUpdate?.({
@@ -98,5 +144,261 @@ describe("GameShell Boss Bar & Controls Overlay", () => {
     expect(
       screen.getByRole("button", { name: "[E] Talk to Village Elder" }),
     ).toHaveAttribute("data-slot", "game-button");
+  });
+
+  it("automatically saves latest progress, coin, EXP, and play time after changes without any manual button", async () => {
+    saveCheckpointActionMock.mockResolvedValue({
+      ok: true,
+      saveSlotId: "save-1",
+      currentMap: "south_late_night",
+      posX: 215,
+      posY: 185,
+      level: 10,
+      exp: 35,
+      hp: 132,
+      maxHp: 150,
+      mana: 78,
+      maxMana: 90,
+      baseAtk: 20,
+      baseDef: 10,
+      coin: 65,
+      playTimeSeconds: 2,
+      levelsGained: 0,
+    });
+
+    render(
+      <GameShell
+        initialSave={BASE_SAVE}
+        initialInventory={[]}
+        initialQuests={[]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      latestCanvasProps?.onExpEarned?.(35);
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 10,
+        exp: 35,
+        hp: 132,
+        maxHp: 150,
+        mana: 78,
+        maxMana: 90,
+        coin: 65,
+        currentMapId: "south_late_night",
+        posX: 215,
+        posY: 185,
+        activeBoss: null,
+      });
+    });
+
+    expect(saveCheckpointActionMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+      await Promise.resolve();
+    });
+
+    expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
+    expect(saveCheckpointActionMock).toHaveBeenCalledWith({
+      saveSlotId: "save-1",
+      currentMap: "south_late_night",
+      posX: 215,
+      posY: 185,
+      hp: 132,
+      mana: 78,
+      coinGained: 15,
+      expGained: 35,
+      playTimeDeltaSeconds: 2,
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Auto-saved 00:35:02");
+  });
+
+  it("serializes overlapping saves and immediately persists newer progress made while saving", async () => {
+    let resolveFirstSave!: (value: unknown) => void;
+    const firstSavePromise = new Promise((resolve) => {
+      resolveFirstSave = resolve;
+    });
+
+    saveCheckpointActionMock
+      .mockImplementationOnce(() => firstSavePromise)
+      .mockResolvedValueOnce({
+        ok: true,
+        saveSlotId: "save-1",
+        currentMap: "south_late_night",
+        posX: 280,
+        posY: 220,
+        level: 10,
+        exp: 25,
+        hp: 120,
+        maxHp: 150,
+        mana: 80,
+        maxMana: 90,
+        baseAtk: 20,
+        baseDef: 10,
+        coin: 75,
+        playTimeSeconds: 2,
+        levelsGained: 0,
+      });
+
+    render(
+      <GameShell
+        initialSave={BASE_SAVE}
+        initialInventory={[]}
+        initialQuests={[]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    // Move and trigger debounce auto-save
+    await act(async () => {
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 10,
+        exp: 0,
+        hp: 140,
+        maxHp: 150,
+        mana: 85,
+        maxMana: 90,
+        coin: 60,
+        currentMapId: "south_late_night",
+        posX: 200,
+        posY: 170,
+        activeBoss: null,
+      });
+      vi.advanceTimersByTime(1500);
+    });
+
+    expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Auto-saving...");
+
+    // While first save is in-flight, player earns more EXP, coins, and moves again
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      latestCanvasProps?.onExpEarned?.(25);
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 10,
+        exp: 25,
+        hp: 120,
+        maxHp: 150,
+        mana: 80,
+        maxMana: 90,
+        coin: 75,
+        currentMapId: "south_late_night",
+        posX: 280,
+        posY: 220,
+        activeBoss: null,
+      });
+    });
+
+    // Should NOT start a concurrent save while first is in-flight
+    expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
+
+    // Resolve first save -> should immediately flush the newer state with deltas only for the new progress
+    await act(async () => {
+      resolveFirstSave({
+        ok: true,
+        saveSlotId: "save-1",
+        currentMap: "south_late_night",
+        posX: 200,
+        posY: 170,
+        level: 10,
+        exp: 0,
+        hp: 140,
+        maxHp: 150,
+        mana: 85,
+        maxMana: 90,
+        baseAtk: 20,
+        baseDef: 10,
+        coin: 60,
+        playTimeSeconds: 1,
+        levelsGained: 0,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(saveCheckpointActionMock).toHaveBeenCalledTimes(2);
+    expect(saveCheckpointActionMock).toHaveBeenNthCalledWith(2, {
+      saveSlotId: "save-1",
+      currentMap: "south_late_night",
+      posX: 280,
+      posY: 220,
+      hp: 120,
+      mana: 80,
+      coinGained: 15,
+      expGained: 25,
+      playTimeDeltaSeconds: 1,
+    });
+  });
+
+  it("flushes unsaved progress before navigating when clicking Exit to Save Slots", async () => {
+    saveCheckpointActionMock.mockResolvedValue({
+      ok: true,
+      saveSlotId: "save-1",
+      currentMap: "south_late_night",
+      posX: 195,
+      posY: 165,
+      level: 10,
+      exp: 0,
+      hp: 150,
+      maxHp: 150,
+      mana: 90,
+      maxMana: 90,
+      baseAtk: 20,
+      baseDef: 10,
+      coin: 55,
+      playTimeSeconds: 1,
+      levelsGained: 0,
+    });
+
+    render(
+      <GameShell
+        initialSave={BASE_SAVE}
+        initialInventory={[]}
+        initialQuests={[]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 10,
+        exp: 0,
+        hp: 150,
+        maxHp: 150,
+        mana: 90,
+        maxMana: 90,
+        coin: 55,
+        currentMapId: "south_late_night",
+        posX: 195,
+        posY: 165,
+        activeBoss: null,
+      });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("link", { name: "Exit to Save Slots" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
+    expect(pushMock).toHaveBeenCalledWith("/saves");
   });
 });
