@@ -140,33 +140,6 @@ const AUTO_SAVE_DEBOUNCE_MS = 1500;
 const AUTO_SAVE_MONSTER_DEBOUNCE_MS = 400;
 const AUTO_SAVE_INTERVAL_MS = 5000;
 
-type AutoSaveState =
-  | { kind: "idle" }
-  | { kind: "saving" }
-  | { kind: "saved"; savedAt: Date }
-  | { kind: "retrying" };
-
-function formatAutoSaveTime(date: Date): string {
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const seconds = String(date.getSeconds()).padStart(2, "0");
-  return `${hours}:${minutes}:${seconds}`;
-}
-
-function getAutoSaveLabel(state: AutoSaveState): string {
-  switch (state.kind) {
-    case "saving":
-      return "Auto-saving...";
-    case "saved":
-      return `Auto-saved ${formatAutoSaveTime(state.savedAt)}`;
-    case "retrying":
-      return "Auto-save retrying...";
-    case "idle":
-    default:
-      return "Auto-save active";
-  }
-}
-
 const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   elder: "Village Elder",
   luna: "Luna",
@@ -312,9 +285,6 @@ export function GameShell({
   );
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
-  const [autoSaveState, setAutoSaveState] = React.useState<AutoSaveState>({
-    kind: "idle",
-  });
   const [activeBoss, setActiveBoss] =
     React.useState<ActiveBossSnapshot | null>(null);
   const [syncPatch, setSyncPatch] = React.useState<
@@ -355,7 +325,6 @@ export function GameShell({
   const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
-  const isMountedRef = React.useRef(true);
 
   const pushCanvasPatch = React.useCallback(
     (patch: Omit<GameCanvasSyncPatch, "version">) => {
@@ -418,9 +387,6 @@ export function GameShell({
 
     const runSaveLoop = async () => {
       isSavingRef.current = true;
-      if (isMountedRef.current) {
-        setAutoSaveState({ kind: "saving" });
-      }
 
       try {
         do {
@@ -482,17 +448,7 @@ export function GameShell({
               syncedCoinRef.current = result.coin;
               lastSavedSnapshotRef.current = { ...target };
             }
-
-            if (isMountedRef.current) {
-              setAutoSaveState({
-                kind: "saved",
-                savedAt: new Date(),
-              });
-            }
           } else {
-            if (isMountedRef.current) {
-              setAutoSaveState({ kind: "retrying" });
-            }
             break;
           }
         } while (
@@ -500,9 +456,7 @@ export function GameShell({
           changeVersionRef.current > savedVersionRef.current
         );
       } catch {
-        if (isMountedRef.current) {
-          setAutoSaveState({ kind: "retrying" });
-        }
+        // Silent retry on the next auto-save tick or state change
       } finally {
         isSavingRef.current = false;
         inFlightSavePromiseRef.current = null;
@@ -1209,7 +1163,6 @@ export function GameShell({
   }, [accumulatePlayTime, activeDialogue, activeShopNpc, flushAutoSave, isDead, isPaused]);
 
   React.useEffect(() => {
-    isMountedRef.current = true;
     if (lastPlayTickRef.current === null) {
       lastPlayTickRef.current = Date.now();
     }
@@ -1235,7 +1188,6 @@ export function GameShell({
     window.addEventListener("pagehide", handlePageHide);
 
     return () => {
-      isMountedRef.current = false;
       clearInterval(intervalId);
       if (debounceTimerRef.current !== null) {
         clearTimeout(debounceTimerRef.current);
@@ -1253,8 +1205,6 @@ export function GameShell({
       router.push("/saves");
     }
   }, [flushAutoSave, router]);
-
-  const autoSaveLabel = getAutoSaveLabel(autoSaveState);
 
   return (
     <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
@@ -1343,7 +1293,7 @@ export function GameShell({
         </div>
       )}
 
-      {/* Bottom Action Prompt, Controls & Auto-Save Status Overlay */}
+      {/* Bottom Action Prompt & Controls Overlay */}
       <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 flex items-end justify-between gap-3">
         <div className="pointer-events-auto flex max-w-[66%] flex-col items-start gap-1.5">
           <GamePanel
@@ -1456,8 +1406,8 @@ export function GameShell({
           </GamePanel>
         </div>
 
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
-          {isGameMaster && (
+        {isGameMaster && (
+          <div className="pointer-events-auto flex flex-col items-end gap-2">
             <GmIngameBar
               embedded={true}
               saveSlotId={player.id}
@@ -1466,24 +1416,8 @@ export function GameShell({
               onTeleported={handleGmTeleported}
               onLevelAdjusted={handleGmLevelAdjusted}
             />
-          )}
-
-          <GamePanel
-            variant="wood-table"
-            scale="sm"
-            className="drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
-          >
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex items-center gap-2 text-xs text-amber-100"
-            >
-              <span className="rounded border border-amber-300/35 bg-black/45 px-2 py-0.5">
-                {autoSaveLabel}
-              </span>
-            </div>
-          </GamePanel>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Modals & Panels */}

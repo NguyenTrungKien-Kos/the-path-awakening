@@ -82,7 +82,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     vi.useRealTimers();
   });
 
-  it("renders BigBar + Ribbon_Red Boss HP bar, [E] interaction prompt, keyboard shortcuts, and auto-save status without Save Checkpoint button", () => {
+  it("renders BigBar + Ribbon_Red Boss HP bar, [E] interaction prompt, and keyboard shortcuts without Save Checkpoint or Auto-save panel", () => {
     render(
       <GameShell
         initialSave={BASE_SAVE}
@@ -98,7 +98,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(
       screen.queryByRole("button", { name: /Save Checkpoint/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Auto-save active");
+    expect(screen.queryByText(/Auto-sav/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Active Boss Health" }),
     ).not.toBeInTheDocument();
@@ -216,7 +216,6 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       expGained: 35,
       playTimeDeltaSeconds: 2,
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Auto-saved 00:35:02");
   });
 
   it("serializes overlapping saves and immediately persists newer progress made while saving", async () => {
@@ -278,7 +277,6 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     });
 
     expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status")).toHaveTextContent("Auto-saving...");
 
     // While first save is in-flight, player earns more EXP, coins, and moves again
     await act(async () => {
