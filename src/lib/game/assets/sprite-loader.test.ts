@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   ASSET_MANIFEST,
@@ -18,12 +20,25 @@ describe("game asset manifest and procedural pixel sprites", () => {
   it("registers all required sprites and matches every matrix to manifest dimensions and palette", () => {
     expect(SPRITE_KEYS.length).toBe(57);
 
+    const externalKeys = new Set<string>([
+      "monster-corrupted-goblin",
+      "monster-goblin-stalker",
+    ]);
+
     for (const key of SPRITE_KEYS) {
       const entry = ASSET_MANIFEST[key];
       const matrix = SPRITE_MATRICES[key];
 
       expect(entry.externalPath).toBe(`/assets/sprites/${key}.png`);
-      expect(entry.externalOverride).toBe(false);
+      expect(entry.externalOverride).toBe(externalKeys.has(key));
+      if (entry.externalOverride) {
+        const publicFile = path.resolve(
+          process.cwd(),
+          "public",
+          entry.externalPath.replace(/^\//, ""),
+        );
+        expect(fs.existsSync(publicFile)).toBe(true);
+      }
       expect(matrix).toBeDefined();
       expect(matrix.width).toBe(entry.width);
       expect(matrix.height).toBe(entry.height);

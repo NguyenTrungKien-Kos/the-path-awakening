@@ -1,4 +1,5 @@
 import type { MonsterCategory, PathwayType } from "@/generated/prisma/enums";
+import type { SpriteKey } from "@/lib/game/assets/manifest";
 import type { SoundEffectKey } from "@/lib/game/audio/sound-engine";
 import {
   buildMonsterTemplateLookup,
@@ -114,7 +115,7 @@ export interface DroppedCoin {
 
 export interface VisualEffect {
   id: number;
-  kind: "slash" | "explosion" | "roots" | "dash" | "text";
+  kind: "slash" | "explosion" | "roots" | "dash" | "text" | "death";
   x: number;
   y: number;
   radius: number;
@@ -122,6 +123,8 @@ export interface VisualEffect {
   ttl: number;
   maxTtl: number;
   text?: string;
+  spriteKey?: SpriteKey;
+  facingX?: 1 | -1;
 }
 
 export interface DefeatedMonsterEvent {
@@ -451,6 +454,18 @@ function applyDamageToMonster(
   if (monster.hp > 0) {
     return { expAwarded: 0, levelsGained: 0 };
   }
+
+  pushEffect(state, {
+    kind: "death",
+    x: monster.x,
+    y: monster.y,
+    radius: monster.width,
+    color: "#a855f7",
+    ttl: 0.48,
+    maxTtl: 0.48,
+    spriteKey: monster.spriteKey,
+    facingX: monster.facingX,
+  });
 
   const loot = rollMonsterLoot(monster);
   if (loot.coins > 0) {

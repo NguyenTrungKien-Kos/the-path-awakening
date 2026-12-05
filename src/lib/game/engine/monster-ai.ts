@@ -74,6 +74,9 @@ export interface MonsterInstance {
   knockbackVy: number;
   knockbackTimer: number;
   hitFlashTimer: number;
+  facingX: 1 | -1;
+  isMoving: boolean;
+  attackAnimTimer: number;
   specialCooldown: number;
   slamWindupTimer: number;
   slamTargetX: number;
@@ -245,6 +248,9 @@ function createMonsterInstance(
     knockbackVy: 0,
     knockbackTimer: 0,
     hitFlashTimer: 0,
+    facingX: Math.cos(patrolAngle) < 0 ? -1 : 1,
+    isMoving: false,
+    attackAnimTimer: 0,
     specialCooldown: template.isBoss ? 1.6 : 0,
     slamWindupTimer: 0,
     slamTargetX: x + size / 2,
@@ -415,6 +421,8 @@ function stepSingleMonsterMovement(
     speedPxPerSec * (monster.slowTimer > 0 ? monster.slowFactor : 1);
   const dx = (dirX / len) * effectiveSpeed * dt;
   const dy = (dirY / len) * effectiveSpeed * dt;
+  const prevX = monster.x;
+  const prevY = monster.y;
   const moved = moveRectWithWallSlide(
     map,
     monster.x,
@@ -426,6 +434,12 @@ function stepSingleMonsterMovement(
   );
   monster.x = moved.x;
   monster.y = moved.y;
+  if (Math.abs(dx) > 0.005) {
+    monster.facingX = dx < 0 ? -1 : 1;
+  }
+  if (Math.hypot(moved.x - prevX, moved.y - prevY) > 0.005) {
+    monster.isMoving = true;
+  }
 }
 
 /**
@@ -461,8 +475,10 @@ export function stepMonstersAndBosses(
     if (monster.hp <= 0) continue;
 
     monster.attackCooldown = Math.max(0, monster.attackCooldown - dt);
+    monster.attackAnimTimer = Math.max(0, monster.attackAnimTimer - dt);
     monster.specialCooldown = Math.max(0, monster.specialCooldown - dt);
     monster.hitFlashTimer = Math.max(0, monster.hitFlashTimer - dt);
+    monster.isMoving = false;
 
     if (monster.slowTimer > 0) {
       monster.slowTimer = Math.max(0, monster.slowTimer - dt);
@@ -652,6 +668,9 @@ export function stepMonstersAndBosses(
       }
 
       const meleeReach = getMeleeReach(monster);
+      if (Math.abs(toPlayerX) > 1) {
+        monster.facingX = toPlayerX < 0 ? -1 : 1;
+      }
       if (distToPlayer > meleeReach - 2) {
         stepSingleMonsterMovement(
           map,
@@ -665,6 +684,7 @@ export function stepMonstersAndBosses(
 
       if (distToPlayer <= meleeReach && monster.attackCooldown <= 0) {
         monster.attackCooldown = getAttackInterval(monster);
+        monster.attackAnimTimer = 0.42;
         const dmg = calculateDamage({
           rawAtk: monster.atk,
           targetDef: playerDef,

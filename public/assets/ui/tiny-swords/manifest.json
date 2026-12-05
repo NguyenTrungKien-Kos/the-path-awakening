@@ -1,0 +1,439 @@
+{
+  "panels": {
+    "banner": {
+      "width": 248,
+      "height": 243,
+      "left": 100,
+      "centerWidth": 64,
+      "right": 84,
+      "top": 68,
+      "centerHeight": 64,
+      "bottom": 111
+    },
+    "regular-paper": {
+      "width": 168,
+      "height": 153,
+      "left": 52,
+      "centerWidth": 64,
+      "right": 52,
+      "top": 44,
+      "centerHeight": 64,
+      "bottom": 45
+    },
+    "special-paper": {
+      "width": 174,
+      "height": 151,
+      "left": 55,
+      "centerWidth": 64,
+      "right": 55,
+      "top": 44,
+      "centerHeight": 64,
+      "bottom": 43
+    },
+    "wood-table": {
+      "width": 232,
+      "height": 252,
+      "left": 84,
+      "centerWidth": 64,
+      "right": 84,
+      "top": 85,
+      "centerHeight": 64,
+      "bottom": 103
+    }
+  },
+  "slots": {
+    "banner-slot": {
+      "width": 185,
+      "height": 183,
+      "top": 59,
+      "right": 62,
+      "bottom": 60,
+      "left": 59,
+      "centerWidth": 64,
+      "centerHeight": 64
+    },
+    "wood-table-slot": {
+      "width": 168,
+      "height": 170,
+      "top": 53,
+      "right": 52,
+      "bottom": 53,
+      "left": 52,
+      "centerWidth": 64,
+      "centerHeight": 64
+    }
+  },
+  "buttons": {
+    "big-blue-regular": {
+      "width": 154,
+      "height": 158,
+      "left": 45,
+      "centerWidth": 64,
+      "right": 45,
+      "top": 47,
+      "centerHeight": 64,
+      "bottom": 47
+    },
+    "big-blue-pressed": {
+      "width": 164,
+      "height": 149,
+      "left": 50,
+      "centerWidth": 64,
+      "right": 50,
+      "top": 36,
+      "centerHeight": 64,
+      "bottom": 49
+    },
+    "big-red-regular": {
+      "width": 154,
+      "height": 158,
+      "left": 45,
+      "centerWidth": 64,
+      "right": 45,
+      "top": 47,
+      "centerHeight": 64,
+      "bottom": 47
+    },
+    "big-red-pressed": {
+      "width": 164,
+      "height": 149,
+      "left": 50,
+      "centerWidth": 64,
+      "right": 50,
+      "top": 36,
+      "centerHeight": 64,
+      "bottom": 49
+    },
+    "small-blue-round-regular": {
+      "width": 104,
+      "height": 96
+    },
+    "small-blue-round-pressed": {
+      "width": 104,
+      "height": 96
+    },
+    "small-blue-square-regular": {
+      "width": 100,
+      "height": 96
+    },
+    "small-blue-square-pressed": {
+      "width": 100,
+      "height": 96
+    },
+    "small-red-round-regular": {
+      "width": 104,
+      "height": 96
+    },
+    "small-red-round-pressed": {
+      "width": 104,
+      "height": 96
+    },
+    "small-red-square-regular": {
+      "width": 100,
+      "height": 96
+    },
+    "small-red-square-pressed": {
+      "width": 100,
+      "height": 96
+    },
+    "tiny-blue-round": {
+      "width": 64,
+      "height": 64
+    },
+    "tiny-blue-square": {
+      "width": 60,
+      "height": 60
+    },
+    "tiny-red-round": {
+      "width": 64,
+      "height": 64
+    },
+    "tiny-red-square": {
+      "width": 60,
+      "height": 60
+    }
+  },
+  "bars": {
+    "big-bar-base": {
+      "width": 112,
+      "height": 51,
+      "left": 24,
+      "centerWidth": 64,
+      "right": 24
+    },
+    "big-bar-fill-red": {
+      "width": 64,
+      "height": 24
+    },
+    "big-bar-fill-blue": {
+      "width": 64,
+      "height": 24
+    },
+    "big-bar-fill-purple": {
+      "width": 64,
+      "height": 24
+    },
+    "big-bar-fill-green": {
+      "width": 64,
+      "height": 24
+    },
+    "small-bar-base": {
+      "width": 94,
+      "height": 19,
+      "left": 15,
+      "centerWidth": 64,
+      "right": 15
+    },
+    "small-bar-fill-red": {
+      "width": 64,
+      "height": 3
+    },
+    "small-bar-fill-blue": {
+      "width": 64,
+      "height": 3
+    },
+    "small-bar-fill-purple": {
+      "width": 64,
+      "height": 3
+    },
+    "small-bar-fill-green": {
+      "width": 64,
+      "height": 3
+    }
+  },
+  "ribbons": {
+    "big-ribbon-blue": {
+      "width": 259,
+      "height": 103,
+      "left": 98,
+      "centerWidth": 64,
+      "right": 97
+    },
+    "big-ribbon-red": {
+      "width": 259,
+      "height": 103,
+      "left": 98,
+      "centerWidth": 64,
+      "right": 97
+    },
+    "big-ribbon-yellow": {
+      "width": 259,
+      "height": 103,
+      "left": 98,
+      "centerWidth": 64,
+      "right": 97
+    },
+    "big-ribbon-purple": {
+      "width": 259,
+      "height": 103,
+      "left": 98,
+      "centerWidth": 64,
+      "right": 97
+    },
+    "big-ribbon-black": {
+      "width": 259,
+      "height": 103,
+      "left": 98,
+      "centerWidth": 64,
+      "right": 97
+    },
+    "small-ribbon-blue": {
+      "width": 188,
+      "height": 60,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-tag-blue": {
+      "width": 188,
+      "height": 54,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-red": {
+      "width": 188,
+      "height": 60,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-tag-red": {
+      "width": 188,
+      "height": 54,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-yellow": {
+      "width": 188,
+      "height": 60,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-tag-yellow": {
+      "width": 188,
+      "height": 54,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-purple": {
+      "width": 188,
+      "height": 60,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-tag-purple": {
+      "width": 188,
+      "height": 54,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-black": {
+      "width": 188,
+      "height": 60,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    },
+    "small-ribbon-tag-black": {
+      "width": 188,
+      "height": 54,
+      "left": 62,
+      "centerWidth": 64,
+      "right": 62
+    }
+  },
+  "cursors": {
+    "cursor-default": {
+      "width": 32,
+      "height": 32,
+      "hotspotX": 2,
+      "hotspotY": 2
+    },
+    "cursor-pointer": {
+      "width": 32,
+      "height": 32,
+      "hotspotX": 6,
+      "hotspotY": 1
+    },
+    "cursor-not-allowed": {
+      "width": 32,
+      "height": 32,
+      "hotspotX": 16,
+      "hotspotY": 16
+    },
+    "cursor-reticle": {
+      "width": 122,
+      "height": 122,
+      "hotspotX": 61,
+      "hotspotY": 61
+    }
+  },
+  "avatars": {
+    "avatar-01": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-02": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-03": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-04": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-05": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-06": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-07": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-08": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-09": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-10": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-11": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-12": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-13": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-14": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-15": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-16": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-17": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-18": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-19": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-20": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-21": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-22": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-23": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-24": {
+      "width": 204,
+      "height": 204
+    },
+    "avatar-25": {
+      "width": 204,
+      "height": 204
+    }
+  }
+}

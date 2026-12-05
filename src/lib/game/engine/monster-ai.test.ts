@@ -89,6 +89,8 @@ describe("monster AI & 2 Boss combat mechanics", () => {
       nextEntityId: farResult.nextEntityId,
     });
     expect(wolf.aiState).toBe("chase");
+    expect(wolf.attackAnimTimer).toBeGreaterThan(0);
+    expect(wolf.facingX).toBe(1);
     expect(closeResult.playerHitOccurred).toBe(true);
     expect(closeResult.playerDamageTaken).toBeGreaterThan(0);
   });

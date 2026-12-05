@@ -143,8 +143,20 @@ export const ASSET_MANIFEST: Readonly<Record<SpriteKey, SpriteManifestEntry>> = 
   "monster-shadow-wolf": defineEntry("monster-shadow-wolf", "monster", "Shadow Wolf", 24),
   "monster-moss-boar": defineEntry("monster-moss-boar", "monster", "Moss Boar", 24),
   "monster-green-slime": defineEntry("monster-green-slime", "monster", "Green Slime", 24),
-  "monster-corrupted-goblin": defineEntry("monster-corrupted-goblin", "monster", "Corrupted Goblin", 24),
-  "monster-goblin-stalker": defineEntry("monster-goblin-stalker", "monster", "Goblin Stalker", 24),
+  "monster-corrupted-goblin": defineEntry(
+    "monster-corrupted-goblin",
+    "monster",
+    "Corrupted Goblin",
+    24,
+    true,
+  ),
+  "monster-goblin-stalker": defineEntry(
+    "monster-goblin-stalker",
+    "monster",
+    "Goblin Stalker",
+    24,
+    true,
+  ),
   "boss-the-big-wrecker": defineEntry("boss-the-big-wrecker", "boss", "The Big Wrecker", 48),
   "boss-warlordz": defineEntry("boss-warlordz", "boss", "Warlordz Lv.20", 48),
 

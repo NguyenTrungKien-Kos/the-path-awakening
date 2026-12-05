@@ -236,3 +236,45 @@
 .animate-bracket-right {
   animation: bracket-pulse-right 1.8s ease-in-out infinite;
 }
+
+/* ========================
+   Tiny Swords UI Primitives
+   ======================== */
+
+.ts-pixelated {
+  image-rendering: pixelated;
+}
+
+.ts-cursor-default {
+  cursor: url("/assets/ui/tiny-swords/cursors/cursor-default.png") 2 2, auto;
+}
+
+.ts-cursor-pointer {
+  cursor: url("/assets/ui/tiny-swords/cursors/cursor-pointer.png") 6 1, pointer;
+}
+
+.ts-cursor-not-allowed {
+  cursor: url("/assets/ui/tiny-swords/cursors/cursor-not-allowed.png") 16 16, not-allowed;
+}
+
+.ts-nine-slice {
+  border-style: solid;
+  border-color: transparent;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.ts-three-slice {
+  border-style: solid;
+  border-color: transparent;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.ts-text-shadow {
+  text-shadow: 0 2px 0 rgba(16, 12, 22, 0.85);
+}
+
+.ts-text-shadow-light {
+  text-shadow: 0 1px 0 rgba(255, 248, 226, 0.55);
+}

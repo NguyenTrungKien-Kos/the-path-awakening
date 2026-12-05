@@ -13,6 +13,10 @@ import Link from "next/link";
 import type { PathwayType } from "@/generated/prisma/enums";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  type AnimatedSpriteRenderer,
+  createAnimatedSpriteRenderer,
+} from "@/lib/game/assets/animated-sprites";
 import type { SpriteKey } from "@/lib/game/assets/manifest";
 import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
 import { createSoundEngine, type SoundEngine } from "@/lib/game/audio/sound-engine";
@@ -145,6 +149,7 @@ function renderWorldFrame(
   ctx: CanvasRenderingContext2D,
   sim: WorldSimulationState,
   sprites: SpriteLoader,
+  animatedSprites: AnimatedSpriteRenderer,
   collectedObjectKeys: ReadonlySet<string>,
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
@@ -276,7 +281,14 @@ function renderWorldFrame(
       ctx.restore();
     }
 
-    sprites.drawSprite(ctx, monster.spriteKey, drawX, drawY, drawSize, drawSize);
+    const drewAnimated = animatedSprites.drawAnimatedMonster(
+      ctx,
+      monster,
+      sim.elapsedTime,
+    );
+    if (!drewAnimated) {
+      sprites.drawSprite(ctx, monster.spriteKey, drawX, drawY, drawSize, drawSize);
+    }
 
     if (monster.hitFlashTimer > 0) {
       ctx.save();
@@ -289,7 +301,7 @@ function renderWorldFrame(
       const barW = 20;
       const barH = 3;
       const barX = monster.x + monster.width / 2 - barW / 2;
-      const barY = drawY - 4;
+      const barY = drewAnimated ? monster.y - 8 : drawY - 4;
       const ratio = Math.max(0, Math.min(1, monster.hp / monster.maxHp));
       ctx.fillStyle = "rgba(11, 12, 20, 0.85)";
       ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
@@ -333,6 +345,22 @@ function renderWorldFrame(
   // 9. Visual Effects
   for (const effect of sim.effects) {
     const progress = Math.max(0, Math.min(1, effect.ttl / effect.maxTtl));
+    if (effect.kind === "death") {
+      if (effect.spriteKey) {
+        const deathProgress = 1 - progress;
+        animatedSprites.drawMonsterDeathEffect(
+          ctx,
+          effect.spriteKey,
+          effect.x,
+          effect.y,
+          effect.radius,
+          effect.radius,
+          effect.facingX ?? 1,
+          deathProgress,
+        );
+      }
+      continue;
+    }
     ctx.save();
     ctx.globalAlpha = progress;
     if (effect.kind === "text" && effect.text) {
@@ -641,6 +669,7 @@ export function GameCanvas({
     let lastTimestamp = performance.now();
 
     const spriteLoader = createSpriteLoader();
+    const animatedSprites = createAnimatedSpriteRenderer();
     const soundEngine = createSoundEngine(initialMutedRef.current);
     spriteLoaderRef.current = spriteLoader;
     soundEngineRef.current = soundEngine;
@@ -707,6 +736,7 @@ export function GameCanvas({
         const [world] = await Promise.all([
           fetchWorldMaps(),
           spriteLoader.preloadAll(),
+          animatedSprites.preloadAll(),
         ]);
 
         if (cancelled) return;
@@ -795,7 +825,13 @@ export function GameCanvas({
           const canvas = canvasRef.current;
           const ctx = canvas?.getContext("2d");
           if (ctx) {
-            renderWorldFrame(ctx, sim, spriteLoader, collectedObjectKeysRef.current);
+            renderWorldFrame(
+              ctx,
+              sim,
+              spriteLoader,
+              animatedSprites,
+              collectedObjectKeysRef.current,
+            );
           }
 
           rafId = requestAnimationFrame(loop);

@@ -1,0 +1,194 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import {
+  ANIMATED_MONSTER_SHEETS,
+  createAnimatedSpriteRenderer,
+  MONSTER_ATTACK_ANIM_SECONDS,
+  MONSTER_HURT_ANIM_SECONDS,
+  resolveMonsterAnimationFrame,
+} from "@/lib/game/assets/animated-sprites";
+import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
+
+function makeSampleGoblin(
+  overrides: Partial<MonsterInstance> = {},
+): MonsterInstance {
+  return {
+    id: 1,
+    slug: "corrupted-goblin",
+    name: "Corrupted Goblin",
+    category: "GOBLIN",
+    spriteKey: "monster-corrupted-goblin",
+    level: 7,
+    hp: 125,
+    maxHp: 125,
+    atk: 21,
+    def: 6,
+    speed: 78,
+    expReward: 75,
+    coinMin: 10,
+    coinMax: 18,
+    dropItemSlug: "phantomite-crystal",
+    dropChance: 0.25,
+    isBoss: false,
+    isBossMinion: false,
+    x: 100,
+    y: 120,
+    width: 16,
+    height: 16,
+    homeX: 100,
+    homeY: 120,
+    patrolRadiusPx: 48,
+    aiState: "patrol",
+    patrolAngle: 0,
+    patrolWaitTimer: 0,
+    attackCooldown: 0,
+    slowTimer: 0,
+    slowFactor: 1,
+    knockbackVx: 0,
+    knockbackVy: 0,
+    knockbackTimer: 0,
+    hitFlashTimer: 0,
+    facingX: 1,
+    isMoving: false,
+    attackAnimTimer: 0,
+    specialCooldown: 0,
+    slamWindupTimer: 0,
+    slamTargetX: 108,
+    slamTargetY: 128,
+    slamRadiusPx: 50,
+    minionsSummoned: false,
+    ...overrides,
+  };
+}
+
+describe("animated goblin sprite sheets", () => {
+  it("provides valid external sheet files in public/assets/sprites for both Goblin variants", () => {
+    const corrupted = ANIMATED_MONSTER_SHEETS["monster-corrupted-goblin"];
+    const stalker = ANIMATED_MONSTER_SHEETS["monster-goblin-stalker"];
+
+    expect(corrupted).toBeDefined();
+    expect(stalker).toBeDefined();
+
+    for (const sheet of [corrupted, stalker]) {
+      if (!sheet) continue;
+      for (const clip of Object.values(sheet.clips)) {
+        const diskPath = path.resolve(
+          process.cwd(),
+          "public",
+          clip.path.replace(/^\//, ""),
+        );
+        expect(fs.existsSync(diskPath)).toBe(true);
+      }
+    }
+  });
+
+  it("prioritizes hurt -> attack -> walk -> idle animation states accurately", () => {
+    const sheet = ANIMATED_MONSTER_SHEETS["monster-corrupted-goblin"]!;
+
+    const hurt = resolveMonsterAnimationFrame(
+      makeSampleGoblin({
+        hitFlashTimer: MONSTER_HURT_ANIM_SECONDS * 0.5,
+        attackAnimTimer: 0.3,
+        isMoving: true,
+      }),
+      sheet,
+      1,
+    );
+    expect(hurt.state).toBe("hurt");
+
+    const attack = resolveMonsterAnimationFrame(
+      makeSampleGoblin({
+        attackAnimTimer: MONSTER_ATTACK_ANIM_SECONDS * 0.4,
+        isMoving: true,
+      }),
+      sheet,
+      1,
+    );
+    expect(attack.state).toBe("attack");
+    expect(attack.frameIndex).toBeGreaterThanOrEqual(0);
+    expect(attack.frameIndex).toBeLessThan(sheet.clips.attack.frameCount);
+
+    const walk = resolveMonsterAnimationFrame(
+      makeSampleGoblin({ isMoving: true }),
+      sheet,
+      0.5,
+    );
+    expect(walk.state).toBe("walk");
+
+    const idle = resolveMonsterAnimationFrame(
+      makeSampleGoblin({ isMoving: false }),
+      sheet,
+      0.5,
+    );
+    expect(idle.state).toBe("idle");
+  });
+
+  it("preloads sheets, flips horizontally when facing left, and renders death frames", async () => {
+    const originalImage = globalThis.Image;
+    class MockImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      private _src = "";
+      get src() {
+        return this._src;
+      }
+      set src(val: string) {
+        this._src = val;
+        queueMicrotask(() => {
+          this.onload?.();
+        });
+      }
+    }
+    globalThis.Image = MockImage as unknown as typeof Image;
+
+    try {
+      const renderer = createAnimatedSpriteRenderer();
+      await renderer.preloadAll();
+
+      const scale = vi.fn();
+      const translate = vi.fn();
+      const drawImage = vi.fn();
+      const fakeCtx = {
+        imageSmoothingEnabled: true,
+        globalAlpha: 1,
+        save: vi.fn(),
+        restore: vi.fn(),
+        scale,
+        translate,
+        drawImage,
+      } as unknown as CanvasRenderingContext2D;
+
+      const drewGoblin = renderer.drawAnimatedMonster(
+        fakeCtx,
+        makeSampleGoblin({ facingX: -1, isMoving: true }),
+        0.4,
+      );
+      expect(drewGoblin).toBe(true);
+      expect(scale).toHaveBeenCalledWith(-1, 1);
+      expect(drawImage).toHaveBeenCalledTimes(1);
+
+      const drewWolf = renderer.drawAnimatedMonster(
+        fakeCtx,
+        makeSampleGoblin({ spriteKey: "monster-shadow-wolf" }),
+        0.4,
+      );
+      expect(drewWolf).toBe(false);
+
+      const drewDeath = renderer.drawMonsterDeathEffect(
+        fakeCtx,
+        "monster-goblin-stalker",
+        100,
+        120,
+        16,
+        16,
+        1,
+        0.5,
+      );
+      expect(drewDeath).toBe(true);
+      expect(drawImage).toHaveBeenCalledTimes(2);
+    } finally {
+      globalThis.Image = originalImage;
+    }
+  });
+});
