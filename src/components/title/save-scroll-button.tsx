@@ -4,6 +4,7 @@ import * as React from "react";
 import { Trash2Icon } from "lucide-react";
 import { DynamicCharacterPreview } from "@/components/title/dynamic-character-preview";
 import { ParchmentScroll } from "@/components/title/parchment-scroll";
+import { GameButton } from "@/components/ui/tiny-swords";
 import type { PathwayType } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 import { formatSaveRomanLabel } from "@/lib/validations/save";
@@ -59,14 +60,14 @@ export function SaveScrollButton({
             : `Select ${romanLabel}: ${displayName}, Level ${slot.level}`
         }
         className={cn(
-          "w-full cursor-pointer text-left transition-all duration-200",
+          "ts-cursor-pointer w-full text-left transition-all duration-200",
           "hover:-translate-y-1.5 hover:drop-shadow-[0_0_18px_rgba(229,169,60,0.65)]",
           "focus-visible:-translate-y-1.5 focus-visible:drop-shadow-[0_0_20px_rgba(255,255,255,0.85)] focus-visible:outline-none",
         )}
       >
         <ParchmentScroll
           className="w-full"
-          bodyClassName="px-3 py-3 sm:px-3.5 sm:py-3.5"
+          bodyClassName="px-0.5 py-0.5 sm:px-1 sm:py-1"
         >
           <div className="flex flex-col items-center gap-2">
             <span className="font-pixel-fantasy text-center text-sm font-bold tracking-[0.12em] text-[#22160c] uppercase sm:text-base">
@@ -104,16 +105,17 @@ export function SaveScrollButton({
       </button>
 
       {slot && onRequestDelete && (
-        <button
+        <GameButton
           type="button"
+          variant="red"
+          size="small"
+          shape="square"
           onClick={() => onRequestDelete(slot)}
           aria-label={`Delete ${romanLabel}`}
           title={`Delete ${romanLabel}`}
-          className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded border border-[#e5d5b5]/25 bg-black/65 px-2 py-0.5 text-[11px] text-[#e5d5b5]/80 transition-colors hover:border-destructive/70 hover:bg-destructive/20 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/70 focus-visible:outline-none"
-        >
-          <Trash2Icon aria-hidden="true" className="size-3" />
-          <span>Delete</span>
-        </button>
+          icon={<Trash2Icon aria-hidden="true" className="size-4" />}
+          className="mt-2 h-9 w-9"
+        />
       )}
     </div>
   );

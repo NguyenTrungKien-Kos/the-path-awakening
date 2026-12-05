@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ShieldIcon } from "lucide-react";
-import Link from "next/link";
+import { ShieldIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   deleteSaveSlotAction,
@@ -13,15 +12,19 @@ import {
   SaveScrollButton,
   type SaveScrollSlotData,
 } from "@/components/title/save-scroll-button";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+} from "@/components/ui/tiny-swords";
 import {
   formatSaveRomanLabel,
   SAVE_SLOT_NUMBERS,
@@ -134,16 +137,28 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 pb-6 sm:px-8">
       {userRole === "GAME_MASTER" && (
-        <div className="mb-4 flex items-center gap-3 rounded-lg border border-phantomite/45 bg-black/70 px-3.5 py-2 text-xs text-[#f3efe6] backdrop-blur-xs">
-          <ShieldIcon
-            aria-hidden="true"
-            className="size-4 shrink-0 text-phantomite"
-          />
-          <span>Signed in as Game Master (Save Slots test mode).</span>
-          <Button asChild variant="secondary" size="xs">
-            <Link href="/gm">GM Console</Link>
-          </Button>
-        </div>
+        <GamePanel
+          variant="special-paper"
+          scale="sm"
+          className="mb-4 drop-shadow-[0_10px_20px_rgba(0,0,0,0.7)]"
+        >
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#f6ecd7]">
+            <ShieldIcon
+              aria-hidden="true"
+              className="size-4 shrink-0 text-phantomite"
+            />
+            <span>Signed in as Game Master (Save Slots test mode).</span>
+            <GameButton
+              type="button"
+              variant="blue"
+              size="big"
+              onClick={() => router.push("/gm")}
+              className="min-h-8 text-xs tracking-wide uppercase"
+            >
+              GM Console
+            </GameButton>
+          </div>
+        </GamePanel>
       )}
 
       {errorMessage && (
@@ -181,46 +196,78 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
           }
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              Delete{" "}
-              {deleteTarget
-                ? formatSaveRomanLabel(deleteTarget.slotNumber)
-                : "Save Slot"}
-              ?
-            </DialogTitle>
-            <DialogDescription>
-              The save slot for{" "}
-              <strong className="text-foreground">
-                {deleteTarget?.characterName.trim() || "(Unnamed)"}
-              </strong>{" "}
-              (Lv.{deleteTarget?.level ?? 1}) will be removed from your active
-              list. All character logs, inventory, and quests will be safely
-              archived in{" "}
-              <strong className="text-foreground">SaveDeletionLog</strong> for
-              Game Master inspection.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          showCloseButton={false}
+          className="border-0 bg-transparent p-0 shadow-none sm:max-w-lg"
+        >
+          <GamePanel
+            variant="special-paper"
+            scale="md"
+            className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          >
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-2">
+                <GameRibbonTitle color="red" size="small" as="div">
+                  Delete Save Slot
+                </GameRibbonTitle>
+                <DialogClose asChild>
+                  <GameButton
+                    type="button"
+                    variant="red"
+                    size="tiny"
+                    shape="square"
+                    disabled={isDeleting}
+                    aria-label="Close dialog"
+                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                  />
+                </DialogClose>
+              </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isDeleting}
-              onClick={() => setDeleteTarget(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={handleConfirmDelete}
-            >
-              {isDeleting ? "Deleting..." : "Confirm Delete Save"}
-            </Button>
-          </DialogFooter>
+              <DialogHeader>
+                <DialogTitle className="font-pixel-fantasy text-base tracking-wide text-[#f6ecd7]">
+                  Delete{" "}
+                  {deleteTarget
+                    ? formatSaveRomanLabel(deleteTarget.slotNumber)
+                    : "Save Slot"}
+                  ?
+                </DialogTitle>
+                <DialogDescription className="text-sm leading-relaxed text-[#dfd4bf]">
+                  The save slot for{" "}
+                  <strong className="text-amber-200">
+                    {deleteTarget?.characterName.trim() || "(Unnamed)"}
+                  </strong>{" "}
+                  (Lv.{deleteTarget?.level ?? 1}) will be removed from your
+                  active list. All character logs, inventory, and quests will be
+                  safely archived in{" "}
+                  <strong className="text-amber-200">SaveDeletionLog</strong>{" "}
+                  for Game Master inspection.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+                <GameButton
+                  type="button"
+                  variant="blue"
+                  size="big"
+                  disabled={isDeleting}
+                  onClick={() => setDeleteTarget(null)}
+                  className="text-xs tracking-wider uppercase"
+                >
+                  Cancel
+                </GameButton>
+                <GameButton
+                  type="button"
+                  variant="red"
+                  size="big"
+                  disabled={isDeleting}
+                  onClick={handleConfirmDelete}
+                  className="text-xs tracking-wider uppercase"
+                >
+                  {isDeleting ? "Deleting..." : "Confirm Delete Save"}
+                </GameButton>
+              </div>
+            </div>
+          </GamePanel>
         </DialogContent>
       </Dialog>
     </div>

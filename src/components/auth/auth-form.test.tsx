@@ -43,7 +43,13 @@ describe("AuthForm", () => {
 
     expect(screen.getByLabelText("EMAIL")).toBeInTheDocument();
     expect(screen.getByLabelText("PASSWORD")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LOGIN" })).toBeInTheDocument();
+    const loginButton = screen.getByRole("button", { name: "LOGIN" });
+    expect(loginButton).toBeInTheDocument();
+    expect(loginButton).toHaveAttribute("data-slot", "game-button");
+    expect(loginButton.closest("[data-slot='game-panel']")).toHaveAttribute(
+      "data-variant",
+      "banner",
+    );
 
     await user.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }));
 

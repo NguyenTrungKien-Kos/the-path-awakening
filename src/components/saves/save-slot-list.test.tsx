@@ -142,10 +142,22 @@ describe("SaveSlotList", () => {
     render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="PLAYER" />);
 
     await user.click(screen.getByRole("button", { name: "Delete Save I" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const deleteDialog = screen.getByRole("dialog");
+    expect(deleteDialog).toBeInTheDocument();
+    expect(
+      deleteDialog.querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "special-paper");
     expect(screen.getByText(/SaveDeletionLog/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Confirm Delete Save" }));
+    const confirmBtn = screen.getByRole("button", {
+      name: "Confirm Delete Save",
+    });
+    expect(confirmBtn).toHaveAttribute("data-variant", "red");
+    expect(
+      screen.getByRole("button", { name: "Cancel" }),
+    ).toHaveAttribute("data-variant", "blue");
+
+    await user.click(confirmBtn);
 
     await waitFor(() => {
       expect(deleteSaveSlotActionMock).toHaveBeenCalledWith({

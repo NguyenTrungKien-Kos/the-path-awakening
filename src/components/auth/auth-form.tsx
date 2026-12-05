@@ -4,6 +4,7 @@ import * as React from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ParchmentScroll } from "@/components/title/parchment-scroll";
+import { GameButton, GameRibbonTitle } from "@/components/ui/tiny-swords";
 import { authClient, signIn, signUp } from "@/lib/auth-client";
 import {
   deriveDisplayName,
@@ -147,14 +148,14 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
 
   return (
     <ParchmentScroll
-      className="w-full max-w-[360px]"
-      bodyClassName="px-5 py-5 sm:px-6 sm:py-6"
+      className="w-full max-w-[396px]"
+      bodyClassName="px-1 py-1 sm:px-2 sm:py-1.5"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-        <div className="border-b border-[#7c592d]/40 pb-2 text-center">
-          <h2 className="font-pixel-fantasy text-lg font-bold tracking-[0.14em] text-[#22160c] uppercase">
+        <div className="flex flex-col items-center gap-1.5 border-b border-[#7c592d]/35 pb-2.5 text-center">
+          <GameRibbonTitle color="red" size="small" as="h2">
             {isRegister ? "CREATE ACCOUNT" : "ADVENTURER LOGIN"}
-          </h2>
+          </GameRibbonTitle>
           {isRegister && (
             <p className="mt-0.5 text-[11px] leading-snug text-[#543a1c]">
               Use any valid email address and a password of at least 8 characters.
@@ -289,10 +290,12 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
         </div>
 
         <div className="flex flex-col items-center gap-2.5 pt-2">
-          <button
+          <GameButton
             type="submit"
+            variant="blue"
+            size="big"
             disabled={isSubmitting}
-            className="font-pixel-fantasy w-full cursor-pointer border-2 border-[#1b1109] bg-[#3b2314] px-4 py-2 text-sm font-bold tracking-[0.16em] text-[#f5e3b3] uppercase shadow-[0_3px_0_#1b1109] transition-all hover:bg-[#52311c] active:translate-y-0.5 active:shadow-none focus-visible:ring-2 focus-visible:ring-[#1b1109] focus-visible:outline-none disabled:cursor-wait disabled:opacity-65"
+            className="font-pixel-fantasy w-full text-sm font-bold tracking-[0.16em] uppercase"
           >
             {isSubmitting
               ? isRegister
@@ -301,13 +304,13 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
               : isRegister
                 ? "CREATE ACCOUNT"
                 : "LOGIN"}
-          </button>
+          </GameButton>
 
           {isRegister ? (
             <button
               type="button"
               onClick={() => handleSwitchMode("login")}
-              className="font-pixel-fantasy cursor-pointer text-xs font-bold tracking-[0.1em] text-[#3b2314] underline decoration-[#3b2314]/60 underline-offset-4 transition-colors hover:text-[#0b0c14]"
+              className="font-pixel-fantasy ts-cursor-pointer text-xs font-bold tracking-[0.1em] text-[#3b2314] underline decoration-[#3b2314]/60 underline-offset-4 transition-colors hover:text-[#0b0c14]"
             >
               BACK TO LOGIN
             </button>
@@ -315,7 +318,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
             <button
               type="button"
               onClick={() => handleSwitchMode("register")}
-              className="font-pixel-fantasy cursor-pointer text-xs font-bold tracking-[0.1em] text-[#3b2314] underline decoration-[#3b2314]/60 underline-offset-4 transition-colors hover:text-[#0b0c14]"
+              className="font-pixel-fantasy ts-cursor-pointer text-xs font-bold tracking-[0.1em] text-[#3b2314] underline decoration-[#3b2314]/60 underline-offset-4 transition-colors hover:text-[#0b0c14]"
             >
               CREATE ACCOUNT
             </button>

@@ -3,6 +3,11 @@
 import * as React from "react";
 import type { CutsceneSlide } from "@/lib/game/cutscene-slides";
 import { CutsceneArtwork } from "@/components/game/cutscene-artwork";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+} from "@/components/ui/tiny-swords";
 
 export interface CutscenePlayerProps {
   slides: readonly CutsceneSlide[];
@@ -165,43 +170,23 @@ export function CutscenePlayer({
         </button>
       </div>
 
-      {/* Bottom rectangular aged yellow parchment text box */}
+      {/* Bottom RegularPaper narration frame */}
       <div className="absolute inset-x-0 bottom-4 z-20 mx-auto w-[94%] max-w-5xl sm:bottom-7">
-        <div
+        <GamePanel
+          variant="regular-paper"
+          scale="md"
           onClick={isTyping ? handleRevealFullText : undefined}
-          className="pixel-parchment-box relative px-5 py-4 text-[#23160c] sm:px-8 sm:py-5"
+          className="w-full drop-shadow-[0_18px_36px_rgba(0,0,0,0.85)]"
         >
-          {/* Pixel fantasy corner rivets / notched ink accents */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-2 left-2 size-2 border border-[#1b1109] bg-[#9b7137]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-2 right-2 size-2 border border-[#1b1109] bg-[#9b7137]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 left-2 size-2 border border-[#1b1109] bg-[#9b7137]"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-2 bottom-2 size-2 border border-[#1b1109] bg-[#9b7137]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-2 border border-[#6e4a1e]/45"
-          />
-
-          <div className="relative z-10 flex min-h-32 flex-col justify-between gap-3 sm:min-h-36">
+          <div className="relative z-10 flex min-h-32 flex-col justify-between gap-3 px-1 sm:min-h-36 sm:px-3">
             {/* Chapter / Segment Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6e4a1e]/35 pb-1.5">
-              <h2 className="text-sm font-bold tracking-[0.08em] text-[#2b1a0c] uppercase sm:text-base">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6e4a1e]/30 pb-2">
+              <GameRibbonTitle color="red" size="small" as="h2">
                 {currentSlide.title}
-              </h2>
-              <span className="text-xs font-semibold tracking-wider text-[#5a3b1a]">
+              </GameRibbonTitle>
+              <GameRibbonTitle color="black" size="tag" as="span">
                 {slideIndex + 1} / {totalSlides}
-              </span>
+              </GameRibbonTitle>
             </div>
 
             {/* Typewriter Dialogue Content */}
@@ -228,23 +213,25 @@ export function CutscenePlayer({
                   : `${currentSlide.caption} — Press Space or click Continue`}
               </p>
 
-              <button
+              <GameButton
                 type="button"
+                variant="blue"
+                size="big"
                 onClick={(event) => {
                   event.stopPropagation();
                   handleContinue();
                 }}
                 disabled={isTyping}
-                className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#1b1109] bg-[#d9b264] px-3.5 py-1 text-sm font-bold tracking-[0.12em] text-[#1b1109] uppercase shadow-[2px_2px_0_#1b1109] transition-all hover:bg-[#ebd08e] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b1109] disabled:cursor-not-allowed disabled:opacity-45 sm:text-base"
+                className="text-sm font-bold tracking-[0.12em] uppercase sm:text-base"
               >
                 <span>CONTINUE</span>
                 <span aria-hidden="true" className="font-bold tracking-tighter">
                   &gt;&gt;
                 </span>
-              </button>
+              </GameButton>
             </div>
           </div>
-        </div>
+        </GamePanel>
       </div>
     </div>
   );

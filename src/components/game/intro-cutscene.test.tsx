@@ -49,6 +49,10 @@ describe("IntroCutscene", () => {
 
     const continueButton = screen.getByRole("button", { name: /CONTINUE/i });
     expect(continueButton).toBeDisabled();
+    expect(continueButton).toHaveAttribute("data-slot", "game-button");
+    expect(
+      continueButton.closest("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "regular-paper");
 
     // Advance partway through the first slide -> still typing
     act(() => {
@@ -115,6 +119,10 @@ describe("IntroCutscene", () => {
 
     const nameInput = screen.getByLabelText(/Character Name/i);
     expect(nameInput).toBeInTheDocument();
+    expect(nameInput.closest("[data-slot='game-panel']")).toHaveAttribute(
+      "data-variant",
+      "banner",
+    );
 
     // Too short -> client Zod validation error
     fireEvent.change(nameInput, { target: { value: "A" } });

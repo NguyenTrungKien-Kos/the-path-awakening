@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { completeIntroCutsceneAction } from "@/app/actions/save-actions";
 import { CutsceneArtwork } from "@/components/game/cutscene-artwork";
 import { CutscenePlayer } from "@/components/game/cutscene-player";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+} from "@/components/ui/tiny-swords";
 import { INTRO_CUTSCENE_SLIDES } from "@/lib/game/cutscene-slides";
 import {
   completeIntroCutsceneSchema,
@@ -91,29 +96,28 @@ export function IntroCutscene({
         />
       </div>
 
-      <div className="pixel-parchment-box relative z-10 w-full max-w-lg px-6 py-6 text-[#23160c] sm:px-8 sm:py-7">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-2 border border-[#6e4a1e]/45"
-        />
-
+      <GamePanel
+        variant="banner"
+        scale="md"
+        className="relative z-10 w-full max-w-lg drop-shadow-[0_22px_40px_rgba(0,0,0,0.85)]"
+      >
         <form
           id="intro-character-name-form"
           onSubmit={handleConfirmName}
-          className="relative z-10 space-y-4"
+          className="relative z-10 space-y-4 px-1 py-1 sm:px-2"
           noValidate
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#6e4a1e]/35 pb-2">
-            <span className="border border-[#1b1109] bg-[#c99e4c] px-2 py-0.5 text-xs font-bold tracking-wider text-[#1b1109] uppercase">
+            <GameRibbonTitle color="yellow" size="small" as="span">
               {formatSaveRomanLabel(slotNumber)}
-            </span>
+            </GameRibbonTitle>
             <button
               type="button"
               onClick={() => {
                 setErrorMessage(null);
                 setPhase("cutscene");
               }}
-              className="cursor-pointer text-xs font-semibold text-[#5a3b1a] underline decoration-[#5a3b1a]/60 underline-offset-2 hover:text-[#1b1109]"
+              className="ts-cursor-pointer text-xs font-semibold text-[#5a3b1a] underline decoration-[#5a3b1a]/60 underline-offset-2 hover:text-[#1b1109]"
             >
               Replay Cutscene
             </button>
@@ -167,19 +171,19 @@ export function IntroCutscene({
           </div>
 
           <div className="flex justify-end pt-1">
-            <button
+            <GameButton
               type="submit"
+              variant="blue"
+              size="big"
               disabled={isSubmitting}
-              className="inline-flex cursor-pointer items-center gap-2 border-2 border-[#1b1109] bg-[#d9b264] px-4 py-2 text-sm font-bold tracking-[0.1em] text-[#1b1109] uppercase shadow-[2px_2px_0_#1b1109] transition-all hover:bg-[#ebd08e] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b1109] disabled:cursor-wait disabled:opacity-60"
+              icon={<SparklesIcon aria-hidden="true" className="size-4" />}
+              className="text-sm font-bold tracking-[0.08em] uppercase"
             >
-              <SparklesIcon aria-hidden="true" className="size-4" />
-              <span>
-                {isSubmitting ? "Entering World..." : "Confirm & Enter Game"}
-              </span>
-            </button>
+              {isSubmitting ? "Entering World..." : "Confirm & Enter Game"}
+            </GameButton>
           </div>
         </form>
-      </div>
+      </GamePanel>
     </div>
   );
 }
