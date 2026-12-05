@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BookOpenIcon } from "lucide-react";
-import Link from "next/link";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import {
   SaveSlotList,
@@ -98,26 +96,7 @@ function SaveSlotsSkeleton() {
 
 export default function SavesPage() {
   return (
-    <TitleScreenBackdrop
-      topActions={
-        <>
-          <Link
-            href="/codex"
-            className="inline-flex items-center gap-1.5 rounded border border-[#e5d5b5]/25 bg-black/55 px-2.5 py-1 text-xs font-medium text-[#e5d5b5]/85 backdrop-blur-xs transition-colors hover:border-[#e5a93c]/60 hover:text-white"
-          >
-            <BookOpenIcon aria-hidden="true" className="size-3.5" />
-            <span>Codex</span>
-          </Link>
-          <SignOutButton />
-        </>
-      }
-      bottomMeta={
-        <>
-          <span>The Path Awakening · Save I – Save V</span>
-          <span className="hidden sm:inline">Select a Save Scroll to begin</span>
-        </>
-      }
-    >
+    <TitleScreenBackdrop topActions={<SignOutButton />}>
       <div className="flex flex-1 flex-col justify-between px-4 pt-2 pb-4 sm:px-8">
         <div className="pt-1 sm:pt-3">
           <AncientTitleLogo />
