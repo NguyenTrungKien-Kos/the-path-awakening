@@ -24,6 +24,7 @@ export interface GameStatBarProps extends React.ComponentProps<"div"> {
   color?: GameBarColor;
   size?: GameBarSize;
   label?: string;
+  ariaLabel?: string;
   showValue?: boolean;
   formatValue?: (clampedValue: number, max: number) => string;
 }
@@ -50,6 +51,7 @@ export function GameStatBar({
   color,
   size = "big",
   label,
+  ariaLabel,
   showValue = size === "big",
   formatValue,
   className,
@@ -93,7 +95,7 @@ export function GameStatBar({
 
       <div
         role="progressbar"
-        aria-label={label ?? `${tone.toUpperCase()} bar`}
+        aria-label={ariaLabel ?? label ?? `${tone.toUpperCase()} bar`}
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={clamped}

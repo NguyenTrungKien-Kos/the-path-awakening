@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 import {
   getSmallButtonSprite,
@@ -21,6 +22,7 @@ export interface GameButtonProps
   pressed?: boolean;
   /** Optional icon placed before children (or centered for `small`/`tiny` icon buttons). */
   icon?: React.ReactNode;
+  asChild?: boolean;
   children?: React.ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function GameButton({
   disabled = false,
   type = "button",
   icon,
+  asChild = false,
   className,
   style,
   children,
@@ -117,37 +120,44 @@ export function GameButton({
     const bwBottom = Math.round(spec.slice.bottom * 0.45);
     const bwLeft = Math.round(spec.slice.left * 0.45);
 
+    const sharedProps = {
+      "data-slot": "game-button",
+      "data-variant": variant,
+      "data-size": size,
+      "data-shape": effectiveShape,
+      "data-state": isPressed ? "pressed" : "regular",
+      onPointerDown: handlePointerDown,
+      onPointerUp: handlePointerRelease,
+      onPointerLeave: handlePointerLeave,
+      onPointerCancel: handlePointerCancel,
+      onKeyDown: handleKeyDown,
+      onKeyUp: handleKeyUp,
+      onBlur: handleBlur,
+      className: cn(
+        "ts-nine-slice ts-text-shadow relative inline-flex min-h-12 items-center justify-center gap-2 bg-transparent px-3 font-semibold tracking-wide text-[#fff8ea] select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 disabled:pointer-events-none",
+        isPressed ? "translate-y-[2px]" : "hover:brightness-105",
+        cursorClass,
+        className,
+      ),
+      style: {
+        borderImageSource: `url(${spec.src})`,
+        borderImageSlice: `${spec.slice.top} ${spec.slice.right} ${spec.slice.bottom} ${spec.slice.left} fill`,
+        borderImageWidth: `${bwTop}px ${bwRight}px ${bwBottom}px ${bwLeft}px`,
+        borderWidth: `${bwTop}px ${bwRight}px ${bwBottom}px ${bwLeft}px`,
+        ...style,
+      },
+    };
+
+    if (asChild) {
+      return (
+        <Slot.Root {...sharedProps} {...props}>
+          {children}
+        </Slot.Root>
+      );
+    }
+
     return (
-      <button
-        type={type}
-        disabled={disabled}
-        data-slot="game-button"
-        data-variant={variant}
-        data-size={size}
-        data-shape={effectiveShape}
-        data-state={isPressed ? "pressed" : "regular"}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerRelease}
-        onPointerLeave={handlePointerLeave}
-        onPointerCancel={handlePointerCancel}
-        onKeyDown={handleKeyDown}
-        onKeyUp={handleKeyUp}
-        onBlur={handleBlur}
-        className={cn(
-          "ts-nine-slice ts-text-shadow relative inline-flex min-h-12 items-center justify-center gap-2 bg-transparent px-3 font-semibold tracking-wide text-[#fff8ea] select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 disabled:pointer-events-none",
-          isPressed ? "translate-y-[2px]" : "hover:brightness-105",
-          cursorClass,
-          className,
-        )}
-        style={{
-          borderImageSource: `url(${spec.src})`,
-          borderImageSlice: `${spec.slice.top} ${spec.slice.right} ${spec.slice.bottom} ${spec.slice.left} fill`,
-          borderImageWidth: `${bwTop}px ${bwRight}px ${bwBottom}px ${bwLeft}px`,
-          borderWidth: `${bwTop}px ${bwRight}px ${bwBottom}px ${bwLeft}px`,
-          ...style,
-        }}
-        {...props}
-      >
+      <button type={type} disabled={disabled} {...sharedProps} {...props}>
         {icon ? <span className="inline-flex shrink-0 items-center">{icon}</span> : null}
         {children}
       </button>
@@ -159,36 +169,43 @@ export function GameButton({
       ? getSmallButtonSprite(variant, effectiveShape, isPressed)
       : getTinyButtonSprite(variant, effectiveShape);
 
+  const smallSharedProps = {
+    "data-slot": "game-button",
+    "data-variant": variant,
+    "data-size": size,
+    "data-shape": effectiveShape,
+    "data-state": isPressed ? "pressed" : "regular",
+    onPointerDown: handlePointerDown,
+    onPointerUp: handlePointerRelease,
+    onPointerLeave: handlePointerLeave,
+    onPointerCancel: handlePointerCancel,
+    onKeyDown: handleKeyDown,
+    onKeyUp: handleKeyUp,
+    onBlur: handleBlur,
+    className: cn(
+      "ts-pixelated ts-text-shadow relative inline-flex shrink-0 items-center justify-center bg-transparent bg-contain bg-center bg-no-repeat font-semibold text-[#fff8ea] select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 disabled:pointer-events-none",
+      size === "small" ? SMALL_DIMENSIONS[effectiveShape] : TINY_DIMENSIONS,
+      size === "tiny" && isPressed && "translate-y-[1px] brightness-90",
+      size === "small" && !isPressed && "hover:brightness-105",
+      cursorClass,
+      className,
+    ),
+    style: {
+      backgroundImage: `url(${bgSrc})`,
+      ...style,
+    },
+  };
+
+  if (asChild) {
+    return (
+      <Slot.Root {...smallSharedProps} {...props}>
+        {children}
+      </Slot.Root>
+    );
+  }
+
   return (
-    <button
-      type={type}
-      disabled={disabled}
-      data-slot="game-button"
-      data-variant={variant}
-      data-size={size}
-      data-shape={effectiveShape}
-      data-state={isPressed ? "pressed" : "regular"}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerRelease}
-      onPointerLeave={handlePointerLeave}
-      onPointerCancel={handlePointerCancel}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onBlur={handleBlur}
-      className={cn(
-        "ts-pixelated ts-text-shadow relative inline-flex shrink-0 items-center justify-center bg-transparent bg-contain bg-center bg-no-repeat font-semibold text-[#fff8ea] select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 disabled:pointer-events-none",
-        size === "small" ? SMALL_DIMENSIONS[effectiveShape] : TINY_DIMENSIONS,
-        size === "tiny" && isPressed && "translate-y-[1px] brightness-90",
-        size === "small" && !isPressed && "hover:brightness-105",
-        cursorClass,
-        className,
-      )}
-      style={{
-        backgroundImage: `url(${bgSrc})`,
-        ...style,
-      }}
-      {...props}
-    >
+    <button type={type} disabled={disabled} {...smallSharedProps} {...props}>
       <span
         className={cn(
           "inline-flex items-center justify-center gap-1",

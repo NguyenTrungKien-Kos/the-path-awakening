@@ -48,6 +48,14 @@ const VIEWPORT_WIDTH = 640;
 const VIEWPORT_HEIGHT = 360;
 const CAMERA_ZOOM = 2;
 
+export interface ActiveBossSnapshot {
+  slug: string;
+  name: string;
+  level: number;
+  hp: number;
+  maxHp: number;
+}
+
 export interface GameHudSnapshot {
   characterName: string;
   pathway: PathwayType;
@@ -61,6 +69,7 @@ export interface GameHudSnapshot {
   currentMapId: string;
   posX: number;
   posY: number;
+  activeBoss: ActiveBossSnapshot | null;
 }
 
 export interface NearbyNpcInfo {
@@ -151,6 +160,7 @@ function renderWorldFrame(
   sprites: SpriteLoader,
   animatedSprites: AnimatedSpriteRenderer,
   collectedObjectKeys: ReadonlySet<string>,
+  showCanvasBossBar = true,
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
   if (!map) return;
@@ -398,10 +408,11 @@ function renderWorldFrame(
 
   ctx.restore();
 
-  // Large Boss Health Bar in screen space when engaged
-  const activeBoss = !isDead
-    ? findActiveBoss(sim.monsters, sim.player.x, sim.player.y)
-    : null;
+  // Large Boss Health Bar in screen space when engaged (hidden when GameShell renders Tiny Swords Boss Bar)
+  const activeBoss =
+    showCanvasBossBar && !isDead
+      ? findActiveBoss(sim.monsters, sim.player.x, sim.player.y)
+      : null;
   if (activeBoss) {
     const barWidth = 240;
     const barX = (VIEWPORT_WIDTH - barWidth) / 2;
@@ -499,6 +510,10 @@ export function GameCanvas({
   const onMonstersDefeatedRef = useRef(onMonstersDefeated);
   const monsterDefinitionsRef = useRef(monsterDefinitions);
   const initialMutedRef = useRef(Boolean(externalMuted));
+  const hideBuiltInHudRef = useRef(hideBuiltInHud);
+  useEffect(() => {
+    hideBuiltInHudRef.current = hideBuiltInHud;
+  }, [hideBuiltInHud]);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -619,6 +634,7 @@ export function GameCanvas({
     currentMapId: initialPlayer.currentMap,
     posX: initialPlayer.posX,
     posY: initialPlayer.posY,
+    activeBoss: null,
   });
 
   const lastNotifiedHudRef = useRef<GameHudSnapshot | null>(null);
@@ -632,6 +648,20 @@ export function GameCanvas({
   }, [hud]);
 
   const syncHudFromSim = useCallback((sim: WorldSimulationState) => {
+    const boss =
+      sim.player.hp > 0
+        ? findActiveBoss(sim.monsters, sim.player.x, sim.player.y)
+        : null;
+    const activeBoss: ActiveBossSnapshot | null = boss
+      ? {
+          slug: boss.slug,
+          name: boss.name,
+          level: boss.level,
+          hp: Math.max(0, Math.round(boss.hp)),
+          maxHp: boss.maxHp,
+        }
+      : null;
+
     const next: GameHudSnapshot = {
       characterName: sim.player.characterName,
       pathway: sim.player.pathway,
@@ -645,6 +675,7 @@ export function GameCanvas({
       currentMapId: sim.currentMapId,
       posX: Math.round(sim.player.x),
       posY: Math.round(sim.player.y),
+      activeBoss,
     };
     setHud((prev) => {
       if (
@@ -655,7 +686,10 @@ export function GameCanvas({
         prev.pathway === next.pathway &&
         prev.level === next.level &&
         prev.posX === next.posX &&
-        prev.posY === next.posY
+        prev.posY === next.posY &&
+        prev.activeBoss?.slug === next.activeBoss?.slug &&
+        prev.activeBoss?.hp === next.activeBoss?.hp &&
+        prev.activeBoss?.maxHp === next.activeBoss?.maxHp
       ) {
         return prev;
       }
@@ -831,6 +865,7 @@ export function GameCanvas({
               spriteLoader,
               animatedSprites,
               collectedObjectKeysRef.current,
+              !hideBuiltInHudRef.current,
             );
           }
 

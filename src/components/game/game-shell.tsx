@@ -17,6 +17,7 @@ import {
 import { ChapterCompleteBanner } from "@/components/game/chapter-complete-banner";
 import { DeathOverlay } from "@/components/game/death-overlay";
 import type {
+  ActiveBossSnapshot,
   GameCanvasSyncPatch,
   GameHudSnapshot,
 } from "@/components/game/game-canvas";
@@ -57,8 +58,12 @@ import {
   type VnDialogueStep,
 } from "@/components/game/vn-dialogue-modal";
 import { WorldMapPanel } from "@/components/game/world-map-panel";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  GameButton,
+  GamePanel,
+  GameRibbonTitle,
+  GameStatBar,
+} from "@/components/ui/tiny-swords";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
 import {
   type NearbyInteractionTarget,
@@ -278,6 +283,8 @@ export function GameShell({
     null,
   );
   const [isSavingCheckpoint, setIsSavingCheckpoint] = React.useState(false);
+  const [activeBoss, setActiveBoss] =
+    React.useState<ActiveBossSnapshot | null>(null);
   const [syncPatch, setSyncPatch] = React.useState<
     GameCanvasSyncPatch | undefined
   >(undefined);
@@ -371,6 +378,7 @@ export function GameShell({
         posX: snapshot.posX,
         posY: snapshot.posY,
       }));
+      setActiveBoss(snapshot.activeBoss);
 
       // Unlock eligible SIDE quests / MQ7 in client UI immediately on level-up
       setQuests((prev) => {
@@ -978,7 +986,7 @@ export function GameShell({
     activeShopNpc !== null;
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
+    <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
       {/* Full-Stage 16:9 Game Canvas */}
       <GameCanvas
         initialPlayer={canvasInitialPlayer}
@@ -1026,72 +1034,150 @@ export function GameShell({
         />
       </div>
 
+      {/* Top-Center Active Boss HP Bar (BigBar + Ribbon_Red) */}
+      {activeBoss && !isDead && (
+        <div
+          role="region"
+          aria-label="Active Boss Health"
+          className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-72 -translate-x-1/2 flex-col items-center gap-1 sm:w-96"
+        >
+          <GameRibbonTitle
+            color="red"
+            size="small"
+            as="div"
+            className="drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]"
+          >
+            {activeBoss.name} (Lv.{activeBoss.level})
+          </GameRibbonTitle>
+          <GamePanel
+            variant="special-paper"
+            scale="sm"
+            className="w-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
+          >
+            <GameStatBar
+              value={activeBoss.hp}
+              max={activeBoss.maxHp}
+              tone="boss"
+              color={activeBoss.slug === "warlordz" ? "purple" : "red"}
+              size="big"
+              ariaLabel={`${activeBoss.name} HP Bar`}
+              showValue
+            />
+          </GamePanel>
+        </div>
+      )}
+
       {/* Bottom Action Prompt, Controls & Checkpoint Overlay */}
       <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 flex items-end justify-between gap-3">
-        <div className="pointer-events-auto flex max-w-[64%] flex-col items-start gap-1.5">
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-card/85 px-3 py-1.5 shadow-lg backdrop-blur-md">
-            {nearbyTarget ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void handleInteractTarget(nearbyTarget)}
-              >
-                <MessageSquareIcon aria-hidden="true" className="size-4" />
-                <span>
-                  {nearbyTarget.kind === "npc"
-                    ? `[E] Talk to ${nearbyTarget.displayName}`
-                    : `[E] ${nearbyTarget.label}`}
+        <div className="pointer-events-auto flex max-w-[66%] flex-col items-start gap-1.5">
+          <GamePanel
+            variant="wood-table"
+            scale="sm"
+            className="drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {nearbyTarget ? (
+                <GameButton
+                  type="button"
+                  variant="blue"
+                  size="big"
+                  onClick={() => void handleInteractTarget(nearbyTarget)}
+                  icon={<MessageSquareIcon aria-hidden="true" className="size-4" />}
+                  className="min-h-10 text-xs tracking-wide"
+                >
+                  <span>
+                    {nearbyTarget.kind === "npc"
+                      ? `[E] Talk to ${nearbyTarget.displayName}`
+                      : `[E] ${nearbyTarget.label}`}
+                  </span>
+                </GameButton>
+              ) : (
+                <span className="text-xs text-[#f6ecd7]/90">
+                  Approach an NPC, Luna&apos;s Cat, Herb, Ironwood, or Sacred Spring and press{" "}
+                  <kbd className="rounded border border-amber-300/45 bg-black/50 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-200">
+                    E
+                  </kbd>{" "}
+                  to interact.
                 </span>
-              </Button>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Approach an NPC, Luna&apos;s Cat, Herb, Ironwood, or Sacred Spring and press{" "}
-                <strong className="text-foreground">E</strong> to interact.
+              )}
+
+              {player.pathway === "NONE" && (
+                <GameButton
+                  type="button"
+                  variant="red"
+                  size="big"
+                  onClick={() => setActivePanel("pathway")}
+                  icon={<SparklesIcon aria-hidden="true" className="size-4 text-amber-200" />}
+                  className="min-h-10 text-xs tracking-wide"
+                >
+                  <span>Awaken Pathway Spark</span>
+                </GameButton>
+              )}
+
+              {chapterCompleted && (
+                <GameButton
+                  type="button"
+                  variant="blue"
+                  size="big"
+                  onClick={() => setShowChapterComplete(true)}
+                  icon={<CrownIcon aria-hidden="true" className="size-4 text-amber-200" />}
+                  className="min-h-10 text-xs tracking-wide"
+                >
+                  <span>Chapter I Complete</span>
+                </GameButton>
+              )}
+
+              {actionFeedback && (
+                <GameRibbonTitle
+                  color="yellow"
+                  size="tag"
+                  as="span"
+                  className="max-w-xs truncate text-xs"
+                >
+                  {actionFeedback}
+                </GameRibbonTitle>
+              )}
+            </div>
+          </GamePanel>
+
+          <GamePanel
+            variant="special-paper"
+            scale="sm"
+            className="drop-shadow-[0_8px_16px_rgba(0,0,0,0.7)]"
+          >
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#d9ceb8]">
+              <span>
+                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
+                  WASD / Arrows
+                </kbd>{" "}
+                Move
               </span>
-            )}
-
-            {player.pathway === "NONE" && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setActivePanel("pathway")}
-              >
-                <SparklesIcon aria-hidden="true" className="size-4 text-primary" />
-                <span>Awaken Pathway Spark</span>
-              </Button>
-            )}
-
-            {chapterCompleted && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowChapterComplete(true)}
-              >
-                <CrownIcon aria-hidden="true" className="size-4 text-primary" />
-                <span>Chapter I Complete</span>
-              </Button>
-            )}
-
-            {actionFeedback && (
-              <Badge variant="secondary" className="max-w-xs truncate text-xs text-foreground">
-                {actionFeedback}
-              </Badge>
-            )}
-          </div>
-
-          <div className="rounded-lg border border-border/70 bg-background/75 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm">
-            <strong className="text-foreground">WASD / Arrows:</strong> Move
-            {" · "}
-            <strong className="text-foreground">Space:</strong> Dash (12 MN)
-            {" · "}
-            <strong className="text-foreground">J:</strong> Sword Slash
-            {" · "}
-            <strong className="text-foreground">K:</strong> Pathway Skill
-            {" · "}
-            <strong className="text-foreground">E:</strong> Interact
-          </div>
+              <span>
+                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
+                  Space
+                </kbd>{" "}
+                Dash (12 MN)
+              </span>
+              <span>
+                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
+                  J
+                </kbd>{" "}
+                Sword Slash
+              </span>
+              <span>
+                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
+                  K
+                </kbd>{" "}
+                Pathway Skill
+              </span>
+              <span>
+                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
+                  E
+                </kbd>{" "}
+                Interact
+              </span>
+            </div>
+          </GamePanel>
         </div>
 
         <div className="pointer-events-auto flex flex-col items-end gap-2">
@@ -1106,23 +1192,30 @@ export function GameShell({
             />
           )}
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-card/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
-            {checkpointStatus && (
-              <Badge variant="outline" className="text-xs text-muted-foreground">
-                {checkpointStatus}
-              </Badge>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isSavingCheckpoint || isDead}
-              onClick={() => void persistCheckpoint()}
-            >
-              <SaveIcon aria-hidden="true" className="size-4" />
-              <span>{isSavingCheckpoint ? "Saving..." : "Save Checkpoint"}</span>
-            </Button>
-          </div>
+          <GamePanel
+            variant="wood-table"
+            scale="sm"
+            className="drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {checkpointStatus && (
+                <span className="rounded border border-amber-300/35 bg-black/45 px-2 py-0.5 text-xs text-amber-100">
+                  {checkpointStatus}
+                </span>
+              )}
+              <GameButton
+                type="button"
+                variant="blue"
+                size="big"
+                disabled={isSavingCheckpoint || isDead}
+                onClick={() => void persistCheckpoint()}
+                icon={<SaveIcon aria-hidden="true" className="size-4" />}
+                className="min-h-10 text-xs tracking-wide"
+              >
+                <span>{isSavingCheckpoint ? "Saving..." : "Save Checkpoint"}</span>
+              </GameButton>
+            </div>
+          </GamePanel>
         </div>
       </div>
 

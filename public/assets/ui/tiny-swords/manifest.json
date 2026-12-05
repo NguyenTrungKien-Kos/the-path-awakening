@@ -435,5 +435,55 @@
       "width": 204,
       "height": 204
     }
+  },
+  "icons": {
+    "icon-01": {
+      "width": 57,
+      "height": 57
+    },
+    "icon-02": {
+      "width": 62,
+      "height": 62
+    },
+    "icon-03": {
+      "width": 55,
+      "height": 55
+    },
+    "icon-04": {
+      "width": 60,
+      "height": 60
+    },
+    "icon-05": {
+      "width": 57,
+      "height": 57
+    },
+    "icon-06": {
+      "width": 63,
+      "height": 63
+    },
+    "icon-07": {
+      "width": 51,
+      "height": 51
+    },
+    "icon-08": {
+      "width": 54,
+      "height": 54
+    },
+    "icon-09": {
+      "width": 55,
+      "height": 55
+    },
+    "icon-10": {
+      "width": 56,
+      "height": 56
+    },
+    "icon-11": {
+      "width": 55,
+      "height": 55
+    },
+    "icon-12": {
+      "width": 58,
+      "height": 58
+    }
   }
 }

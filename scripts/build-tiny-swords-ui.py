@@ -376,6 +376,25 @@ def build_avatars(manifest: dict[str, object]) -> None:
     manifest["avatars"] = avatars_meta
 
 
+def build_icons(manifest: dict[str, object]) -> None:
+    icons_meta: dict[str, dict[str, int]] = {}
+    for idx in range(1, 13):
+        im = Image.open(SRC_ROOT / f"Icons/Icon_{idx:02d}.png").convert("RGBA")
+        bbox = im.getbbox()
+        cropped = im.crop(bbox) if bbox is not None else im
+        # Center inside a clean 64x64 square so all UI icons share uniform scale
+        side = max(cropped.width, cropped.height)
+        square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        square.paste(
+            cropped,
+            ((side - cropped.width) // 2, (side - cropped.height) // 2),
+        )
+        key = f"icon-{idx:02d}"
+        save_png(square, f"icons/{key}.png")
+        icons_meta[key] = {"width": square.width, "height": square.height}
+    manifest["icons"] = icons_meta
+
+
 def main() -> None:
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, object] = {}
@@ -385,6 +404,7 @@ def main() -> None:
     build_ribbons(manifest)
     build_cursors(manifest)
     build_avatars(manifest)
+    build_icons(manifest)
 
     manifest_path = OUT_ROOT / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

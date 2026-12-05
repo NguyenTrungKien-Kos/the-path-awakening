@@ -190,6 +190,21 @@ export const TINY_SWORDS_CURSORS = {
   reticle: `${ASSET_BASE}/cursors/cursor-reticle.png`,
 } as const;
 
+export const TINY_SWORDS_ICONS = {
+  woodChop: `${ASSET_BASE}/icons/icon-01.png`,
+  woodLog: `${ASSET_BASE}/icons/icon-02.png`,
+  coin: `${ASSET_BASE}/icons/icon-03.png`,
+  food: `${ASSET_BASE}/icons/icon-04.png`,
+  sword: `${ASSET_BASE}/icons/icon-05.png`,
+  shield: `${ASSET_BASE}/icons/icon-06.png`,
+  play: `${ASSET_BASE}/icons/icon-07.png`,
+  back: `${ASSET_BASE}/icons/icon-08.png`,
+  exit: `${ASSET_BASE}/icons/icon-09.png`,
+  settings: `${ASSET_BASE}/icons/icon-10.png`,
+  info: `${ASSET_BASE}/icons/icon-11.png`,
+  audio: `${ASSET_BASE}/icons/icon-12.png`,
+} as const;
+
 export const TINY_SWORDS_AVATARS: readonly string[] = Array.from(
   { length: 25 },
   (_, index) =>

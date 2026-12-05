@@ -20,6 +20,7 @@ import {
   TINY_SWORDS_BAR_BASES,
   TINY_SWORDS_BIG_BUTTONS,
   TINY_SWORDS_CURSORS,
+  TINY_SWORDS_ICONS,
   TINY_SWORDS_PANELS,
   TINY_SWORDS_SLOTS,
   type GameButtonVariant,
@@ -64,6 +65,7 @@ describe("Tiny Swords UI Assets & Avatar Mapping", () => {
       getBarFillSprite("small", "purple"),
       getBarFillSprite("small", "green"),
       ...Object.values(TINY_SWORDS_CURSORS),
+      ...Object.values(TINY_SWORDS_ICONS),
       ...TINY_SWORDS_AVATARS,
     ];
 

@@ -43,15 +43,38 @@ describe("GameHud", () => {
     const hpBar = screen.getByRole("progressbar", { name: "HP Bar" });
     expect(hpBar).toHaveAttribute("aria-valuenow", "75");
     expect(hpBar).toHaveAttribute("aria-valuemax", "100");
+    expect(hpBar.closest("[data-slot='game-stat-bar']")).toHaveAttribute(
+      "data-color",
+      "red",
+    );
 
     const mnBar = screen.getByRole("progressbar", {
       name: "Mana Bar",
     });
     expect(mnBar).toHaveAttribute("aria-valuenow", "40");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /Open Quest Log/i }),
+    expect(mnBar.closest("[data-slot='game-stat-bar']")).toHaveAttribute(
+      "data-color",
+      "blue",
     );
+
+    const questBtn = screen.getByRole("button", { name: /Open Quest Log/i });
+    expect(questBtn).toHaveAttribute("data-slot", "game-button");
+    expect(questBtn).toHaveAttribute("data-size", "small");
+    expect(questBtn).toHaveAttribute("data-variant", "blue");
+
+    const muteBtn = screen.getByRole("button", { name: "Mute game audio" });
+    expect(muteBtn).toHaveAttribute("data-variant", "blue");
+
+    const exitLink = screen.getByRole("link", { name: "Exit to Save Slots" });
+    expect(exitLink).toHaveAttribute("href", "/saves");
+    expect(exitLink).toHaveAttribute("data-variant", "red");
+
+    expect(screen.getByText("Flamus").closest("[data-slot='game-ribbon-title']")).toHaveAttribute(
+      "data-color",
+      "red",
+    );
+
+    fireEvent.click(questBtn);
     fireEvent.click(
       screen.getByRole("button", { name: /Open Equipment and Inventory/i }),
     );
@@ -61,18 +84,13 @@ describe("GameHud", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Open Monster Bestiary/i }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Mute game audio" }),
-    );
+    fireEvent.click(muteBtn);
 
     expect(onOpenQuest).toHaveBeenCalledTimes(1);
     expect(onOpenInventory).toHaveBeenCalledTimes(1);
     expect(onOpenMap).toHaveBeenCalledTimes(1);
     expect(onOpenBestiary).toHaveBeenCalledTimes(1);
     expect(onToggleMute).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByRole("link", { name: "Exit to Save Slots" }),
-    ).toHaveAttribute("href", "/saves");
   });
 
   it("updates mute aria-label when muted", () => {
@@ -97,9 +115,9 @@ describe("GameHud", () => {
     );
 
     expect(screen.getByText("Unawakened")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Unmute game audio" }),
-    ).toBeInTheDocument();
+    const unmuteBtn = screen.getByRole("button", { name: "Unmute game audio" });
+    expect(unmuteBtn).toBeInTheDocument();
+    expect(unmuteBtn).toHaveAttribute("data-variant", "red");
   });
 
   it("supports overlay HUD layout inside the full-screen 16:9 game stage", () => {
