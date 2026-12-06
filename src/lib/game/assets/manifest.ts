@@ -142,7 +142,7 @@ export const ASSET_MANIFEST: Readonly<Record<SpriteKey, SpriteManifestEntry>> = 
   // 5 Monsters (24x24) & 2 Bosses (48x48)
   "monster-spider": defineEntry("monster-spider", "monster", "Spider", 24, true),
   "monster-snake": defineEntry("monster-snake", "monster", "Snake", 24, true),
-  "monster-green-slime": defineEntry("monster-green-slime", "monster", "Green Slime", 24),
+  "monster-green-slime": defineEntry("monster-green-slime", "monster", "Green Slime", 24, true),
   "monster-corrupted-goblin": defineEntry(
     "monster-corrupted-goblin",
     "monster",

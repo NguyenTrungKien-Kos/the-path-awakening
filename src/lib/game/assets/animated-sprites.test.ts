@@ -75,20 +75,22 @@ function makeSampleGoblin(
 }
 
 describe("animated monster sprite sheets", () => {
-  it("provides valid external sheet files in public/assets/sprites for Spider, Snake, Troll Warlordz, and Goblin variants", () => {
+  it("provides valid external sheet files in public/assets/sprites for Spider, Snake, Slime, Troll Warlordz, and Goblin variants", () => {
     const spider = ANIMATED_MONSTER_SHEETS["monster-spider"];
     const snake = ANIMATED_MONSTER_SHEETS["monster-snake"];
+    const slime = ANIMATED_MONSTER_SHEETS["monster-green-slime"];
     const corrupted = ANIMATED_MONSTER_SHEETS["monster-corrupted-goblin"];
     const stalker = ANIMATED_MONSTER_SHEETS["monster-goblin-stalker"];
     const warlordz = ANIMATED_MONSTER_SHEETS["boss-warlordz"];
 
     expect(spider).toBeDefined();
     expect(snake).toBeDefined();
+    expect(slime).toBeDefined();
     expect(corrupted).toBeDefined();
     expect(stalker).toBeDefined();
     expect(warlordz).toBeDefined();
 
-    for (const sheet of [spider, snake, corrupted, stalker, warlordz]) {
+    for (const sheet of [spider, snake, slime, corrupted, stalker, warlordz]) {
       if (!sheet) continue;
       for (const clip of Object.values(sheet.clips)) {
         if (!clip) continue;
@@ -181,6 +183,49 @@ describe("animated monster sprite sheets", () => {
       0.2,
     );
     expect(trollDash.state).toBe("attack");
+
+    const slimeSheet = ANIMATED_MONSTER_SHEETS["monster-green-slime"]!;
+    expect(
+      resolveMonsterAnimationFrame(
+        makeSampleGoblin({
+          spriteKey: "monster-green-slime",
+          hitFlashTimer: MONSTER_HURT_ANIM_SECONDS * 0.5,
+          isMoving: true,
+        }),
+        slimeSheet,
+        0.5,
+      ).state,
+    ).toBe("hurt");
+    expect(
+      resolveMonsterAnimationFrame(
+        makeSampleGoblin({
+          spriteKey: "monster-green-slime",
+          attackAnimTimer: MONSTER_ATTACK_ANIM_SECONDS * 0.4,
+        }),
+        slimeSheet,
+        0.5,
+      ).state,
+    ).toBe("attack");
+    expect(
+      resolveMonsterAnimationFrame(
+        makeSampleGoblin({
+          spriteKey: "monster-green-slime",
+          isMoving: true,
+        }),
+        slimeSheet,
+        0.5,
+      ).state,
+    ).toBe("walk");
+    expect(
+      resolveMonsterAnimationFrame(
+        makeSampleGoblin({
+          spriteKey: "monster-green-slime",
+          isMoving: false,
+        }),
+        slimeSheet,
+        0.5,
+      ).state,
+    ).toBe("idle");
   });
 
   it("preloads sheets, flips horizontally when facing left, and renders death frames", async () => {
@@ -243,10 +288,29 @@ describe("animated monster sprite sheets", () => {
 
       const drewSlime = renderer.drawAnimatedMonster(
         fakeCtx,
-        makeSampleGoblin({ spriteKey: "monster-green-slime" }),
+        makeSampleGoblin({ spriteKey: "monster-green-slime", isMoving: true }),
         0.4,
       );
-      expect(drewSlime).toBe(false);
+      expect(drewSlime).toBe(true);
+
+      const drewSlimeDeath = renderer.drawMonsterDeathEffect(
+        fakeCtx,
+        "monster-green-slime",
+        100,
+        120,
+        16,
+        16,
+        1,
+        0.5,
+      );
+      expect(drewSlimeDeath).toBe(true);
+
+      const drewUnanimatedBoss = renderer.drawAnimatedMonster(
+        fakeCtx,
+        makeSampleGoblin({ spriteKey: "boss-the-big-wrecker" }),
+        0.4,
+      );
+      expect(drewUnanimatedBoss).toBe(false);
 
       const drewDeath = renderer.drawMonsterDeathEffect(
         fakeCtx,
@@ -322,7 +386,7 @@ describe("animated monster sprite sheets", () => {
 
       const drewExplosion = renderer.drawBossExplosion(fakeCtx, 120, 120, 80, 0.4);
       expect(drewExplosion).toBe(true);
-      expect(drawImage).toHaveBeenCalledTimes(8);
+      expect(drawImage).toHaveBeenCalledTimes(10);
     } finally {
       globalThis.Image = originalImage;
     }

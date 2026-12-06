@@ -101,6 +101,30 @@ function createOrcSheetSet(baseDir: string): AnimatedMonsterSheetSet {
   };
 }
 
+function createSlimeSheetSet(baseDir: string): AnimatedMonsterSheetSet {
+  const shared = {
+    frameWidth: 96,
+    frameHeight: 96,
+    cropX: 23,
+    cropY: 20,
+    cropWidth: 50,
+    cropHeight: 50,
+  };
+
+  return {
+    destWidth: 44,
+    destHeight: 44,
+    footAnchorRatio: 39 / 50,
+    clips: {
+      idle: { ...shared, path: `${baseDir}/idle.png`, frameCount: 6, fps: 8 },
+      walk: { ...shared, path: `${baseDir}/walk.png`, frameCount: 8, fps: 10 },
+      attack: { ...shared, path: `${baseDir}/attack.png`, frameCount: 8, fps: 16 },
+      hurt: { ...shared, path: `${baseDir}/hurt.png`, frameCount: 4, fps: 24 },
+      death: { ...shared, path: `${baseDir}/death.png`, frameCount: 10, fps: 12 },
+    },
+  };
+}
+
 export const ANIMATED_MONSTER_SHEETS: Readonly<
   Partial<Record<SpriteKey, AnimatedMonsterSheetSet>>
 > = {
@@ -130,6 +154,7 @@ export const ANIMATED_MONSTER_SHEETS: Readonly<
     attackFrames: 6,
     attackFps: 12,
   }),
+  "monster-green-slime": createSlimeSheetSet("/assets/sprites/slime"),
   "monster-corrupted-goblin": createOrcSheetSet("/assets/sprites/orc"),
   "monster-goblin-stalker": createOrcSheetSet("/assets/sprites/orc-stalker"),
   "boss-warlordz": {

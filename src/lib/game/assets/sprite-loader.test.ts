@@ -23,6 +23,7 @@ describe("game asset manifest and procedural pixel sprites", () => {
     const externalKeys = new Set<string>([
       "monster-spider",
       "monster-snake",
+      "monster-green-slime",
       "monster-corrupted-goblin",
       "monster-goblin-stalker",
       "boss-warlordz",
