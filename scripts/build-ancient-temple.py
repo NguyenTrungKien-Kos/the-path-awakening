@@ -175,6 +175,7 @@ def build_temple_data():
         return walkable[r][c] or water_mask[r][c] or pit_mask[r][c]
 
     back_wall_bases: list[tuple[int, int]] = []
+    back_wall_cells: set[tuple[int, int]] = set()
     for r in range(1, ROWS):
         for c in range(COLS):
             if not is_room_space(c, r - 1) and is_room_space(c, r):
@@ -194,53 +195,84 @@ def build_temple_data():
             wall_layer.set(c, r_floor - 3, src_c, 8)
             wall_layer.set(c, r_floor - 2, src_c, 9)
             wall_layer.set(c, r_floor - 1, src_c, 10)
+        back_wall_cells.update([(c, r_floor - 3), (c, r_floor - 2), (c, r_floor - 1)])
         if not is_room_space(c, r_floor - 4):
             wall_layer.set(c, r_floor - 4, 7 + (c % 6), 7)
-            if r_floor - 5 >= 0 and not is_room_space(c, r_floor - 5):
-                wall_layer.set(c, r_floor - 5, 7 + (c % 2), 6)
+            back_wall_cells.add((c, r_floor - 4))
 
-    # Perimeter stone borders around floor rooms (left/right/bottom + corners)
+    # 8-neighbor bitmask perimeter autotiler using RFCastle's transparent-outside 6px/9px rim tiles
     for r in range(ROWS):
         for c in range(COLS):
-            if is_room_space(c, r) or (c, r) in wall_layer.cells:
+            if is_room_space(c, r):
                 continue
-            right_in = is_room_space(c + 1, r)
-            left_in = is_room_space(c - 1, r)
-            up_in = is_room_space(c, r - 1)
-            down_in = is_room_space(c, r + 1)
-            up_left_in = is_room_space(c - 1, r - 1)
-            up_right_in = is_room_space(c + 1, r - 1)
 
-            if up_in and right_in:
-                wall_layer.set(c, r, 19, 21)
-            elif up_in and left_in:
+            u = is_room_space(c, r - 1)
+            l = is_room_space(c - 1, r)
+            ri = is_room_space(c + 1, r)
+            ul = is_room_space(c - 1, r - 1)
+            ur = is_room_space(c + 1, r - 1)
+            wl = (c - 1, r) in back_wall_cells
+            wr = (c + 1, r) in back_wall_cells
+
+            # Exposed vertical sides of a back wall next to a walkable passage get clean 6px rim trim
+            # placed on overhead_layer so the solid back-wall bricks remain intact underneath!
+            if (c, r) in back_wall_cells:
+                if l and not ri:
+                    overhead_layer.set(c, r, 16, 6)
+                elif ri and not l:
+                    overhead_layer.set(c, r, 5, 6)
+                continue
+
+            if u and l:
+                # Inner step corner: room above & left (stone on TOP + LEFT)
                 wall_layer.set(c, r, 21, 21)
-            elif up_in and not down_in:
-                wall_layer.set(c, r, 7 + (c % 2), 0)
-            elif right_in and not left_in:
-                wall_layer.set(c, r, 6, 2)
-            elif left_in and not right_in:
-                wall_layer.set(c, r, 15, 2)
-            elif up_left_in and not up_in and not left_in:
-                # Outer bottom-right corner cap
-                wall_layer.set(c, r, 6, 0)
-            elif up_right_in and not up_in and not right_in:
-                # Outer bottom-left corner cap
-                wall_layer.set(c, r, 15, 0)
+            elif u and ri:
+                # Inner step corner: room above & right (stone on TOP + RIGHT)
+                wall_layer.set(c, r, 19, 21)
+            elif u:
+                # Bottom edge of room (9px stone on TOP, transparent below)
+                wall_layer.set(c, r, 18 + (c % 4), 26)
+            elif l or wl:
+                # Right edge of room/wall (6px stone on LEFT, transparent right)
+                if wl and (c - 1, r - 1) not in back_wall_cells:
+                    wall_layer.set(c, r, 24, 22)
+                else:
+                    wall_layer.set(c, r, 16, 6)
+            elif ri or wr:
+                # Left edge of room/wall (6px stone on RIGHT, transparent left)
+                if wr and (c + 1, r - 1) not in back_wall_cells:
+                    wall_layer.set(c, r, 16, 22)
+                else:
+                    wall_layer.set(c, r, 5, 6)
+            elif ul and not u and not l:
+                # Outer bottom-right corner (6x9 stone in top-left)
+                wall_layer.set(c, r, 24, 26)
+            elif ur and not u and not ri:
+                # Outer bottom-left corner (6x9 stone in top-right)
+                wall_layer.set(c, r, 16, 26)
 
     # --- 4. ARCHITECTURAL FEATURES ON BACK WALLS & ROOMS ---
     def stamp_wall_feature(c: int, r_floor: int, src_c: int, src_r: int, w: int, h: int, top_offset: int) -> None:
         wall_layer.stamp(c, r_floor - top_offset, src_c, src_r, w, h)
+
+    # Helper to stamp tall wall pillars (3, 7..11) / (18, 7..11) onto overhead_layer
+    # so back-wall bricks stay intact behind them with zero corner transparency gaps.
+    def place_wall_pillar(c: int, r_floor: int, left_side: bool = True) -> None:
+        sc = 3 if left_side else 18
+        # Top cap + shaft (rows 7..10) from r_floor - 5 .. r_floor - 2
+        overhead_layer.stamp(c, r_floor - 5, sc, 7, 1, 4)
+        # Base + floor shadow (rows 10..11) at r_floor - 1 .. r_floor
+        overhead_layer.stamp(c, r_floor - 1, sc, 10, 1, 2)
 
     # Zone 1 Back Wall (r_floor = 15):
     wall_layer.set(79, 13, 0, 3)
     wall_layer.set(79, 14, 0, 4)
     stamp_wall_feature(81, 15, 2, 1, 4, 4, 4)   # Candle niche
     stamp_wall_feature(86, 15, 0, 7, 2, 4, 4)   # Gothic window
-    wall_layer.stamp(80, 10, 3, 7, 1, 5)
-    # Entrance Stairway Portal Archway on North-East Wall (cols 88..92, rows 10..15)
-    # Doorway opening is cols 89..91, row 15!
-    wall_layer.stamp(88, 10, 26, 13, 5, 6)
+    place_wall_pillar(80, 15, left_side=True)
+    # Entrance Stairway Portal Archway on North-East Wall (cols 88..92, rows 11..16)
+    # Stamped onto overhead_layer so intact wall bricks remain behind rounded arch corners!
+    overhead_layer.stamp(88, 11, 26, 13, 5, 6)
 
     # Zone 2 Upper Shrine Alcove Back Wall (r_floor = 6, cols 57..71):
     wall_layer.set(58, 4, 0, 3)
@@ -249,8 +281,8 @@ def build_temple_data():
     stamp_wall_feature(67, 6, 20, 7, 2, 4, 4)  # Right gothic window
     wall_layer.set(70, 4, 21, 3)
     wall_layer.set(70, 5, 21, 4)
-    wall_layer.stamp(59, 1, 3, 7, 1, 5)
-    wall_layer.stamp(69, 1, 18, 7, 1, 5)
+    place_wall_pillar(59, 6, left_side=True)
+    place_wall_pillar(69, 6, left_side=False)
 
     # Grand Stone Archway connecting Zone 2 Main Nave & Upper Shrine (cols 62..66, rows 10..16)
     wall_layer.stamp(62, 10, 0, 13, 5, 7)
@@ -260,37 +292,35 @@ def build_temple_data():
     stamp_wall_feature(56, 15, 2, 1, 4, 4, 4)   # Left candle niche
     stamp_wall_feature(68, 15, 16, 1, 4, 4, 4)  # Right iron-grate cobwebbed door
 
-    # Broken half-arches framing transition corridors (anchored neatly to back wall r=11..16)
-    wall_layer.stamp(75, 12, 6, 13, 2, 6)
-    wall_layer.stamp(51, 12, 15, 13, 2, 6)
+    # Broken half-arches framing Zone 2 corridor transitions (over intact wall/floor, zero void behind!)
+    overhead_layer.stamp(54, 12, 6, 13, 2, 6)
+    overhead_layer.stamp(72, 12, 15, 13, 2, 6)
 
     # Zone 3 Cloister Back Wall (r_floor = 13, cols 34..49):
     stamp_wall_feature(36, 13, 16, 1, 4, 4, 4)  # Cobwebbed grate door
     stamp_wall_feature(41, 13, 0, 7, 2, 4, 4)   # Gothic window
     stamp_wall_feature(44, 13, 2, 1, 4, 4, 4)   # Candle niche
-    wall_layer.stamp(35, 8, 3, 7, 1, 5)
-    wall_layer.stamp(48, 8, 18, 7, 1, 5)
+    place_wall_pillar(35, 13, left_side=True)
+    place_wall_pillar(48, 13, left_side=False)
 
     # Zone 4 Vanguard Gauntlet Back Wall (r_floor = 15, cols 21..34):
     stamp_wall_feature(22, 15, 2, 1, 4, 4, 4)   # Left candle niche
     stamp_wall_feature(27, 15, 0, 7, 2, 4, 4)   # Center gothic window
     stamp_wall_feature(30, 15, 2, 1, 4, 4, 4)   # Right candle niche
-    wall_layer.stamp(26, 10, 3, 7, 1, 5)
-    wall_layer.stamp(29, 10, 18, 7, 1, 5)
+    place_wall_pillar(26, 15, left_side=True)
+    place_wall_pillar(29, 15, left_side=False)
 
     # Zone 5 Warlordz Boss Sanctum Back Wall (r_floor = 11, cols 3..18):
     # Ornate Carved Temple Relief centered behind Eternal Torch (cols 7..14, rows 7..10)
     wall_layer.stamp(7, 7, 23, 0, 8, 4)
     stamp_wall_feature(4, 11, 0, 7, 2, 4, 4)
     stamp_wall_feature(16, 11, 20, 7, 2, 4, 4)
-    wall_layer.stamp(6, 6, 3, 7, 1, 5)
-    wall_layer.stamp(15, 6, 18, 7, 1, 5)
+    place_wall_pillar(6, 11, left_side=True)
+    place_wall_pillar(15, 11, left_side=False)
 
-    # Grand Archway Threshold into Boss Sanctum (cols 19..20, rows 10..15)
-    wall_layer.stamp(19, 11, 3, 7, 1, 5)
-    wall_layer.stamp(20, 11, 18, 7, 1, 5)
-    overhead_layer.stamp(19, 10, 3, 7, 1, 4)
-    overhead_layer.stamp(20, 10, 18, 7, 1, 4)
+    # Grand Archway Threshold into Boss Sanctum (cols 19..20, r_floor = 16 -> wall bricks remain at rows 12..15)
+    place_wall_pillar(19, 16, left_side=True)
+    place_wall_pillar(20, 16, left_side=False)
 
     # --- 5. WATER POOL & CHASM PITS (with full 4-corner stone frames) ---
     # Zone 3 Water Pool (cols 38..41, rows 16..19)
@@ -762,7 +792,7 @@ def update_world_json(level: dict) -> None:
     WORLD_PATH.write_text(json.dumps(world, indent=2) + "\n", encoding="utf-8")
 
 
-def render_preview(level: dict, out_path: Path) -> None:
+def render_preview(level: dict, out_path: Path, bg_rgba: tuple[int, int, int, int] = (7, 7, 12, 255)) -> None:
     from PIL import Image, ImageDraw
 
     main_img = Image.open(ASSETS_DIR / "mainlevbuild.png").convert("RGBA")
@@ -770,7 +800,7 @@ def render_preview(level: dict, out_path: Path) -> None:
     light_a = Image.open(ASSETS_DIR / "lightA01.png").convert("RGBA")
     light_b = Image.open(ASSETS_DIR / "lightB01.png").convert("RGBA")
 
-    canvas = Image.new("RGBA", (WIDTH_PX, HEIGHT_PX), (7, 7, 12, 255))
+    canvas = Image.new("RGBA", (WIDTH_PX, HEIGHT_PX), bg_rgba)
     sheets = {MAIN_TILESET_UID: main_img, DECOR_TILESET_UID: decor_img}
 
     for layer in reversed(level["layerInstances"]):
@@ -783,6 +813,10 @@ def render_preview(level: dict, out_path: Path) -> None:
             sx, sy = t["src"]
             dx, dy = t["px"]
             tile = sheet.crop((sx, sy, sx + GRID, sy + GRID))
+            if t.get("f", 0) & 1:
+                tile = tile.transpose(Image.FLIP_LEFT_RIGHT)
+            if t.get("f", 0) & 2:
+                tile = tile.transpose(Image.FLIP_TOP_BOTTOM)
             canvas.paste(tile, (dx, dy), tile)
 
     draw = ImageDraw.Draw(canvas)
@@ -817,7 +851,10 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         idx = sys.argv.index("--preview")
         out = Path(sys.argv[idx + 1])
-        render_preview(lvl, out)
+        bg = (7, 7, 12, 255)
+        if "--contrast" in sys.argv:
+            bg = (30, 64, 175, 255)
+        render_preview(lvl, out, bg)
         print(f"Updated world.ldtk.json and saved preview to {out}")
     else:
         print("Updated world.ldtk.json")
