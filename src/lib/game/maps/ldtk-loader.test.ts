@@ -171,7 +171,44 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
         const row = Math.floor(zone.y / map.gridSize);
         expect(reachable.has(`${col},${row}`)).toBe(true);
       }
+
+      for (const torch of map.eternalTorches) {
+        const col = Math.floor(torch.x / map.gridSize);
+        const row = Math.floor(torch.y / map.gridSize);
+        expect(reachable.has(`${col},${row}`)).toBe(true);
+      }
     }
+  });
+
+  it("renders ancient_temple as a long RFCastle ruin with scattered monsters and Warlordz at the far end", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+    const temple = world.mapsById[MAP_IDS.ANCIENT_TEMPLE];
+
+    expect(temple.widthPx).toBeGreaterThanOrEqual(1200);
+    expect(temple.widthPx).toBeGreaterThan(temple.heightPx * 2);
+    expect(temple.tiles.some((t) => t.tilesetPath === "/assets/RFCastle_1.0/mainlevbuild.png")).toBe(true);
+    expect(temple.tiles.some((t) => t.tilesetPath === "/assets/RFCastle_1.0/decorative.png")).toBe(true);
+    expect(temple.overheadTiles.length).toBeGreaterThan(0);
+    expect(temple.ambientLights.length).toBeGreaterThan(0);
+
+    const totalMonsterCount = temple.monsterZones.reduce((acc, z) => acc + z.count, 0);
+    const stalkerCount = temple.monsterZones
+      .filter((z) => z.monsterSlug === "goblin-stalker")
+      .reduce((acc, z) => acc + z.count, 0);
+    expect(temple.monsterZones.length).toBeGreaterThanOrEqual(8);
+    expect(totalMonsterCount).toBeGreaterThanOrEqual(20);
+    expect(stalkerCount).toBeGreaterThanOrEqual(8);
+
+    const warlordzZone = temple.monsterZones.find((z) => z.monsterSlug === "warlordz" && z.isBoss);
+    const altarTorch = temple.eternalTorches.find((t) => t.torchId === "eternal-torch-altar");
+    expect(warlordzZone).toBeDefined();
+    expect(altarTorch).toBeDefined();
+    if (!warlordzZone || !altarTorch) return;
+
+    // Player enters near the eastern end and traverses westward to Warlordz & the Eternal Torch
+    expect(temple.playerSpawn.x).toBeGreaterThan(temple.widthPx * 0.8);
+    expect(warlordzZone.x).toBeLessThan(temple.widthPx * 0.2);
+    expect(altarTorch.x).toBeLessThan(temple.widthPx * 0.2);
   });
 
   it("blocks movement on solid boundaries and rejects invalid LDtk payloads", () => {

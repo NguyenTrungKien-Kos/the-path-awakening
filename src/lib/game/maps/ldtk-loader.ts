@@ -7,6 +7,7 @@ import type {
   LdtkLayerInstance,
   LdtkLevel,
   LdtkWorldJson,
+  ParsedAmbientLight,
   ParsedEternalTorch,
   ParsedGameMap,
   ParsedMapPortal,
@@ -80,6 +81,9 @@ const ldtkWorldSchema = z.object({
         uid: z.number().int(),
         identifier: z.string(),
         tileGridSize: z.number().int().positive(),
+        relPath: z.string().nullable().optional(),
+        pxWid: z.number().int().positive().optional(),
+        pxHei: z.number().int().positive().optional(),
         customData: z.array(
           z.object({
             tileId: z.number().int(),
@@ -129,18 +133,37 @@ function getBooleanField(
   return typeof val === "boolean" ? val : fallback;
 }
 
-function buildTilesetSpriteLookup(
-  world: LdtkWorldJson,
-): Map<number, SpriteKey> {
-  const lookup = new Map<number, SpriteKey>();
+interface TilesetLookupEntry {
+  relPath: string | null;
+  spriteByTileId: Map<number, SpriteKey>;
+}
+
+interface WorldTilesetLookups {
+  byUid: Map<number, TilesetLookupEntry>;
+  fallbackSpriteByTileId: Map<number, SpriteKey>;
+}
+
+function buildTilesetLookups(world: LdtkWorldJson): WorldTilesetLookups {
+  const byUid = new Map<number, TilesetLookupEntry>();
+  const fallbackSpriteByTileId = new Map<number, SpriteKey>();
+
   for (const tileset of world.defs.tilesets) {
+    const spriteByTileId = new Map<number, SpriteKey>();
     for (const entry of tileset.customData) {
       if (isValidSpriteKey(entry.data)) {
-        lookup.set(entry.tileId, entry.data);
+        spriteByTileId.set(entry.tileId, entry.data);
+        if (!fallbackSpriteByTileId.has(entry.tileId)) {
+          fallbackSpriteByTileId.set(entry.tileId, entry.data);
+        }
       }
     }
+    byUid.set(tileset.uid, {
+      relPath: tileset.relPath ?? null,
+      spriteByTileId,
+    });
   }
-  return lookup;
+
+  return { byUid, fallbackSpriteByTileId };
 }
 
 function toCollisionCell(raw: number): CollisionCell {
@@ -158,6 +181,7 @@ function parseEntity(
     monsterZones: ParsedMonsterZone[];
     questObjects: ParsedQuestObject[];
     eternalTorches: ParsedEternalTorch[];
+    ambientLights: ParsedAmbientLight[];
   },
 ): void {
   const fields = buildFieldMap(entity.fieldInstances);
@@ -236,6 +260,15 @@ function parseEntity(
       });
       break;
     }
+    case "AmbientLight": {
+      const rawKind = getStringField(fields, "kind", "candle");
+      buckets.ambientLights.push({
+        kind: rawKind === "candelabra" ? "candelabra" : "candle",
+        x,
+        y,
+      });
+      break;
+    }
     default:
       break;
   }
@@ -244,20 +277,21 @@ function parseEntity(
 function parseLevel(
   level: LdtkLevel,
   defaultGridSize: number,
-  tileLookup: Map<number, SpriteKey>,
+  tilesetLookups: WorldTilesetLookups,
 ): ParsedGameMap {
   const intGridLayer: LdtkLayerInstance | undefined = level.layerInstances.find(
     (layer) => layer.__type === "IntGrid",
   );
-  const tilesLayer: LdtkLayerInstance | undefined = level.layerInstances.find(
-    (layer) => layer.__type === "Tiles",
-  );
+  const tileLayers: LdtkLayerInstance[] = [...level.layerInstances]
+    .reverse()
+    .filter((layer) => layer.__type === "Tiles" || layer.__type === "AutoLayer");
+  const primaryTilesLayer = tileLayers[0];
   const entitiesLayer: LdtkLayerInstance | undefined = level.layerInstances.find(
     (layer) => layer.__type === "Entities",
   );
 
   const gridSize =
-    intGridLayer?.__gridSize ?? tilesLayer?.__gridSize ?? defaultGridSize;
+    intGridLayer?.__gridSize ?? primaryTilesLayer?.__gridSize ?? defaultGridSize;
   const cols =
     intGridLayer?.__cWid ?? Math.max(1, Math.floor(level.pxWid / gridSize));
   const rows =
@@ -272,11 +306,36 @@ function parseLevel(
   }
 
   const tiles: ParsedTile[] = [];
-  if (tilesLayer) {
-    for (const tile of tilesLayer.gridTiles) {
-      const spriteKey = tileLookup.get(tile.t);
+  const overheadTiles: ParsedTile[] = [];
+  for (const layer of tileLayers) {
+    const tilesetInfo =
+      layer.__tilesetDefUid !== null
+        ? tilesetLookups.byUid.get(layer.__tilesetDefUid)
+        : undefined;
+    const targetList =
+      layer.__identifier.toLowerCase().startsWith("overhead")
+        ? overheadTiles
+        : tiles;
+
+    for (const tile of layer.gridTiles) {
+      if (tilesetInfo?.relPath) {
+        targetList.push({
+          x: tile.px[0],
+          y: tile.px[1],
+          tileId: tile.t,
+          tilesetPath: tilesetInfo.relPath,
+          srcX: tile.src[0],
+          srcY: tile.src[1],
+          ...(tile.f ? { flip: tile.f } : {}),
+        });
+        continue;
+      }
+
+      const spriteKey =
+        tilesetInfo?.spriteByTileId.get(tile.t) ??
+        tilesetLookups.fallbackSpriteByTileId.get(tile.t);
       if (!spriteKey) continue;
-      tiles.push({
+      targetList.push({
         x: tile.px[0],
         y: tile.px[1],
         tileId: tile.t,
@@ -292,6 +351,7 @@ function parseLevel(
     monsterZones: [] as ParsedMonsterZone[],
     questObjects: [] as ParsedQuestObject[],
     eternalTorches: [] as ParsedEternalTorch[],
+    ambientLights: [] as ParsedAmbientLight[],
   };
 
   if (entitiesLayer) {
@@ -316,12 +376,14 @@ function parseLevel(
     bgColor: level.bgColor,
     collisionGrid,
     tiles,
+    overheadTiles,
     playerSpawn: buckets.playerSpawns[0] ?? fallbackSpawn,
     portals: buckets.portals,
     npcs: buckets.npcs,
     monsterZones: buckets.monsterZones,
     questObjects: buckets.questObjects,
     eternalTorches: buckets.eternalTorches,
+    ambientLights: buckets.ambientLights,
   };
 }
 
@@ -338,12 +400,12 @@ export function parseLdtkWorld(rawJson: unknown): ParsedWorldMaps {
   }
 
   const world = parsed.data as LdtkWorldJson;
-  const tileLookup = buildTilesetSpriteLookup(world);
+  const tilesetLookups = buildTilesetLookups(world);
   const mapsById: Record<string, ParsedGameMap> = {};
   const mapIds: string[] = [];
 
   for (const level of world.levels) {
-    const parsedMap = parseLevel(level, world.defaultGridSize, tileLookup);
+    const parsedMap = parseLevel(level, world.defaultGridSize, tilesetLookups);
     mapsById[parsedMap.id] = parsedMap;
     mapIds.push(parsedMap.id);
   }

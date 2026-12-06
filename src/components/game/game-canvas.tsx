@@ -41,7 +41,7 @@ import {
   type WorldSimulationState,
 } from "@/lib/game/engine/world-simulation";
 import { fetchWorldMaps } from "@/lib/game/maps/ldtk-loader";
-import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
+import type { ParsedGameMap, ParsedTile, ParsedWorldMaps } from "@/lib/game/maps/ldtk-types";
 import { formatMapDisplayName } from "@/lib/validations/save";
 
 const VIEWPORT_WIDTH = 640;
@@ -117,9 +117,194 @@ export interface GameCanvasProps {
   onInteractTarget?: (target: NearbyInteractionTarget) => void;
 }
 
+const LIGHT_A_FRAMES = [
+  "/assets/RFCastle_1.0/lightA01.png",
+  "/assets/RFCastle_1.0/lightA02.png",
+  "/assets/RFCastle_1.0/lightA03.png",
+] as const;
+
+const LIGHT_B_FRAMES = [
+  "/assets/RFCastle_1.0/lightB01.png",
+  "/assets/RFCastle_1.0/lightB02.png",
+  "/assets/RFCastle_1.0/lightB03.png",
+] as const;
+
+function loadExternalImageAsset(src: string): Promise<HTMLImageElement | null> {
+  if (typeof Image === "undefined") {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function preloadMapAssets(
+  world: ParsedWorldMaps,
+): Promise<ReadonlyMap<string, HTMLImageElement>> {
+  const paths = new Set<string>();
+  let hasAmbientLights = false;
+
+  for (const mapId of world.mapIds) {
+    const map = world.mapsById[mapId];
+    for (const tile of map.tiles) {
+      if (tile.tilesetPath) paths.add(tile.tilesetPath);
+    }
+    for (const tile of map.overheadTiles) {
+      if (tile.tilesetPath) paths.add(tile.tilesetPath);
+    }
+    if (map.ambientLights.length > 0) {
+      hasAmbientLights = true;
+    }
+  }
+
+  if (hasAmbientLights) {
+    for (const src of LIGHT_A_FRAMES) paths.add(src);
+    for (const src of LIGHT_B_FRAMES) paths.add(src);
+  }
+
+  const cache = new Map<string, HTMLImageElement>();
+  await Promise.all(
+    Array.from(paths).map(async (src) => {
+      const img = await loadExternalImageAsset(src);
+      if (img) {
+        cache.set(src, img);
+      }
+    }),
+  );
+  return cache;
+}
+
+function drawParsedTiles(
+  ctx: CanvasRenderingContext2D,
+  tiles: readonly ParsedTile[],
+  gridSize: number,
+  sprites: SpriteLoader,
+  externalImages: ReadonlyMap<string, HTMLImageElement>,
+  camX: number,
+  camY: number,
+  worldViewW: number,
+  worldViewH: number,
+): void {
+  const minX = camX - gridSize;
+  const maxX = camX + worldViewW + gridSize;
+  const minY = camY - gridSize;
+  const maxY = camY + worldViewH + gridSize;
+
+  for (const tile of tiles) {
+    if (tile.x < minX || tile.x > maxX || tile.y < minY || tile.y > maxY) {
+      continue;
+    }
+
+    if (
+      tile.tilesetPath &&
+      tile.srcX !== undefined &&
+      tile.srcY !== undefined
+    ) {
+      const img = externalImages.get(tile.tilesetPath);
+      if (!img) continue;
+
+      if (tile.flip) {
+        const flipX = (tile.flip & 1) !== 0;
+        const flipY = (tile.flip & 2) !== 0;
+        ctx.save();
+        ctx.translate(
+          tile.x + (flipX ? gridSize : 0),
+          tile.y + (flipY ? gridSize : 0),
+        );
+        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        ctx.drawImage(
+          img,
+          tile.srcX,
+          tile.srcY,
+          gridSize,
+          gridSize,
+          0,
+          0,
+          gridSize,
+          gridSize,
+        );
+        ctx.restore();
+      } else {
+        ctx.drawImage(
+          img,
+          tile.srcX,
+          tile.srcY,
+          gridSize,
+          gridSize,
+          tile.x,
+          tile.y,
+          gridSize,
+          gridSize,
+        );
+      }
+      continue;
+    }
+
+    if (tile.spriteKey) {
+      sprites.drawSprite(ctx, tile.spriteKey, tile.x, tile.y, gridSize, gridSize);
+    }
+  }
+}
+
+function drawAmbientLights(
+  ctx: CanvasRenderingContext2D,
+  map: ParsedGameMap,
+  externalImages: ReadonlyMap<string, HTMLImageElement>,
+  elapsedTime: number,
+  camX: number,
+  camY: number,
+  worldViewW: number,
+  worldViewH: number,
+): void {
+  if (map.ambientLights.length === 0) return;
+
+  const frameSequence = [0, 1, 2, 1] as const;
+  const minX = camX - 48;
+  const maxX = camX + worldViewW + 48;
+  const minY = camY - 64;
+  const maxY = camY + worldViewH + 64;
+
+  for (let i = 0; i < map.ambientLights.length; i += 1) {
+    const light = map.ambientLights[i];
+    if (light.x < minX || light.x > maxX || light.y < minY || light.y > maxY) {
+      continue;
+    }
+
+    const frameIdx =
+      frameSequence[Math.floor(elapsedTime * 7 + i * 0.7) % frameSequence.length];
+    const frames = light.kind === "candelabra" ? LIGHT_A_FRAMES : LIGHT_B_FRAMES;
+    const img = externalImages.get(frames[frameIdx]);
+    const w = light.kind === "candelabra" ? 16 : 8;
+    const h = light.kind === "candelabra" ? 48 : 18;
+    const drawX = light.kind === "candelabra" ? light.x : light.x + 4;
+    const drawY = light.y;
+
+    if (img) {
+      ctx.drawImage(img, drawX, drawY, w, h);
+    }
+
+    // Subtle warm candlelight flicker halo
+    const flicker = 0.88 + Math.sin(elapsedTime * 9 + i * 1.9) * 0.12;
+    const glowX = drawX + w / 2;
+    const glowY = drawY + (light.kind === "candelabra" ? 10 : 6);
+    const radius = (light.kind === "candelabra" ? 36 : 22) * flicker;
+    const glow = ctx.createRadialGradient(glowX, glowY, 2, glowX, glowY, radius);
+    glow.addColorStop(0, "rgba(255, 184, 77, 0.22)");
+    glow.addColorStop(0.5, "rgba(245, 130, 32, 0.08)");
+    glow.addColorStop(1, "rgba(245, 130, 32, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(glowX, glowY, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function getFogAlphaForMap(mapId: string): number {
   if (mapId === "shivering_candle") return 0.32;
-  if (mapId === "ancient_temple") return 0.72;
+  if (mapId === "ancient_temple") return 0.62;
   return 0.62;
 }
 
@@ -159,6 +344,7 @@ function renderWorldFrame(
   sim: WorldSimulationState,
   sprites: SpriteLoader,
   animatedSprites: AnimatedSpriteRenderer,
+  externalImages: ReadonlyMap<string, HTMLImageElement>,
   collectedObjectKeys: ReadonlySet<string>,
   showCanvasBossBar = true,
 ): void {
@@ -197,10 +383,30 @@ function renderWorldFrame(
   ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
   ctx.translate(-Math.floor(camX), -Math.floor(camY));
 
-  // 1. Tiles
-  for (const tile of map.tiles) {
-    sprites.drawSprite(ctx, tile.spriteKey, tile.x, tile.y, map.gridSize, map.gridSize);
-  }
+  // 1. Tiles (Floor, Walls, Decor)
+  drawParsedTiles(
+    ctx,
+    map.tiles,
+    map.gridSize,
+    sprites,
+    externalImages,
+    camX,
+    camY,
+    worldViewW,
+    worldViewH,
+  );
+
+  // 1.5 Animated Ambient Lights (RFCastle candelabras & wall candles)
+  drawAmbientLights(
+    ctx,
+    map,
+    externalImages,
+    sim.elapsedTime,
+    camX,
+    camY,
+    worldViewW,
+    worldViewH,
+  );
 
   // 2. Portals shimmer
   for (const portal of map.portals) {
@@ -456,6 +662,21 @@ function renderWorldFrame(
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // 9.5 Overhead Tiles (Archway crowns & tall pillar caps rendered above actors)
+  if (map.overheadTiles.length > 0) {
+    drawParsedTiles(
+      ctx,
+      map.overheadTiles,
+      map.gridSize,
+      sprites,
+      externalImages,
+      camX,
+      camY,
+      worldViewW,
+      worldViewH,
+    );
   }
 
   // 10. Late-Night Forest Atmospheric Darkness & Vignette
@@ -845,6 +1066,9 @@ export function GameCanvas({
 
         if (cancelled) return;
 
+        const externalImages = await preloadMapAssets(world);
+        if (cancelled) return;
+
         const sim = createWorldSimulation(
           world,
           initialPlayer,
@@ -934,6 +1158,7 @@ export function GameCanvas({
               sim,
               spriteLoader,
               animatedSprites,
+              externalImages,
               collectedObjectKeysRef.current,
               !hideBuiltInHudRef.current,
             );

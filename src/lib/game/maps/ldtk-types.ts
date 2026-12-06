@@ -56,6 +56,9 @@ export interface LdtkTilesetDefinition {
   uid: number;
   identifier: string;
   tileGridSize: number;
+  relPath?: string | null;
+  pxWid?: number;
+  pxHei?: number;
   customData: LdtkTilesetCustomData[];
 }
 
@@ -79,7 +82,17 @@ export interface ParsedTile {
   x: number;
   y: number;
   tileId: number;
-  spriteKey: SpriteKey;
+  spriteKey?: SpriteKey;
+  tilesetPath?: string;
+  srcX?: number;
+  srcY?: number;
+  flip?: number;
+}
+
+export interface ParsedAmbientLight {
+  kind: "candelabra" | "candle";
+  x: number;
+  y: number;
 }
 
 export interface ParsedPlayerSpawn {
@@ -148,12 +161,14 @@ export interface ParsedGameMap {
   /** Row-major collision grid: 0 = walkable, 1 = solid wall, 2 = water */
   collisionGrid: CollisionCell[];
   tiles: ParsedTile[];
+  overheadTiles: ParsedTile[];
   playerSpawn: ParsedPlayerSpawn;
   portals: ParsedMapPortal[];
   npcs: ParsedNpcSpawn[];
   monsterZones: ParsedMonsterZone[];
   questObjects: ParsedQuestObject[];
   eternalTorches: ParsedEternalTorch[];
+  ambientLights: ParsedAmbientLight[];
 }
 
 export interface ParsedWorldMaps {
