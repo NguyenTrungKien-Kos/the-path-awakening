@@ -476,12 +476,7 @@ function renderWorldFrame(
     worldViewH,
   );
 
-  // 2. Portals shimmer
-  for (const portal of map.portals) {
-    sprites.drawSprite(ctx, "object-portal", portal.x, portal.y, 16, 16);
-  }
-
-  // 3. Eternal Torches
+  // 2. Eternal Torches (portal transitions remain active without drawing a portal icon)
   for (const torch of map.eternalTorches) {
     const isRed = torch.defaultColor === "red" || sim.player.isWorldPurified;
     const torchSprite: SpriteKey = isRed ? "object-torch-red" : "object-torch-purple";
