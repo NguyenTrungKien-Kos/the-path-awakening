@@ -20,12 +20,12 @@ vi.mock("@/app/actions/gameplay-actions", () => ({
 
 const SAMPLE_MONSTERS: readonly BestiaryMonsterEntry[] = [
   {
-    id: "m-wolf",
-    slug: "shadow-wolf",
-    name: "Shadow Wolf",
+    id: "m-spider",
+    slug: "spider",
+    name: "Spider",
     category: "WILD_BEAST",
-    lore: "A wolf that stalks the eastern woods in the night mist.",
-    spriteKey: "monster-shadow-wolf",
+    lore: "A venomous spider that stalks the eastern woods in the night mist.",
+    spriteKey: "monster-spider",
     habitatMap: "east_late_night",
     level: 2,
     maxHp: 45,
@@ -82,9 +82,9 @@ const SAMPLE_QUESTS: readonly QuestPanelEntry[] = [
     code: "SQ1",
     sortOrder: 101,
     type: "SIDE",
-    title: "Hunt East Forest Wolves",
-    summary: "Defeat 5 Shadow Wolves.",
-    description: "Defeat 5 Shadow Wolves.",
+    title: "Hunt East Forest Spiders",
+    summary: "Defeat 5 Spiders.",
+    description: "Defeat 5 Spiders.",
     giverNpcCode: "gareth",
     turnInNpcCode: "gareth",
     minLevel: 1,
@@ -128,7 +128,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     );
 
     expect(
-      screen.getByText("A wolf that stalks the eastern woods in the night mist."),
+      screen.getByText("A venomous spider that stalks the eastern woods in the night mist."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Warlordz/i }));
@@ -152,7 +152,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     );
 
     expect(screen.getByText("Luna's Lost Kitten")).toBeInTheDocument();
-    expect(screen.getByText("Hunt East Forest Wolves")).toBeInTheDocument();
+    expect(screen.getByText("Hunt East Forest Spiders")).toBeInTheDocument();
     expect(screen.getByText("2/5")).toBeInTheDocument();
     // Unaccepted AVAILABLE side quest is not listed as accepted yet
     expect(screen.queryByText("Clear the Slime Swarm")).not.toBeInTheDocument();

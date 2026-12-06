@@ -403,7 +403,7 @@ export function GmMonstersManager({
           {monsters.map((monster) => {
             const spriteKey: SpriteKey = isValidSpriteKey(monster.spriteKey)
               ? monster.spriteKey
-              : "monster-shadow-wolf";
+              : "monster-spider";
 
             return (
               <Card

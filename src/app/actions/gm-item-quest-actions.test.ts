@@ -210,7 +210,7 @@ describe("GM item & quest Server Actions", () => {
     const createdSide = await createSideQuestAction({
       code: "sq5",
       title: "Clear the South Forest Trail",
-      summary: "Defeat 4 Moss Boars in the South Forest.",
+      summary: "Defeat 4 Snakes in the South Forest.",
       description: "Gareth asks you to investigate wild beasts gathering near the sacred spring.",
       minLevel: 5,
       targetCount: 4,
@@ -219,7 +219,7 @@ describe("GM item & quest Server Actions", () => {
       giverNpcCode: "gareth",
       turnInNpcCode: "gareth",
       objectiveType: "KILL",
-      targetSlug: "moss-boar",
+      targetSlug: "snake",
       targetMap: "south_late_night",
     });
 

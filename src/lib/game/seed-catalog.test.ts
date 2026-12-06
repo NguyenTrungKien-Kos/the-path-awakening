@@ -52,8 +52,8 @@ describe("world seed catalog integrity", () => {
     expect(slugs.size).toBe(7);
 
     const expectedMonsters = [
-      "shadow-wolf",
-      "moss-boar",
+      "spider",
+      "snake",
       "green-slime",
       "corrupted-goblin",
       "goblin-stalker",

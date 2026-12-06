@@ -161,13 +161,13 @@ describe("2D world simulation engine", () => {
       }),
     );
 
-    const wolf = sim.monsters.find((m) => m.slug === "shadow-wolf");
-    expect(wolf).toBeDefined();
-    if (!wolf) return;
+    const spider = sim.monsters.find((m) => m.slug === "spider");
+    expect(spider).toBeDefined();
+    if (!spider) return;
 
-    // Position player right to the left of the wolf facing right
-    sim.player.x = wolf.x - 16;
-    sim.player.y = wolf.y;
+    // Position player right to the left of the spider facing right
+    sim.player.x = spider.x - 16;
+    sim.player.y = spider.y;
     sim.player.facing = "right";
 
     const killStep = stepWorldSimulation(
@@ -177,7 +177,7 @@ describe("2D world simulation engine", () => {
     );
 
     expect(killStep.defeatedMonsters).toHaveLength(1);
-    expect(killStep.defeatedMonsters[0]?.slug).toBe("shadow-wolf");
+    expect(killStep.defeatedMonsters[0]?.slug).toBe("spider");
     expect(killStep.expEarned).toBeGreaterThan(0);
     expect(sim.coins.length).toBeGreaterThanOrEqual(1);
 

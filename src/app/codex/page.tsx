@@ -63,7 +63,7 @@ function resolveSprite(spriteKey: string, fallback: SpriteKey): SpriteKey {
 }
 
 function MonsterCard({ monster }: { monster: CodexMonsterRecord }) {
-  const spriteKey = resolveSprite(monster.spriteKey, "monster-shadow-wolf");
+  const spriteKey = resolveSprite(monster.spriteKey, "monster-spider");
 
   return (
     <Card

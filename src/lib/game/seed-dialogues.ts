@@ -438,7 +438,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Shadow Wolves have been ambushing travelers on the eastern fringe. Cull 5 of them and I'll make the coin worth your while!",
+    text: "Spiders have been ambushing travelers on the eastern fringe. Cull 5 of them and I'll make the coin worth your while!",
   },
 
   // ========================
@@ -487,7 +487,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Take this Empty Glass Flask south, fight past the Moss Boars, fill it at the Sacred Spring, and hurry back!",
+    text: "Take this Empty Glass Flask south, fight past the Snakes, fill it at the Sacred Spring, and hurry back!",
   },
   {
     npcCode: NPC_CODES.ORIN,

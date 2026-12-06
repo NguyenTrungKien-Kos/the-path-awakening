@@ -50,7 +50,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "East Late-Night Woods",
     subtitle: "Eastern Forest",
     description:
-      "Lair of Shadow Wolves, Green Slimes, Nightwood Herbs, Ironwood trees, and the Boss The Big Wrecker.",
+      "Lair of Spiders, Green Slimes, Nightwood Herbs, Ironwood trees, and the Boss The Big Wrecker.",
     dangerLevel: "Lv.1 – Lv.9",
     accentClass: "border-emerald-400/50 bg-emerald-950/45",
   },
@@ -68,7 +68,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "South Late-Night Woods",
     subtitle: "Southern Forest",
     description:
-      "Dense woodland guarded by Moss Boars and home to the Sacred Aquamus Spring used to purify Phantomite Crystals.",
+      "Dense woodland guarded by Snakes and home to the Sacred Aquamus Spring used to purify Phantomite Crystals.",
     dangerLevel: "Lv.8 – Lv.14",
     accentClass: "border-sky-400/50 bg-sky-950/45",
   },

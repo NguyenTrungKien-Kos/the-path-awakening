@@ -29,8 +29,8 @@ export type SpriteKey =
   | "npc-gareth"
   | "npc-orin"
   // 5 Regular Monsters (24x24) & 2 Bosses (48x48)
-  | "monster-shadow-wolf"
-  | "monster-moss-boar"
+  | "monster-spider"
+  | "monster-snake"
   | "monster-green-slime"
   | "monster-corrupted-goblin"
   | "monster-goblin-stalker"
@@ -140,8 +140,8 @@ export const ASSET_MANIFEST: Readonly<Record<SpriteKey, SpriteManifestEntry>> = 
   "npc-orin": defineEntry("npc-orin", "npc", "Blacksmith Orin", 24),
 
   // 5 Monsters (24x24) & 2 Bosses (48x48)
-  "monster-shadow-wolf": defineEntry("monster-shadow-wolf", "monster", "Shadow Wolf", 24),
-  "monster-moss-boar": defineEntry("monster-moss-boar", "monster", "Moss Boar", 24),
+  "monster-spider": defineEntry("monster-spider", "monster", "Spider", 24, true),
+  "monster-snake": defineEntry("monster-snake", "monster", "Snake", 24, true),
   "monster-green-slime": defineEntry("monster-green-slime", "monster", "Green Slime", 24),
   "monster-corrupted-goblin": defineEntry(
     "monster-corrupted-goblin",

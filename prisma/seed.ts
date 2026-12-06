@@ -119,6 +119,14 @@ async function seedItems() {
 }
 
 async function seedMonsters() {
+  await prisma.monster.deleteMany({
+    where: {
+      slug: {
+        in: ["shadow-wolf", "moss-boar"],
+      },
+    },
+  });
+
   for (const monster of SEED_MONSTERS) {
     await prisma.monster.upsert({
       where: { slug: monster.slug },

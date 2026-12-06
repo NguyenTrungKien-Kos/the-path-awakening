@@ -59,7 +59,7 @@ function resolveMonsterSprite(spriteKey: string): SpriteKey {
   if (isValidSpriteKey(spriteKey)) {
     return spriteKey;
   }
-  return "monster-shadow-wolf";
+  return "monster-spider";
 }
 
 function BestiaryBody({

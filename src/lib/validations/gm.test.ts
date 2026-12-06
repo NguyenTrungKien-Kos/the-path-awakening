@@ -135,7 +135,7 @@ describe("gm validations and searchParams helpers", () => {
       giverNpcCode: "gareth",
       turnInNpcCode: "gareth",
       objectiveType: "KILL",
-      targetSlug: "moss-boar",
+      targetSlug: "snake",
       targetMap: "south_late_night",
     });
     expect(validSide.success).toBe(true);
@@ -155,7 +155,7 @@ describe("gm validations and searchParams helpers", () => {
       giverNpcCode: "elder",
       turnInNpcCode: "elder",
       objectiveType: "KILL",
-      targetSlug: "shadow-wolf",
+      targetSlug: "spider",
       targetMap: "east_late_night",
     });
     expect(mqPrefix.success).toBe(false);
@@ -199,8 +199,8 @@ describe("gm validations and searchParams helpers", () => {
     expect(
       parseGmQuestsSearchParams({ q: "  Luna ", type: "MAIN" }),
     ).toEqual({ q: "Luna", type: "MAIN" });
-    expect(buildGmQuestsHref({ q: "Wolf", type: "SIDE" })).toBe(
-      "/gm/quests?q=Wolf&type=SIDE",
+    expect(buildGmQuestsHref({ q: "Spider", type: "SIDE" })).toBe(
+      "/gm/quests?q=Spider&type=SIDE",
     );
   });
 

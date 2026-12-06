@@ -150,16 +150,16 @@ describe("GM dialogue & monster Server Actions", () => {
 
   it("updates monster combat stats, drops, and Bestiary Lore", async () => {
     monsterFindUniqueMock.mockResolvedValueOnce({
-      id: "mon-wolf",
-      name: "Shadow Wolf",
+      id: "mon-spider",
+      name: "Spider",
     });
     monsterUpdateMock.mockResolvedValueOnce({
-      id: "mon-wolf",
-      name: "Shadow Wolf",
+      id: "mon-spider",
+      name: "Spider",
     });
 
     const res = await updateGmMonsterAction({
-      id: "mon-wolf",
+      id: "mon-spider",
       maxHp: 75,
       atk: 14,
       def: 4,
@@ -167,13 +167,13 @@ describe("GM dialogue & monster Server Actions", () => {
       expReward: 48,
       coinMin: 6,
       coinMax: 12,
-      lore: "Shadow Wolf empowered by the night mist.",
+      lore: "Spider empowered by the night mist.",
     });
 
     expect(res).toEqual({
       ok: true,
-      monsterId: "mon-wolf",
-      message: expect.stringContaining("Shadow Wolf"),
+      monsterId: "mon-spider",
+      message: expect.stringContaining("Spider"),
     });
     expect(revalidatePathMock).toHaveBeenCalledWith("/gm/monsters");
     expect(revalidatePathMock).toHaveBeenCalledWith("/codex");

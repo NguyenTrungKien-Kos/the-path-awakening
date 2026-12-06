@@ -19,7 +19,56 @@ export interface AnimatedMonsterSheetSet {
   destWidth: number;
   destHeight: number;
   footAnchorRatio: number;
-  clips: Readonly<Record<MonsterAnimState, SpriteSheetClip>>;
+  clips: {
+    readonly idle: SpriteSheetClip;
+    readonly walk: SpriteSheetClip;
+    readonly attack: SpriteSheetClip;
+    readonly hurt?: SpriteSheetClip;
+    readonly death?: SpriteSheetClip;
+  };
+}
+
+interface TinySwordsSheetOptions {
+  baseDir: string;
+  cropX: number;
+  cropY: number;
+  cropWidth: number;
+  cropHeight: number;
+  destSize: number;
+  footAnchorRatio: number;
+  idleFrames: number;
+  walkFrames: number;
+  attackFrames: number;
+  attackFps: number;
+}
+
+function createTinySwordsSheetSet(
+  opts: TinySwordsSheetOptions,
+): AnimatedMonsterSheetSet {
+  const shared = {
+    frameWidth: 192,
+    frameHeight: 192,
+    cropX: opts.cropX,
+    cropY: opts.cropY,
+    cropWidth: opts.cropWidth,
+    cropHeight: opts.cropHeight,
+  };
+
+  return {
+    destWidth: opts.destSize,
+    destHeight: opts.destSize,
+    footAnchorRatio: opts.footAnchorRatio,
+    clips: {
+      idle: { ...shared, path: `${opts.baseDir}/idle.png`, frameCount: opts.idleFrames, fps: 8 },
+      walk: { ...shared, path: `${opts.baseDir}/walk.png`, frameCount: opts.walkFrames, fps: 10 },
+      attack: {
+        ...shared,
+        path: `${opts.baseDir}/attack.png`,
+        frameCount: opts.attackFrames,
+        fps: opts.attackFps,
+      },
+    },
+  };
 }
 
 function createOrcSheetSet(baseDir: string): AnimatedMonsterSheetSet {
@@ -49,6 +98,32 @@ function createOrcSheetSet(baseDir: string): AnimatedMonsterSheetSet {
 export const ANIMATED_MONSTER_SHEETS: Readonly<
   Partial<Record<SpriteKey, AnimatedMonsterSheetSet>>
 > = {
+  "monster-spider": createTinySwordsSheetSet({
+    baseDir: "/assets/sprites/spider",
+    cropX: 36,
+    cropY: 20,
+    cropWidth: 144,
+    cropHeight: 144,
+    destSize: 42,
+    footAnchorRatio: 117 / 144,
+    idleFrames: 8,
+    walkFrames: 5,
+    attackFrames: 8,
+    attackFps: 14,
+  }),
+  "monster-snake": createTinySwordsSheetSet({
+    baseDir: "/assets/sprites/snake",
+    cropX: 28,
+    cropY: 20,
+    cropWidth: 150,
+    cropHeight: 150,
+    destSize: 44,
+    footAnchorRatio: 103 / 150,
+    idleFrames: 8,
+    walkFrames: 8,
+    attackFrames: 6,
+    attackFps: 12,
+  }),
   "monster-corrupted-goblin": createOrcSheetSet("/assets/sprites/orc"),
   "monster-goblin-stalker": createOrcSheetSet("/assets/sprites/orc-stalker"),
 };
@@ -67,7 +142,7 @@ export function resolveMonsterAnimationFrame(
   sheetSet: AnimatedMonsterSheetSet,
   elapsedTime: number,
 ): { state: MonsterAnimState; frameIndex: number } {
-  if (monster.hitFlashTimer > 0) {
+  if (monster.hitFlashTimer > 0 && sheetSet.clips.hurt) {
     const clip = sheetSet.clips.hurt;
     const progress =
       1 - Math.min(1, Math.max(0, monster.hitFlashTimer / MONSTER_HURT_ANIM_SECONDS));
@@ -138,7 +213,9 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
     for (const set of Object.values(ANIMATED_MONSTER_SHEETS)) {
       if (!set) continue;
       for (const clip of Object.values(set.clips)) {
-        paths.add(clip.path);
+        if (clip) {
+          paths.add(clip.path);
+        }
       }
     }
 
@@ -212,7 +289,7 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
       sheetSet,
       elapsedTime,
     );
-    const clip = sheetSet.clips[state];
+    const clip = sheetSet.clips[state] ?? sheetSet.clips.idle;
     const img = imageCache.get(clip.path);
     if (!img) return false;
 
@@ -251,22 +328,24 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
     const sheetSet = ANIMATED_MONSTER_SHEETS[spriteKey];
     if (!sheetSet) return false;
 
-    const clip = sheetSet.clips.death;
+    const deathClip = sheetSet.clips.death;
+    const clip = deathClip ?? sheetSet.clips.idle;
     const img = imageCache.get(clip.path);
     if (!img) return false;
 
     const clamped = Math.min(1, Math.max(0, progress));
-    const frameIndex = Math.min(
-      clip.frameCount - 1,
-      Math.floor(clamped * clip.frameCount),
-    );
+    const frameIndex = deathClip
+      ? Math.min(clip.frameCount - 1, Math.floor(clamped * clip.frameCount))
+      : 0;
     const drawX = Math.floor(x + (width - sheetSet.destWidth) / 2);
     const drawY = Math.floor(
       y + height - sheetSet.destHeight * sheetSet.footAnchorRatio + 1,
     );
 
     ctx.save();
-    ctx.globalAlpha = clamped > 0.72 ? Math.max(0, 1 - (clamped - 0.72) / 0.28) : 1;
+    ctx.globalAlpha = deathClip
+      ? (clamped > 0.72 ? Math.max(0, 1 - (clamped - 0.72) / 0.28) : 1)
+      : Math.max(0, 1 - clamped);
     drawCroppedFrame(
       ctx,
       img,

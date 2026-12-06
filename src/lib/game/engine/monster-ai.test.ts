@@ -49,18 +49,18 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     const eastMap = world.mapsById.east_late_night;
     const { monsters, nextEntityId } = spawnMonstersForMap(eastMap, templates, 1);
 
-    const wolf = monsters.find((m) => m.slug === "shadow-wolf");
-    expect(wolf).toBeDefined();
-    if (!wolf) return;
+    const spider = monsters.find((m) => m.slug === "spider");
+    expect(spider).toBeDefined();
+    if (!spider) return;
 
-    wolf.patrolWaitTimer = 0;
-    const startX = wolf.x;
-    const startY = wolf.y;
+    spider.patrolWaitTimer = 0;
+    const startX = spider.x;
+    const startY = spider.y;
 
-    // Far player -> wolf stays in patrol state
+    // Far player -> spider stays in patrol state
     const farResult = stepMonstersAndBosses({
       map: eastMap,
-      monsters: [wolf],
+      monsters: [spider],
       enemyProjectiles: [],
       telegraphs: [],
       templates,
@@ -70,27 +70,27 @@ describe("monster AI & 2 Boss combat mechanics", () => {
       dt: 0.05,
       nextEntityId,
     });
-    expect(wolf.aiState).toBe("patrol");
-    expect(Math.hypot(wolf.x - startX, wolf.y - startY)).toBeGreaterThan(0);
+    expect(spider.aiState).toBe("patrol");
+    expect(Math.hypot(spider.x - startX, spider.y - startY)).toBeGreaterThan(0);
     expect(farResult.playerDamageTaken).toBe(0);
 
     // Move player into melee range -> chases & attacks
-    wolf.attackCooldown = 0;
+    spider.attackCooldown = 0;
     const closeResult = stepMonstersAndBosses({
       map: eastMap,
-      monsters: [wolf],
+      monsters: [spider],
       enemyProjectiles: [],
       telegraphs: [],
       templates,
-      playerCenterX: wolf.x + wolf.width / 2 + 12,
-      playerCenterY: wolf.y + wolf.height / 2,
+      playerCenterX: spider.x + spider.width / 2 + 12,
+      playerCenterY: spider.y + spider.height / 2,
       playerDef: 4,
       dt: 0.05,
       nextEntityId: farResult.nextEntityId,
     });
-    expect(wolf.aiState).toBe("chase");
-    expect(wolf.attackAnimTimer).toBeGreaterThan(0);
-    expect(wolf.facingX).toBe(1);
+    expect(spider.aiState).toBe("chase");
+    expect(spider.attackAnimTimer).toBeGreaterThan(0);
+    expect(spider.facingX).toBe(1);
     expect(closeResult.playerHitOccurred).toBe(true);
     expect(closeResult.playerDamageTaken).toBeGreaterThan(0);
   });

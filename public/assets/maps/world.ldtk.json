@@ -9104,7 +9104,7 @@
                 {
                   "__identifier": "monsterSlug",
                   "__type": "String",
-                  "__value": "shadow-wolf"
+                  "__value": "spider"
                 },
                 {
                   "__identifier": "count",
@@ -29329,7 +29329,7 @@
                 {
                   "__identifier": "monsterSlug",
                   "__type": "String",
-                  "__value": "shadow-wolf"
+                  "__value": "spider"
                 },
                 {
                   "__identifier": "count",
@@ -29364,7 +29364,7 @@
                 {
                   "__identifier": "monsterSlug",
                   "__type": "String",
-                  "__value": "moss-boar"
+                  "__value": "snake"
                 },
                 {
                   "__identifier": "count",

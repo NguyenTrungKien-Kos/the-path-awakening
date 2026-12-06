@@ -116,7 +116,7 @@ function createInitialQuestForm(editingQuest: GmQuestRow | null): QuestFormState
       giverNpcCode: "gareth",
       turnInNpcCode: "gareth",
       objectiveType: "KILL",
-      targetSlug: "shadow-wolf",
+      targetSlug: "spider",
       targetMap: "east_late_night",
     };
   }
@@ -481,7 +481,7 @@ function QuestEditorDialog({
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, targetSlug: e.target.value }))
                   }
-                  placeholder="shadow-wolf, green-slime, forest-herb..."
+                  placeholder="spider, snake, green-slime, forest-herb..."
                 />
               </div>
             </div>

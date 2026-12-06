@@ -136,7 +136,7 @@ export function buildMonsterTemplateLookup(
       ? entry.spriteKey
       : (seedFallback && isValidSpriteKey(seedFallback.spriteKey)
           ? seedFallback.spriteKey
-          : "monster-shadow-wolf");
+          : "monster-spider");
 
     lookup[entry.slug] = {
       slug: entry.slug,
@@ -161,7 +161,7 @@ export function buildMonsterTemplateLookup(
     if (!lookup[seed.slug]) {
       const spriteKey: SpriteKey = isValidSpriteKey(seed.spriteKey)
         ? seed.spriteKey
-        : "monster-shadow-wolf";
+        : "monster-spider";
       lookup[seed.slug] = { ...seed, spriteKey };
     }
   }
