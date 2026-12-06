@@ -300,6 +300,19 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
       for (let x = 43; x <= 48; x += 1) {
         expect(getCollisionAtTile(parsedTemple, x, y)).toBe(0);
       }
+      for (let x = 63; x <= 69; x += 1) {
+        expect(getCollisionAtTile(parsedTemple, x, y)).toBe(0);
+      }
     }
+
+    const floorLayer = byName.get("Floor")!;
+    const benchTiles = floorLayer.gridTiles.filter(
+      (t) =>
+        t.px[1] / 16 === 19 &&
+        t.px[0] / 16 >= 64 &&
+        t.px[0] / 16 <= 67 &&
+        t.src[1] === 528,
+    );
+    expect(benchTiles).toHaveLength(0);
   });
 });
