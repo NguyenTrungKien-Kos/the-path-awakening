@@ -137,6 +137,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(bossRegion).toHaveTextContent("The Big Wrecker (Lv.10)");
     expect(bossRegion).toHaveTextContent("320/500");
 
+    const bossPanel = bossRegion.querySelector("[data-slot='game-panel']");
+    const bossRibbon = screen
+      .getByText("The Big Wrecker (Lv.10)")
+      .closest("[data-slot='game-ribbon-title']");
+    expect(bossPanel).not.toBeNull();
+    expect(bossRibbon).not.toBeNull();
+    expect(bossPanel).toContainElement(bossRibbon as HTMLElement);
+    expect(bossRibbon?.parentElement).toHaveClass("flex", "justify-center");
+
     const bossBar = screen.getByRole("progressbar", { name: "The Big Wrecker HP Bar" });
     expect(bossBar.closest("[data-slot='game-stat-bar']")).toHaveAttribute("data-size", "big");
     expect(bossBar.closest("[data-slot='game-stat-bar']")).toHaveAttribute("data-color", "red");

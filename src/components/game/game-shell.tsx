@@ -1262,53 +1262,57 @@ export function GameShell({
         />
       </div>
 
-      {/* Top-Center Active Boss HP Bar (BigBar + Ribbon_Red) */}
+      {/* Top-Center Active Boss HP Bar (BigBar + Ribbon_Red inside SpecialPaper) */}
       {activeBoss && !isDead && (
         <div
           role="region"
           aria-label="Active Boss Health"
-          className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-72 -translate-x-1/2 flex-col items-center gap-1 sm:w-96"
+          className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-72 -translate-x-1/2 flex-col items-center sm:w-96"
         >
-          <GameRibbonTitle
-            color="red"
-            size="small"
-            as="div"
-            className="drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]"
-          >
-            {activeBoss.name} (Lv.{activeBoss.level})
-          </GameRibbonTitle>
           <GamePanel
             variant="special-paper"
             scale="sm"
             className="w-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
           >
-            <div className="flex items-center gap-2.5">
-              {activeBoss.slug === "warlordz" && (
-                <GameSlotFrame
-                  variant="wood-table"
-                  size="sm"
-                  className="size-10 shrink-0 p-0.5"
+            <div className="flex flex-col gap-1">
+              <div className="flex justify-center">
+                <GameRibbonTitle
+                  color="red"
+                  size="small"
+                  as="div"
+                  className="drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getSpriteSrc("boss-warlordz")}
-                    alt={activeBoss.name}
-                    width={36}
-                    height={36}
-                    className="ts-pixelated size-9 object-contain"
+                  {activeBoss.name} (Lv.{activeBoss.level})
+                </GameRibbonTitle>
+              </div>
+              <div className="flex items-center gap-2.5">
+                {activeBoss.slug === "warlordz" && (
+                  <GameSlotFrame
+                    variant="wood-table"
+                    size="sm"
+                    className="size-10 shrink-0 p-0.5"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getSpriteSrc("boss-warlordz")}
+                      alt={activeBoss.name}
+                      width={36}
+                      height={36}
+                      className="ts-pixelated size-9 object-contain"
+                    />
+                  </GameSlotFrame>
+                )}
+                <div className="min-w-0 flex-1">
+                  <GameStatBar
+                    value={activeBoss.hp}
+                    max={activeBoss.maxHp}
+                    tone="boss"
+                    color={activeBoss.slug === "warlordz" ? "purple" : "red"}
+                    size="big"
+                    ariaLabel={`${activeBoss.name} HP Bar`}
+                    showValue
                   />
-                </GameSlotFrame>
-              )}
-              <div className="min-w-0 flex-1">
-                <GameStatBar
-                  value={activeBoss.hp}
-                  max={activeBoss.maxHp}
-                  tone="boss"
-                  color={activeBoss.slug === "warlordz" ? "purple" : "red"}
-                  size="big"
-                  ariaLabel={`${activeBoss.name} HP Bar`}
-                  showValue
-                />
+                </div>
               </div>
             </div>
           </GamePanel>
