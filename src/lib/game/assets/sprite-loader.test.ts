@@ -25,6 +25,7 @@ describe("game asset manifest and procedural pixel sprites", () => {
       "monster-snake",
       "monster-corrupted-goblin",
       "monster-goblin-stalker",
+      "boss-warlordz",
     ]);
 
     for (const key of SPRITE_KEYS) {

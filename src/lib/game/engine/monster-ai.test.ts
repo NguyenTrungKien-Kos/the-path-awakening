@@ -7,6 +7,8 @@ import {
   spawnMonstersForMap,
   stepMonstersAndBosses,
   THE_BIG_WRECKER_SLAM_WINDUP_SECONDS,
+  WARLORDZ_DASH_DURATION_SECONDS,
+  WARLORDZ_DASH_WINDUP_SECONDS,
 } from "@/lib/game/engine/monster-ai";
 import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
 
@@ -163,7 +165,7 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     expect(telegraphs).toHaveLength(0);
   });
 
-  it("fires Warlordz purple Phantomite beam burst and exposes active Boss for large HP bar", () => {
+  it("telegraphs Warlordz directional dash warning, dashes rapidly swinging club along the path, and exposes active Boss HUD", () => {
     const world = loadWorld();
     const templates = buildMonsterTemplateLookup();
     const templeMap = world.mapsById.ancient_temple;
@@ -178,20 +180,20 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     if (!warlordz) return;
 
     warlordz.specialCooldown = 0;
-    const enemyProjectiles: Parameters<typeof stepMonstersAndBosses>[0]["enemyProjectiles"] =
-      [];
+    const telegraphs: Parameters<typeof stepMonstersAndBosses>[0]["telegraphs"] = [];
 
-    const playerX = warlordz.x + warlordz.width / 2 + 80;
+    const playerX = warlordz.x + warlordz.width / 2 + 64;
     const playerY = warlordz.y + warlordz.height / 2;
 
     const activeBoss = findActiveBoss(monsters, playerX, playerY);
     expect(activeBoss?.slug).toBe("warlordz");
 
-    const stepRes = stepMonstersAndBosses({
+    // Step 1: Triggers short warning telegraph & windup state
+    const windupRes = stepMonstersAndBosses({
       map: templeMap,
       monsters: [warlordz],
-      enemyProjectiles,
-      telegraphs: [],
+      enemyProjectiles: [],
+      telegraphs,
       templates,
       playerCenterX: playerX,
       playerCenterY: playerY,
@@ -200,9 +202,49 @@ describe("monster AI & 2 Boss combat mechanics", () => {
       nextEntityId,
     });
 
-    expect(stepRes.beamCastPositions).toHaveLength(1);
-    expect(enemyProjectiles).toHaveLength(3);
-    expect(enemyProjectiles.every((p) => p.kind === "phantomite-beam")).toBe(true);
-    expect(enemyProjectiles.every((p) => p.color === "#a855f7")).toBe(true);
+    expect(warlordz.aiState).toBe("windup");
+    expect(telegraphs).toHaveLength(1);
+    expect(telegraphs[0]?.kind).toBe("dash-warning");
+    expect(telegraphs[0]?.endX).toBeGreaterThan(telegraphs[0]?.x ?? 0);
+
+    // Step 2: Advance through windup -> transitions into fast dash with club swing
+    let currNextId = windupRes.nextEntityId;
+    let dashStarted = false;
+    let totalDashDamage = 0;
+    let hitCount = 0;
+    const startDashX = warlordz.x;
+
+    const totalSteps = Math.ceil(
+      (WARLORDZ_DASH_WINDUP_SECONDS + WARLORDZ_DASH_DURATION_SECONDS + 0.1) / 0.05,
+    );
+    for (let i = 0; i < totalSteps; i += 1) {
+      const res = stepMonstersAndBosses({
+        map: templeMap,
+        monsters: [warlordz],
+        enemyProjectiles: [],
+        telegraphs,
+        templates,
+        playerCenterX: playerX,
+        playerCenterY: playerY,
+        playerDef: 10,
+        dt: 0.05,
+        nextEntityId: currNextId,
+      });
+      currNextId = res.nextEntityId;
+      if (res.dashCastPositions.length > 0) {
+        dashStarted = true;
+      }
+      if (res.playerHitOccurred && res.playerDamageTaken > 0) {
+        totalDashDamage += res.playerDamageTaken;
+        hitCount += 1;
+      }
+    }
+
+    expect(dashStarted).toBe(true);
+    expect(warlordz.x).toBeGreaterThan(startDashX + 40);
+    expect(totalDashDamage).toBeGreaterThan(0);
+    expect(hitCount).toBe(1);
+    expect(warlordz.aiState).toBe("chase");
+    expect(telegraphs).toHaveLength(0);
   });
 });

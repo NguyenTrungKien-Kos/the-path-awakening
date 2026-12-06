@@ -5,7 +5,7 @@ import {
   type PlayerSimulationState,
 } from "@/lib/game/engine/world-simulation";
 
-export type MonsterAnimState = "idle" | "walk" | "attack" | "hurt" | "death";
+export type MonsterAnimState = "idle" | "walk" | "windup" | "attack" | "hurt" | "death";
 export type PlayerAnimState = "idle" | "walk" | "attack1" | "attack2" | "guard";
 
 export interface SpriteSheetClip {
@@ -27,6 +27,7 @@ export interface AnimatedMonsterSheetSet {
   clips: {
     readonly idle: SpriteSheetClip;
     readonly walk: SpriteSheetClip;
+    readonly windup?: SpriteSheetClip;
     readonly attack: SpriteSheetClip;
     readonly hurt?: SpriteSheetClip;
     readonly death?: SpriteSheetClip;
@@ -131,6 +132,80 @@ export const ANIMATED_MONSTER_SHEETS: Readonly<
   }),
   "monster-corrupted-goblin": createOrcSheetSet("/assets/sprites/orc"),
   "monster-goblin-stalker": createOrcSheetSet("/assets/sprites/orc-stalker"),
+  "boss-warlordz": {
+    destWidth: 68,
+    destHeight: 68,
+    footAnchorRatio: 241 / 300,
+    clips: {
+      idle: {
+        path: "/assets/sprites/troll/idle.png",
+        frameCount: 12,
+        frameWidth: 384,
+        frameHeight: 384,
+        cropX: 36,
+        cropY: 56,
+        cropWidth: 300,
+        cropHeight: 300,
+        fps: 8,
+      },
+      walk: {
+        path: "/assets/sprites/troll/walk.png",
+        frameCount: 10,
+        frameWidth: 384,
+        frameHeight: 384,
+        cropX: 36,
+        cropY: 56,
+        cropWidth: 300,
+        cropHeight: 300,
+        fps: 10,
+      },
+      windup: {
+        path: "/assets/sprites/troll/windup.png",
+        frameCount: 5,
+        frameWidth: 384,
+        frameHeight: 384,
+        cropX: 36,
+        cropY: 56,
+        cropWidth: 300,
+        cropHeight: 300,
+        fps: 10,
+      },
+      attack: {
+        path: "/assets/sprites/troll/attack.png",
+        frameCount: 6,
+        frameWidth: 384,
+        frameHeight: 384,
+        cropX: 36,
+        cropY: 56,
+        cropWidth: 300,
+        cropHeight: 300,
+        fps: 16,
+      },
+      death: {
+        path: "/assets/sprites/troll/death.png",
+        frameCount: 10,
+        frameWidth: 384,
+        frameHeight: 384,
+        cropX: 36,
+        cropY: 56,
+        cropWidth: 300,
+        cropHeight: 300,
+        fps: 12,
+      },
+    },
+  },
+};
+
+export const BOSS_EXPLOSION_CLIP: SpriteSheetClip = {
+  path: "/assets/sprites/fx/boss-explosion.png",
+  frameCount: 10,
+  frameWidth: 192,
+  frameHeight: 192,
+  cropX: 24,
+  cropY: 16,
+  cropWidth: 148,
+  cropHeight: 148,
+  fps: 16,
 };
 
 export const PLAYER_SHEET_SET: {
@@ -246,7 +321,7 @@ export function resolveMonsterAnimationFrame(
   monster: Pick<
     MonsterInstance,
     "id" | "hitFlashTimer" | "attackAnimTimer" | "isMoving"
-  >,
+  > & { aiState?: MonsterInstance["aiState"] },
   sheetSet: AnimatedMonsterSheetSet,
   elapsedTime: number,
 ): { state: MonsterAnimState; frameIndex: number } {
@@ -260,8 +335,18 @@ export function resolveMonsterAnimationFrame(
     };
   }
 
+  if (monster.aiState === "windup" && sheetSet.clips.windup) {
+    const clip = sheetSet.clips.windup;
+    const frameIndex = Math.floor(Math.max(0, elapsedTime) * clip.fps) % clip.frameCount;
+    return { state: "windup", frameIndex };
+  }
+
   if (monster.attackAnimTimer > 0) {
     const clip = sheetSet.clips.attack;
+    if (monster.aiState === "dash") {
+      const frameIndex = Math.floor(Math.max(0, elapsedTime) * clip.fps) % clip.frameCount;
+      return { state: "attack", frameIndex };
+    }
     const progress =
       1 -
       Math.min(1, Math.max(0, monster.attackAnimTimer / MONSTER_ATTACK_ANIM_SECONDS));
@@ -312,6 +397,13 @@ export interface AnimatedSpriteRenderer {
     facingX: 1 | -1,
     progress: number,
   ) => boolean;
+  drawBossExplosion: (
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    destSize: number,
+    progress: number,
+  ) => boolean;
 }
 
 /**
@@ -323,6 +415,7 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
 
   async function preloadAll(): Promise<void> {
     const paths = new Set<string>();
+    paths.add(BOSS_EXPLOSION_CLIP.path);
     for (const clip of Object.values(PLAYER_SHEET_SET.clips)) {
       paths.add(clip.path);
     }
@@ -512,10 +605,40 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
     return true;
   }
 
+  function drawBossExplosion(
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    destSize: number,
+    progress: number,
+  ): boolean {
+    const img = imageCache.get(BOSS_EXPLOSION_CLIP.path);
+    if (!img) return false;
+
+    const clamped = Math.min(1, Math.max(0, progress));
+    const frameIndex = Math.min(
+      BOSS_EXPLOSION_CLIP.frameCount - 1,
+      Math.floor(clamped * BOSS_EXPLOSION_CLIP.frameCount),
+    );
+    drawCroppedFrame(
+      ctx,
+      img,
+      BOSS_EXPLOSION_CLIP,
+      frameIndex,
+      Math.floor(centerX - destSize / 2),
+      Math.floor(centerY - destSize / 2),
+      destSize,
+      destSize,
+      1,
+    );
+    return true;
+  }
+
   return {
     preloadAll,
     drawAnimatedPlayer,
     drawAnimatedMonster,
     drawMonsterDeathEffect,
+    drawBossExplosion,
   };
 }

@@ -63,9 +63,11 @@ import {
   GameButton,
   GamePanel,
   GameRibbonTitle,
+  GameSlotFrame,
   GameStatBar,
 } from "@/components/ui/tiny-swords";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
+import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import {
   type NearbyInteractionTarget,
   type NpcDialogueAction,
@@ -1280,15 +1282,35 @@ export function GameShell({
             scale="sm"
             className="w-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
           >
-            <GameStatBar
-              value={activeBoss.hp}
-              max={activeBoss.maxHp}
-              tone="boss"
-              color={activeBoss.slug === "warlordz" ? "purple" : "red"}
-              size="big"
-              ariaLabel={`${activeBoss.name} HP Bar`}
-              showValue
-            />
+            <div className="flex items-center gap-2.5">
+              {activeBoss.slug === "warlordz" && (
+                <GameSlotFrame
+                  variant="wood-table"
+                  size="sm"
+                  className="size-10 shrink-0 p-0.5"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getSpriteSrc("boss-warlordz")}
+                    alt={activeBoss.name}
+                    width={36}
+                    height={36}
+                    className="ts-pixelated size-9 object-contain"
+                  />
+                </GameSlotFrame>
+              )}
+              <div className="min-w-0 flex-1">
+                <GameStatBar
+                  value={activeBoss.hp}
+                  max={activeBoss.maxHp}
+                  tone="boss"
+                  color={activeBoss.slug === "warlordz" ? "purple" : "red"}
+                  size="big"
+                  ariaLabel={`${activeBoss.name} HP Bar`}
+                  showValue
+                />
+              </div>
+            </div>
           </GamePanel>
         </div>
       )}

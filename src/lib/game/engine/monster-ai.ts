@@ -14,9 +14,11 @@ export const BOSS_HUD_VISIBILITY_RANGE_PX = 240;
 export const THE_BIG_WRECKER_SLAM_WINDUP_SECONDS = 0.95;
 export const THE_BIG_WRECKER_SLAM_COOLDOWN_SECONDS = 4.2;
 export const THE_BIG_WRECKER_SLAM_RADIUS_PX = 50;
-export const WARLORDZ_BEAM_COOLDOWN_SECONDS = 3.2;
-export const WARLORDZ_BEAM_SPEED = 165;
-export const WARLORDZ_BEAM_RANGE_PX = 210;
+export const WARLORDZ_DASH_WINDUP_SECONDS = 0.55;
+export const WARLORDZ_DASH_DURATION_SECONDS = 0.36;
+export const WARLORDZ_DASH_SPEED = 320;
+export const WARLORDZ_DASH_COOLDOWN_SECONDS = 3.8;
+export const WARLORDZ_DASH_WIDTH_PX = 34;
 
 export interface MonsterTemplate {
   slug: string;
@@ -36,7 +38,7 @@ export interface MonsterTemplate {
   isBoss: boolean;
 }
 
-export type MonsterAiState = "patrol" | "chase" | "windup";
+export type MonsterAiState = "patrol" | "chase" | "windup" | "dash";
 
 export interface MonsterInstance {
   id: number;
@@ -82,6 +84,11 @@ export interface MonsterInstance {
   slamTargetX: number;
   slamTargetY: number;
   slamRadiusPx: number;
+  dashWindupTimer: number;
+  dashTimer: number;
+  dashDirX: number;
+  dashDirY: number;
+  dashHitApplied: boolean;
   minionsSummoned: boolean;
 }
 
@@ -101,10 +108,12 @@ export interface EnemyProjectile {
 
 export interface TelegraphZone {
   id: number;
-  kind: "slam-warning";
+  kind: "slam-warning" | "dash-warning";
   x: number;
   y: number;
   radius: number;
+  endX?: number;
+  endY?: number;
   remaining: number;
   duration: number;
   damage: number;
@@ -256,6 +265,11 @@ function createMonsterInstance(
     slamTargetX: x + size / 2,
     slamTargetY: y + size / 2,
     slamRadiusPx: THE_BIG_WRECKER_SLAM_RADIUS_PX,
+    dashWindupTimer: 0,
+    dashTimer: 0,
+    dashDirX: 1,
+    dashDirY: 0,
+    dashHitApplied: false,
     minionsSummoned: false,
   };
 }
@@ -389,7 +403,30 @@ export interface MonsterAiStepResult {
   playerHitKnockbackY: number;
   playerHitOccurred: boolean;
   slamDetonations: Array<{ x: number; y: number; radius: number }>;
-  beamCastPositions: Array<{ x: number; y: number }>;
+  dashCastPositions: Array<{ x: number; y: number }>;
+}
+
+function distancePointToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const abX = bx - ax;
+  const abY = by - ay;
+  const abLenSq = abX * abX + abY * abY;
+  if (abLenSq <= 0.0001) {
+    return Math.hypot(px - ax, py - ay);
+  }
+  const t = Math.max(
+    0,
+    Math.min(1, ((px - ax) * abX + (py - ay) * abY) / abLenSq),
+  );
+  const closestX = ax + abX * t;
+  const closestY = ay + abY * t;
+  return Math.hypot(px - closestX, py - closestY);
 }
 
 function getAggroRange(monster: MonsterInstance): number {
@@ -467,7 +504,7 @@ export function stepMonstersAndBosses(
   let playerHitKnockbackY = 0;
   let playerHitOccurred = false;
   const slamDetonations: Array<{ x: number; y: number; radius: number }> = [];
-  const beamCastPositions: Array<{ x: number; y: number }> = [];
+  const dashCastPositions: Array<{ x: number; y: number }> = [];
 
   const spawnedExtras: MonsterInstance[] = [];
 
@@ -544,6 +581,64 @@ export function stepMonstersAndBosses(
           playerHitKnockbackX += ((playerCenterX - monster.slamTargetX) / kbLen) * 14;
           playerHitKnockbackY += ((playerCenterY - monster.slamTargetY) / kbLen) * 14;
         }
+      }
+      continue;
+    }
+
+    // Boss MQ7: Warlordz short windup -> fast directional club-swing dash
+    if (monster.slug === "warlordz" && monster.aiState === "windup") {
+      monster.dashWindupTimer = Math.max(0, monster.dashWindupTimer - dt);
+      if (monster.dashWindupTimer <= 0) {
+        monster.aiState = "dash";
+        monster.dashTimer = WARLORDZ_DASH_DURATION_SECONDS;
+        monster.attackAnimTimer = WARLORDZ_DASH_DURATION_SECONDS;
+        monster.dashHitApplied = false;
+        dashCastPositions.push({ x: monsterCenterX, y: monsterCenterY });
+      }
+      continue;
+    }
+
+    if (monster.slug === "warlordz" && monster.aiState === "dash") {
+      monster.dashTimer = Math.max(0, monster.dashTimer - dt);
+      monster.attackAnimTimer = Math.max(monster.attackAnimTimer, 0.12);
+      const prevCenterX = monster.x + monster.width / 2;
+      const prevCenterY = monster.y + monster.height / 2;
+      stepSingleMonsterMovement(
+        map,
+        monster,
+        monster.dashDirX,
+        monster.dashDirY,
+        WARLORDZ_DASH_SPEED,
+        dt,
+      );
+      const nextCenterX = monster.x + monster.width / 2;
+      const nextCenterY = monster.y + monster.height / 2;
+
+      const distToDashPath = distancePointToSegment(
+        playerCenterX,
+        playerCenterY,
+        prevCenterX,
+        prevCenterY,
+        nextCenterX,
+        nextCenterY,
+      );
+      if (
+        !monster.dashHitApplied &&
+        distToDashPath <= WARLORDZ_DASH_WIDTH_PX * 0.5 + 7
+      ) {
+        monster.dashHitApplied = true;
+        const dashDmg = calculateDamage({
+          rawAtk: Math.round(monster.atk * 1.35),
+          targetDef: playerDef,
+        });
+        playerDamageTaken += dashDmg;
+        playerHitOccurred = true;
+        playerHitKnockbackX += monster.dashDirX * 14;
+        playerHitKnockbackY += monster.dashDirY * 14;
+      }
+
+      if (monster.dashTimer <= 0) {
+        monster.aiState = "chase";
       }
       continue;
     }
@@ -632,39 +727,46 @@ export function stepMonstersAndBosses(
         continue;
       }
 
-      // Boss MQ7 special: Warlordz purple Phantomite 3-beam burst
+      // Boss MQ7 special: Warlordz directional club-swing dash with short warning
       if (
         monster.slug === "warlordz" &&
         monster.specialCooldown <= 0 &&
-        distToPlayer <= 195 &&
-        distToPlayer > 24
+        distToPlayer <= 190 &&
+        distToPlayer > 12
       ) {
-        monster.specialCooldown = WARLORDZ_BEAM_COOLDOWN_SECONDS;
-        const baseAngle = Math.atan2(toPlayerY, toPlayerX);
-        const spreadOffsets = [0, -0.24, 0.24];
-        const beamDamage = calculateDamage({
-          rawAtk: Math.round(monster.atk * 1.2),
-          targetDef: playerDef,
-        });
+        const dirLen = Math.max(0.001, distToPlayer);
+        const dirX = toPlayerX / dirLen;
+        const dirY = toPlayerY / dirLen;
+        const dashRange = WARLORDZ_DASH_SPEED * WARLORDZ_DASH_DURATION_SECONDS;
 
-        for (const offset of spreadOffsets) {
-          const angle = baseAngle + offset;
-          enemyProjectiles.push({
-            id: nextEntityId,
-            kind: "phantomite-beam",
-            x: monsterCenterX,
-            y: monsterCenterY,
-            vx: Math.cos(angle) * WARLORDZ_BEAM_SPEED,
-            vy: Math.sin(angle) * WARLORDZ_BEAM_SPEED,
-            radius: 6,
-            damage: beamDamage,
-            distanceTraveled: 0,
-            maxRange: WARLORDZ_BEAM_RANGE_PX,
-            color: "#a855f7",
-          });
-          nextEntityId += 1;
+        monster.aiState = "windup";
+        monster.dashWindupTimer = WARLORDZ_DASH_WINDUP_SECONDS;
+        monster.specialCooldown = WARLORDZ_DASH_COOLDOWN_SECONDS;
+        monster.dashDirX = dirX;
+        monster.dashDirY = dirY;
+        monster.dashHitApplied = false;
+        if (Math.abs(dirX) > 0.01) {
+          monster.facingX = dirX < 0 ? -1 : 1;
         }
-        beamCastPositions.push({ x: monsterCenterX, y: monsterCenterY });
+
+        telegraphs.push({
+          id: nextEntityId,
+          kind: "dash-warning",
+          x: monsterCenterX,
+          y: monsterCenterY,
+          endX: monsterCenterX + dirX * dashRange,
+          endY: monsterCenterY + dirY * dashRange,
+          radius: WARLORDZ_DASH_WIDTH_PX * 0.5,
+          remaining: WARLORDZ_DASH_WINDUP_SECONDS,
+          duration: WARLORDZ_DASH_WINDUP_SECONDS,
+          damage: calculateDamage({
+            rawAtk: Math.round(monster.atk * 1.35),
+            targetDef: playerDef,
+          }),
+          sourceMonsterId: monster.id,
+        });
+        nextEntityId += 1;
+        continue;
       }
 
       const meleeReach = getMeleeReach(monster);
@@ -796,7 +898,7 @@ export function stepMonstersAndBosses(
     playerHitKnockbackY,
     playerHitOccurred,
     slamDetonations,
-    beamCastPositions,
+    dashCastPositions,
   };
 }
 

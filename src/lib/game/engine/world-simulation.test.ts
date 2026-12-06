@@ -250,4 +250,45 @@ describe("2D world simulation engine", () => {
     expect(target.slowTimer).toBeGreaterThan(0);
     expect(target.slowFactor).toBeLessThan(1);
   });
+
+  it("spawns cosmetic boss-explosion effect without dealing damage when a boss is defeated", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "FLAMUS",
+        currentMap: "ancient_temple",
+        baseAtk: 9999,
+        hp: 200,
+        maxHp: 200,
+      }),
+    );
+
+    const warlordz = sim.monsters.find((m) => m.slug === "warlordz");
+    expect(warlordz).toBeDefined();
+    if (!warlordz) return;
+
+    // Clear other monsters and place player adjacent to Warlordz
+    sim.monsters = [warlordz];
+    sim.player.x = warlordz.x - 16;
+    sim.player.y = warlordz.y;
+    sim.player.facing = "right";
+
+    const step = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, right: true, attackPressed: true },
+      0.016,
+    );
+
+    expect(step.defeatedMonsters).toHaveLength(1);
+    expect(step.defeatedMonsters[0]?.slug).toBe("warlordz");
+    expect(sim.effects.some((e) => e.kind === "boss-explosion")).toBe(true);
+    expect(sim.player.hp).toBe(sim.player.maxHp);
+
+    const hpAfterKill = sim.player.hp;
+    for (let i = 0; i < 5; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.05);
+    }
+    expect(sim.player.hp).toBe(hpAfterKill);
+  });
 });

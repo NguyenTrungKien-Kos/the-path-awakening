@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   ANIMATED_MONSTER_SHEETS,
+  BOSS_EXPLOSION_CLIP,
   createAnimatedSpriteRenderer,
   MONSTER_ATTACK_ANIM_SECONDS,
   MONSTER_HURT_ANIM_SECONDS,
@@ -63,24 +64,31 @@ function makeSampleGoblin(
     slamTargetX: 108,
     slamTargetY: 128,
     slamRadiusPx: 50,
+    dashWindupTimer: 0,
+    dashTimer: 0,
+    dashDirX: 1,
+    dashDirY: 0,
+    dashHitApplied: false,
     minionsSummoned: false,
     ...overrides,
   };
 }
 
 describe("animated monster sprite sheets", () => {
-  it("provides valid external sheet files in public/assets/sprites for Spider, Snake, and both Goblin variants", () => {
+  it("provides valid external sheet files in public/assets/sprites for Spider, Snake, Troll Warlordz, and Goblin variants", () => {
     const spider = ANIMATED_MONSTER_SHEETS["monster-spider"];
     const snake = ANIMATED_MONSTER_SHEETS["monster-snake"];
     const corrupted = ANIMATED_MONSTER_SHEETS["monster-corrupted-goblin"];
     const stalker = ANIMATED_MONSTER_SHEETS["monster-goblin-stalker"];
+    const warlordz = ANIMATED_MONSTER_SHEETS["boss-warlordz"];
 
     expect(spider).toBeDefined();
     expect(snake).toBeDefined();
     expect(corrupted).toBeDefined();
     expect(stalker).toBeDefined();
+    expect(warlordz).toBeDefined();
 
-    for (const sheet of [spider, snake, corrupted, stalker]) {
+    for (const sheet of [spider, snake, corrupted, stalker, warlordz]) {
       if (!sheet) continue;
       for (const clip of Object.values(sheet.clips)) {
         if (!clip) continue;
@@ -92,6 +100,13 @@ describe("animated monster sprite sheets", () => {
         expect(fs.existsSync(diskPath)).toBe(true);
       }
     }
+
+    const explosionDiskPath = path.resolve(
+      process.cwd(),
+      "public",
+      BOSS_EXPLOSION_CLIP.path.replace(/^\//, ""),
+    );
+    expect(fs.existsSync(explosionDiskPath)).toBe(true);
   });
 
   it("prioritizes hurt -> attack -> walk -> idle animation states accurately", () => {
@@ -144,6 +159,28 @@ describe("animated monster sprite sheets", () => {
       0.5,
     );
     expect(spiderHurt.state).toBe("walk");
+
+    const trollSheet = ANIMATED_MONSTER_SHEETS["boss-warlordz"]!;
+    const trollWindup = resolveMonsterAnimationFrame(
+      makeSampleGoblin({
+        spriteKey: "boss-warlordz",
+        aiState: "windup",
+      }),
+      trollSheet,
+      0.2,
+    );
+    expect(trollWindup.state).toBe("windup");
+
+    const trollDash = resolveMonsterAnimationFrame(
+      makeSampleGoblin({
+        spriteKey: "boss-warlordz",
+        aiState: "dash",
+        attackAnimTimer: 0.25,
+      }),
+      trollSheet,
+      0.2,
+    );
+    expect(trollDash.state).toBe("attack");
   });
 
   it("preloads sheets, flips horizontally when facing left, and renders death frames", async () => {
@@ -271,7 +308,21 @@ describe("animated monster sprite sheets", () => {
       };
       const drewPlayer = renderer.drawAnimatedPlayer(fakeCtx, samplePlayer, 0.3);
       expect(drewPlayer).toBe(true);
-      expect(drawImage).toHaveBeenCalledTimes(6);
+
+      const drewWarlordz = renderer.drawAnimatedMonster(
+        fakeCtx,
+        makeSampleGoblin({
+          spriteKey: "boss-warlordz",
+          isBoss: true,
+          aiState: "windup",
+        }),
+        0.2,
+      );
+      expect(drewWarlordz).toBe(true);
+
+      const drewExplosion = renderer.drawBossExplosion(fakeCtx, 120, 120, 80, 0.4);
+      expect(drewExplosion).toBe(true);
+      expect(drawImage).toHaveBeenCalledTimes(8);
     } finally {
       globalThis.Image = originalImage;
     }

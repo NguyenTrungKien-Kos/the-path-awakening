@@ -158,7 +158,7 @@ export const ASSET_MANIFEST: Readonly<Record<SpriteKey, SpriteManifestEntry>> = 
     true,
   ),
   "boss-the-big-wrecker": defineEntry("boss-the-big-wrecker", "boss", "The Big Wrecker", 48),
-  "boss-warlordz": defineEntry("boss-warlordz", "boss", "Warlordz Lv.20", 48),
+  "boss-warlordz": defineEntry("boss-warlordz", "boss", "Warlordz Lv.20", 48, true),
 
   // 16 Item Icons (16x16)
   "item-rusty-sword": defineEntry("item-rusty-sword", "item", "Rusty Sword", 16),

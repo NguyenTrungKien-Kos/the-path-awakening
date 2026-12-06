@@ -118,7 +118,7 @@ export interface DroppedCoin {
 
 export interface VisualEffect {
   id: number;
-  kind: "slash" | "explosion" | "roots" | "dash" | "text" | "death";
+  kind: "slash" | "explosion" | "boss-explosion" | "roots" | "dash" | "text" | "death";
   x: number;
   y: number;
   radius: number;
@@ -472,6 +472,18 @@ function applyDamageToMonster(
     spriteKey: monster.spriteKey,
     facingX: monster.facingX,
   });
+
+  if (monster.isBoss) {
+    pushEffect(state, {
+      kind: "boss-explosion",
+      x: monsterCenterX,
+      y: monsterCenterY,
+      radius: 56,
+      color: "#f59e0b",
+      ttl: 0.65,
+      maxTtl: 0.65,
+    });
+  }
 
   const loot = rollMonsterLoot(monster);
   if (loot.coins > 0) {
@@ -926,13 +938,14 @@ export function stepWorldSimulation(
     });
   }
 
-  for (const beamPos of aiResult.beamCastPositions) {
+  for (const dashPos of aiResult.dashCastPositions) {
+    sounds.push("dash");
     pushEffect(state, {
-      kind: "explosion",
-      x: beamPos.x,
-      y: beamPos.y,
-      radius: 20,
-      color: "#a855f7",
+      kind: "dash",
+      x: dashPos.x,
+      y: dashPos.y,
+      radius: 18,
+      color: "#c084fc",
       ttl: 0.25,
       maxTtl: 0.25,
     });

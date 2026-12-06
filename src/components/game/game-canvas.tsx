@@ -243,10 +243,46 @@ function renderWorldFrame(
     }
   }
 
-  // 6.5 Boss Slam Red Warning Telegraphs
+  // 6.5 Boss Warning Telegraphs (Slam Circle & Warlordz Dash Lane)
   for (const telegraph of sim.telegraphs) {
     const progress = 1 - Math.max(0, Math.min(1, telegraph.remaining / telegraph.duration));
     ctx.save();
+    if (
+      telegraph.kind === "dash-warning" &&
+      telegraph.endX !== undefined &&
+      telegraph.endY !== undefined
+    ) {
+      const laneWidth = telegraph.radius * 2;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.28)";
+      ctx.lineWidth = laneWidth;
+      ctx.beginPath();
+      ctx.moveTo(telegraph.x, telegraph.y);
+      ctx.lineTo(telegraph.endX, telegraph.endY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(telegraph.x, telegraph.y);
+      ctx.lineTo(telegraph.endX, telegraph.endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Advancing charge indicator along the dash lane
+      const chargeX = telegraph.x + (telegraph.endX - telegraph.x) * progress;
+      const chargeY = telegraph.y + (telegraph.endY - telegraph.y) * progress;
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+      ctx.lineWidth = Math.max(4, laneWidth * progress);
+      ctx.beginPath();
+      ctx.moveTo(telegraph.x, telegraph.y);
+      ctx.lineTo(chargeX, chargeY);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
     ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
     ctx.beginPath();
     ctx.arc(telegraph.x, telegraph.y, telegraph.radius, 0, Math.PI * 2);
@@ -362,6 +398,33 @@ function renderWorldFrame(
   // 9. Visual Effects
   for (const effect of sim.effects) {
     const progress = Math.max(0, Math.min(1, effect.ttl / effect.maxTtl));
+    if (effect.kind === "boss-explosion") {
+      const explosionProgress = 1 - progress;
+      const drewExplosion = animatedSprites.drawBossExplosion(
+        ctx,
+        effect.x,
+        effect.y,
+        effect.radius * 1.4,
+        explosionProgress,
+      );
+      if (!drewExplosion) {
+        ctx.save();
+        ctx.globalAlpha = progress;
+        ctx.strokeStyle = effect.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(
+          effect.x,
+          effect.y,
+          effect.radius * (0.35 + explosionProgress * 0.85),
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+      continue;
+    }
     if (effect.kind === "death") {
       if (effect.spriteKey) {
         const deathProgress = 1 - progress;
