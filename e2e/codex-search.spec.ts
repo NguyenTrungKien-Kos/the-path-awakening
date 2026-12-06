@@ -45,14 +45,20 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
   }) => {
     await page.goto("/codex?tab=items");
 
-    await expect(page.getByText(/Showing 1–6 of/i)).toBeVisible();
+    await expect(
+      page.getByTestId("game-viewport-stage").getByText(/Showing 1–6 of/i),
+    ).toBeVisible();
 
     await page.getByRole("link", { name: "Page 2" }).click();
     await expect(page).toHaveURL(/\/codex\?tab=items&page=2/);
-    await expect(page.getByText(/Showing 7–12 of/i)).toBeVisible();
+    await expect(
+      page.getByTestId("game-viewport-stage").getByText(/Showing 7–12 of/i),
+    ).toBeVisible();
 
     await page.reload();
     await expect(page).toHaveURL(/\/codex\?tab=items&page=2/);
-    await expect(page.getByText(/Showing 7–12 of/i)).toBeVisible();
+    await expect(
+      page.getByTestId("game-viewport-stage").getByText(/Showing 7–12 of/i),
+    ).toBeVisible();
   });
 });

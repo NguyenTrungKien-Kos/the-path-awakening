@@ -9,8 +9,8 @@ test.describe("RBAC protection & Game Master console", () => {
     await expect(page).toHaveURL(/\/login/);
 
     // Log in as seeded PLAYER account
-    await page.getByLabel("EMAIL").fill("player@pathawakening.demo");
-    await page.getByLabel("PASSWORD").fill("Player1234!");
+    await page.getByLabel("EMAIL", { exact: true }).fill("player@pathawakening.demo");
+    await page.getByLabel("PASSWORD", { exact: true }).fill("Player1234!");
     await page.getByRole("button", { name: "LOGIN" }).click();
     await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
 
@@ -26,8 +26,8 @@ test.describe("RBAC protection & Game Master console", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel("EMAIL").fill("gm@pathawakening.demo");
-    await page.getByLabel("PASSWORD").fill("Master1234!");
+    await page.getByLabel("EMAIL", { exact: true }).fill("gm@pathawakening.demo");
+    await page.getByLabel("PASSWORD", { exact: true }).fill("Master1234!");
     await page.getByRole("button", { name: "LOGIN" }).click();
 
     await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });

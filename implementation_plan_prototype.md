@@ -319,7 +319,7 @@ Yêu cầu bắt buộc:
     - Chạy trọn bộ lệnh kiểm tra giống `.github/workflows/ci.yml`: `npx prisma generate`, `npm run lint`, `npm run typecheck`, `npx vitest run`, `npm run build`.
   - **Kiểm chứng:** Toàn bộ các lệnh đều exit code `0`.
 
-- [ ] **Task 7.4 `[CORE]`: Hoàn thiện `README.md` (Mục C.4) & Hướng dẫn Thay thế Đồ họa (`docs/ASSET_REPLACEMENT_GUIDE.md`)**
+- [x] **Task 7.4 `[CORE]`: Hoàn thiện `README.md` (Mục C.4) & Hướng dẫn Thay thế Đồ họa (`docs/ASSET_REPLACEMENT_GUIDE.md`)**
   - **File tác động:** `README.md`, `docs/ASSET_REPLACEMENT_GUIDE.md`
   - **Chi tiết thực hiện:**
     - Cập nhật `README.md` đủ 8 mục theo Checklist C.4 của đề bài (mô tả dự án, link production, tài khoản demo Player & GM, khu vực ảnh chụp màn hình, bảng công nghệ, hướng dẫn chạy local & seed, lệnh test, checklist tính năng ✅, ≥ 3 quyết định kỹ thuật & đánh đổi, liên kết tới `AI_LOG.md`).
