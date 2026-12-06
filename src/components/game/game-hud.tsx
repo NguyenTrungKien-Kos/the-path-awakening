@@ -2,7 +2,6 @@
 
 import {
   BackpackIcon,
-  CrownIcon,
   MapIcon,
   MapPinIcon,
   ScrollTextIcon,
@@ -13,9 +12,7 @@ import {
   GameButton,
   GamePanel,
   GameRibbonTitle,
-  GameSlotFrame,
   GameStatBar,
-  resolveTinySwordsAvatar,
   TINY_SWORDS_ICONS,
   type GameRibbonColor,
 } from "@/components/ui/tiny-swords";
@@ -68,13 +65,12 @@ function SpriteIcon({ src, className }: { src: string; className?: string }) {
 }
 
 /**
- * In-game HUD placing SpecialPaper status frame (Character, Pathway SmallRibbon,
- * Coin Icon_03, HP & Mana GameStatBars) on the top-left and
- * SmallBlue/SmallRedSquareButton controls on the right.
+ * In-game HUD placing a fixed-width SpecialPaper status frame (Character,
+ * Pathway SmallRibbon, Coin Icon_03, HP & Mana GameStatBars) on the top-left
+ * and SmallBlue/SmallRedSquareButton controls on the right.
  */
 export function GameHud({
   characterName,
-  title,
   pathway,
   level,
   hp,
@@ -105,85 +101,62 @@ export function GameHud({
           : "flex flex-col justify-between gap-3 lg:flex-row lg:items-start",
       )}
     >
-      {/* Top-Left: SpecialPaper frame with Blue Warrior Avatar, Character Name, Pathway Ribbon, Coin, HP & Mana */}
+      {/* Top-Left: Fixed-width SpecialPaper frame with Character Name, Level, Pathway Ribbon, Coin, HP & Mana */}
       <GamePanel
         variant="special-paper"
         scale="sm"
         className={cn(
-          "drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]",
-          overlay ? "pointer-events-auto min-w-72 sm:min-w-88" : "sm:min-w-88",
+          "w-72 shrink-0 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)] sm:w-84",
+          overlay && "pointer-events-auto",
         )}
       >
-        <div className="flex items-center gap-2.5">
-          <GameSlotFrame
-            variant="wood-table"
-            size="sm"
-            className="size-12 shrink-0 p-1 sm:size-14"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={resolveTinySwordsAvatar("player")}
-              alt={`${characterName} portrait`}
-              width={44}
-              height={44}
-              className="ts-pixelated size-10 object-contain sm:size-12"
-            />
-          </GameSlotFrame>
-
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold tracking-wide text-[#fff8ea]">
-                  {characterName}
-                </span>
-                <span className="rounded border border-amber-300/35 bg-black/45 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-100">
-                  Lv.{level}
-                </span>
-                {title && (
-                  <span className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-medium text-amber-200">
-                    <CrownIcon aria-hidden="true" className="size-3" />
-                    <span>{title}</span>
-                  </span>
-                )}
-                <GameRibbonTitle
-                  color={pathwayConfig.ribbonColor}
-                  size="tag"
-                  as="span"
-                  className="min-h-6 text-[11px]"
-                >
-                  {pathwayConfig.label}
-                </GameRibbonTitle>
-              </div>
-
-              <span
-                aria-label={`Coin balance: ${coin}`}
-                className="inline-flex items-center gap-1 rounded border border-amber-400/45 bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-amber-300"
-              >
-                <SpriteIcon src={TINY_SWORDS_ICONS.coin} className="size-4" />
-                <span>{coin}</span>
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="max-w-24 truncate font-semibold tracking-wide text-[#fff8ea]">
+                {characterName}
               </span>
+              <span className="rounded border border-amber-300/35 bg-black/45 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-100">
+                Lv.{level}
+              </span>
+              <GameRibbonTitle
+                color={pathwayConfig.ribbonColor}
+                size="tag"
+                as="span"
+                className="min-h-6 text-[11px]"
+              >
+                {pathwayConfig.label}
+              </GameRibbonTitle>
             </div>
 
-            <div className="flex flex-col gap-1.5" data-testid="hud-stat-bars">
-              <GameStatBar
-                value={hp}
-                max={maxHp}
-                tone="hp"
-                size="small"
-                label="HP"
-                ariaLabel="HP Bar"
-                showValue
-              />
-              <GameStatBar
-                value={mana}
-                max={maxMana}
-                tone="mana"
-                size="small"
-                label="MN"
-                ariaLabel="Mana Bar"
-                showValue
-              />
-            </div>
+            <span
+              aria-label={`Coin balance: ${coin}`}
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-amber-400/45 bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-amber-300"
+            >
+              <SpriteIcon src={TINY_SWORDS_ICONS.coin} className="size-4" />
+              <span>{coin}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1.5" data-testid="hud-stat-bars">
+            <GameStatBar
+              value={hp}
+              max={maxHp}
+              tone="hp"
+              size="small"
+              label="HP"
+              ariaLabel="HP Bar"
+              showValue
+            />
+            <GameStatBar
+              value={mana}
+              max={maxMana}
+              tone="mana"
+              size="small"
+              label="MN"
+              ariaLabel="Mana Bar"
+              showValue
+            />
           </div>
         </div>
       </GamePanel>

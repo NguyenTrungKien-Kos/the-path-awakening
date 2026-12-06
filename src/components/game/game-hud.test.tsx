@@ -33,16 +33,21 @@ describe("GameHud", () => {
     );
 
     expect(screen.getByText("Kael")).toBeInTheDocument();
-    expect(screen.getByAltText("Kael portrait")).toHaveAttribute(
-      "src",
-      "/assets/ui/tiny-swords/avatars/avatar-01.png",
-    );
-    expect(screen.getByText("Guardian of Shivering Candle")).toBeInTheDocument();
+    expect(screen.queryByAltText("Kael portrait")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Guardian of Shivering Candle"),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Lv.15")).toBeInTheDocument();
     expect(screen.getByText("Flamus")).toBeInTheDocument();
     expect(screen.getByText("75/100")).toBeInTheDocument();
     expect(screen.getByText("40/60")).toBeInTheDocument();
     expect(screen.getByLabelText("Coin balance: 125")).toBeInTheDocument();
+
+    const statusPanel = screen
+      .getByTestId("hud-stat-bars")
+      .closest("[data-slot='game-panel']");
+    expect(statusPanel).toHaveClass("w-72", "sm:w-84");
+    expect(statusPanel).not.toHaveClass("sm:min-w-88");
 
     const hpBar = screen.getByRole("progressbar", { name: "HP Bar" });
     expect(hpBar).toHaveAttribute("aria-valuenow", "75");
