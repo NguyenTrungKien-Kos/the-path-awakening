@@ -649,6 +649,23 @@ export function validateWorldIntegrity(world: ParsedWorldMaps): string[] {
         errors.push(`${mapId}: QuestObject ${obj.objectCode} is blocked at (${obj.x}, ${obj.y})`);
       }
     }
+
+    for (const zone of map.monsterZones) {
+      const col = Math.floor(zone.x / map.gridSize);
+      const row = Math.floor(zone.y / map.gridSize);
+      if (getCollisionAtTile(map, col, row) !== 0) {
+        errors.push(`${mapId}: MonsterZone ${zone.monsterSlug} center (${col}, ${row}) is blocked`);
+      }
+    }
+
+    for (const light of map.ambientLights) {
+      if (light.kind !== "candelabra") continue;
+      const col = Math.floor(light.x / map.gridSize);
+      const baseRow = Math.floor(light.y / map.gridSize) + 2;
+      if (getCollisionAtTile(map, col, baseRow) === 0) {
+        errors.push(`${mapId}: Candelabra base at (${col}, ${baseRow}) is missing collision`);
+      }
+    }
   }
 
   return errors;

@@ -229,4 +229,71 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
 
     expect(() => parseLdtkWorld({})).toThrow(/Invalid LDtk world JSON/);
   });
+
+  it("enforces collision coverage on all solid ancient_temple walls, pillars, candelabras, and solid props without isolating any floor tile", () => {
+    const raw = loadWorldJsonFromPublic() as {
+      levels: Array<{
+        identifier: string;
+        layerInstances: Array<{
+          __identifier: string;
+          __cWid: number;
+          __cHei: number;
+          intGridCsv: number[];
+          gridTiles: Array<{ px: [number, number]; src: [number, number] }>;
+        }>;
+      }>;
+    };
+    const templeLevel = raw.levels.find((l) => l.identifier === MAP_IDS.ANCIENT_TEMPLE);
+    expect(templeLevel).toBeDefined();
+    if (!templeLevel) return;
+
+    const byName = new Map(
+      templeLevel.layerInstances.map((l) => [l.__identifier, l]),
+    );
+    const colLayer = byName.get("Collisions")!;
+    const wallsLayer = byName.get("Walls")!;
+    const decorLayer = byName.get("Decor")!;
+    const width = colLayer.__cWid;
+    const height = colLayer.__cHei;
+
+    const isWalkableWallOpening = (x: number, y: number) =>
+      (y === 15 && x >= 89 && x <= 91) ||
+      (x >= 63 && x <= 65 && y >= 10 && y <= 16) ||
+      ((x === 62 || x === 66) && (y === 10 || y === 11));
+
+    const missingWallCollisions: string[] = [];
+    for (const tile of wallsLayer.gridTiles) {
+      const x = tile.px[0] / 16;
+      const y = tile.px[1] / 16;
+      if (!isWalkableWallOpening(x, y) && (colLayer.intGridCsv[y * width + x] ?? 0) === 0) {
+        missingWallCollisions.push(`${x},${y}`);
+      }
+    }
+    expect(missingWallCollisions).toEqual([]);
+
+    const missingDecorCollisions: string[] = [];
+    for (const tile of decorLayer.gridTiles) {
+      const x = tile.px[0] / 16;
+      const y = tile.px[1] / 16;
+      const isSolidDecor = tile.src[1] >= 128 && tile.src[1] <= 192;
+      if (isSolidDecor && (colLayer.intGridCsv[y * width + x] ?? 0) === 0) {
+        missingDecorCollisions.push(`${x},${y}`);
+      }
+    }
+    expect(missingDecorCollisions).toEqual([]);
+
+    // Confirm every single walkable tile in ancient_temple is reachable from PlayerSpawn
+    const world = parseLdtkWorld(raw);
+    const parsedTemple = world.mapsById[MAP_IDS.ANCIENT_TEMPLE];
+    const reachable = findReachableTiles(parsedTemple);
+    const unreachableWalkable: string[] = [];
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (getCollisionAtTile(parsedTemple, x, y) === 0 && !reachable.has(`${x},${y}`)) {
+          unreachableWalkable.push(`${x},${y}`);
+        }
+      }
+    }
+    expect(unreachableWalkable).toEqual([]);
+  });
 });
