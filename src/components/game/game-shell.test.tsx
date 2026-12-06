@@ -82,7 +82,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     vi.useRealTimers();
   });
 
-  it("renders BigBar + Ribbon_Red Boss HP bar, [E] interaction prompt, and keyboard shortcuts without Save Checkpoint or Auto-save panel", () => {
+  it("renders BigBar + Ribbon_Red Boss HP bar and [E] interaction prompt without controls guide, Save Checkpoint, or Auto-save panel", () => {
     render(
       <GameShell
         initialSave={BASE_SAVE}
@@ -94,7 +94,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       />,
     );
 
-    expect(screen.getByText(/WASD \/ Arrows/i)).toBeInTheDocument();
+    expect(screen.queryByText(/WASD \/ Arrows/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Save Checkpoint/i }),
     ).not.toBeInTheDocument();

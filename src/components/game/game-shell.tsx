@@ -1293,7 +1293,7 @@ export function GameShell({
         </div>
       )}
 
-      {/* Bottom Action Prompt & Controls Overlay */}
+      {/* Bottom Action Prompt Overlay */}
       <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 flex items-end justify-between gap-3">
         <div className="pointer-events-auto flex max-w-[66%] flex-col items-start gap-1.5">
           <GamePanel
@@ -1363,45 +1363,6 @@ export function GameShell({
                   {actionFeedback}
                 </GameRibbonTitle>
               )}
-            </div>
-          </GamePanel>
-
-          <GamePanel
-            variant="special-paper"
-            scale="sm"
-            className="drop-shadow-[0_8px_16px_rgba(0,0,0,0.7)]"
-          >
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#d9ceb8]">
-              <span>
-                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
-                  WASD / Arrows
-                </kbd>{" "}
-                Move
-              </span>
-              <span>
-                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
-                  Space
-                </kbd>{" "}
-                Dash (12 MN)
-              </span>
-              <span>
-                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
-                  J
-                </kbd>{" "}
-                Sword Slash
-              </span>
-              <span>
-                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
-                  K
-                </kbd>{" "}
-                Pathway Skill
-              </span>
-              <span>
-                <kbd className="rounded border border-amber-300/35 bg-black/50 px-1 py-0.5 font-mono font-semibold text-amber-200">
-                  E
-                </kbd>{" "}
-                Interact
-              </span>
             </div>
           </GamePanel>
         </div>
