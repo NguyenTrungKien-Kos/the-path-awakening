@@ -134,8 +134,10 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     });
 
     const bossRegion = screen.getByRole("region", { name: "Active Boss Health" });
+    expect(bossRegion).toHaveClass("w-64", "sm:w-80");
     expect(bossRegion).toHaveTextContent("The Big Wrecker (Lv.10)");
     expect(bossRegion).toHaveTextContent("320/500");
+    expect(bossRegion.querySelector("img")).toBeNull();
 
     const bossPanel = bossRegion.querySelector("[data-slot='game-panel']");
     const bossRibbon = screen
@@ -153,6 +155,35 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(
       screen.getByRole("button", { name: "[E] Talk to Village Elder" }),
     ).toHaveAttribute("data-slot", "game-button");
+
+    act(() => {
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 20,
+        exp: 0,
+        hp: 250,
+        maxHp: 250,
+        mana: 120,
+        maxMana: 120,
+        coin: 50,
+        currentMapId: "warlordz_sanctum",
+        posX: 160,
+        posY: 160,
+        activeBoss: {
+          slug: "warlordz",
+          name: "Warlordz",
+          level: 20,
+          hp: 628,
+          maxHp: 1200,
+        },
+      });
+    });
+
+    const warlordzRegion = screen.getByRole("region", { name: "Active Boss Health" });
+    expect(warlordzRegion).toHaveTextContent("Warlordz (Lv.20)");
+    expect(warlordzRegion).toHaveTextContent("628/1200");
+    expect(warlordzRegion.querySelector("img")).toBeNull();
   });
 
   it("automatically saves latest progress, coin, EXP, and play time after changes without any manual button", async () => {
