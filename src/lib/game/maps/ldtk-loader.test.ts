@@ -314,5 +314,14 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
         t.src[1] === 528,
     );
     expect(benchTiles).toHaveLength(0);
+
+    for (let y = 15; y <= 20; y += 1) {
+      for (let x = 37; x <= 42; x += 1) {
+        expect(getCollisionAtTile(parsedTemple, x, y)).toBe(0);
+      }
+    }
+    expect(getCollisionAtTile(parsedTemple, 34, 17)).toBe(1);
+    expect(getCollisionAtTile(parsedTemple, 43, 17)).toBe(1);
+    expect(getCollisionAtTile(parsedTemple, 40, 21)).toBe(1);
   });
 });
