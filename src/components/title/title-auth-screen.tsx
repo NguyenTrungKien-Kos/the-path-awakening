@@ -8,7 +8,7 @@ export interface TitleAuthScreenProps {
 
 /**
  * Shared Pixel Dark Fantasy Title Screen for Phase 1 (Login / Register),
- * placing the aged parchment scroll on the left over the warrior artwork.
+ * placing the aged parchment scroll centered over the warrior artwork.
  */
 export function TitleAuthScreen({ mode = "login" }: TitleAuthScreenProps) {
   return (
@@ -18,7 +18,7 @@ export function TitleAuthScreen({ mode = "login" }: TitleAuthScreenProps) {
           <AncientTitleLogo />
         </div>
 
-        <div className="flex flex-1 items-center justify-center sm:justify-start">
+        <div className="flex flex-1 items-center justify-center">
           <AuthForm key={mode} mode={mode} />
         </div>
       </div>

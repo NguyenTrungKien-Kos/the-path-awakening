@@ -27,5 +27,10 @@ describe("TitleAuthScreen", () => {
     expect(
       screen.queryByText("2D Pixel Dark Fantasy RPG"),
     ).not.toBeInTheDocument();
+
+    const form = screen.getByRole("button", { name: "LOGIN" }).closest("form");
+    const scrollWrapper = form?.closest('[data-slot="game-panel"]')?.parentElement;
+    expect(scrollWrapper).toHaveClass("items-center", "justify-center");
+    expect(scrollWrapper).not.toHaveClass("sm:justify-start");
   });
 });
