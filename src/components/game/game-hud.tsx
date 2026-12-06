@@ -118,15 +118,15 @@ export function GameHud({
           <GameSlotFrame
             variant="wood-table"
             size="sm"
-            className="size-12 shrink-0 p-1"
+            className="size-12 shrink-0 p-1 sm:size-14"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={resolveTinySwordsAvatar("player")}
               alt={`${characterName} portrait`}
-              width={40}
-              height={40}
-              className="ts-pixelated size-10 object-contain"
+              width={44}
+              height={44}
+              className="ts-pixelated size-10 object-contain sm:size-12"
             />
           </GameSlotFrame>
 
@@ -164,7 +164,7 @@ export function GameHud({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5" data-testid="hud-stat-bars">
               <GameStatBar
                 value={hp}
                 max={maxHp}

@@ -60,6 +60,7 @@ describe("GameHud", () => {
       "data-color",
       "blue",
     );
+    expect(screen.getByTestId("hud-stat-bars").className).toContain("flex-col");
 
     const questBtn = screen.getByRole("button", { name: /Open Quest Log/i });
     expect(questBtn).toHaveAttribute("data-slot", "game-button");
