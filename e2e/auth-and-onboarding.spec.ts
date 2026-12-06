@@ -11,8 +11,8 @@ test("registers a new Player, starts Save I, completes Intro Cutscene, and enter
   // 1. Register a brand-new Player account via the parchment scroll
   await page.goto("/register");
   await page.getByLabel(/DISPLAY NAME/i).fill("E2E Adventurer");
-  await page.getByLabel("EMAIL").fill(email);
-  await page.getByLabel("PASSWORD").fill(password);
+  await page.getByLabel("EMAIL", { exact: true }).fill(email);
+  await page.getByLabel("PASSWORD", { exact: true }).fill(password);
   await page.getByRole("button", { name: "CREATE ACCOUNT" }).click();
 
   await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
@@ -21,7 +21,7 @@ test("registers a new Player, starts Save I, completes Intro Cutscene, and enter
   ).toBeVisible();
 
   // 2. Select Save I scroll and click < GAME START >
-  await page.getByRole("button", { name: /Select Save I/i }).click();
+  await page.getByRole("button", { name: /^Select Save I \(/i }).click();
   await page.getByRole("button", { name: /GAME START/i }).click();
   await expect(page).toHaveURL(/\/play\/.+/, { timeout: 15_000 });
   const playUrl = page.url();
@@ -68,9 +68,17 @@ test("registers a new Player, starts Save I, completes Intro Cutscene, and enter
     .getByRole("link", { name: "Exit to Save Slots" })
     .click();
   await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
-  await expect(page.getByText(characterName)).toBeVisible();
-
-  await page.getByRole("button", { name: /Select Save I/i }).click();
+  const backToSavesBtn = page.getByRole("button", { name: "Back to Save Slots" });
+  const occupiedSaveOneBtn = page.getByRole("button", { name: /^Select Save I:/i });
+  await backToSavesBtn
+    .or(occupiedSaveOneBtn)
+    .first()
+    .waitFor({ state: "visible", timeout: 15_000 });
+  if (await backToSavesBtn.isVisible()) {
+    await backToSavesBtn.click();
+  }
+  await expect(occupiedSaveOneBtn).toBeVisible();
+  await occupiedSaveOneBtn.click();
   await page.getByRole("button", { name: /GAME START/i }).click();
   await expect(page).toHaveURL(playUrl, { timeout: 15_000 });
   await expect(

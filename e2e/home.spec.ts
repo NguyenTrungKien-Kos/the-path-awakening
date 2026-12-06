@@ -8,8 +8,8 @@ test("home title screen renders THE PATH AWAKENING and parchment login scroll wi
   await expect(
     page.getByRole("heading", { name: "THE PATH AWAKENING" }),
   ).toBeVisible();
-  await expect(page.getByLabel("EMAIL")).toBeVisible();
-  await expect(page.getByLabel("PASSWORD")).toBeVisible();
+  await expect(page.getByLabel("EMAIL", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("PASSWORD", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "LOGIN" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "CREATE ACCOUNT" }),
