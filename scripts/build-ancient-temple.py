@@ -115,11 +115,15 @@ def build_temple_data():
     # Wide threshold connecting Zone 4 & Zone 5 (cols 19..20 open at rows 16..19)
     carve_rect(19, 16, 20, 19)
 
-    # Solid archway pier bases in Zone 2 (cols 62 & 66 at row 15)
+    # Solid pier bases at Grand Archway (Zone 2 cols 62 & 66, row 15) and Entrance Stairway (Zone 1 cols 88 & 92, row 15)
     col_grid[15][62] = 1
     walkable[15][62] = False
     col_grid[15][66] = 1
     walkable[15][66] = False
+    col_grid[15][88] = 1
+    walkable[15][88] = False
+    col_grid[15][92] = 1
+    walkable[15][92] = False
 
     # Internal framed chasm pits in Zone 2 & Zone 3
     carve_pit(64, 21, 68, 23)
@@ -255,14 +259,13 @@ def build_temple_data():
     def stamp_wall_feature(c: int, r_floor: int, src_c: int, src_r: int, w: int, h: int, top_offset: int) -> None:
         wall_layer.stamp(c, r_floor - top_offset, src_c, src_r, w, h)
 
-    # Helper to stamp tall wall pillars (3, 7..11) / (18, 7..11) onto overhead_layer
-    # so back-wall bricks stay intact behind them with zero corner transparency gaps.
+    # Helper to stamp tall wall pillars (3, 7..11) / (18, 7..11) cleanly:
+    # top shaft (r_floor-5 .. r_floor-2) on overhead_layer over intact wall bricks;
+    # base (r_floor-1) on wall_layer so it never occludes the player standing at r_floor.
     def place_wall_pillar(c: int, r_floor: int, left_side: bool = True) -> None:
         sc = 3 if left_side else 18
-        # Top cap + shaft (rows 7..10) from r_floor - 5 .. r_floor - 2
         overhead_layer.stamp(c, r_floor - 5, sc, 7, 1, 4)
-        # Base + floor shadow (rows 10..11) at r_floor - 1 .. r_floor
-        overhead_layer.stamp(c, r_floor - 1, sc, 10, 1, 2)
+        wall_layer.stamp(c, r_floor - 1, sc, 10, 1, 1)
 
     # Zone 1 Back Wall (r_floor = 15):
     wall_layer.set(79, 13, 0, 3)
@@ -270,9 +273,11 @@ def build_temple_data():
     stamp_wall_feature(81, 15, 2, 1, 4, 4, 4)   # Candle niche
     stamp_wall_feature(86, 15, 0, 7, 2, 4, 4)   # Gothic window
     place_wall_pillar(80, 15, left_side=True)
-    # Entrance Stairway Portal Archway on North-East Wall (cols 88..92, rows 11..16)
-    # Stamped onto overhead_layer so intact wall bricks remain behind rounded arch corners!
-    overhead_layer.stamp(88, 11, 26, 13, 5, 6)
+    # Entrance Stairway Portal Archway on North-East Wall (cols 88..92, rows 10..15):
+    # - Row 10..12 arch crown on overhead_layer (keeps wall cap intact behind rounded corners)
+    # - Rows 11..15 stairs & side piers on wall_layer so the player walks ON TOP of stairs, never clipped underneath!
+    wall_layer.stamp(88, 11, 26, 14, 5, 5)
+    overhead_layer.stamp(88, 10, 26, 13, 5, 3)
 
     # Zone 2 Upper Shrine Alcove Back Wall (r_floor = 6, cols 57..71):
     wall_layer.set(58, 4, 0, 3)
@@ -292,9 +297,12 @@ def build_temple_data():
     stamp_wall_feature(56, 15, 2, 1, 4, 4, 4)   # Left candle niche
     stamp_wall_feature(68, 15, 16, 1, 4, 4, 4)  # Right iron-grate cobwebbed door
 
-    # Broken half-arches framing Zone 2 corridor transitions (over intact wall/floor, zero void behind!)
-    overhead_layer.stamp(54, 12, 6, 13, 2, 6)
-    overhead_layer.stamp(72, 12, 15, 13, 2, 6)
+    # Broken half-arches framing Zone 2 corridor transitions:
+    # lower piers (rows 15..17) on wall_layer, upper arch overhang (rows 12..14) on overhead_layer
+    wall_layer.stamp(54, 15, 6, 16, 2, 3)
+    overhead_layer.stamp(54, 12, 6, 13, 2, 3)
+    wall_layer.stamp(72, 15, 15, 16, 2, 3)
+    overhead_layer.stamp(72, 12, 15, 13, 2, 3)
 
     # Zone 3 Cloister Back Wall (r_floor = 13, cols 34..49):
     stamp_wall_feature(36, 13, 16, 1, 4, 4, 4)  # Cobwebbed grate door
@@ -428,8 +436,8 @@ def build_temple_data():
     # Pots, Barrels, & Buckets (all cleanly on floor tiles)
     decor_layer.set(79, 15, 2, 8)
     decor_layer.set(79, 16, 2, 9)
-    decor_layer.set(92, 16, 3, 8)
-    decor_layer.set(92, 17, 3, 9)
+    decor_layer.set(93, 16, 3, 8)
+    decor_layer.set(93, 17, 3, 9)
     decor_layer.stamp(86, 22, 5, 8, 1, 2)    # Barrel
     decor_layer.set(58, 6, 1, 9)             # Small green pot
     decor_layer.set(70, 10, 2, 11)           # Brown pot inside Upper Shrine
@@ -459,8 +467,8 @@ def build_temple_data():
     entities = [
         {
             "__identifier": "PlayerSpawn",
-            "__grid": [89, 18],
-            "px": [89 * GRID, 18 * GRID],
+            "__grid": [90, 17],
+            "px": [90 * GRID, 17 * GRID],
             "width": 16,
             "height": 16,
             "fieldInstances": [],
@@ -469,7 +477,7 @@ def build_temple_data():
             "__identifier": "MapPortal",
             "__grid": [89, 15],
             "px": [89 * GRID, 15 * GRID],
-            "width": 32,
+            "width": 48,
             "height": 16,
             "fieldInstances": [
                 {"__identifier": "portalId", "__type": "String", "__value": "to_west"},
