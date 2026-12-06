@@ -194,4 +194,45 @@ describe("GameHud", () => {
     fireEvent.click(exitLink, { button: 0 });
     expect(onBeforeExit).toHaveBeenCalledTimes(1);
   });
+
+  it("renders red notification dots on the top-right corner of Quest, Inventory, Map, and Bestiary icons when active", () => {
+    render(
+      <GameHud
+        characterName="Kael"
+        pathway="FLAMUS"
+        level={5}
+        hp={100}
+        maxHp={100}
+        mana={60}
+        maxMana={60}
+        coin={10}
+        currentMapId="shivering_candle"
+        activeQuestCount={3}
+        hasQuestNotification={true}
+        hasInventoryNotification={true}
+        hasMapNotification={true}
+        hasBestiaryNotification={true}
+        isMuted={false}
+        onOpenQuest={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenBestiary={vi.fn()}
+        onToggleMute={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("status", { name: "New quest notification" }),
+    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+    expect(
+      screen.getByRole("status", { name: "New inventory notification" }),
+    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+    expect(
+      screen.getByRole("status", { name: "New world map notification" }),
+    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+    expect(
+      screen.getByRole("status", { name: "New bestiary notification" }),
+    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+    expect(screen.getByText("3")).toBeInTheDocument();
+  });
 });

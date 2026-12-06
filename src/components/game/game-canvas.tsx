@@ -339,6 +339,73 @@ function drawRedArrowAboveElder(
   ctx.restore();
 }
 
+export function resolveInteractPromptAnchor(
+  map: ParsedGameMap,
+  target: NearbyInteractionTarget,
+  pathway: PathwayType,
+): { x: number; y: number } | null {
+  if (target.kind === "npc") {
+    const npc = map.npcs.find((entry) => entry.npcCode === target.npcCode);
+    if (!npc) return null;
+    const hasElderArrow = npc.npcCode === "elder" && pathway === "NONE";
+    return {
+      x: npc.x + 8,
+      y: hasElderArrow ? npc.y - 38 : npc.y - 24,
+    };
+  }
+
+  if (target.kind === "quest-object") {
+    const obj = map.questObjects.find(
+      (entry) =>
+        buildQuestObjectKey(map.id, entry.objectCode, entry.x, entry.y) ===
+        target.objectKey,
+    );
+    if (!obj) return null;
+    return {
+      x: obj.x + obj.width / 2,
+      y: obj.y - 10,
+    };
+  }
+
+  const torch = map.eternalTorches.find(
+    (entry) => entry.torchId === target.torchId,
+  );
+  if (!torch) return null;
+  return {
+    x: torch.x + 8,
+    y: torch.y - 10,
+  };
+}
+
+function drawInteractKeyPrompt(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  elapsedTime: number,
+): void {
+  const bob = Math.sin(elapsedTime * 5) * 1.5;
+  const cx = Math.floor(x);
+  const cy = Math.floor(y + bob);
+  const boxSize = 11;
+  const left = Math.floor(cx - boxSize / 2);
+  const top = Math.floor(cy - boxSize / 2);
+
+  ctx.save();
+  ctx.fillStyle = "#0b0c14";
+  ctx.fillRect(left - 1, top - 1, boxSize + 2, boxSize + 2);
+  ctx.fillStyle = "#fbbf24";
+  ctx.fillRect(left, top, boxSize, boxSize);
+  ctx.fillStyle = "#1c120b";
+  ctx.fillRect(left + 1, top + 1, boxSize - 2, boxSize - 2);
+
+  ctx.font = "bold 7px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fef3c7";
+  ctx.fillText("E", cx, cy + 0.5);
+  ctx.restore();
+}
+
 function renderWorldFrame(
   ctx: CanvasRenderingContext2D,
   sim: WorldSimulationState,
@@ -347,6 +414,7 @@ function renderWorldFrame(
   externalImages: ReadonlyMap<string, HTMLImageElement>,
   collectedObjectKeys: ReadonlySet<string>,
   showCanvasBossBar = true,
+  nearbyTarget: NearbyInteractionTarget | null = null,
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
   if (!map) return;
@@ -696,6 +764,17 @@ function renderWorldFrame(
   gradient.addColorStop(1, `rgba(7, 8, 14, ${fogAlpha.toFixed(2)})`);
   ctx.fillStyle = gradient;
   ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
+
+  if (nearbyTarget && !isDead) {
+    const promptAnchor = resolveInteractPromptAnchor(
+      map,
+      nearbyTarget,
+      sim.player.pathway,
+    );
+    if (promptAnchor) {
+      drawInteractKeyPrompt(ctx, promptAnchor.x, promptAnchor.y, sim.elapsedTime);
+    }
+  }
 
   ctx.restore();
 
@@ -1161,6 +1240,7 @@ export function GameCanvas({
               externalImages,
               collectedObjectKeysRef.current,
               !hideBuiltInHudRef.current,
+              nearbyTargetRef.current,
             );
           }
 

@@ -7,6 +7,10 @@ let latestCanvasProps: GameCanvasProps | null = null;
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
 const saveCheckpointActionMock = vi.fn();
+const reportQuestProgressActionMock = vi.fn();
+const acceptQuestActionMock = vi.fn();
+const completeQuestActionMock = vi.fn();
+const deliverCrystalToOrinActionMock = vi.fn();
 
 vi.mock("next/dynamic", () => ({
   default: () => {
@@ -27,6 +31,15 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/app/actions/gameplay-actions", () => ({
   saveCheckpointAction: (...args: unknown[]) =>
     saveCheckpointActionMock(...args),
+}));
+
+vi.mock("@/app/actions/quest-actions", () => ({
+  reportQuestProgressAction: (...args: unknown[]) =>
+    reportQuestProgressActionMock(...args),
+  acceptQuestAction: (...args: unknown[]) => acceptQuestActionMock(...args),
+  completeQuestAction: (...args: unknown[]) => completeQuestActionMock(...args),
+  deliverCrystalToOrinAction: (...args: unknown[]) =>
+    deliverCrystalToOrinActionMock(...args),
 }));
 
 const BASE_SAVE = {
@@ -58,6 +71,10 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     pushMock.mockReset();
     refreshMock.mockReset();
     saveCheckpointActionMock.mockReset();
+    reportQuestProgressActionMock.mockReset();
+    acceptQuestActionMock.mockReset();
+    completeQuestActionMock.mockReset();
+    deliverCrystalToOrinActionMock.mockReset();
     saveCheckpointActionMock.mockResolvedValue({
       ok: true,
       saveSlotId: "save-1",
@@ -95,6 +112,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     );
 
     expect(screen.queryByText(/WASD \/ Arrows/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Approach an NPC/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Save Checkpoint/i }),
     ).not.toBeInTheDocument();
@@ -153,8 +171,8 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(bossBar.closest("[data-slot='game-stat-bar']")).toHaveAttribute("data-color", "red");
 
     expect(
-      screen.getByRole("button", { name: "[E] Talk to Village Elder" }),
-    ).toHaveAttribute("data-slot", "game-button");
+      screen.queryByRole("button", { name: "[E] Talk to Village Elder" }),
+    ).not.toBeInTheDocument();
 
     act(() => {
       latestCanvasProps?.onHudUpdate?.({
@@ -438,5 +456,134 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
 
     expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
     expect(pushMock).toHaveBeenCalledWith("/saves");
+  });
+
+  it("shows red notification dots on HUD icons for quest, inventory, map, and bestiary updates and clears each when clicked", async () => {
+    reportQuestProgressActionMock.mockResolvedValue({
+      ok: true,
+      updatedQuests: [
+        {
+          code: "SQ2",
+          progress: 6,
+          status: "READY_TO_TURN_IN",
+        },
+      ],
+      grantedItem: {
+        itemSlug: "forest-herb",
+        quantity: 1,
+      },
+    });
+
+    render(
+      <GameShell
+        initialSave={BASE_SAVE}
+        initialInventory={[]}
+        initialQuests={[
+          {
+            saveQuestId: "sq-sq2",
+            code: "SQ2",
+            sortOrder: 9,
+            type: "SIDE",
+            title: "Clear the Slime Swamp",
+            summary: "Defeat 6 Green Slimes.",
+            description: "Defeat 6 Green Slimes.",
+            giverNpcCode: "bloomer",
+            turnInNpcCode: "bloomer",
+            minLevel: 2,
+            targetCount: 6,
+            targetMap: "east_late_night",
+            rewardCoin: 40,
+            rewardExp: 100,
+            rewardTitle: null,
+            status: "IN_PROGRESS",
+            progress: 5,
+          },
+        ]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("status", { name: "New quest notification" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "New inventory notification" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "New world map notification" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "New bestiary notification" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      await latestCanvasProps?.onMonstersDefeated?.([
+        {
+          slug: "green-slime",
+          name: "Green Slime",
+          category: "SLIME",
+          isBoss: false,
+          expReward: 25,
+          droppedItemSlug: null,
+        },
+      ]);
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 10,
+        exp: 0,
+        hp: 150,
+        maxHp: 150,
+        mana: 90,
+        maxMana: 90,
+        coin: 50,
+        currentMapId: "east_late_night",
+        posX: 160,
+        posY: 160,
+        activeBoss: null,
+      });
+    });
+
+    expect(
+      screen.getByRole("status", { name: "New quest notification" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "New inventory notification" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "New world map notification" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "New bestiary notification" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Quest Log" }));
+    expect(
+      screen.queryByRole("status", { name: "New quest notification" }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Equipment and Inventory" }),
+    );
+    expect(
+      screen.queryByRole("status", { name: "New inventory notification" }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open World Map" }));
+    expect(
+      screen.queryByRole("status", { name: "New world map notification" }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Monster Bestiary" }),
+    );
+    expect(
+      screen.queryByRole("status", { name: "New bestiary notification" }),
+    ).not.toBeInTheDocument();
   });
 });

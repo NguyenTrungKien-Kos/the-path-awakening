@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { CrownIcon, MessageSquareIcon, SparklesIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { saveCheckpointAction } from "@/app/actions/gameplay-actions";
 import {
@@ -60,7 +59,6 @@ import {
 } from "@/components/game/vn-dialogue-modal";
 import { WorldMapPanel } from "@/components/game/world-map-panel";
 import {
-  GameButton,
   GamePanel,
   GameRibbonTitle,
   GameStatBar,
@@ -275,14 +273,15 @@ export function GameShell({
   const [activeShopNpc, setActiveShopNpc] = React.useState<
     "bloomer" | "orin" | null
   >(null);
-  const [nearbyTarget, setNearbyTarget] =
-    React.useState<NearbyInteractionTarget | null>(null);
   const [collectedObjectKeys, setCollectedObjectKeys] = React.useState<string[]>(
     [],
   );
-  const [actionFeedback, setActionFeedback] = React.useState<string | null>(
-    null,
-  );
+  const [notifications, setNotifications] = React.useState({
+    quest: false,
+    inventory: false,
+    map: false,
+    bestiary: false,
+  });
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
   const [activeBoss, setActiveBoss] =
@@ -291,6 +290,12 @@ export function GameShell({
     GameCanvasSyncPatch | undefined
   >(undefined);
 
+  const questsRef = React.useRef(quests);
+  React.useEffect(() => {
+    questsRef.current = quests;
+  }, [quests]);
+  const visitedMapsRef = React.useRef(new Set([initialSave.currentMap]));
+  const seenBestiarySlugsRef = React.useRef(new Set<string>());
   const chapterBannerShownRef = React.useRef(
     isNewRegionUnlocked(initialSave.level, initialSave.isWorldPurified),
   );
@@ -481,6 +486,36 @@ export function GameShell({
     [flushAutoSave],
   );
 
+  const pushNotifications = React.useCallback(
+    (
+      patch: Partial<
+        Record<"quest" | "inventory" | "map" | "bestiary", boolean>
+      >,
+    ) => {
+      setNotifications((prev) => {
+        const nextQuest = patch.quest ?? prev.quest;
+        const nextInventory = patch.inventory ?? prev.inventory;
+        const nextMap = patch.map ?? prev.map;
+        const nextBestiary = patch.bestiary ?? prev.bestiary;
+        if (
+          nextQuest === prev.quest &&
+          nextInventory === prev.inventory &&
+          nextMap === prev.map &&
+          nextBestiary === prev.bestiary
+        ) {
+          return prev;
+        }
+        return {
+          quest: nextQuest,
+          inventory: nextInventory,
+          map: nextMap,
+          bestiary: nextBestiary,
+        };
+      });
+    },
+    [],
+  );
+
   const handleHudUpdate = React.useCallback(
     (snapshot: GameHudSnapshot) => {
       const prev = latestPosRef.current;
@@ -518,8 +553,23 @@ export function GameShell({
       setActiveBoss(snapshot.activeBoss);
 
       // Unlock eligible SIDE quests / MQ7 in client UI immediately on level-up
+      const mq6Completed = questsRef.current.some(
+        (q) => q.code === "MQ6" && q.status === "COMPLETED",
+      );
+      const unlocksOnLevel = questsRef.current.some(
+        (q) =>
+          q.status === "LOCKED" &&
+          ((q.type === "SIDE" && snapshot.level >= q.minLevel) ||
+            (q.code === "MQ7" &&
+              mq6Completed &&
+              snapshot.level >= MQ7_MIN_LEVEL)),
+      );
+      if (unlocksOnLevel) {
+        pushNotifications({ quest: true });
+      }
+
       setQuests((prevQuests) => {
-        const mq6Completed = prevQuests.some(
+        const mq6Done = prevQuests.some(
           (q) => q.code === "MQ6" && q.status === "COMPLETED",
         );
         let changed = false;
@@ -531,7 +581,7 @@ export function GameShell({
           }
           if (
             q.code === "MQ7" &&
-            mq6Completed &&
+            mq6Done &&
             snapshot.level >= MQ7_MIN_LEVEL
           ) {
             changed = true;
@@ -548,19 +598,24 @@ export function GameShell({
       ) {
         chapterBannerShownRef.current = true;
         setShowChapterComplete(true);
+        pushNotifications({ map: true });
       }
 
       if (snapshot.currentMapId !== lastMapRef.current) {
         lastMapRef.current = snapshot.currentMapId;
         changeVersionRef.current += 1;
         setCollectedObjectKeys([]);
+        if (!visitedMapsRef.current.has(snapshot.currentMapId)) {
+          visitedMapsRef.current.add(snapshot.currentMapId);
+          pushNotifications({ map: true });
+        }
         void flushAutoSave();
       } else if (snapshotChanged) {
         changeVersionRef.current += 1;
         scheduleAutoSave(AUTO_SAVE_DEBOUNCE_MS);
       }
     },
-    [flushAutoSave, player.isWorldPurified, scheduleAutoSave],
+    [flushAutoSave, player.isWorldPurified, pushNotifications, scheduleAutoSave],
   );
 
   const openNpcDialogue = React.useCallback(
@@ -606,6 +661,7 @@ export function GameShell({
               : q;
           }),
         );
+        pushNotifications({ quest: true });
       }
 
       if (grantedItem) {
@@ -620,9 +676,10 @@ export function GameShell({
             grantedItem.quantity,
           );
         });
+        pushNotifications({ inventory: true });
       }
     },
-    [],
+    [pushNotifications],
   );
 
   const handleInteractTarget = React.useCallback(
@@ -640,7 +697,6 @@ export function GameShell({
         quests,
         hasEmptyFlask,
       );
-      setActionFeedback(outcome.feedbackMessage);
 
       if (outcome.consumeObjectNode && target.kind === "quest-object") {
         setCollectedObjectKeys((prev) =>
@@ -658,16 +714,30 @@ export function GameShell({
         if (res.ok) {
           syncQuestUpdatesFromServer(res.updatedQuests, res.grantedItem);
         } else {
-          setActionFeedback(res.error);
+          pushNotifications({ quest: true });
         }
+      } else {
+        pushNotifications({ quest: true });
       }
     },
-    [initialSave.id, inventory, openNpcDialogue, quests, syncQuestUpdatesFromServer],
+    [
+      initialSave.id,
+      inventory,
+      openNpcDialogue,
+      pushNotifications,
+      quests,
+      syncQuestUpdatesFromServer,
+    ],
   );
 
   const handleMonstersDefeated = React.useCallback(
     async (events: DefeatedMonsterEvent[]) => {
       for (const defeated of events) {
+        if (!seenBestiarySlugsRef.current.has(defeated.slug) || defeated.isBoss) {
+          seenBestiarySlugsRef.current.add(defeated.slug);
+          pushNotifications({ bestiary: true });
+        }
+
         const hasKillOrBossQuest = quests.some(
           (q) =>
             q.status === "IN_PROGRESS" &&
@@ -731,7 +801,13 @@ export function GameShell({
         scheduleAutoSave(AUTO_SAVE_MONSTER_DEBOUNCE_MS);
       }
     },
-    [initialSave.id, quests, scheduleAutoSave, syncQuestUpdatesFromServer],
+    [
+      initialSave.id,
+      pushNotifications,
+      quests,
+      scheduleAutoSave,
+      syncQuestUpdatesFromServer,
+    ],
   );
 
   const handleDialogueComplete = React.useCallback(async () => {
@@ -754,7 +830,7 @@ export function GameShell({
         npcCode,
       });
       if (!res.ok) {
-        setActionFeedback(res.error);
+        pushNotifications({ quest: true });
         return;
       }
 
@@ -767,7 +843,10 @@ export function GameShell({
         const grantedSlug = res.grantedItemSlug;
         setInventory((prev) => applyInventoryItemDelta(prev, grantedSlug, 1));
       }
-      setActionFeedback(`Accepted quest ${res.questCode}!`);
+      pushNotifications({
+        quest: true,
+        ...(res.grantedItemSlug ? { inventory: true } : {}),
+      });
       return;
     }
 
@@ -776,15 +855,17 @@ export function GameShell({
         saveSlotId: initialSave.id,
       });
       if (!res.ok) {
-        setActionFeedback(res.error);
+        pushNotifications({ quest: true });
         return;
       }
       if (!res.alreadyDelivered) {
         setInventory((prev) =>
           applyInventoryItemDelta(prev, "phantomite-crystal", -1),
         );
+        pushNotifications({ quest: true, inventory: true });
+      } else {
+        pushNotifications({ quest: true });
       }
-      setActionFeedback(res.message);
       return;
     }
 
@@ -795,7 +876,7 @@ export function GameShell({
         npcCode,
       });
       if (!res.ok) {
-        setActionFeedback(res.error);
+        pushNotifications({ quest: true });
         return;
       }
 
@@ -882,22 +963,27 @@ export function GameShell({
         ...getEquippedCombatBonuses(nextInventory),
       });
 
-      if (res.newRegionMessage) {
-        setActionFeedback(res.newRegionMessage);
-      } else if (res.forgedWeapon) {
-        setActionFeedback(
-          `Purified the crystal and forged the Pathway Blade (${res.forgedWeapon.infusedPathway})!`,
-        );
-      } else {
-        setActionFeedback(`Completed quest ${res.questCode}!`);
-      }
+      pushNotifications({
+        quest: true,
+        ...(res.rewardItems.length > 0 || res.forgedWeapon
+          ? { inventory: true }
+          : {}),
+        ...(res.newRegionMessage || res.newRegionUnlocked ? { map: true } : {}),
+      });
 
       if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
         chapterBannerShownRef.current = true;
         setShowChapterComplete(true);
       }
     }
-  }, [activeDialogue, initialSave.id, inventory, player.pathway, pushCanvasPatch]);
+  }, [
+    activeDialogue,
+    initialSave.id,
+    inventory,
+    player.pathway,
+    pushCanvasPatch,
+    pushNotifications,
+  ]);
 
   const handlePathwayAwakened = (pathway: ActivePathway) => {
     setActivePanel("none");
@@ -909,6 +995,7 @@ export function GameShell({
           : q,
       ),
     );
+    pushNotifications({ quest: true });
     pushCanvasPatch({ pathway });
 
     const awakenKey = `pathway_awaken_${pathway.toLowerCase()}`;
@@ -972,6 +1059,7 @@ export function GameShell({
         },
       ];
     });
+    pushNotifications({ inventory: true });
   };
 
   const handleItemToggled = (result: {
@@ -1071,6 +1159,10 @@ export function GameShell({
       ...prev,
       currentMap: targetMap,
     }));
+    if (!visitedMapsRef.current.has(targetMap)) {
+      visitedMapsRef.current.add(targetMap);
+      pushNotifications({ map: true });
+    }
     pushCanvasPatch({
       currentMap: targetMap,
     });
@@ -1101,6 +1193,18 @@ export function GameShell({
       ...prev,
       ...stats,
     }));
+    const mq6Done = questsRef.current.some(
+      (q) => q.code === "MQ6" && q.status === "COMPLETED",
+    );
+    const unlocksQuest = questsRef.current.some(
+      (q) =>
+        q.status === "LOCKED" &&
+        ((q.type === "SIDE" && stats.level >= q.minLevel) ||
+          (q.code === "MQ7" && mq6Done && stats.level >= MQ7_MIN_LEVEL)),
+    );
+    if (unlocksQuest) {
+      pushNotifications({ quest: true });
+    }
     setQuests((prev) => {
       const mq6Completed = prev.some(
         (q) => q.code === "MQ6" && q.status === "COMPLETED",
@@ -1144,10 +1248,6 @@ export function GameShell({
   }, [activeShopNpc, shopItems]);
 
   const isDead = player.hp <= 0;
-  const chapterCompleted = isNewRegionUnlocked(
-    player.level,
-    player.isWorldPurified,
-  );
   const isPaused =
     isDead ||
     showChapterComplete ||
@@ -1229,7 +1329,6 @@ export function GameShell({
         onMonstersDefeated={(events) => {
           void handleMonstersDefeated(events);
         }}
-        onNearbyTargetChange={setNearbyTarget}
         onInteractTarget={(target) => {
           void handleInteractTarget(target);
         }}
@@ -1250,11 +1349,27 @@ export function GameShell({
           coin={player.coin}
           currentMapId={player.currentMap}
           activeQuestCount={activeQuestCount}
+          hasQuestNotification={notifications.quest}
+          hasInventoryNotification={notifications.inventory}
+          hasMapNotification={notifications.map}
+          hasBestiaryNotification={notifications.bestiary}
           isMuted={isMuted}
-          onOpenQuest={() => setActivePanel("quest")}
-          onOpenInventory={() => setActivePanel("inventory")}
-          onOpenMap={() => setActivePanel("map")}
-          onOpenBestiary={() => setActivePanel("bestiary")}
+          onOpenQuest={() => {
+            pushNotifications({ quest: false });
+            setActivePanel("quest");
+          }}
+          onOpenInventory={() => {
+            pushNotifications({ inventory: false });
+            setActivePanel("inventory");
+          }}
+          onOpenMap={() => {
+            pushNotifications({ map: false });
+            setActivePanel("map");
+          }}
+          onOpenBestiary={() => {
+            pushNotifications({ bestiary: false });
+            setActivePanel("bestiary");
+          }}
           onToggleMute={() => setIsMuted((prev) => !prev)}
           onBeforeExit={handleExitToSaves}
         />
@@ -1297,82 +1412,10 @@ export function GameShell({
         </div>
       )}
 
-      {/* Bottom Action Prompt Overlay */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 flex items-end justify-between gap-3">
-        <div className="pointer-events-auto flex max-w-[66%] flex-col items-start gap-1.5">
-          <GamePanel
-            variant="wood-table"
-            scale="sm"
-            className="drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              {nearbyTarget ? (
-                <GameButton
-                  type="button"
-                  variant="blue"
-                  size="big"
-                  onClick={() => void handleInteractTarget(nearbyTarget)}
-                  icon={<MessageSquareIcon aria-hidden="true" className="size-4" />}
-                  className="min-h-10 text-xs tracking-wide"
-                >
-                  <span>
-                    {nearbyTarget.kind === "npc"
-                      ? `[E] Talk to ${nearbyTarget.displayName}`
-                      : `[E] ${nearbyTarget.label}`}
-                  </span>
-                </GameButton>
-              ) : (
-                <span className="text-xs text-[#f6ecd7]/90">
-                  Approach an NPC, Luna&apos;s Cat, Herb, Ironwood, or Sacred Spring and press{" "}
-                  <kbd className="rounded border border-amber-300/45 bg-black/50 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-200">
-                    E
-                  </kbd>{" "}
-                  to interact.
-                </span>
-              )}
-
-              {player.pathway === "NONE" && (
-                <GameButton
-                  type="button"
-                  variant="red"
-                  size="big"
-                  onClick={() => setActivePanel("pathway")}
-                  icon={<SparklesIcon aria-hidden="true" className="size-4 text-amber-200" />}
-                  className="min-h-10 text-xs tracking-wide"
-                >
-                  <span>Awaken Pathway Spark</span>
-                </GameButton>
-              )}
-
-              {chapterCompleted && (
-                <GameButton
-                  type="button"
-                  variant="blue"
-                  size="big"
-                  onClick={() => setShowChapterComplete(true)}
-                  icon={<CrownIcon aria-hidden="true" className="size-4 text-amber-200" />}
-                  className="min-h-10 text-xs tracking-wide"
-                >
-                  <span>Chapter I Complete</span>
-                </GameButton>
-              )}
-
-              {actionFeedback && (
-                <GameRibbonTitle
-                  color="yellow"
-                  size="tag"
-                  as="span"
-                  className="max-w-xs truncate text-xs"
-                >
-                  {actionFeedback}
-                </GameRibbonTitle>
-              )}
-            </div>
-          </GamePanel>
-        </div>
-
-        {isGameMaster && (
-          <div className="pointer-events-auto flex flex-col items-end gap-2">
+      {/* Bottom-Right GM Overlay */}
+      {isGameMaster && (
+        <div className="pointer-events-none absolute right-3 bottom-2.5 z-20 flex flex-col items-end gap-2">
+          <div className="pointer-events-auto">
             <GmIngameBar
               embedded={true}
               saveSlotId={player.id}
@@ -1382,8 +1425,8 @@ export function GameShell({
               onLevelAdjusted={handleGmLevelAdjusted}
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Modals & Panels */}
       {activeDialogue && (
