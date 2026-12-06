@@ -205,138 +205,57 @@ export function DynamicCharacterPreview({
         className,
       )}
     >
-      <svg
-        viewBox="0 0 24 24"
+      <div
         role="img"
         aria-label={ariaLabel}
         data-empty="false"
         data-armor={equippedArmorSlug ?? "none"}
         data-weapon={equippedWeaponSlug ?? "none"}
         data-pathway={pathway}
-        shapeRendering="crispEdges"
-        className="pixel-art h-[90%] w-[90%]"
+        className="relative flex h-[90%] w-[90%] items-center justify-center"
       >
-        {/* Subtle Pathway aura sparks when awakened */}
         {auraColor && (
-          <g opacity={0.75}>
-            <rect x={3} y={4} width={1} height={1} fill={auraColor} />
-            <rect x={20} y={5} width={1} height={1} fill={auraColor} />
-            <rect x={2} y={13} width={1} height={1} fill={auraColor} />
-            <rect x={21} y={12} width={1} height={1} fill={auraColor} />
-            <rect x={5} y={19} width={1} height={1} fill={auraColor} />
-            <rect x={18} y={19} width={1} height={1} fill={auraColor} />
-          </g>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-1 rounded-full opacity-35 blur-sm"
+            style={{ backgroundColor: auraColor }}
+          />
         )}
 
-        {/* Base character silhouette outline & head */}
-        <g>
-          {/* Head outline */}
-          <rect x={8} y={1} width={8} height={1} fill="#0b0c14" />
-          <rect x={7} y={2} width={10} height={1} fill="#0b0c14" />
-          <rect x={6} y={3} width={12} height={4} fill="#0b0c14" />
-          <rect x={7} y={7} width={10} height={1} fill="#0b0c14" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/sprites/player/preview.png"
+          alt=""
+          aria-hidden="true"
+          width={80}
+          height={80}
+          className="ts-pixelated relative z-10 h-[86%] w-[86%] object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+        />
 
-          {/* Hair */}
-          <rect x={8} y={2} width={8} height={1} fill="#6b472f" />
-          <rect x={7} y={3} width={10} height={1} fill="#6b472f" />
-          <rect x={7} y={4} width={2} height={3} fill="#4a3222" />
-          <rect x={15} y={4} width={2} height={3} fill="#4a3222" />
-
-          {/* Face & eyes */}
-          <rect x={9} y={4} width={6} height={3} fill="#e6b89c" />
-          <rect x={8} y={5} width={8} height={2} fill="#e6b89c" />
-          <rect x={9} y={5} width={2} height={1} fill="#1f2438" />
-          <rect x={13} y={5} width={2} height={1} fill="#1f2438" />
-          <rect x={9} y={7} width={6} height={1} fill="#c89678" />
-        </g>
-
-        {/* Torso & Legs: Unarmored vs Equipped Armor */}
         {armor ? (
-          <g data-testid="character-armor-layer">
-            {/* Cloak / Mantle behind shoulders */}
-            <rect x={7} y={8} width={10} height={1} fill="#0b0c14" />
-            <rect x={6} y={9} width={12} height={5} fill="#0b0c14" />
-            <rect x={5} y={10} width={14} height={4} fill="#0b0c14" />
-
-            <rect x={8} y={9} width={8} height={1} fill={armor.cloakHighlight} />
-            <rect x={6} y={10} width={2} height={4} fill={armor.cloak} />
-            <rect x={16} y={10} width={2} height={4} fill={armor.cloak} />
-
-            {/* Heavy pauldrons for guardian-plate / leather-armor */}
-            {equippedArmorSlug === "guardian-plate" && (
-              <>
-                <rect x={4} y={9} width={3} height={3} fill={armor.highlight} />
-                <rect x={17} y={9} width={3} height={3} fill={armor.highlight} />
-                <rect x={5} y={10} width={1} height={1} fill={armor.trim} />
-                <rect x={18} y={10} width={1} height={1} fill={armor.trim} />
-              </>
-            )}
-            {equippedArmorSlug === "leather-armor" && (
-              <>
-                <rect x={5} y={9} width={2} height={2} fill={armor.highlight} />
-                <rect x={17} y={9} width={2} height={2} fill={armor.highlight} />
-                <rect x={6} y={10} width={1} height={1} fill={armor.trim} />
-                <rect x={17} y={10} width={1} height={1} fill={armor.trim} />
-              </>
-            )}
-
-            {/* Armored chest & belt */}
-            <rect x={8} y={10} width={8} height={5} fill={armor.main} />
-            <rect x={9} y={10} width={6} height={2} fill={armor.highlight} />
-            <rect x={8} y={12} width={8} height={1} fill={armor.trim} />
-
-            {/* Hands */}
-            <rect x={5} y={14} width={2} height={2} fill="#e6b89c" />
-            <rect x={17} y={14} width={2} height={2} fill="#e6b89c" />
-
-            {/* Armored trousers & boots */}
-            <rect x={8} y={15} width={8} height={2} fill="#0b0c14" />
-            <rect x={9} y={15} width={2} height={3} fill={armor.main} />
-            <rect x={13} y={15} width={2} height={3} fill={armor.main} />
-            <rect x={8} y={17} width={4} height={3} fill="#0b0c14" />
-            <rect x={12} y={17} width={4} height={3} fill="#0b0c14" />
-            <rect x={9} y={18} width={2} height={1} fill="#3b281e" />
-            <rect x={13} y={18} width={2} height={1} fill="#3b281e" />
-          </g>
+          <span
+            data-testid="character-armor-layer"
+            aria-hidden="true"
+            className="absolute bottom-0.5 left-0.5 z-20 size-2.5 rounded-xs border border-black/70"
+            style={{ backgroundColor: armor.highlight }}
+          />
         ) : (
-          <g data-testid="character-unarmored-layer">
-            {/* Simple unarmored cloth shirt & bare arms */}
-            <rect x={7} y={8} width={10} height={1} fill="#0b0c14" />
-            <rect x={6} y={9} width={12} height={6} fill="#0b0c14" />
-
-            {/* Bare shoulders/arms */}
-            <rect x={6} y={10} width={2} height={5} fill="#e6b89c" />
-            <rect x={16} y={10} width={2} height={5} fill="#e6b89c" />
-
-            {/* Plain linen shirt */}
-            <rect x={8} y={9} width={8} height={5} fill="#a89882" />
-            <rect x={9} y={9} width={6} height={2} fill="#c4b59e" />
-            <rect x={8} y={14} width={8} height={1} fill="#5c4938" />
-
-            {/* Simple dark trousers & bare/sandal feet */}
-            <rect x={8} y={15} width={8} height={2} fill="#0b0c14" />
-            <rect x={9} y={15} width={2} height={3} fill="#3a3f52" />
-            <rect x={13} y={15} width={2} height={3} fill="#3a3f52" />
-            <rect x={8} y={17} width={4} height={3} fill="#0b0c14" />
-            <rect x={12} y={17} width={4} height={3} fill="#0b0c14" />
-            <rect x={9} y={18} width={2} height={1} fill="#5c3d2e" />
-            <rect x={13} y={18} width={2} height={1} fill="#5c3d2e" />
-          </g>
+          <span
+            data-testid="character-unarmored-layer"
+            aria-hidden="true"
+            className="absolute bottom-0.5 left-0.5 z-20 size-2 rounded-xs border border-black/50 bg-[#a89882]"
+          />
         )}
 
-        {/* Equipped Weapon held on right hand */}
         {weapon && (
-          <g data-testid="character-weapon-layer">
-            {/* Diagonal sword held upward-right */}
-            <rect x={18} y={13} width={2} height={2} fill={weapon.hilt} />
-            <rect x={19} y={12} width={1} height={1} fill={weapon.hilt} />
-            <rect x={20} y={11} width={1} height={1} fill={weapon.blade} />
-            <rect x={20} y={10} width={2} height={1} fill={weapon.blade} />
-            <rect x={21} y={9} width={2} height={1} fill={pathwayBladeGlow} />
-            <rect x={22} y={8} width={1} height={1} fill={pathwayBladeGlow} />
-          </g>
+          <span
+            data-testid="character-weapon-layer"
+            aria-hidden="true"
+            className="absolute right-0.5 bottom-0.5 z-20 size-2.5 rounded-xs border border-black/70"
+            style={{ backgroundColor: pathwayBladeGlow }}
+          />
         )}
-      </svg>
+      </div>
     </div>
   );
 }

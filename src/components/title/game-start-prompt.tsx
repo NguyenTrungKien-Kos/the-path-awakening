@@ -3,7 +3,12 @@
 import * as React from "react";
 import { ArrowLeftIcon } from "lucide-react";
 import { ParchmentScroll } from "@/components/title/parchment-scroll";
-import { GameButton, GameRibbonTitle } from "@/components/ui/tiny-swords";
+import {
+  GameButton,
+  GameRibbonTitle,
+  GameSlotFrame,
+  resolveTinySwordsAvatar,
+} from "@/components/ui/tiny-swords";
 
 export interface GameStartPromptProps {
   slotLabel: string;
@@ -46,6 +51,19 @@ export function GameStartPrompt({
         <GameRibbonTitle color="yellow" size="small" as="h2">
           {slotLabel}
         </GameRibbonTitle>
+
+        {!isEmpty && (
+          <GameSlotFrame variant="banner" size="md" className="size-16 p-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={resolveTinySwordsAvatar("player")}
+              alt={`${characterName?.trim() || "Blue Warrior"} portrait`}
+              width={52}
+              height={52}
+              className="ts-pixelated size-13 object-contain"
+            />
+          </GameSlotFrame>
+        )}
 
         <p className="text-xs font-semibold text-[#3e2712] sm:text-sm">
           {subtitle}

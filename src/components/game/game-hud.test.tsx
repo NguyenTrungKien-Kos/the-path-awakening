@@ -33,6 +33,10 @@ describe("GameHud", () => {
     );
 
     expect(screen.getByText("Kael")).toBeInTheDocument();
+    expect(screen.getByAltText("Kael portrait")).toHaveAttribute(
+      "src",
+      "/assets/ui/tiny-swords/avatars/avatar-01.png",
+    );
     expect(screen.getByText("Guardian of Shivering Candle")).toBeInTheDocument();
     expect(screen.getByText("Lv.15")).toBeInTheDocument();
     expect(screen.getByText("Flamus")).toBeInTheDocument();

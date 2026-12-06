@@ -62,6 +62,11 @@ describe("2D world simulation engine", () => {
     expect(sim.player.x).toBeGreaterThan(startX);
     expect(sim.player.y).toBe(startY);
     expect(sim.player.facing).toBe("right");
+    expect(sim.player.facingX).toBe(1);
+    expect(sim.player.isMoving).toBe(true);
+
+    stepWorldSimulation(sim, IDLE_INPUT, 0.05);
+    expect(sim.player.isMoving).toBe(false);
 
     // Push diagonally against top village wall (row 0 is solid, row 1 is walkable at y=16)
     sim.player.x = 120;
@@ -76,7 +81,8 @@ describe("2D world simulation engine", () => {
     const world = loadWorld();
     const sim = createWorldSimulation(world, makeBasePlayer({ mana: 60 }));
 
-    // Sword slash (J) -> 0 Mana cost
+    // Sword slash (J) -> 0 Mana cost & toggles combo step
+    const initialCombo = sim.player.attackComboStep;
     const slashStep = stepWorldSimulation(
       sim,
       { ...IDLE_INPUT, attackPressed: true },
@@ -84,6 +90,7 @@ describe("2D world simulation engine", () => {
     );
     expect(slashStep.sounds).toContain("slash");
     expect(sim.player.swingTimer).toBeGreaterThan(0);
+    expect(sim.player.attackComboStep).not.toBe(initialCombo);
     expect(sim.player.mana).toBeGreaterThanOrEqual(60);
 
     // Dash (Space) -> 12 Mana cost (60 -> ~48)

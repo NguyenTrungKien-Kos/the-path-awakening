@@ -320,19 +320,26 @@ function renderWorldFrame(
     }
   }
 
-  // 7. Player
-  const isSwinging = sim.player.swingTimer > 0;
-  const playerSpriteKey: SpriteKey = isSwinging
-    ? `player-swing-${sim.player.facing}`
-    : `player-${sim.player.facing}`;
-  sprites.drawSprite(
+  // 7. Player (Tiny Swords Blue Warrior animated sheet with procedural fallback)
+  const drewAnimatedPlayer = animatedSprites.drawAnimatedPlayer(
     ctx,
-    playerSpriteKey,
-    sim.player.x - 5,
-    sim.player.y - 8,
-    24,
-    24,
+    sim.player,
+    sim.elapsedTime,
   );
+  if (!drewAnimatedPlayer) {
+    const isSwinging = sim.player.swingTimer > 0;
+    const playerSpriteKey: SpriteKey = isSwinging
+      ? `player-swing-${sim.player.facing}`
+      : `player-${sim.player.facing}`;
+    sprites.drawSprite(
+      ctx,
+      playerSpriteKey,
+      sim.player.x - 5,
+      sim.player.y - 8,
+      24,
+      24,
+    );
+  }
 
   // 8. Player Projectiles & Enemy Phantomite Beams
   for (const proj of sim.projectiles) {

@@ -1,7 +1,12 @@
 import type { SpriteKey } from "@/lib/game/assets/manifest";
 import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
+import {
+  PLAYER_SWING_DURATION_SECONDS,
+  type PlayerSimulationState,
+} from "@/lib/game/engine/world-simulation";
 
 export type MonsterAnimState = "idle" | "walk" | "attack" | "hurt" | "death";
+export type PlayerAnimState = "idle" | "walk" | "attack1" | "attack2" | "guard";
 
 export interface SpriteSheetClip {
   path: string;
@@ -128,8 +133,111 @@ export const ANIMATED_MONSTER_SHEETS: Readonly<
   "monster-goblin-stalker": createOrcSheetSet("/assets/sprites/orc-stalker"),
 };
 
+export const PLAYER_SHEET_SET: {
+  destWidth: number;
+  destHeight: number;
+  footAnchorRatio: number;
+  clips: Readonly<Record<PlayerAnimState, SpriteSheetClip>>;
+} = {
+  destWidth: 42,
+  destHeight: 42,
+  footAnchorRatio: 105 / 136,
+  clips: {
+    idle: {
+      path: "/assets/sprites/player/idle.png",
+      frameCount: 8,
+      frameWidth: 192,
+      frameHeight: 192,
+      cropX: 32,
+      cropY: 32,
+      cropWidth: 136,
+      cropHeight: 136,
+      fps: 8,
+    },
+    walk: {
+      path: "/assets/sprites/player/walk.png",
+      frameCount: 6,
+      frameWidth: 192,
+      frameHeight: 192,
+      cropX: 32,
+      cropY: 32,
+      cropWidth: 136,
+      cropHeight: 136,
+      fps: 12,
+    },
+    attack1: {
+      path: "/assets/sprites/player/attack1.png",
+      frameCount: 4,
+      frameWidth: 192,
+      frameHeight: 192,
+      cropX: 32,
+      cropY: 32,
+      cropWidth: 136,
+      cropHeight: 136,
+      fps: 18,
+    },
+    attack2: {
+      path: "/assets/sprites/player/attack2.png",
+      frameCount: 4,
+      frameWidth: 192,
+      frameHeight: 192,
+      cropX: 32,
+      cropY: 32,
+      cropWidth: 136,
+      cropHeight: 136,
+      fps: 18,
+    },
+    guard: {
+      path: "/assets/sprites/player/guard.png",
+      frameCount: 6,
+      frameWidth: 192,
+      frameHeight: 192,
+      cropX: 32,
+      cropY: 32,
+      cropWidth: 136,
+      cropHeight: 136,
+      fps: 10,
+    },
+  },
+};
+
 export const MONSTER_ATTACK_ANIM_SECONDS = 0.42;
 export const MONSTER_HURT_ANIM_SECONDS = 0.14;
+
+/**
+ * Resolves the current animation clip state and frame index for the Blue Warrior player.
+ */
+export function resolvePlayerAnimationFrame(
+  player: Pick<
+    PlayerSimulationState,
+    "swingTimer" | "attackComboStep" | "dashTimer" | "isMoving"
+  >,
+  elapsedTime: number,
+): { state: PlayerAnimState; frameIndex: number } {
+  if (player.swingTimer > 0) {
+    const state: PlayerAnimState =
+      player.attackComboStep === 1 ? "attack2" : "attack1";
+    const clip = PLAYER_SHEET_SET.clips[state];
+    const progress =
+      1 -
+      Math.min(1, Math.max(0, player.swingTimer / PLAYER_SWING_DURATION_SECONDS));
+    return {
+      state,
+      frameIndex: Math.min(clip.frameCount - 1, Math.floor(progress * clip.frameCount)),
+    };
+  }
+
+  if (player.dashTimer > 0) {
+    const clip = PLAYER_SHEET_SET.clips.walk;
+    const frameIndex = Math.floor(Math.max(0, elapsedTime) * clip.fps * 1.8) % clip.frameCount;
+    return { state: "walk", frameIndex };
+  }
+
+  const state: PlayerAnimState = player.isMoving ? "walk" : "idle";
+  const clip = PLAYER_SHEET_SET.clips[state];
+  const frameIndex = Math.floor(Math.max(0, elapsedTime) * clip.fps) % clip.frameCount;
+  return { state, frameIndex };
+}
 
 /**
  * Resolves the current animation clip state and frame index for a monster instance.
@@ -184,6 +292,11 @@ function loadImageElement(src: string): Promise<HTMLImageElement | null> {
 
 export interface AnimatedSpriteRenderer {
   preloadAll: () => Promise<void>;
+  drawAnimatedPlayer: (
+    ctx: CanvasRenderingContext2D,
+    player: PlayerSimulationState,
+    elapsedTime: number,
+  ) => boolean;
   drawAnimatedMonster: (
     ctx: CanvasRenderingContext2D,
     monster: MonsterInstance,
@@ -210,6 +323,9 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
 
   async function preloadAll(): Promise<void> {
     const paths = new Set<string>();
+    for (const clip of Object.values(PLAYER_SHEET_SET.clips)) {
+      paths.add(clip.path);
+    }
     for (const set of Object.values(ANIMATED_MONSTER_SHEETS)) {
       if (!set) continue;
       for (const clip of Object.values(set.clips)) {
@@ -274,6 +390,41 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
       );
     }
     ctx.restore();
+  }
+
+  function drawAnimatedPlayer(
+    ctx: CanvasRenderingContext2D,
+    player: PlayerSimulationState,
+    elapsedTime: number,
+  ): boolean {
+    const { state, frameIndex } = resolvePlayerAnimationFrame(
+      player,
+      elapsedTime,
+    );
+    const clip = PLAYER_SHEET_SET.clips[state];
+    const img = imageCache.get(clip.path);
+    if (!img) return false;
+
+    const drawX = Math.floor(player.x + (player.width - PLAYER_SHEET_SET.destWidth) / 2);
+    const drawY = Math.floor(
+      player.y +
+        player.height -
+        PLAYER_SHEET_SET.destHeight * PLAYER_SHEET_SET.footAnchorRatio +
+        1,
+    );
+
+    drawCroppedFrame(
+      ctx,
+      img,
+      clip,
+      frameIndex,
+      drawX,
+      drawY,
+      PLAYER_SHEET_SET.destWidth,
+      PLAYER_SHEET_SET.destHeight,
+      player.facingX,
+    );
+    return true;
   }
 
   function drawAnimatedMonster(
@@ -363,6 +514,7 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
 
   return {
     preloadAll,
+    drawAnimatedPlayer,
     drawAnimatedMonster,
     drawMonsterDeathEffect,
   };

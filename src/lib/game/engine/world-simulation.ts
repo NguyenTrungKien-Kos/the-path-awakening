@@ -76,6 +76,9 @@ export interface PlayerSimulationState {
   width: number;
   height: number;
   facing: FacingDirection;
+  facingX: 1 | -1;
+  isMoving: boolean;
+  attackComboStep: 0 | 1;
   dashTimer: number;
   dashCooldown: number;
   dashVx: number;
@@ -257,6 +260,9 @@ export function createWorldSimulation(
       width: PLAYER_HITBOX_SIZE,
       height: PLAYER_HITBOX_SIZE,
       facing: "down",
+      facingX: 1,
+      isMoving: false,
+      attackComboStep: 0,
       dashTimer: 0,
       dashCooldown: 0,
       dashVx: 0,
@@ -639,6 +645,7 @@ export function stepWorldSimulation(
 
   const player = state.player;
   if (player.hp <= 0) {
+    player.isMoving = false;
     return {
       sounds,
       pickedCoins,
@@ -652,6 +659,7 @@ export function stepWorldSimulation(
 
   const currentMap = state.world.mapsById[state.currentMapId];
   if (!currentMap) {
+    player.isMoving = false;
     return {
       sounds,
       pickedCoins,
@@ -674,6 +682,11 @@ export function stepWorldSimulation(
 
   const { vx, vy, facing } = resolveFacingFromInput(input, player.facing);
   player.facing = facing;
+  if (input.left && !input.right) {
+    player.facingX = -1;
+  } else if (input.right && !input.left) {
+    player.facingX = 1;
+  }
 
   const combatStats = getPlayerCombatStats(player);
 
@@ -720,6 +733,9 @@ export function stepWorldSimulation(
     );
     player.x = moved.x;
     player.y = moved.y;
+    player.isMoving = true;
+  } else {
+    player.isMoving = false;
   }
 
   const playerCenterX = player.x + player.width / 2;
@@ -731,6 +747,7 @@ export function stepWorldSimulation(
     player.mana = slash.nextMana;
     player.swingTimer = PLAYER_SWING_DURATION_SECONDS;
     player.swingCooldown = BASIC_ATTACK_COOLDOWN_SECONDS;
+    player.attackComboStep = player.attackComboStep === 0 ? 1 : 0;
     sounds.push("slash");
 
     const [fx, fy] = FACING_VECTORS[player.facing];

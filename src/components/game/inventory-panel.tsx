@@ -26,6 +26,7 @@ import {
   GamePanel,
   GameRibbonTitle,
   GameSlotFrame,
+  resolveTinySwordsAvatar,
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
@@ -249,12 +250,28 @@ function InventoryPanelBody({
         <div className="space-y-4">
           <DialogHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <DialogTitle asChild>
-                <GameRibbonTitle color="yellow" size="small" as="h2">
-                  <BackpackIcon aria-hidden="true" className="mr-1.5 size-4" />
-                  <span>Equipment &amp; Inventory — {characterName}</span>
-                </GameRibbonTitle>
-              </DialogTitle>
+              <div className="flex items-center gap-2.5">
+                <GameSlotFrame
+                  variant="banner"
+                  size="sm"
+                  className="size-10 shrink-0 p-0.5"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={resolveTinySwordsAvatar("player")}
+                    alt={`${characterName} avatar`}
+                    width={32}
+                    height={32}
+                    className="ts-pixelated size-8 object-contain"
+                  />
+                </GameSlotFrame>
+                <DialogTitle asChild>
+                  <GameRibbonTitle color="yellow" size="small" as="h2">
+                    <BackpackIcon aria-hidden="true" className="mr-1.5 size-4" />
+                    <span>Equipment &amp; Inventory — {characterName}</span>
+                  </GameRibbonTitle>
+                </DialogTitle>
+              </div>
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
                 <GameRibbonTitle color="black" size="tag" as="span">
                   Lv.{level}

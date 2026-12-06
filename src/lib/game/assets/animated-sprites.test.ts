@@ -6,9 +6,15 @@ import {
   createAnimatedSpriteRenderer,
   MONSTER_ATTACK_ANIM_SECONDS,
   MONSTER_HURT_ANIM_SECONDS,
+  PLAYER_SHEET_SET,
   resolveMonsterAnimationFrame,
+  resolvePlayerAnimationFrame,
 } from "@/lib/game/assets/animated-sprites";
 import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
+import {
+  PLAYER_SWING_DURATION_SECONDS,
+  type PlayerSimulationState,
+} from "@/lib/game/engine/world-simulation";
 
 function makeSampleGoblin(
   overrides: Partial<MonsterInstance> = {},
@@ -228,9 +234,91 @@ describe("animated monster sprite sheets", () => {
         0.5,
       );
       expect(drewSpiderDeath).toBe(true);
-      expect(drawImage).toHaveBeenCalledTimes(5);
+
+      const samplePlayer: PlayerSimulationState = {
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 1,
+        exp: 0,
+        hp: 100,
+        maxHp: 100,
+        mana: 60,
+        maxMana: 60,
+        baseAtk: 10,
+        baseDef: 5,
+        weaponAtkBonus: 0,
+        weaponDefBonus: 0,
+        armorDefBonus: 0,
+        weaponInfusedPathway: "NONE",
+        coin: 0,
+        isWorldPurified: false,
+        x: 64,
+        y: 64,
+        width: 14,
+        height: 14,
+        facing: "left",
+        facingX: -1,
+        isMoving: true,
+        attackComboStep: 1,
+        dashTimer: 0,
+        dashCooldown: 0,
+        dashVx: 0,
+        dashVy: 0,
+        swingTimer: PLAYER_SWING_DURATION_SECONDS * 0.5,
+        swingCooldown: 0,
+        skillCooldown: 0,
+        portalCooldown: 0,
+      };
+      const drewPlayer = renderer.drawAnimatedPlayer(fakeCtx, samplePlayer, 0.3);
+      expect(drewPlayer).toBe(true);
+      expect(drawImage).toHaveBeenCalledTimes(6);
     } finally {
       globalThis.Image = originalImage;
     }
+  });
+
+  it("provides Tiny Swords Blue Warrior sheets and resolves idle, walk, and combo attacks", () => {
+    for (const clip of Object.values(PLAYER_SHEET_SET.clips)) {
+      const diskPath = path.resolve(
+        process.cwd(),
+        "public",
+        clip.path.replace(/^\//, ""),
+      );
+      expect(fs.existsSync(diskPath)).toBe(true);
+    }
+
+    const idle = resolvePlayerAnimationFrame(
+      { swingTimer: 0, attackComboStep: 0, dashTimer: 0, isMoving: false },
+      0.5,
+    );
+    expect(idle.state).toBe("idle");
+
+    const walk = resolvePlayerAnimationFrame(
+      { swingTimer: 0, attackComboStep: 0, dashTimer: 0, isMoving: true },
+      0.5,
+    );
+    expect(walk.state).toBe("walk");
+
+    const slash1 = resolvePlayerAnimationFrame(
+      {
+        swingTimer: PLAYER_SWING_DURATION_SECONDS * 0.6,
+        attackComboStep: 0,
+        dashTimer: 0,
+        isMoving: true,
+      },
+      0.5,
+    );
+    expect(slash1.state).toBe("attack1");
+
+    const slash2 = resolvePlayerAnimationFrame(
+      {
+        swingTimer: PLAYER_SWING_DURATION_SECONDS * 0.6,
+        attackComboStep: 1,
+        dashTimer: 0,
+        isMoving: false,
+      },
+      0.5,
+    );
+    expect(slash2.state).toBe("attack2");
   });
 });
