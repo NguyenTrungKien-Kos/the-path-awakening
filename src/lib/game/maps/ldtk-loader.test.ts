@@ -295,5 +295,11 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
       }
     }
     expect(unreachableWalkable).toEqual([]);
+
+    for (let y = 20; y <= 24; y += 1) {
+      for (let x = 43; x <= 48; x += 1) {
+        expect(getCollisionAtTile(parsedTemple, x, y)).toBe(0);
+      }
+    }
   });
 });
