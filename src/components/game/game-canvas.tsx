@@ -898,6 +898,7 @@ export function GameCanvas({
   const monsterDefinitionsRef = useRef(monsterDefinitions);
   const initialMutedRef = useRef(Boolean(externalMuted));
   const initialBgmVolumeRef = useRef(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
+  const initialMapRef = useRef(initialPlayer.currentMap);
   const hideBuiltInHudRef = useRef(hideBuiltInHud);
   useEffect(() => {
     hideBuiltInHudRef.current = hideBuiltInHud;
@@ -955,8 +956,10 @@ export function GameCanvas({
     const engine = soundEngineRef.current;
     if (engine) {
       engine.setMuted(externalMuted);
-      if (!externalMuted && simulationRef.current) {
-        engine.startBgm(simulationRef.current.currentMapId);
+      if (!externalMuted) {
+        engine.startBgm(
+          simulationRef.current?.currentMapId ?? initialMapRef.current,
+        );
       }
     }
   }, [externalMuted]);
@@ -1136,7 +1139,9 @@ export function GameCanvas({
       }
 
       if (!soundEngine.isMuted()) {
-        soundEngine.startBgm(simulationRef.current?.currentMapId);
+        soundEngine.startBgm(
+          simulationRef.current?.currentMapId ?? initialMapRef.current,
+        );
       }
 
       keysHeldRef.current.add(code);
@@ -1165,7 +1170,9 @@ export function GameCanvas({
 
     const handlePointerDown = () => {
       if (!soundEngine.isMuted()) {
-        soundEngine.startBgm(simulationRef.current?.currentMapId);
+        soundEngine.startBgm(
+          simulationRef.current?.currentMapId ?? initialMapRef.current,
+        );
       }
     };
 
@@ -1312,8 +1319,10 @@ export function GameCanvas({
     const engine = soundEngineRef.current;
     if (!engine) return;
     const nextMuted = engine.toggleMute();
-    if (!nextMuted && simulationRef.current) {
-      engine.startBgm(simulationRef.current.currentMapId);
+    if (!nextMuted) {
+      engine.startBgm(
+        simulationRef.current?.currentMapId ?? initialMapRef.current,
+      );
     }
     setIsMuted(nextMuted);
   };
@@ -1327,9 +1336,9 @@ export function GameCanvas({
     if (clamped > 0 && engine.isMuted()) {
       engine.setMuted(false);
       setIsMuted(false);
-      if (simulationRef.current) {
-        engine.startBgm(simulationRef.current.currentMapId);
-      }
+      engine.startBgm(
+        simulationRef.current?.currentMapId ?? initialMapRef.current,
+      );
     }
   };
 
