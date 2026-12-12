@@ -523,13 +523,11 @@ def build_shivering_candle_level() -> dict:
     place_deco("scarecrow", 9, 28, solid=False)
     set_solid_rect(10, 30, 11, 31)
 
-    # Guard Gareth's West road signpost & weapon tool
-    place_deco("signpost", 7, 20, solid=False)
+    # Guard Gareth's West road weapon tool & rock
     place_deco("tool2", 13, 21, solid=False)
     place_deco("rock3", 7, 26, solid=True)
 
     # Luna's cottage & village green accents
-    place_deco("signpost", 45, 20, solid=False)
     place_deco("bush1", 51, 28, solid=True)
     set_walk_rect(51, 28, 53, 30)
     set_solid_rect(52, 29, 52, 29)
