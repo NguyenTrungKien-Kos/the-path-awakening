@@ -25,6 +25,7 @@ import {
   findNearestInteractable,
   type InteractableQuestSummary,
   type NearbyInteractionTarget,
+  shouldShowNpcQuestArrow,
 } from "@/lib/game/engine/interaction-handler";
 import {
   findActiveBoss,
@@ -307,7 +308,7 @@ function getFogAlphaForMap(mapId: string): number {
   return 0.62;
 }
 
-function drawRedArrowAboveElder(
+function drawRedQuestArrow(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -342,14 +343,21 @@ export function resolveInteractPromptAnchor(
   map: ParsedGameMap,
   target: NearbyInteractionTarget,
   pathway: PathwayType,
+  quests: readonly InteractableQuestSummary[] = [],
+  playerLevel = 1,
 ): { x: number; y: number } | null {
   if (target.kind === "npc") {
     const npc = map.npcs.find((entry) => entry.npcCode === target.npcCode);
     if (!npc) return null;
-    const hasElderArrow = npc.npcCode === "elder" && pathway === "NONE";
+    const hasQuestArrow = shouldShowNpcQuestArrow(
+      npc.npcCode,
+      pathway,
+      quests,
+      playerLevel,
+    );
     return {
       x: npc.x + 8,
-      y: hasElderArrow ? npc.y - 38 : npc.y - 24,
+      y: hasQuestArrow ? npc.y - 38 : npc.y - 24,
     };
   }
 
@@ -414,6 +422,7 @@ function renderWorldFrame(
   collectedObjectKeys: ReadonlySet<string>,
   showCanvasBossBar = true,
   nearbyTarget: NearbyInteractionTarget | null = null,
+  quests: readonly InteractableQuestSummary[] = [],
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
   if (!map) return;
@@ -495,7 +504,7 @@ function renderWorldFrame(
     sprites.drawSprite(ctx, "object-coin", coin.x, coin.y + bob, 16, 16);
   }
 
-  // 6. NPCs (+ red guiding arrow over Già Làng before choosing Pathway)
+  // 6. NPCs (+ red guiding arrow over NPCs with awakening, available, or turn-in quests)
   for (const npc of map.npcs) {
     sprites.drawSprite(ctx, npc.spriteKey, npc.x - 4, npc.y - 8, 24, 24);
     ctx.font = "6px monospace";
@@ -506,8 +515,15 @@ function renderWorldFrame(
     ctx.fillStyle = "#f3efe6";
     ctx.fillText(npc.displayName, npc.x + 8, npc.y - 10);
 
-    if (npc.npcCode === "elder" && sim.player.pathway === "NONE") {
-      drawRedArrowAboveElder(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime);
+    if (
+      shouldShowNpcQuestArrow(
+        npc.npcCode,
+        sim.player.pathway,
+        quests,
+        sim.player.level,
+      )
+    ) {
+      drawRedQuestArrow(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime);
     }
   }
 
@@ -764,6 +780,8 @@ function renderWorldFrame(
       map,
       nearbyTarget,
       sim.player.pathway,
+      quests,
+      sim.player.level,
     );
     if (promptAnchor) {
       drawInteractKeyPrompt(ctx, promptAnchor.x, promptAnchor.y, sim.elapsedTime);
@@ -1230,6 +1248,7 @@ export function GameCanvas({
               collectedObjectKeysRef.current,
               !hideBuiltInHudRef.current,
               nearbyTargetRef.current,
+              questsRef.current,
             );
           }
 

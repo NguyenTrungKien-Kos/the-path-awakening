@@ -515,3 +515,53 @@ export function resolveWorldObjectInteraction(
     feedbackMessage: target.label,
   };
 }
+
+/**
+ * Determines whether an NPC should display a red guiding arrow overhead:
+ * - Pathway awakening with the Village Elder (`pathway === "NONE"`),
+ * - Any `READY_TO_TURN_IN` quest whose `turnInNpcCode` matches this NPC, or
+ * - Any `AVAILABLE` quest (or `MQ7` unlocked by completed `MQ6` at `Lv.15+`)
+ *   that the player can currently accept from this NPC.
+ */
+export function shouldShowNpcQuestArrow(
+  npcCode: string,
+  pathway: PathwayType,
+  quests: readonly InteractableQuestSummary[],
+  playerLevel: number,
+): boolean {
+  if (npcCode === "elder" && pathway === "NONE") {
+    return true;
+  }
+
+  if (
+    quests.some(
+      (q) => q.turnInNpcCode === npcCode && q.status === "READY_TO_TURN_IN",
+    )
+  ) {
+    return true;
+  }
+
+  const mq6Completed = quests.some(
+    (q) => q.code === "MQ6" && q.status === "COMPLETED",
+  );
+
+  return quests.some((q) => {
+    if (q.giverNpcCode !== npcCode) {
+      return false;
+    }
+    if (q.type === "MAIN") {
+      if (pathway === "NONE") {
+        return false;
+      }
+      if (q.code === "MQ7") {
+        return (
+          playerLevel >= MQ7_MIN_LEVEL &&
+          (q.status === "AVAILABLE" ||
+            (q.status === "LOCKED" && mq6Completed))
+        );
+      }
+      return q.status === "AVAILABLE";
+    }
+    return q.status === "AVAILABLE" && playerLevel >= q.minLevel;
+  });
+}

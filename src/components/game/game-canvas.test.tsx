@@ -2,7 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveInteractPromptAnchor } from "@/components/game/game-canvas";
-import { buildQuestObjectKey } from "@/lib/game/engine/interaction-handler";
+import {
+  buildQuestObjectKey,
+  type InteractableQuestSummary,
+} from "@/lib/game/engine/interaction-handler";
 import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
 
 function loadWorld() {
@@ -46,6 +49,60 @@ describe("resolveInteractPromptAnchor", () => {
           distancePx: 10,
         },
         "FLAMUS",
+      ),
+    ).toEqual({
+      x: luna.x + 8,
+      y: luna.y - 24,
+    });
+
+    const lunaAvailable: InteractableQuestSummary[] = [
+      {
+        code: "MQ1",
+        type: "MAIN",
+        giverNpcCode: "luna",
+        turnInNpcCode: "luna",
+        minLevel: 1,
+        status: "AVAILABLE",
+        progress: 0,
+        targetCount: 1,
+      },
+    ];
+    expect(
+      resolveInteractPromptAnchor(
+        village,
+        {
+          kind: "npc",
+          npcCode: "luna",
+          displayName: luna.displayName,
+          distancePx: 10,
+        },
+        "FLAMUS",
+        lunaAvailable,
+        1,
+      ),
+    ).toEqual({
+      x: luna.x + 8,
+      y: luna.y - 38,
+    });
+
+    const lunaInProgress: InteractableQuestSummary[] = [
+      {
+        ...lunaAvailable[0]!,
+        status: "IN_PROGRESS",
+      },
+    ];
+    expect(
+      resolveInteractPromptAnchor(
+        village,
+        {
+          kind: "npc",
+          npcCode: "luna",
+          displayName: luna.displayName,
+          distancePx: 10,
+        },
+        "FLAMUS",
+        lunaInProgress,
+        1,
       ),
     ).toEqual({
       x: luna.x + 8,
