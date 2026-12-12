@@ -16,8 +16,8 @@ export const SHOP_NPC_CODES = [NPC_CODES.BLOOMER, NPC_CODES.ORIN] as const;
 /** Default respawn coordinates matching `PlayerSpawn` in `shivering_candle`. */
 export const VILLAGE_SPAWN = {
   mapId: MAP_IDS.SHIVERING_CANDLE,
-  x: 240,
-  y: 192,
+  x: 432,
+  y: 368,
 } as const;
 
 const saveSlotIdField = z
