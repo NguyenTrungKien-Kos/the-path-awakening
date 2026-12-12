@@ -36,7 +36,6 @@ import {
   type InitialSimulationPlayer,
   respawnMonstersForCurrentMap,
   type SimulationInput,
-  spawnCoinDrop,
   stepWorldSimulation,
   type WorldSimulationState,
 } from "@/lib/game/engine/world-simulation";
@@ -1148,11 +1147,6 @@ export function GameCanvas({
           initialPlayer,
           monsterDefinitionsRef.current,
         );
-        // Spawn a couple of starter coins in Shivering Candle so Coin pickup is immediately testable
-        if (sim.currentMapId === "shivering_candle") {
-          spawnCoinDrop(sim, 16 * 16, 15 * 16, 5);
-          spawnCoinDrop(sim, 18 * 16, 15 * 16, 5);
-        }
 
         simulationRef.current = sim;
         syncHudFromSim(sim);
