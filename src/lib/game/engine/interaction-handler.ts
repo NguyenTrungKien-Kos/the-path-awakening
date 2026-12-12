@@ -516,12 +516,70 @@ export function resolveWorldObjectInteraction(
   };
 }
 
+function isMainQuestAcceptable(
+  quest: InteractableQuestSummary,
+  mq6Completed: boolean,
+  playerLevel: number,
+): boolean {
+  if (quest.type !== "MAIN") {
+    return false;
+  }
+  if (quest.code === "MQ7") {
+    return (
+      playerLevel >= MQ7_MIN_LEVEL &&
+      (quest.status === "AVAILABLE" ||
+        (quest.status === "LOCKED" && mq6Completed))
+    );
+  }
+  return quest.status === "AVAILABLE";
+}
+
 /**
- * Determines whether an NPC should display a red guiding arrow overhead:
- * - Pathway awakening with the Village Elder (`pathway === "NONE"`),
- * - Any `READY_TO_TURN_IN` quest whose `turnInNpcCode` matches this NPC, or
- * - Any `AVAILABLE` quest (or `MQ7` unlocked by completed `MQ6` at `Lv.15+`)
- *   that the player can currently accept from this NPC.
+ * Resolves the single NPC code that should currently display the red guiding arrow:
+ * 1. Village Elder while `pathway === "NONE"` (Pathway Awakening),
+ * 2. Active `MAIN` quest `READY_TO_TURN_IN` (`turnInNpcCode`),
+ * 3. Next acceptable `MAIN` quest (`giverNpcCode`),
+ * 4. Player-accepted `SIDE` quest `READY_TO_TURN_IN` (`turnInNpcCode`) when no main quest needs attention.
+ * Never points to unaccepted `SIDE` quests, ensuring at most one arrow exists at any time.
+ */
+export function resolveQuestArrowNpcCode(
+  pathway: PathwayType,
+  quests: readonly InteractableQuestSummary[],
+  playerLevel: number,
+): string | null {
+  if (pathway === "NONE") {
+    return "elder";
+  }
+
+  const readyMain = quests.find(
+    (q) => q.type === "MAIN" && q.status === "READY_TO_TURN_IN",
+  );
+  if (readyMain) {
+    return readyMain.turnInNpcCode;
+  }
+
+  const mq6Completed = quests.some(
+    (q) => q.code === "MQ6" && q.status === "COMPLETED",
+  );
+  const availableMain = quests.find((q) =>
+    isMainQuestAcceptable(q, mq6Completed, playerLevel),
+  );
+  if (availableMain) {
+    return availableMain.giverNpcCode;
+  }
+
+  const readySide = quests.find(
+    (q) => q.type === "SIDE" && q.status === "READY_TO_TURN_IN",
+  );
+  if (readySide) {
+    return readySide.turnInNpcCode;
+  }
+
+  return null;
+}
+
+/**
+ * Determines whether a specific NPC should display the red guiding arrow overhead.
  */
 export function shouldShowNpcQuestArrow(
   npcCode: string,
@@ -529,39 +587,5 @@ export function shouldShowNpcQuestArrow(
   quests: readonly InteractableQuestSummary[],
   playerLevel: number,
 ): boolean {
-  if (npcCode === "elder" && pathway === "NONE") {
-    return true;
-  }
-
-  if (
-    quests.some(
-      (q) => q.turnInNpcCode === npcCode && q.status === "READY_TO_TURN_IN",
-    )
-  ) {
-    return true;
-  }
-
-  const mq6Completed = quests.some(
-    (q) => q.code === "MQ6" && q.status === "COMPLETED",
-  );
-
-  return quests.some((q) => {
-    if (q.giverNpcCode !== npcCode) {
-      return false;
-    }
-    if (q.type === "MAIN") {
-      if (pathway === "NONE") {
-        return false;
-      }
-      if (q.code === "MQ7") {
-        return (
-          playerLevel >= MQ7_MIN_LEVEL &&
-          (q.status === "AVAILABLE" ||
-            (q.status === "LOCKED" && mq6Completed))
-        );
-      }
-      return q.status === "AVAILABLE";
-    }
-    return q.status === "AVAILABLE" && playerLevel >= q.minLevel;
-  });
+  return resolveQuestArrowNpcCode(pathway, quests, playerLevel) === npcCode;
 }

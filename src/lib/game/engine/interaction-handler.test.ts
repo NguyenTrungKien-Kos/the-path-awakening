@@ -6,6 +6,7 @@ import {
   findNearestInteractable,
   type InteractableQuestSummary,
   resolveNpcInteractionPlan,
+  resolveQuestArrowNpcCode,
   resolveWorldObjectInteraction,
   shouldShowNpcQuestArrow,
 } from "@/lib/game/engine/interaction-handler";
@@ -222,30 +223,40 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
     expect(springWithFlask.shouldReportProgress).toBe(true);
   });
 
-  it("guides player with red arrows on available quest givers and ready turn-in NPCs across all quests", () => {
-    // 1. Before Pathway awakening: Elder shows arrow; Luna does not even if MQ1 were AVAILABLE
+  it("shows at most one red quest arrow at a time following Pathway -> MQ1..MQ7, plus READY_TO_TURN_IN side quests", () => {
+    const allNpcs = ["elder", "luna", "bloomer", "gareth", "orin"] as const;
+    const countArrows = (
+      pathway: "NONE" | "FLAMUS",
+      quests: readonly InteractableQuestSummary[],
+      level: number,
+    ) =>
+      allNpcs.filter((npc) =>
+        shouldShowNpcQuestArrow(npc, pathway, quests, level),
+      ).length;
+
+    // 1. Before Pathway awakening: ONLY Elder shows arrow, even when SQ1 is AVAILABLE on Gareth
     const preAwakenQuests = makeQuests({
       MQ1: { status: "AVAILABLE" },
       SQ1: { status: "AVAILABLE" },
     });
-    expect(shouldShowNpcQuestArrow("elder", "NONE", preAwakenQuests, 1)).toBe(true);
-    expect(shouldShowNpcQuestArrow("luna", "NONE", preAwakenQuests, 1)).toBe(false);
-    expect(shouldShowNpcQuestArrow("gareth", "NONE", preAwakenQuests, 1)).toBe(true);
+    expect(resolveQuestArrowNpcCode("NONE", preAwakenQuests, 1)).toBe("elder");
+    expect(countArrows("NONE", preAwakenQuests, 1)).toBe(1);
+    expect(shouldShowNpcQuestArrow("gareth", "NONE", preAwakenQuests, 1)).toBe(false);
 
-    // 2. After awakening: Elder loses arrow, Luna gains arrow for AVAILABLE MQ1
-    expect(shouldShowNpcQuestArrow("elder", "FLAMUS", preAwakenQuests, 1)).toBe(false);
-    expect(shouldShowNpcQuestArrow("luna", "FLAMUS", preAwakenQuests, 1)).toBe(true);
+    // 2. After awakening: ONLY Luna shows arrow for AVAILABLE MQ1 (unaccepted SQ1 does not show)
+    expect(resolveQuestArrowNpcCode("FLAMUS", preAwakenQuests, 1)).toBe("luna");
+    expect(countArrows("FLAMUS", preAwakenQuests, 1)).toBe(1);
 
-    // 3. Accepting MQ1 & SQ1 removes arrows while IN_PROGRESS
+    // 3. Accepting MQ1 & SQ1 hides all arrows while IN_PROGRESS
     const inProgressQuests = makeQuests({
       MQ1: { status: "IN_PROGRESS" },
       SQ1: { status: "IN_PROGRESS" },
     });
-    expect(shouldShowNpcQuestArrow("luna", "FLAMUS", inProgressQuests, 1)).toBe(false);
-    expect(shouldShowNpcQuestArrow("gareth", "FLAMUS", inProgressQuests, 1)).toBe(false);
+    expect(resolveQuestArrowNpcCode("FLAMUS", inProgressQuests, 1)).toBeNull();
+    expect(countArrows("FLAMUS", inProgressQuests, 1)).toBe(0);
 
-    // 4. Completing objectives shows arrow on turnInNpcCode (even when giver !== turnIn)
-    const crossNpcTurnIn = makeQuests({
+    // 4. Player-accepted SIDE quest READY_TO_TURN_IN shows arrow on turnInNpcCode when no MAIN quest needs attention
+    const sideTurnInWhileMainInProgress = makeQuests({
       MQ1: { status: "IN_PROGRESS" },
       SQ1: {
         giverNpcCode: "gareth",
@@ -254,28 +265,31 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
         progress: 5,
       },
     });
-    expect(shouldShowNpcQuestArrow("gareth", "FLAMUS", crossNpcTurnIn, 1)).toBe(false);
-    expect(shouldShowNpcQuestArrow("orin", "FLAMUS", crossNpcTurnIn, 1)).toBe(true);
+    expect(
+      resolveQuestArrowNpcCode("FLAMUS", sideTurnInWhileMainInProgress, 1),
+    ).toBe("orin");
+    expect(countArrows("FLAMUS", sideTurnInWhileMainInProgress, 1)).toBe(1);
 
-    // 5. Turning in MQ1 hides Luna arrow and lights up Bloomer for MQ2; Orin lights up for MQ6 & SQ3
-    const progressionQuests = makeQuests({
+    // 5. MAIN quest AVAILABLE/READY_TO_TURN_IN takes priority over unaccepted SQs & side turn-ins
+    const mainOverSide = makeQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
       MQ2: { status: "AVAILABLE" },
+      SQ1: { status: "READY_TO_TURN_IN", progress: 5 },
       SQ2: { status: "AVAILABLE" },
       SQ3: { status: "AVAILABLE" },
     });
-    expect(shouldShowNpcQuestArrow("luna", "FLAMUS", progressionQuests, 3)).toBe(false);
-    expect(shouldShowNpcQuestArrow("bloomer", "FLAMUS", progressionQuests, 3)).toBe(true);
-    expect(shouldShowNpcQuestArrow("orin", "FLAMUS", progressionQuests, 3)).toBe(false);
-    expect(shouldShowNpcQuestArrow("orin", "FLAMUS", progressionQuests, 6)).toBe(true);
+    expect(resolveQuestArrowNpcCode("FLAMUS", mainOverSide, 6)).toBe("bloomer");
+    expect(countArrows("FLAMUS", mainOverSide, 6)).toBe(1);
 
-    // 6. MQ7 arrow stays hidden below Lv.15 and appears at Lv.15+ after MQ6
+    // 6. MQ7 arrow stays hidden below Lv.15 and appears ONLY on Elder at Lv.15+ after MQ6
     const mq7WaitQuests = makeQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
       MQ6: { status: "COMPLETED", progress: 1 },
       MQ7: { status: "LOCKED" },
+      SQ3: { status: "AVAILABLE" },
     });
-    expect(shouldShowNpcQuestArrow("elder", "FLAMUS", mq7WaitQuests, 14)).toBe(false);
-    expect(shouldShowNpcQuestArrow("elder", "FLAMUS", mq7WaitQuests, 15)).toBe(true);
+    expect(resolveQuestArrowNpcCode("FLAMUS", mq7WaitQuests, 14)).toBeNull();
+    expect(resolveQuestArrowNpcCode("FLAMUS", mq7WaitQuests, 15)).toBe("elder");
+    expect(countArrows("FLAMUS", mq7WaitQuests, 15)).toBe(1);
   });
 });

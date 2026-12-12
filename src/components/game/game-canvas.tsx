@@ -25,6 +25,7 @@ import {
   findNearestInteractable,
   type InteractableQuestSummary,
   type NearbyInteractionTarget,
+  resolveQuestArrowNpcCode,
   shouldShowNpcQuestArrow,
 } from "@/lib/game/engine/interaction-handler";
 import {
@@ -504,7 +505,12 @@ function renderWorldFrame(
     sprites.drawSprite(ctx, "object-coin", coin.x, coin.y + bob, 16, 16);
   }
 
-  // 6. NPCs (+ red guiding arrow over NPCs with awakening, available, or turn-in quests)
+  // 6. NPCs (+ single red guiding arrow on the active objective NPC)
+  const questArrowNpcCode = resolveQuestArrowNpcCode(
+    sim.player.pathway,
+    quests,
+    sim.player.level,
+  );
   for (const npc of map.npcs) {
     sprites.drawSprite(ctx, npc.spriteKey, npc.x - 4, npc.y - 8, 24, 24);
     ctx.font = "6px monospace";
@@ -515,14 +521,7 @@ function renderWorldFrame(
     ctx.fillStyle = "#f3efe6";
     ctx.fillText(npc.displayName, npc.x + 8, npc.y - 10);
 
-    if (
-      shouldShowNpcQuestArrow(
-        npc.npcCode,
-        sim.player.pathway,
-        quests,
-        sim.player.level,
-      )
-    ) {
+    if (npc.npcCode === questArrowNpcCode) {
       drawRedQuestArrow(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime);
     }
   }
