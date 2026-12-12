@@ -68,12 +68,12 @@ describe("2D world simulation engine", () => {
     stepWorldSimulation(sim, IDLE_INPUT, 0.05);
     expect(sim.player.isMoving).toBe(false);
 
-    // Push diagonally against top village wall (row 0 is solid, row 1 is walkable at y=16)
-    sim.player.x = 120;
-    sim.player.y = 16;
+    // Push diagonally against Tier 2 cliff wall (row 17 is solid cliff, row 18 is walkable at y=288)
+    sim.player.x = 22 * 16;
+    sim.player.y = 18 * 16;
     const beforeSlideX = sim.player.x;
     stepWorldSimulation(sim, { ...IDLE_INPUT, up: true, right: true }, 0.05);
-    expect(sim.player.y).toBe(16);
+    expect(sim.player.y).toBe(18 * 16);
     expect(sim.player.x).toBeGreaterThan(beforeSlideX);
   });
 
@@ -125,9 +125,14 @@ describe("2D world simulation engine", () => {
     expect(sim.player.coin).toBe(12);
     expect(sim.coins).toHaveLength(0);
 
-    // Walk into East gate portal of shivering_candle (col 29, row 10 -> x=464, y=160)
-    sim.player.x = 29 * 16;
-    sim.player.y = 10 * 16;
+    // Walk into East gate portal of shivering_candle
+    const eastPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "east_late_night",
+    );
+    expect(eastPortal).toBeDefined();
+    if (!eastPortal) return;
+    sim.player.x = eastPortal.x;
+    sim.player.y = eastPortal.y;
     const portalStep = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
     expect(portalStep.mapChangedTo).toBe("east_late_night");
     expect(sim.currentMapId).toBe("east_late_night");

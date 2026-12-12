@@ -324,4 +324,62 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
     expect(getCollisionAtTile(parsedTemple, 43, 17)).toBe(1);
     expect(getCollisionAtTile(parsedTemple, 40, 21)).toBe(1);
   });
+
+  it("renders shivering_candle with Tiny Swords 2-tier green terrain, staircases, 4-border trees, and 3 road exits without water", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+    const village = world.mapsById[MAP_IDS.SHIVERING_CANDLE];
+
+    expect(village.widthPx).toBeGreaterThanOrEqual(800);
+    expect(village.heightPx).toBeGreaterThanOrEqual(600);
+    expect(village.collisionGrid.includes(2)).toBe(false);
+    expect(
+      village.tiles.some(
+        (t) => t.tilesetPath === "/assets/maps/shivering_candle_terrain.png",
+      ),
+    ).toBe(true);
+    expect(
+      village.tiles.some(
+        (t) => t.tilesetPath === "/assets/maps/shivering_candle_props.png",
+      ),
+    ).toBe(true);
+    expect(
+      village.tiles.some(
+        (t) => t.tilesetPath === "/assets/maps/shivering_candle_forest.png",
+      ),
+    ).toBe(true);
+    expect(village.overheadTiles.length).toBeGreaterThan(0);
+
+    // Tier 2 cliff walls are solid while staircases connect Tier 1 and Tier 2 cleanly
+    expect(getCollisionAtTile(village, 24, 17)).toBe(1);
+    expect(getCollisionAtTile(village, 31, 17)).toBe(1);
+    expect(getCollisionAtTile(village, 27, 17)).toBe(0);
+    expect(getCollisionAtTile(village, 27, 16)).toBe(0);
+    expect(getCollisionAtTile(village, 19, 17)).toBe(0);
+    expect(getCollisionAtTile(village, 41, 19)).toBe(0);
+
+    // Every walkable tile in shivering_candle is reachable from PlayerSpawn
+    const reachable = findReachableTiles(village);
+    const unreachableWalkable: string[] = [];
+    for (let r = 0; r < village.rows; r += 1) {
+      for (let c = 0; c < village.cols; c += 1) {
+        if (getCollisionAtTile(village, c, r) === 0 && !reachable.has(`${c},${r}`)) {
+          unreachableWalkable.push(`${c},${r}`);
+        }
+      }
+    }
+    expect(unreachableWalkable).toEqual([]);
+
+    // Portals exist on West, East, and South edges
+    expect(village.portals.some((p) => p.portalId === "to_west" && p.x === 0)).toBe(true);
+    expect(
+      village.portals.some(
+        (p) => p.portalId === "to_east" && p.x === village.widthPx - 16,
+      ),
+    ).toBe(true);
+    expect(
+      village.portals.some(
+        (p) => p.portalId === "to_south" && p.y === village.heightPx - 16,
+      ),
+    ).toBe(true);
+  });
 });
