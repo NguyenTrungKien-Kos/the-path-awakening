@@ -235,4 +235,42 @@ describe("GameHud", () => {
     ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
     expect(screen.getByText("3")).toBeInTheDocument();
   });
+
+  it("renders music volume buttons and slider and notifies on volume changes", () => {
+    const onChangeBgmVolume = vi.fn();
+    render(
+      <GameHud
+        characterName="Kael"
+        pathway="FLAMUS"
+        level={5}
+        hp={100}
+        maxHp={100}
+        mana={60}
+        maxMana={60}
+        coin={10}
+        currentMapId="shivering_candle"
+        isMuted={false}
+        bgmVolume={0.5}
+        onOpenQuest={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenBestiary={vi.fn()}
+        onToggleMute={vi.fn()}
+        onChangeBgmVolume={onChangeBgmVolume}
+      />,
+    );
+
+    expect(screen.getByTestId("music-volume-value")).toHaveTextContent("50%");
+
+    fireEvent.click(screen.getByRole("button", { name: "Decrease music volume" }));
+    expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.4);
+
+    fireEvent.click(screen.getByRole("button", { name: "Increase music volume" }));
+    expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.6);
+
+    fireEvent.change(screen.getByRole("slider", { name: "Music volume" }), {
+      target: { value: "85" },
+    });
+    expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.85);
+  });
 });

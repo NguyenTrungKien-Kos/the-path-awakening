@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AUDIO_MANIFEST,
   createSoundEngine,
+  DEFAULT_BGM_VOLUME,
   JSFXR_PRESETS,
+  MAP_BGM_TRACKS,
   type SoundEffectKey,
 } from "@/lib/game/audio/sound-engine";
+import { MAP_IDS } from "@/lib/game/seed-catalog";
 
 describe("jsfxr sound engine", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it("registers all required SFX and BGM entries in AUDIO_MANIFEST and JSFXR_PRESETS", () => {
     const expectedSfx: SoundEffectKey[] = [
       "slash",
@@ -28,6 +34,9 @@ describe("jsfxr sound engine", () => {
     }
 
     expect(AUDIO_MANIFEST.bgm.externalPath).toBe("/assets/audio/bgm.ogg");
+    expect(MAP_BGM_TRACKS[MAP_IDS.SHIVERING_CANDLE]).toBe(
+      "/assets/audio/village-bgm.mp3",
+    );
   });
 
   it("handles mute toggle and headless playback safely without AudioContext", () => {
@@ -47,5 +56,85 @@ describe("jsfxr sound engine", () => {
 
     engine.dispose();
     expect(engine.isBgmPlaying()).toBe(false);
+  });
+
+  it("loops village BGM, restarts from 0 on map re-entry, and updates BGM volume", () => {
+    const instances: Array<{
+      src: string;
+      loop: boolean;
+      volume: number;
+      currentTime: number;
+      paused: boolean;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockAudio {
+      src: string;
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+      play = vi.fn(() => {
+        this.paused = false;
+        return Promise.resolve();
+      });
+      pause = vi.fn(() => {
+        this.paused = true;
+      });
+
+      constructor(src: string) {
+        this.src = src;
+        instances.push(this);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockAudio);
+
+    const engine = createSoundEngine(false, DEFAULT_BGM_VOLUME);
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+
+    expect(instances).toHaveLength(1);
+    const firstTrack = instances[0]!;
+    expect(firstTrack.src).toBe("/assets/audio/village-bgm.mp3");
+    expect(firstTrack.loop).toBe(true);
+    expect(firstTrack.volume).toBe(DEFAULT_BGM_VOLUME);
+    expect(firstTrack.currentTime).toBe(0);
+    expect(firstTrack.play).toHaveBeenCalledTimes(1);
+
+    // Simulate playback progress; calling startBgm on the same map must not restart
+    firstTrack.currentTime = 42;
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    expect(instances).toHaveLength(1);
+    expect(firstTrack.currentTime).toBe(42);
+
+    // Adjust volume up and down (with clamping)
+    engine.setBgmVolume(0.85);
+    expect(engine.getBgmVolume()).toBe(0.85);
+    expect(firstTrack.volume).toBe(0.85);
+    engine.setBgmVolume(2);
+    expect(engine.getBgmVolume()).toBe(1);
+    engine.setBgmVolume(-0.5);
+    expect(engine.getBgmVolume()).toBe(0);
+    engine.setBgmVolume(0.4);
+
+    // Leave village -> stops & resets village track, switches to other map BGM
+    engine.startBgm(MAP_IDS.EAST_LATE_NIGHT);
+    expect(firstTrack.pause).toHaveBeenCalledTimes(1);
+    expect(firstTrack.currentTime).toBe(0);
+    expect(engine.getCurrentBgmMapId()).toBe(MAP_IDS.EAST_LATE_NIGHT);
+
+    // Re-enter village -> starts village track fresh from 0 with current volume
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    expect(instances).toHaveLength(2);
+    const secondTrack = instances[1]!;
+    expect(secondTrack.src).toBe("/assets/audio/village-bgm.mp3");
+    expect(secondTrack.loop).toBe(true);
+    expect(secondTrack.currentTime).toBe(0);
+    expect(secondTrack.volume).toBe(0.4);
+    expect(secondTrack.play).toHaveBeenCalledTimes(1);
+
+    engine.dispose();
+    expect(secondTrack.pause).toHaveBeenCalledTimes(1);
   });
 });

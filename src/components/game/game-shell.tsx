@@ -64,6 +64,7 @@ import {
   GameStatBar,
 } from "@/components/ui/tiny-swords";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
+import { DEFAULT_BGM_VOLUME } from "@/lib/game/audio/sound-engine";
 import {
   type NearbyInteractionTarget,
   type NpcDialogueAction,
@@ -292,6 +293,15 @@ export function GameShell({
   });
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
+  const [bgmVolume, setBgmVolume] = React.useState<number>(DEFAULT_BGM_VOLUME);
+
+  const handleChangeBgmVolume = React.useCallback((nextVolume: number) => {
+    const clamped = Math.min(1, Math.max(0, Math.round(nextVolume * 100) / 100));
+    setBgmVolume(clamped);
+    if (clamped > 0) {
+      setIsMuted(false);
+    }
+  }, []);
   const [activeBoss, setActiveBoss] =
     React.useState<ActiveBossSnapshot | null>(null);
   const [syncPatch, setSyncPatch] = React.useState<
@@ -1372,6 +1382,7 @@ export function GameShell({
         hideBuiltInHud={true}
         paused={isPaused}
         externalMuted={isMuted}
+        externalBgmVolume={bgmVolume}
         syncPatch={syncPatch}
         onHudUpdate={handleHudUpdate}
         onExpEarned={(amount) => {
@@ -1409,6 +1420,7 @@ export function GameShell({
           hasMapNotification={notifications.map}
           hasBestiaryNotification={notifications.bestiary}
           isMuted={isMuted}
+          bgmVolume={bgmVolume}
           onOpenQuest={() => {
             pushNotifications({ quest: false });
             setActivePanel("quest");
@@ -1426,6 +1438,7 @@ export function GameShell({
             setActivePanel("bestiary");
           }}
           onToggleMute={() => setIsMuted((prev) => !prev)}
+          onChangeBgmVolume={handleChangeBgmVolume}
           onBeforeExit={handleExitToSaves}
         />
       </div>

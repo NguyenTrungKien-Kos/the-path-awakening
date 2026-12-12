@@ -743,4 +743,34 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       latestCanvasProps?.quests?.find((q) => q.code === "MQ2")?.status,
     ).toBe("AVAILABLE");
   });
+
+  it("wires HUD music volume controls to GameCanvas and unmutes when raising volume", () => {
+    render(
+      <GameShell
+        initialSave={BASE_SAVE}
+        initialInventory={[]}
+        initialQuests={[]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    expect(latestCanvasProps?.externalBgmVolume).toBe(0.5);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mute game audio" }));
+    expect(latestCanvasProps?.externalMuted).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Increase music volume" }));
+    expect(latestCanvasProps?.externalBgmVolume).toBe(0.6);
+    expect(latestCanvasProps?.externalMuted).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Decrease music volume" }));
+    expect(latestCanvasProps?.externalBgmVolume).toBe(0.5);
+
+    fireEvent.change(screen.getByRole("slider", { name: "Music volume" }), {
+      target: { value: "25" },
+    });
+    expect(latestCanvasProps?.externalBgmVolume).toBe(0.25);
+  });
 });

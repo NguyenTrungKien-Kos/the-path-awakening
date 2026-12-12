@@ -1,3 +1,5 @@
+import { MAP_IDS } from "@/lib/game/seed-catalog";
+
 export type SoundEffectKey =
   | "slash"
   | "dash"
@@ -54,6 +56,16 @@ export const AUDIO_MANIFEST: Readonly<
   hit: { key: "hit", externalPath: "/assets/audio/hit.wav", externalOverride: false },
   death: { key: "death", externalPath: "/assets/audio/death.wav", externalOverride: false },
   bgm: { key: "bgm", externalPath: "/assets/audio/bgm.ogg", externalOverride: false },
+};
+
+export const DEFAULT_BGM_VOLUME = 0.5;
+
+/**
+ * Per-map external background music tracks (looped while on the map,
+ * and restarted from the beginning whenever re-entering the map).
+ */
+export const MAP_BGM_TRACKS: Readonly<Record<string, `/assets/audio/${string}`>> = {
+  [MAP_IDS.SHIVERING_CANDLE]: "/assets/audio/village-bgm.mp3",
 };
 
 export interface JsfxrToneParams {
@@ -113,11 +125,14 @@ const BGM_ARPEGGIO_HZ = [146.83, 174.61, 220.0, 261.63, 233.08, 220.0, 174.61, 1
 
 export interface SoundEngine {
   playSfx: (key: SoundEffectKey) => void;
-  startBgm: () => void;
+  startBgm: (mapId?: string) => void;
   stopBgm: () => void;
   isMuted: () => boolean;
   setMuted: (muted: boolean) => void;
   toggleMute: () => boolean;
+  getBgmVolume: () => number;
+  setBgmVolume: (volume: number) => void;
+  getCurrentBgmMapId: () => string | null;
   isBgmPlaying: () => boolean;
   dispose: () => void;
 }
@@ -141,17 +156,40 @@ function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer 
   return buffer;
 }
 
+function clampVolume(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_BGM_VOLUME;
+  return Math.min(1, Math.max(0, value));
+}
+
+function safePlayAudio(audio: HTMLAudioElement, onError?: () => void): void {
+  try {
+    const result = audio.play();
+    if (result && typeof result.catch === "function") {
+      void result.catch(() => {
+        onError?.();
+      });
+    }
+  } catch {
+    onError?.();
+  }
+}
+
 /**
- * Creates a Web Audio synthesizer emulating jsfxr sound effects and minimalist Dark Fantasy BGM,
- * automatically preferring external audio assets when `externalOverride` is enabled.
+ * Creates a Web Audio synthesizer emulating jsfxr sound effects and Dark Fantasy BGM,
+ * automatically preferring per-map or external audio assets when configured.
  */
-export function createSoundEngine(initialMuted = false): SoundEngine {
+export function createSoundEngine(
+  initialMuted = false,
+  initialBgmVolume = DEFAULT_BGM_VOLUME,
+): SoundEngine {
   let muted = initialMuted;
+  let bgmVolume = clampVolume(initialBgmVolume);
   let ctx: AudioContext | null = null;
   let bgmTimer: ReturnType<typeof setInterval> | null = null;
   let bgmAudioEl: HTMLAudioElement | null = null;
   let bgmStep = 0;
   let bgmActive = false;
+  let currentBgmMapId: string | null = null;
 
   function ensureContext(): AudioContext | null {
     if (muted) return null;
@@ -243,7 +281,7 @@ export function createSoundEngine(initialMuted = false): SoundEngine {
   }
 
   function tickBgmNote(): void {
-    if (muted || !bgmActive) return;
+    if (muted || !bgmActive || bgmVolume <= 0) return;
     const audioCtx = ensureContext();
     if (!audioCtx) return;
 
@@ -255,7 +293,7 @@ export function createSoundEngine(initialMuted = false): SoundEngine {
       startFreq: freq,
       endFreq: freq,
       durationSec: 0.65,
-      volume: 0.035,
+      volume: 0.07 * bgmVolume,
     });
 
     if (bgmStep % 4 === 1) {
@@ -264,22 +302,30 @@ export function createSoundEngine(initialMuted = false): SoundEngine {
         startFreq: 73.42, // low D2 dark drone
         endFreq: 73.42,
         durationSec: 1.8,
-        volume: 0.04,
+        volume: 0.08 * bgmVolume,
       });
     }
   }
 
-  function startBgm(): void {
-    if (bgmActive) return;
-    bgmActive = true;
-    if (muted) return;
-
+  function resolveBgmExternalPath(mapId: string | null): string | null {
+    if (mapId && MAP_BGM_TRACKS[mapId]) {
+      return MAP_BGM_TRACKS[mapId];
+    }
     const bgmEntry = AUDIO_MANIFEST.bgm;
-    if (bgmEntry.externalOverride && typeof Audio !== "undefined") {
-      bgmAudioEl = new Audio(bgmEntry.externalPath);
+    if (bgmEntry.externalOverride) {
+      return bgmEntry.externalPath;
+    }
+    return null;
+  }
+
+  function beginActiveTrack(): void {
+    const externalPath = resolveBgmExternalPath(currentBgmMapId);
+    if (externalPath && typeof Audio !== "undefined") {
+      bgmAudioEl = new Audio(externalPath);
       bgmAudioEl.loop = true;
-      bgmAudioEl.volume = 0.25;
-      void bgmAudioEl.play().catch(() => {});
+      bgmAudioEl.currentTime = 0;
+      bgmAudioEl.volume = bgmVolume;
+      safePlayAudio(bgmAudioEl);
       return;
     }
 
@@ -287,8 +333,30 @@ export function createSoundEngine(initialMuted = false): SoundEngine {
     bgmTimer = setInterval(tickBgmNote, 750);
   }
 
+  function startBgm(mapId?: string): void {
+    const nextMapId = mapId ?? currentBgmMapId ?? "default";
+    if (bgmActive && currentBgmMapId === nextMapId) {
+      if (!muted) {
+        if (bgmAudioEl && bgmAudioEl.paused) {
+          safePlayAudio(bgmAudioEl);
+        } else if (!bgmAudioEl && !bgmTimer) {
+          beginActiveTrack();
+        }
+      }
+      return;
+    }
+
+    stopBgm();
+    currentBgmMapId = nextMapId;
+    bgmActive = true;
+    if (muted) return;
+
+    beginActiveTrack();
+  }
+
   function stopBgm(): void {
     bgmActive = false;
+    currentBgmMapId = null;
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
@@ -312,11 +380,18 @@ export function createSoundEngine(initialMuted = false): SoundEngine {
       }
     } else if (bgmActive) {
       if (bgmAudioEl) {
-        void bgmAudioEl.play().catch(() => {});
+        bgmAudioEl.volume = bgmVolume;
+        safePlayAudio(bgmAudioEl);
       } else if (!bgmTimer) {
-        tickBgmNote();
-        bgmTimer = setInterval(tickBgmNote, 750);
+        beginActiveTrack();
       }
+    }
+  }
+
+  function setBgmVolume(volume: number): void {
+    bgmVolume = clampVolume(volume);
+    if (bgmAudioEl) {
+      bgmAudioEl.volume = bgmVolume;
     }
   }
 
@@ -340,6 +415,9 @@ export function createSoundEngine(initialMuted = false): SoundEngine {
     isMuted: () => muted,
     setMuted,
     toggleMute,
+    getBgmVolume: () => bgmVolume,
+    setBgmVolume,
+    getCurrentBgmMapId: () => currentBgmMapId,
     isBgmPlaying: () => bgmActive && !muted,
     dispose,
   };

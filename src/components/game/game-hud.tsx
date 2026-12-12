@@ -4,7 +4,10 @@ import {
   BackpackIcon,
   MapIcon,
   MapPinIcon,
+  MinusIcon,
+  PlusIcon,
   ScrollTextIcon,
+  Volume2Icon,
 } from "lucide-react";
 import Link from "next/link";
 import type { PathwayType } from "@/generated/prisma/enums";
@@ -16,6 +19,7 @@ import {
   TINY_SWORDS_ICONS,
   type GameRibbonColor,
 } from "@/components/ui/tiny-swords";
+import { DEFAULT_BGM_VOLUME } from "@/lib/game/audio/sound-engine";
 import { cn } from "@/lib/utils";
 import { formatMapDisplayName } from "@/lib/validations/save";
 
@@ -36,11 +40,13 @@ export interface GameHudProps {
   hasMapNotification?: boolean;
   hasBestiaryNotification?: boolean;
   isMuted: boolean;
+  bgmVolume?: number;
   onOpenQuest: () => void;
   onOpenInventory: () => void;
   onOpenMap: () => void;
   onOpenBestiary: () => void;
   onToggleMute: () => void;
+  onChangeBgmVolume?: (volume: number) => void;
   onBeforeExit?: () => void | Promise<void>;
   exitHref?: string;
   overlay?: boolean;
@@ -99,16 +105,24 @@ export function GameHud({
   hasMapNotification = false,
   hasBestiaryNotification = false,
   isMuted,
+  bgmVolume = DEFAULT_BGM_VOLUME,
   onOpenQuest,
   onOpenInventory,
   onOpenMap,
   onOpenBestiary,
   onToggleMute,
+  onChangeBgmVolume,
   onBeforeExit,
   exitHref = "/saves",
   overlay = false,
 }: GameHudProps) {
   const pathwayConfig = PATHWAY_RIBBON_CONFIG[pathway];
+  const volumePercent = Math.round(Math.min(1, Math.max(0, bgmVolume)) * 100);
+
+  function adjustVolumeBy(deltaPercent: number) {
+    const nextPercent = Math.min(100, Math.max(0, volumePercent + deltaPercent));
+    onChangeBgmVolume?.(nextPercent / 100);
+  }
 
   return (
     <header
@@ -188,130 +202,181 @@ export function GameHud({
           overlay && "pointer-events-auto",
         )}
       >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="relative inline-flex">
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative inline-flex">
+              <GameButton
+                type="button"
+                variant="blue"
+                size="small"
+                shape="square"
+                onClick={onOpenQuest}
+                aria-label="Open Quest Log"
+                title="Quest Log"
+                icon={<ScrollTextIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+              />
+              {hasQuestNotification ? (
+                <HudNotificationDot label="New quest notification" />
+              ) : null}
+              {activeQuestCount > 0 ? (
+                <span className="ts-text-shadow pointer-events-none absolute -right-0.5 -bottom-0.5 z-10 rounded-full border border-[#1b1109] bg-amber-400 px-1 font-mono text-[10px] leading-tight font-bold text-[#1b1109]">
+                  {activeQuestCount}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="relative inline-flex">
+              <GameButton
+                type="button"
+                variant="blue"
+                size="small"
+                shape="square"
+                onClick={onOpenInventory}
+                aria-label="Open Equipment and Inventory"
+                title="Equipment & Inventory"
+                icon={<BackpackIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+              />
+              {hasInventoryNotification ? (
+                <HudNotificationDot label="New inventory notification" />
+              ) : null}
+            </div>
+
+            <div className="relative inline-flex">
+              <GameButton
+                type="button"
+                variant="blue"
+                size="small"
+                shape="square"
+                onClick={onOpenMap}
+                aria-label="Open World Map"
+                title="World Map"
+                icon={<MapIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+              />
+              {hasMapNotification ? (
+                <HudNotificationDot label="New world map notification" />
+              ) : null}
+            </div>
+
+            <div className="relative inline-flex">
+              <GameButton
+                type="button"
+                variant="blue"
+                size="small"
+                shape="square"
+                onClick={onOpenBestiary}
+                aria-label="Open Monster Bestiary"
+                title="Monster Bestiary"
+                icon={<SpriteIcon src={TINY_SWORDS_ICONS.sword} />}
+              />
+              {hasBestiaryNotification ? (
+                <HudNotificationDot label="New bestiary notification" />
+              ) : null}
+            </div>
+
             <GameButton
               type="button"
-              variant="blue"
+              variant={isMuted ? "red" : "blue"}
               size="small"
               shape="square"
-              onClick={onOpenQuest}
-              aria-label="Open Quest Log"
-              title="Quest Log"
-              icon={<ScrollTextIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+              onClick={onToggleMute}
+              aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
+              title={isMuted ? "Unmute Audio" : "Mute Audio"}
+              icon={
+                <span className="relative inline-flex items-center justify-center">
+                  <SpriteIcon src={TINY_SWORDS_ICONS.audio} />
+                  {isMuted ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute h-0.5 w-6 rotate-45 rounded bg-[#fff8ea] shadow-[0_1px_0_#1b1109]"
+                    />
+                  ) : null}
+                </span>
+              }
             />
-            {hasQuestNotification ? (
-              <HudNotificationDot label="New quest notification" />
-            ) : null}
-            {activeQuestCount > 0 ? (
-              <span className="ts-text-shadow pointer-events-none absolute -right-0.5 -bottom-0.5 z-10 rounded-full border border-[#1b1109] bg-amber-400 px-1 font-mono text-[10px] leading-tight font-bold text-[#1b1109]">
-                {activeQuestCount}
-              </span>
-            ) : null}
-          </div>
 
-          <div className="relative inline-flex">
             <GameButton
-              type="button"
-              variant="blue"
+              asChild
+              variant="red"
               size="small"
               shape="square"
-              onClick={onOpenInventory}
-              aria-label="Open Equipment and Inventory"
-              title="Equipment & Inventory"
-              icon={<BackpackIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
-            />
-            {hasInventoryNotification ? (
-              <HudNotificationDot label="New inventory notification" />
-            ) : null}
-          </div>
-
-          <div className="relative inline-flex">
-            <GameButton
-              type="button"
-              variant="blue"
-              size="small"
-              shape="square"
-              onClick={onOpenMap}
-              aria-label="Open World Map"
-              title="World Map"
-              icon={<MapIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
-            />
-            {hasMapNotification ? (
-              <HudNotificationDot label="New world map notification" />
-            ) : null}
-          </div>
-
-          <div className="relative inline-flex">
-            <GameButton
-              type="button"
-              variant="blue"
-              size="small"
-              shape="square"
-              onClick={onOpenBestiary}
-              aria-label="Open Monster Bestiary"
-              title="Monster Bestiary"
-              icon={<SpriteIcon src={TINY_SWORDS_ICONS.sword} />}
-            />
-            {hasBestiaryNotification ? (
-              <HudNotificationDot label="New bestiary notification" />
-            ) : null}
-          </div>
-
-          <GameButton
-            type="button"
-            variant={isMuted ? "red" : "blue"}
-            size="small"
-            shape="square"
-            onClick={onToggleMute}
-            aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
-            title={isMuted ? "Unmute Audio" : "Mute Audio"}
-            icon={
-              <span className="relative inline-flex items-center justify-center">
-                <SpriteIcon src={TINY_SWORDS_ICONS.audio} />
-                {isMuted ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute h-0.5 w-6 rotate-45 rounded bg-[#fff8ea] shadow-[0_1px_0_#1b1109]"
-                  />
-                ) : null}
-              </span>
-            }
-          />
-
-          <GameButton
-            asChild
-            variant="red"
-            size="small"
-            shape="square"
-          >
-            <Link
-              href={exitHref}
-              aria-label="Exit to Save Slots"
-              title="Exit to Save Slots"
-              onClick={(event) => {
-                if (
-                  !onBeforeExit ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                void onBeforeExit();
-              }}
             >
-              <SpriteIcon src={TINY_SWORDS_ICONS.exit} />
-            </Link>
-          </GameButton>
+              <Link
+                href={exitHref}
+                aria-label="Exit to Save Slots"
+                title="Exit to Save Slots"
+                onClick={(event) => {
+                  if (
+                    !onBeforeExit ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  void onBeforeExit();
+                }}
+              >
+                <SpriteIcon src={TINY_SWORDS_ICONS.exit} />
+              </Link>
+            </GameButton>
 
-          <GameRibbonTitle color="black" size="tag" as="span" className="ml-0.5">
-            <MapPinIcon aria-hidden="true" className="mr-1 size-3 text-amber-300" />
-            <span>{formatMapDisplayName(currentMapId)}</span>
-          </GameRibbonTitle>
+            <GameRibbonTitle color="black" size="tag" as="span" className="ml-0.5">
+              <MapPinIcon aria-hidden="true" className="mr-1 size-3 text-amber-300" />
+              <span>{formatMapDisplayName(currentMapId)}</span>
+            </GameRibbonTitle>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Music volume controls"
+            className="flex items-center gap-1.5 rounded border border-[#5a3b22] bg-black/45 px-2 py-0.5"
+          >
+            <Volume2Icon aria-hidden="true" className="size-3.5 shrink-0 text-amber-200" />
+            <GameButton
+              type="button"
+              variant="blue"
+              size="tiny"
+              shape="square"
+              disabled={!isMuted && volumePercent <= 0}
+              onClick={() => adjustVolumeBy(-10)}
+              aria-label="Decrease music volume"
+              title="Decrease Music Volume"
+              icon={<MinusIcon aria-hidden="true" className="size-3 text-[#fff8ea]" />}
+            />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={volumePercent}
+              onChange={(event) => onChangeBgmVolume?.(Number(event.target.value) / 100)}
+              aria-label="Music volume"
+              className={cn(
+                "h-1.5 w-20 cursor-pointer accent-amber-400 sm:w-24",
+                isMuted && "opacity-60",
+              )}
+            />
+            <GameButton
+              type="button"
+              variant="blue"
+              size="tiny"
+              shape="square"
+              disabled={!isMuted && volumePercent >= 100}
+              onClick={() => adjustVolumeBy(10)}
+              aria-label="Increase music volume"
+              title="Increase Music Volume"
+              icon={<PlusIcon aria-hidden="true" className="size-3 text-[#fff8ea]" />}
+            />
+            <span
+              data-testid="music-volume-value"
+              className="w-9 text-right font-mono text-[11px] font-semibold text-amber-100"
+            >
+              {isMuted ? "Mute" : `${volumePercent}%`}
+            </span>
+          </div>
         </div>
       </GamePanel>
     </header>

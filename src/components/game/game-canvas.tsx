@@ -19,7 +19,11 @@ import {
 } from "@/lib/game/assets/animated-sprites";
 import type { SpriteKey } from "@/lib/game/assets/manifest";
 import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
-import { createSoundEngine, type SoundEngine } from "@/lib/game/audio/sound-engine";
+import {
+  createSoundEngine,
+  DEFAULT_BGM_VOLUME,
+  type SoundEngine,
+} from "@/lib/game/audio/sound-engine";
 import {
   buildQuestObjectKey,
   findNearestInteractable,
@@ -108,6 +112,7 @@ export interface GameCanvasProps {
   hideBuiltInHud?: boolean;
   paused?: boolean;
   externalMuted?: boolean;
+  externalBgmVolume?: number;
   syncPatch?: GameCanvasSyncPatch;
   onHudUpdate?: (snapshot: GameHudSnapshot) => void;
   onExpEarned?: (expAmount: number) => void;
@@ -857,6 +862,7 @@ export function GameCanvas({
   hideBuiltInHud = false,
   paused = false,
   externalMuted,
+  externalBgmVolume,
   syncPatch,
   onHudUpdate,
   onExpEarned,
@@ -891,6 +897,7 @@ export function GameCanvas({
   const onMonstersDefeatedRef = useRef(onMonstersDefeated);
   const monsterDefinitionsRef = useRef(monsterDefinitions);
   const initialMutedRef = useRef(Boolean(externalMuted));
+  const initialBgmVolumeRef = useRef(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
   const hideBuiltInHudRef = useRef(hideBuiltInHud);
   useEffect(() => {
     hideBuiltInHudRef.current = hideBuiltInHud;
@@ -948,8 +955,16 @@ export function GameCanvas({
     const engine = soundEngineRef.current;
     if (engine) {
       engine.setMuted(externalMuted);
+      if (!externalMuted && simulationRef.current) {
+        engine.startBgm(simulationRef.current.currentMapId);
+      }
     }
   }, [externalMuted]);
+
+  useEffect(() => {
+    if (externalBgmVolume === undefined) return;
+    soundEngineRef.current?.setBgmVolume(externalBgmVolume);
+  }, [externalBgmVolume]);
 
   useEffect(() => {
     if (!syncPatch) return;
@@ -993,6 +1008,7 @@ export function GameCanvas({
           sim.player.y = nextMap.playerSpawn.y;
         }
         respawnMonstersForCurrentMap(sim);
+        soundEngineRef.current?.startBgm(sim.currentMapId);
       }
     }
     if (syncPatch.posX !== undefined) sim.player.x = syncPatch.posX;
@@ -1002,6 +1018,7 @@ export function GameCanvas({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isMuted, setIsMuted] = useState(Boolean(externalMuted));
+  const [bgmVolume, setBgmVolume] = useState(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
   const [hud, setHud] = useState<GameHudSnapshot>({
     characterName: initialPlayer.characterName,
     pathway: initialPlayer.pathway,
@@ -1085,7 +1102,10 @@ export function GameCanvas({
 
     const spriteLoader = createSpriteLoader();
     const animatedSprites = createAnimatedSpriteRenderer();
-    const soundEngine = createSoundEngine(initialMutedRef.current);
+    const soundEngine = createSoundEngine(
+      initialMutedRef.current,
+      initialBgmVolumeRef.current,
+    );
     spriteLoaderRef.current = spriteLoader;
     soundEngineRef.current = soundEngine;
 
@@ -1115,8 +1135,8 @@ export function GameCanvas({
         event.preventDefault();
       }
 
-      if (!soundEngine.isBgmPlaying() && !soundEngine.isMuted()) {
-        soundEngine.startBgm();
+      if (!soundEngine.isMuted()) {
+        soundEngine.startBgm(simulationRef.current?.currentMapId);
       }
 
       keysHeldRef.current.add(code);
@@ -1143,8 +1163,15 @@ export function GameCanvas({
       keysHeldRef.current.delete(event.code);
     };
 
+    const handlePointerDown = () => {
+      if (!soundEngine.isMuted()) {
+        soundEngine.startBgm(simulationRef.current?.currentMapId);
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("pointerdown", handlePointerDown);
 
     async function bootEngine() {
       try {
@@ -1166,6 +1193,7 @@ export function GameCanvas({
         );
 
         simulationRef.current = sim;
+        soundEngine.startBgm(sim.currentMapId);
         syncHudFromSim(sim);
         setIsLoading(false);
 
@@ -1191,6 +1219,9 @@ export function GameCanvas({
             pendingActionRef.current.skillPressed = false;
 
             const stepResult = stepWorldSimulation(sim, input, dt);
+            if (stepResult.mapChangedTo) {
+              soundEngine.startBgm(stepResult.mapChangedTo);
+            }
             for (const sound of stepResult.sounds) {
               soundEngine.playSfx(sound);
             }
@@ -1272,6 +1303,7 @@ export function GameCanvas({
       cancelAnimationFrame(rafId);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("pointerdown", handlePointerDown);
       soundEngine.dispose();
     };
   }, [initialPlayer, syncHudFromSim]);
@@ -1280,7 +1312,25 @@ export function GameCanvas({
     const engine = soundEngineRef.current;
     if (!engine) return;
     const nextMuted = engine.toggleMute();
+    if (!nextMuted && simulationRef.current) {
+      engine.startBgm(simulationRef.current.currentMapId);
+    }
     setIsMuted(nextMuted);
+  };
+
+  const handleChangeBgmVolume = (nextVolume: number) => {
+    const clamped = Math.min(1, Math.max(0, nextVolume));
+    setBgmVolume(clamped);
+    const engine = soundEngineRef.current;
+    if (!engine) return;
+    engine.setBgmVolume(clamped);
+    if (clamped > 0 && engine.isMuted()) {
+      engine.setMuted(false);
+      setIsMuted(false);
+      if (simulationRef.current) {
+        engine.startBgm(simulationRef.current.currentMapId);
+      }
+    }
   };
 
   if (loadError) {
@@ -1346,20 +1396,32 @@ export function GameCanvas({
             <CoinsIcon aria-hidden="true" className="size-3.5" />
             <span>{hud.coin}</span>
           </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleToggleMute}
-            aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
-          >
-            {isMuted ? (
-              <VolumeXIcon aria-hidden="true" className="size-4" />
-            ) : (
-              <Volume2Icon aria-hidden="true" className="size-4" />
-            )}
-            <span>{isMuted ? "Muted" : "Audio"}</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleToggleMute}
+              aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
+            >
+              {isMuted ? (
+                <VolumeXIcon aria-hidden="true" className="size-4" />
+              ) : (
+                <Volume2Icon aria-hidden="true" className="size-4" />
+              )}
+              <span>{isMuted ? "Muted" : "Audio"}</span>
+            </Button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round((externalBgmVolume ?? bgmVolume) * 100)}
+              onChange={(event) => handleChangeBgmVolume(Number(event.target.value) / 100)}
+              aria-label="Music volume"
+              className="h-1.5 w-20 cursor-pointer accent-amber-400"
+            />
+          </div>
         </div>
         </div>
       )}
