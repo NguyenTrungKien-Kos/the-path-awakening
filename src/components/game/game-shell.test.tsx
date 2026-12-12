@@ -586,4 +586,161 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       screen.queryByRole("status", { name: "New bestiary notification" }),
     ).not.toBeInTheDocument();
   });
+
+  it("updates quest statuses immediately on accept and turn-in before server actions resolve and rolls back on failure", async () => {
+    let resolveAccept!: (value: unknown) => void;
+    let resolveComplete!: (value: unknown) => void;
+    acceptQuestActionMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveAccept = resolve;
+        }),
+    );
+    completeQuestActionMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveComplete = resolve;
+        }),
+    );
+
+    render(
+      <GameShell
+        initialSave={{ ...BASE_SAVE, level: 2, currentMap: "shivering_candle" }}
+        initialInventory={[]}
+        initialQuests={[
+          {
+            saveQuestId: "sq-mq1",
+            code: "MQ1",
+            sortOrder: 1,
+            type: "MAIN",
+            title: "Luna's Lost Cat",
+            summary: "Find Luna's cat.",
+            description: "Find Luna's cat.",
+            giverNpcCode: "luna",
+            turnInNpcCode: "luna",
+            minLevel: 1,
+            targetCount: 1,
+            targetMap: "east_late_night",
+            rewardCoin: 25,
+            rewardExp: 140,
+            rewardTitle: null,
+            status: "READY_TO_TURN_IN",
+            progress: 1,
+          },
+          {
+            saveQuestId: "sq-mq2",
+            code: "MQ2",
+            sortOrder: 2,
+            type: "MAIN",
+            title: "Mysterious Slime & Herbs",
+            summary: "Gather herbs.",
+            description: "Gather herbs.",
+            giverNpcCode: "bloomer",
+            turnInNpcCode: "bloomer",
+            minLevel: 2,
+            targetCount: 4,
+            targetMap: "east_late_night",
+            rewardCoin: 40,
+            rewardExp: 240,
+            rewardTitle: null,
+            status: "LOCKED",
+            progress: 0,
+          },
+        ]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[
+          {
+            npcCode: "luna",
+            npcName: "Luna",
+            contextKey: "mq1_complete",
+            stepOrder: 1,
+            speaker: "Luna",
+            portraitKey: "portrait-luna",
+            text: "Thank you!",
+          },
+          {
+            npcCode: "bloomer",
+            npcName: "Healer Bloomer",
+            contextKey: "mq2_start",
+            stepOrder: 1,
+            speaker: "Healer Bloomer",
+            portraitKey: "portrait-bloomer",
+            text: "Gather herbs.",
+          },
+        ]}
+      />,
+    );
+
+    // Turn in MQ1 to Luna
+    act(() => {
+      latestCanvasProps?.onInteractTarget?.({
+        kind: "npc",
+        npcCode: "luna",
+        displayName: "Luna",
+        distancePx: 10,
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Complete MQ1/i }));
+
+    // BEFORE completeQuestAction resolves, MQ1 is COMPLETED and MQ2 is AVAILABLE
+    expect(
+      latestCanvasProps?.quests?.find((q) => q.code === "MQ1")?.status,
+    ).toBe("COMPLETED");
+    expect(
+      latestCanvasProps?.quests?.find((q) => q.code === "MQ2")?.status,
+    ).toBe("AVAILABLE");
+
+    await act(async () => {
+      resolveComplete({
+        ok: true,
+        saveSlotId: "save-1",
+        questCode: "MQ1",
+        level: 3,
+        exp: 40,
+        hp: 165,
+        maxHp: 165,
+        mana: 100,
+        maxMana: 100,
+        baseAtk: 22,
+        baseDef: 11,
+        coin: 75,
+        title: null,
+        isWorldPurified: false,
+        levelsGained: 1,
+        unlockedQuestCodes: ["MQ2"],
+        rewardItems: [],
+        forgedWeapon: null,
+        newRegionUnlocked: false,
+        newRegionMessage: null,
+      });
+      await Promise.resolve();
+    });
+
+    // Accept MQ2 from Bloomer; status becomes IN_PROGRESS before server resolves, then rolls back if server fails
+    act(() => {
+      latestCanvasProps?.onInteractTarget?.({
+        kind: "npc",
+        npcCode: "bloomer",
+        displayName: "Healer Bloomer",
+        distancePx: 10,
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Accept MQ2/i }));
+
+    expect(
+      latestCanvasProps?.quests?.find((q) => q.code === "MQ2")?.status,
+    ).toBe("IN_PROGRESS");
+
+    await act(async () => {
+      resolveAccept({ ok: false, error: "Server rejected" });
+      await Promise.resolve();
+    });
+
+    expect(
+      latestCanvasProps?.quests?.find((q) => q.code === "MQ2")?.status,
+    ).toBe("AVAILABLE");
+  });
 });

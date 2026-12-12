@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyOptimisticQuestCompletion,
   applyQuestProgressEvent,
   getGrantedItemFromQuestEvent,
   getTurnInConsumedItems,
@@ -335,5 +336,54 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn20.nextPlayer.level).toBeGreaterThanOrEqual(20);
     expect(turnIn20.newRegionUnlocked).toBe(true);
     expect(turnIn20.newRegionMessage).toContain("Level 20");
+  });
+
+  it("computes optimistic quest completion and follow-up unlocks matching server turn-in rules", () => {
+    const prereqByCode = Object.fromEntries(
+      SEED_QUESTS.map((q) => [q.code, q.prerequisiteQuestCode]),
+    );
+    const quests = buildTestQuests({
+      MQ1: { status: "READY_TO_TURN_IN", progress: 1 },
+      MQ2: { status: "LOCKED", progress: 0 },
+      SQ1: { status: "IN_PROGRESS", progress: 2 },
+    });
+
+    const optimistic = applyOptimisticQuestCompletion(
+      quests,
+      "MQ1",
+      makePlayer({ level: 1, exp: 0 }),
+      prereqByCode,
+    );
+
+    expect(optimistic.nextQuests.find((q) => q.code === "MQ1")?.status).toBe(
+      "COMPLETED",
+    );
+    expect(optimistic.nextQuests.find((q) => q.code === "MQ2")?.status).toBe(
+      "AVAILABLE",
+    );
+    expect(optimistic.nextQuests.find((q) => q.code === "SQ1")?.status).toBe(
+      "IN_PROGRESS",
+    );
+
+    // Completing MQ6 at Lv.14 where +1450 EXP levels up to 15+ unlocks MQ7 immediately
+    const mq6Quests = buildTestQuests({
+      MQ1: { status: "COMPLETED", progress: 1 },
+      MQ2: { status: "COMPLETED", progress: 4 },
+      MQ3: { status: "COMPLETED", progress: 1 },
+      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ5: { status: "COMPLETED", progress: 1 },
+      MQ6: { status: "READY_TO_TURN_IN", progress: 1 },
+      MQ7: { status: "LOCKED", progress: 0 },
+    });
+    const mq6Optimistic = applyOptimisticQuestCompletion(
+      mq6Quests,
+      "MQ6",
+      makePlayer({ level: 14, exp: 0 }),
+      prereqByCode,
+    );
+    expect(mq6Optimistic.nextLevel).toBeGreaterThanOrEqual(15);
+    expect(mq6Optimistic.nextQuests.find((q) => q.code === "MQ7")?.status).toBe(
+      "AVAILABLE",
+    );
   });
 });

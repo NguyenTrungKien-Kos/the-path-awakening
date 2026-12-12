@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeftIcon,
   CoinsIcon,
@@ -904,7 +904,7 @@ export function GameCanvas({
     }
   }, [paused]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     questsRef.current = quests;
   }, [quests]);
 

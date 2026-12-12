@@ -79,8 +79,16 @@ import {
   isNewRegionUnlocked,
   MQ7_MIN_LEVEL,
 } from "@/lib/game/mechanics";
-import { getTurnInConsumedItems } from "@/lib/game/quest-engine";
-import { SEED_ITEMS } from "@/lib/game/seed-catalog";
+import {
+  applyOptimisticQuestCompletion,
+  getTurnInConsumedItems,
+} from "@/lib/game/quest-engine";
+import { SEED_ITEMS, SEED_QUESTS } from "@/lib/game/seed-catalog";
+
+const QUEST_PREREQUISITE_BY_CODE: Readonly<Record<string, string | null>> =
+  Object.fromEntries(
+    SEED_QUESTS.map((q) => [q.code, q.prerequisiteQuestCode]),
+  );
 
 export interface GameShellShopItem extends ShopItemData {
   shopNpcCode: string | null;
@@ -824,29 +832,41 @@ export function GameShell({
     }
 
     if (action.type === "ACCEPT_QUEST") {
-      const res = await acceptQuestAction({
-        saveSlotId: initialSave.id,
-        questCode: action.questCode,
-        npcCode,
-      });
-      if (!res.ok) {
-        pushNotifications({ quest: true });
-        return;
-      }
-
+      const previousQuests = quests;
       setQuests((prev) =>
         prev.map((q) =>
-          q.code === res.questCode ? { ...q, status: res.status } : q,
+          q.code === action.questCode ? { ...q, status: "IN_PROGRESS" } : q,
         ),
       );
-      if (res.grantedItemSlug) {
-        const grantedSlug = res.grantedItemSlug;
-        setInventory((prev) => applyInventoryItemDelta(prev, grantedSlug, 1));
+      try {
+        const res = await acceptQuestAction({
+          saveSlotId: initialSave.id,
+          questCode: action.questCode,
+          npcCode,
+        });
+        if (!res.ok) {
+          setQuests(previousQuests);
+          pushNotifications({ quest: true });
+          return;
+        }
+
+        setQuests((prev) =>
+          prev.map((q) =>
+            q.code === res.questCode ? { ...q, status: res.status } : q,
+          ),
+        );
+        if (res.grantedItemSlug) {
+          const grantedSlug = res.grantedItemSlug;
+          setInventory((prev) => applyInventoryItemDelta(prev, grantedSlug, 1));
+        }
+        pushNotifications({
+          quest: true,
+          ...(res.grantedItemSlug ? { inventory: true } : {}),
+        });
+      } catch {
+        setQuests(previousQuests);
+        pushNotifications({ quest: true });
       }
-      pushNotifications({
-        quest: true,
-        ...(res.grantedItemSlug ? { inventory: true } : {}),
-      });
       return;
     }
 
@@ -870,119 +890,154 @@ export function GameShell({
     }
 
     if (action.type === "COMPLETE_QUEST") {
-      const res = await completeQuestAction({
-        saveSlotId: initialSave.id,
-        questCode: action.questCode,
-        npcCode,
-      });
-      if (!res.ok) {
+      const previousQuests = quests;
+      const previousLevel = player.level;
+      const { nextQuests: optimisticQuests, nextLevel } =
+        applyOptimisticQuestCompletion(
+          quests,
+          action.questCode,
+          player,
+          QUEST_PREREQUISITE_BY_CODE,
+        );
+      setQuests(optimisticQuests);
+      if (nextLevel > previousLevel) {
+        pushCanvasPatch({ level: nextLevel });
+      }
+
+      try {
+        const res = await completeQuestAction({
+          saveSlotId: initialSave.id,
+          questCode: action.questCode,
+          npcCode,
+        });
+        if (!res.ok) {
+          setQuests(previousQuests);
+          if (nextLevel > previousLevel) {
+            pushCanvasPatch({ level: previousLevel });
+          }
+          pushNotifications({ quest: true });
+          return;
+        }
+
+        syncedCoinRef.current = res.coin;
+        latestPosRef.current.coin = res.coin;
+        latestPosRef.current.hp = res.hp;
+        latestPosRef.current.mana = res.mana;
+        lastSavedSnapshotRef.current = {
+          ...lastSavedSnapshotRef.current,
+          coin: res.coin,
+          hp: res.hp,
+          mana: res.mana,
+        };
+        serverSyncEpochRef.current += 1;
+
+        setPlayer((prev) => ({
+          ...prev,
+          level: res.level,
+          exp: res.exp,
+          hp: res.hp,
+          maxHp: res.maxHp,
+          mana: res.mana,
+          maxMana: res.maxMana,
+          baseAtk: res.baseAtk,
+          baseDef: res.baseDef,
+          coin: res.coin,
+          title: res.title,
+          isWorldPurified: res.isWorldPurified,
+        }));
+
+        setQuests((prev) =>
+          prev.map((q) => {
+            if (q.code === res.questCode) {
+              return { ...q, status: "COMPLETED" };
+            }
+            if (res.unlockedQuestCodes.includes(q.code)) {
+              return { ...q, status: "AVAILABLE" };
+            }
+            const wasLocked =
+              previousQuests.find((pq) => pq.code === q.code)?.status ===
+              "LOCKED";
+            if (wasLocked) {
+              return { ...q, status: "LOCKED" };
+            }
+            return q;
+          }),
+        );
+
+        let nextInventory = [...inventory];
+        const wasKnightsBladeEquipped = nextInventory.some(
+          (item) => item.slug === "knights-blade" && item.isEquipped,
+        );
+        if (res.questCode === "MQ6") {
+          nextInventory = applyInventoryItemDelta(
+            nextInventory,
+            "phantomite-crystal",
+            -1,
+          );
+        }
+        for (const consumed of getTurnInConsumedItems(res.questCode)) {
+          nextInventory = applyInventoryItemDelta(
+            nextInventory,
+            consumed.itemSlug,
+            -consumed.quantity,
+          );
+        }
+        for (const reward of res.rewardItems) {
+          const isPathwayBlade = reward.itemSlug === "pathway-blade";
+          nextInventory = applyInventoryItemDelta(
+            nextInventory,
+            reward.itemSlug,
+            reward.quantity,
+            isPathwayBlade ? player.pathway : "NONE",
+            isPathwayBlade ? wasKnightsBladeEquipped : undefined,
+          );
+        }
+        setInventory(nextInventory);
+
+        pushCanvasPatch({
+          level: res.level,
+          exp: res.exp,
+          hp: res.hp,
+          maxHp: res.maxHp,
+          mana: res.mana,
+          maxMana: res.maxMana,
+          baseAtk: res.baseAtk,
+          baseDef: res.baseDef,
+          coin: res.coin,
+          isWorldPurified: res.isWorldPurified,
+          ...getEquippedCombatBonuses(nextInventory),
+        });
+
+        pushNotifications({
+          quest: true,
+          ...(res.rewardItems.length > 0 || res.forgedWeapon
+            ? { inventory: true }
+            : {}),
+          ...(res.newRegionMessage || res.newRegionUnlocked
+            ? { map: true }
+            : {}),
+        });
+
+        if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
+          chapterBannerShownRef.current = true;
+          setShowChapterComplete(true);
+        }
+      } catch {
+        setQuests(previousQuests);
+        if (nextLevel > previousLevel) {
+          pushCanvasPatch({ level: previousLevel });
+        }
         pushNotifications({ quest: true });
-        return;
-      }
-
-      syncedCoinRef.current = res.coin;
-      latestPosRef.current.coin = res.coin;
-      latestPosRef.current.hp = res.hp;
-      latestPosRef.current.mana = res.mana;
-      lastSavedSnapshotRef.current = {
-        ...lastSavedSnapshotRef.current,
-        coin: res.coin,
-        hp: res.hp,
-        mana: res.mana,
-      };
-      serverSyncEpochRef.current += 1;
-
-      setPlayer((prev) => ({
-        ...prev,
-        level: res.level,
-        exp: res.exp,
-        hp: res.hp,
-        maxHp: res.maxHp,
-        mana: res.mana,
-        maxMana: res.maxMana,
-        baseAtk: res.baseAtk,
-        baseDef: res.baseDef,
-        coin: res.coin,
-        title: res.title,
-        isWorldPurified: res.isWorldPurified,
-      }));
-
-      setQuests((prev) =>
-        prev.map((q) => {
-          if (q.code === res.questCode) {
-            return { ...q, status: "COMPLETED" };
-          }
-          if (res.unlockedQuestCodes.includes(q.code)) {
-            return { ...q, status: "AVAILABLE" };
-          }
-          return q;
-        }),
-      );
-
-      let nextInventory = [...inventory];
-      const wasKnightsBladeEquipped = nextInventory.some(
-        (item) => item.slug === "knights-blade" && item.isEquipped,
-      );
-      if (res.questCode === "MQ6") {
-        nextInventory = applyInventoryItemDelta(
-          nextInventory,
-          "phantomite-crystal",
-          -1,
-        );
-      }
-      for (const consumed of getTurnInConsumedItems(res.questCode)) {
-        nextInventory = applyInventoryItemDelta(
-          nextInventory,
-          consumed.itemSlug,
-          -consumed.quantity,
-        );
-      }
-      for (const reward of res.rewardItems) {
-        const isPathwayBlade = reward.itemSlug === "pathway-blade";
-        nextInventory = applyInventoryItemDelta(
-          nextInventory,
-          reward.itemSlug,
-          reward.quantity,
-          isPathwayBlade ? player.pathway : "NONE",
-          isPathwayBlade ? wasKnightsBladeEquipped : undefined,
-        );
-      }
-      setInventory(nextInventory);
-
-      pushCanvasPatch({
-        level: res.level,
-        exp: res.exp,
-        hp: res.hp,
-        maxHp: res.maxHp,
-        mana: res.mana,
-        maxMana: res.maxMana,
-        baseAtk: res.baseAtk,
-        baseDef: res.baseDef,
-        coin: res.coin,
-        isWorldPurified: res.isWorldPurified,
-        ...getEquippedCombatBonuses(nextInventory),
-      });
-
-      pushNotifications({
-        quest: true,
-        ...(res.rewardItems.length > 0 || res.forgedWeapon
-          ? { inventory: true }
-          : {}),
-        ...(res.newRegionMessage || res.newRegionUnlocked ? { map: true } : {}),
-      });
-
-      if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
-        chapterBannerShownRef.current = true;
-        setShowChapterComplete(true);
       }
     }
   }, [
     activeDialogue,
     initialSave.id,
     inventory,
-    player.pathway,
+    player,
     pushCanvasPatch,
     pushNotifications,
+    quests,
   ]);
 
   const handlePathwayAwakened = (pathway: ActivePathway) => {

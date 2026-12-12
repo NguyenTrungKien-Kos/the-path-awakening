@@ -365,6 +365,95 @@ export function resolveMq6PathwayForging(
   };
 }
 
+function findUnlockedQuestCodes(
+  completedQuestCode: string,
+  allQuests: ReadonlyArray<{
+    code: string;
+    type: QuestType;
+    minLevel: number;
+    status: QuestStatus;
+    prerequisiteQuestCode: string | null;
+  }>,
+  nextLevel: number,
+): string[] {
+  const unlockedQuestCodes: string[] = [];
+  const mq6Done =
+    completedQuestCode === "MQ6" ||
+    allQuests.some((q) => q.code === "MQ6" && q.status === "COMPLETED");
+
+  for (const candidate of allQuests) {
+    if (candidate.status !== "LOCKED") continue;
+
+    const prereqMatched = candidate.prerequisiteQuestCode === completedQuestCode;
+    const isMainFollowUp = candidate.type === "MAIN" && prereqMatched;
+    const isLevelUnlockedMq7 =
+      candidate.code === "MQ7" && mq6Done && nextLevel >= MQ7_MIN_LEVEL;
+    const isLevelUnlockedSide =
+      candidate.type === "SIDE" &&
+      !candidate.prerequisiteQuestCode &&
+      nextLevel >= candidate.minLevel;
+
+    if (isMainFollowUp) {
+      if (candidate.code === "MQ7" && nextLevel < MQ7_MIN_LEVEL) {
+        continue;
+      }
+      unlockedQuestCodes.push(candidate.code);
+    } else if (isLevelUnlockedMq7 || isLevelUnlockedSide) {
+      unlockedQuestCodes.push(candidate.code);
+    }
+  }
+
+  return unlockedQuestCodes;
+}
+
+/**
+ * Computes immediate client-side quest status transitions on turn-in using the
+ * same unlock and EXP rules as `resolveQuestTurnIn`, so NPC arrows update with zero delay.
+ */
+export function applyOptimisticQuestCompletion<
+  T extends {
+    code: string;
+    type: QuestType;
+    minLevel: number;
+    rewardExp: number;
+    status: QuestStatus;
+  },
+>(
+  quests: readonly T[],
+  completedQuestCode: string,
+  player: LevelingSnapshot,
+  prerequisiteByCode: Readonly<Record<string, string | null>>,
+): { nextQuests: T[]; nextLevel: number } {
+  const target = quests.find((q) => q.code === completedQuestCode);
+  if (!target) {
+    return { nextQuests: [...quests], nextLevel: player.level };
+  }
+
+  const leveled = applyExpGain(player, target.rewardExp);
+  const unlockedCodes = new Set(
+    findUnlockedQuestCodes(
+      completedQuestCode,
+      quests.map((q) => ({
+        ...q,
+        prerequisiteQuestCode: prerequisiteByCode[q.code] ?? null,
+      })),
+      leveled.level,
+    ),
+  );
+
+  const nextQuests = quests.map((q) => {
+    if (q.code === completedQuestCode) {
+      return { ...q, status: "COMPLETED" as QuestStatus };
+    }
+    if (unlockedCodes.has(q.code)) {
+      return { ...q, status: "AVAILABLE" as QuestStatus };
+    }
+    return q;
+  });
+
+  return { nextQuests, nextLevel: leveled.level };
+}
+
 /**
  * Resolves quest completion rewards, level-up growth, world purification (`MQ7`),
  * newly unlocked follow-up quests, and Level 20 new-region milestone messages.
@@ -459,32 +548,11 @@ export function resolveQuestTurnIn(
     isWorldPurified: quest.code === "MQ7" ? true : player.isWorldPurified,
   };
 
-  const unlockedQuestCodes: string[] = [];
-  const mq6Done =
-    quest.code === "MQ6" ||
-    allQuests.some((q) => q.code === "MQ6" && q.status === "COMPLETED");
-
-  for (const candidate of allQuests) {
-    if (candidate.status !== "LOCKED") continue;
-
-    const prereqMatched = candidate.prerequisiteQuestCode === quest.code;
-    const isMainFollowUp = candidate.type === "MAIN" && prereqMatched;
-    const isLevelUnlockedMq7 =
-      candidate.code === "MQ7" && mq6Done && nextPlayer.level >= MQ7_MIN_LEVEL;
-    const isLevelUnlockedSide =
-      candidate.type === "SIDE" &&
-      !candidate.prerequisiteQuestCode &&
-      nextPlayer.level >= candidate.minLevel;
-
-    if (isMainFollowUp) {
-      if (candidate.code === "MQ7" && nextPlayer.level < MQ7_MIN_LEVEL) {
-        continue;
-      }
-      unlockedQuestCodes.push(candidate.code);
-    } else if (isLevelUnlockedMq7 || isLevelUnlockedSide) {
-      unlockedQuestCodes.push(candidate.code);
-    }
-  }
+  const unlockedQuestCodes = findUnlockedQuestCodes(
+    quest.code,
+    allQuests,
+    nextPlayer.level,
+  );
 
   const newRegionUnlocked = isNewRegionUnlocked(
     nextPlayer.level,
