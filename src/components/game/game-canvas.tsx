@@ -13,6 +13,7 @@ import Link from "next/link";
 import type { PathwayType } from "@/generated/prisma/enums";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TINY_SWORDS_ICONS } from "@/components/ui/tiny-swords/assets";
 import {
   type AnimatedSpriteRenderer,
   createAnimatedSpriteRenderer,
@@ -171,6 +172,7 @@ async function preloadMapAssets(
     for (const src of LIGHT_A_FRAMES) paths.add(src);
     for (const src of LIGHT_B_FRAMES) paths.add(src);
   }
+  paths.add(QUEST_ARROW_ICON_PATH);
 
   const cache = new Map<string, HTMLImageElement>();
   await Promise.all(
@@ -323,15 +325,28 @@ export function getMapDarknessConfig(
   return { kind: "radial-vignette", alpha: 0.62 };
 }
 
-function drawRedQuestArrow(
+export const QUEST_ARROW_ICON_PATH = TINY_SWORDS_ICONS.back;
+
+export function drawQuestArrow(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   elapsedTime: number,
+  arrowImage?: HTMLImageElement,
 ): void {
-  const bob = Math.sin(elapsedTime * 5) * 3;
+  const bob = Math.sin(elapsedTime * 5) * 2.5;
   const cx = Math.floor(x);
   const tipY = Math.floor(y + bob);
+
+  if (arrowImage) {
+    const size = 14;
+    ctx.save();
+    ctx.translate(cx, tipY - size / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(arrowImage, -size / 2, -size / 2, size, size);
+    ctx.restore();
+    return;
+  }
 
   ctx.save();
   ctx.fillStyle = "#0b0c14";
@@ -530,12 +545,13 @@ function renderWorldFrame(
     sprites.drawSprite(ctx, "object-coin", coin.x, coin.y + bob, 16, 16);
   }
 
-  // 6. NPCs (+ single red guiding arrow on the active objective NPC)
+  // 6. NPCs (+ single Tiny Swords guiding arrow on the active objective NPC)
   const questArrowNpcCode = resolveQuestArrowNpcCode(
     sim.player.pathway,
     quests,
     sim.player.level,
   );
+  const questArrowImage = externalImages.get(QUEST_ARROW_ICON_PATH);
   for (const npc of map.npcs) {
     sprites.drawSprite(ctx, npc.spriteKey, npc.x - 4, npc.y - 8, 24, 24);
     ctx.font = "6px monospace";
@@ -547,7 +563,7 @@ function renderWorldFrame(
     ctx.fillText(npc.displayName, npc.x + 8, npc.y - 10);
 
     if (npc.npcCode === questArrowNpcCode) {
-      drawRedQuestArrow(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime);
+      drawQuestArrow(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime, questArrowImage);
     }
   }
 

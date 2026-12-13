@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  drawQuestArrow,
   EAST_LATE_NIGHT_DARKNESS_ALPHA,
   getMapDarknessConfig,
+  QUEST_ARROW_ICON_PATH,
   resolveInteractPromptAnchor,
 } from "@/components/game/game-canvas";
 import {
@@ -168,5 +170,40 @@ describe("resolveInteractPromptAnchor", () => {
       kind: "radial-vignette",
       alpha: 0.62,
     });
+  });
+
+  it("renders the Tiny Swords arrow icon rotated downward when loaded and falls back cleanly", () => {
+    expect(QUEST_ARROW_ICON_PATH).toBe("/assets/ui/tiny-swords/icons/icon-08.png");
+    const iconFilePath = path.resolve(
+      process.cwd(),
+      "public",
+      QUEST_ARROW_ICON_PATH.replace(/^\//, ""),
+    );
+    expect(fs.existsSync(iconFilePath)).toBe(true);
+
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      drawImage: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D;
+
+    const fakeImg = {} as HTMLImageElement;
+    drawQuestArrow(mockCtx, 100, 50, 0, fakeImg);
+    expect(mockCtx.translate).toHaveBeenCalledWith(100, 43);
+    expect(mockCtx.rotate).toHaveBeenCalledWith(-Math.PI / 2);
+    expect(mockCtx.drawImage).toHaveBeenCalledWith(fakeImg, -7, -7, 14, 14);
+    expect(mockCtx.fill).not.toHaveBeenCalled();
+
+    drawQuestArrow(mockCtx, 100, 50, 0);
+    expect(mockCtx.fill).toHaveBeenCalled();
   });
 });
