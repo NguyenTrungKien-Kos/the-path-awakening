@@ -602,12 +602,12 @@ def build_east_late_night_level() -> dict:
     reserve_rect(0, 17, 10, 24)  # West gate + spawn safety
     for _, _, _, _, qx, qy in quest_objects:
         qc, qr = qx // GRID, qy // GRID
-        reserve_rect(qc - 3, qr - 3, qc + 3, qr + 3)
+        reserve_rect(qc - 2, qr - 2, qc + 2, qr + 2)
     for _, _, _, _, mx, my in monster_zones:
         mc, mr = mx // GRID, my // GRID
-        reserve_rect(mc - 5, mr - 4, mc + 5, mr + 4)
+        reserve_rect(mc - 4, mr - 2, mc + 3, mr + 2)
 
-    # --- 7. LOGICALLY PLACED, ABUNDANT FOREST TREES (Y-sorted & deduplicated) ---
+    # --- 7. LOGICALLY PLACED, DENSE FOREST TREES (Y-sorted & deduplicated) ---
     # Solid outer perimeter walls (leaving West Gate cols 0..3 rows 18..23 open)
     set_solid_rect(0, 0, COLS - 1, 3)               # Top forest border
     set_solid_rect(0, ROWS - 4, COLS - 1, ROWS - 1) # Bottom forest border
@@ -620,32 +620,60 @@ def build_east_late_night_level() -> dict:
     placed_trunks: set[tuple[int, int]] = set()
 
     def can_place_interior_tree(tc: int, tr: int) -> bool:
-        # Check trunk (tc..tc+1, tr-1..tr) plus 1-tile clearance around trunk
+        if not (3 <= tc <= COLS - 5 and 5 <= tr <= ROWS - 5):
+            return False
+        # Keep Boss Arena combat rectangle (cols 252..283, rows 12..28) completely walkable
+        if 251 <= tc <= 283 and 12 <= tr <= 29:
+            return False
+        # Keep 1-tile clearance around water, bridges, cliffs, ruins, and reserved entity pockets
         for rr in range(tr - 2, tr + 2):
             for cc in range(tc - 1, tc + 3):
                 if not (0 <= cc < COLS and 0 <= rr < ROWS):
                     return False
-                if road_mask[rr][cc] or water_mask[rr][cc] or bridge_mask[rr][cc]:
+                if water_mask[rr][cc] or bridge_mask[rr][cc]:
                     return False
                 if (cc, rr) in entity_reserved:
+                    return False
+                if (cc, rr) in struct_base_layer.cells or (cc, rr) in overhead_struct_layer.cells:
                     return False
                 bx, by = cc // 2, rr // 2
                 if is_t2(bx, by) or (bx, by) in ridge_stairs:
                     return False
-                if col_grid[rr][cc] != 0:
+        # Keep 1-tile grass buffer south of horizontal roads so canopies do not bury the path
+        for cc in range(tc - 1, tc + 3):
+            if tr - 2 >= 0 and road_mask[tr - 2][cc]:
+                return False
+        # Keep trunk itself (tc..tc+1, tr-1..tr) clear of roads, solid props, and decor
+        for rr in range(tr - 1, tr + 1):
+            for cc in range(tc, tc + 2):
+                if road_mask[rr][cc] or col_grid[rr][cc] != 0:
                     return False
-        # Keep Boss Arena open (cols 249..293, rows 9..33)
-        if 249 <= tc <= 293 and 9 <= tr <= 33:
-            return False
-        # Keep Moonlit Glade center open (cols 149..170, rows 14..27)
-        if 149 <= tc <= 170 and 14 <= tr <= 27:
-            return False
-        # Prevent overlapping trunks or tight 1-tile pinch traps with adjacent interior trees
-        for rr in range(tr - 3, tr + 4):
-            for cc in range(tc - 3, tc + 4):
-                if (cc, rr) in placed_trunks:
+                if (cc, rr) in decor_layer.cells:
                     return False
+        # Prevent overlapping or touching trunks while allowing dense staggered forest canopies
+        for p_tc, p_tr in placed_trunks:
+            dc = abs(p_tc - tc)
+            dr = abs(p_tr - tr)
+            if dr <= 1 and dc <= 2:
+                return False
+            if dr == 2 and dc <= 1:
+                return False
         return True
+
+    def pick_tree_kind(tc: int, tr: int) -> str:
+        # Use shorter 6x6 trees just south of roads so canopies frame trails without hiding the player
+        near_north_road = any(
+            road_mask[rr][cc]
+            for rr in range(max(0, tr - 4), tr)
+            for cc in range(max(0, tc - 1), min(COLS, tc + 3))
+        )
+        if near_north_road:
+            return tree_kinds[2 + (((tc // 2) + (tr // 2)) % 2)]
+        if 119 <= tc <= 174:
+            return tree_kinds[2 + ((tc // 2 + tr // 2) % 2)]
+        if (tc * 7 + tr * 11) % 5 == 0:
+            return tree_kinds[2 + (((tc // 2) + (tr // 2)) % 2)]
+        return tree_kinds[(tc // 2 + tr // 2) % 2]
 
     def add_tree(tc: int, tr: int, kind: str) -> None:
         tree_placements.append((tc, tr, kind))
@@ -668,48 +696,18 @@ def build_east_late_night_level() -> dict:
         add_tree(COLS - 4, r, tree_kinds[(r // 4 + 1) % 2])
         add_tree(COLS - 2, r + 2, tree_kinds[(r // 4) % 2])
 
-    # B) Structured Interior Forest Groves (orderly staggered grid inside each grove zone)
-    # Every grove sits cleanly between roads/clearings so the forest feels lush without blocking paths!
-    grove_regions = [
-        # (c_start, c_end, r_start, r_end, step_c, step_r, palette_mode)
-        (6, 51, 8, 16, 4, 4, "pine"),           # Zone 1 NW entry forest (dense)
-        (6, 56, 25, 35, 4, 4, "pine"),          # Zone 1 SW entry forest (dense)
-        (29, 44, 16, 26, 4, 4, "pine"),         # Crossroads divider grove
-        (48, 71, 16, 26, 5, 4, "mixed"),        # West-Mid central grove under North Ridge
-        (72, 110, 8, 9, 4, 3, "pine"),          # Pre-brook North outer grove
-        (80, 108, 16, 26, 5, 4, "mixed"),       # Pre-brook Mid grove (above Ironwood clearing)
-        (74, 110, 34, 35, 4, 3, "pine"),        # Pre-brook South outer grove
-        (121, 128, 15, 27, 4, 4, "birch"),      # East bank riverside grove
-        (121, 145, 8, 9, 4, 3, "birch"),        # East bank & Moonlit Approach North band
-        (121, 145, 34, 35, 4, 3, "birch"),      # East bank & Moonlit Approach South band
-        (135, 144, 15, 27, 4, 4, "mixed"),      # Approach to Moonlit Glade Mid
-        (147, 173, 8, 9, 4, 3, "birch"),        # Moonlit Glade North crown
-        (147, 173, 34, 35, 4, 3, "birch"),      # Moonlit Glade South crown
-        (175, 224, 8, 8, 4, 3, "pine"),         # Zone 5 North outer canopy band
-        (175, 224, 34, 35, 4, 3, "pine"),       # Zone 5 South outer canopy band
-        (177, 193, 15, 17, 4, 3, "mixed"),      # Zone 5 NW thicket divider
-        (177, 193, 24, 27, 4, 3, "mixed"),      # Zone 5 SW thicket divider
-        (202, 223, 14, 17, 4, 3, "pine"),       # Zone 5 NE thicket divider
-        (202, 223, 25, 27, 4, 3, "pine"),       # Zone 5 SE thicket divider
-        (231, 248, 8, 8, 4, 3, "pine"),         # Ruined outpost north woods
-        (231, 248, 34, 35, 4, 3, "pine"),       # Ruined outpost south woods
-        (250, 291, 8, 8, 5, 3, "pine"),         # Boss Arena North inner frame
-        (250, 291, 35, 35, 5, 3, "pine"),       # Boss Arena South inner frame
-    ]
+    # B) Dense Staggered Interior Forest Grid across all green clearings
+    for row_idx, r in enumerate(range(6, ROWS - 4, 2)):
+        stagger = 2 if (row_idx % 2 == 0) else 0
+        for c in range(4 + stagger, COLS - 4, 4):
+            if can_place_interior_tree(c, r):
+                add_tree(c, r, pick_tree_kind(c, r))
 
-    for c0, c1, r0, r1, step_c, step_r, mode in grove_regions:
-        for row_idx, r in enumerate(range(r0, r1 + 1, step_r)):
-            stagger = (step_c // 2) if (row_idx % 2 == 1) else 0
-            for col_idx, c in enumerate(range(c0 + stagger, c1 + 1, step_c)):
-                if not can_place_interior_tree(c, r):
-                    continue
-                if mode == "pine":
-                    kind = tree_kinds[(col_idx + row_idx) % 2]
-                elif mode == "birch":
-                    kind = tree_kinds[2 + ((col_idx + row_idx) % 2)]
-                else:
-                    kind = tree_kinds[(col_idx + row_idx) % 4]
-                add_tree(c, r, kind)
+    # C) Greedy gap-fill pass for smaller green pockets near road edges, ruins, and glades
+    for r in range(5, ROWS - 4):
+        for c in range(3, COLS - 4):
+            if can_place_interior_tree(c, r):
+                add_tree(c, r, pick_tree_kind(c, r))
 
     # Sort ALL trees top-to-bottom by trunk row so overlapping canopies & trunks composite cleanly
     tree_placements.sort(key=lambda item: (item[1], item[0]))
