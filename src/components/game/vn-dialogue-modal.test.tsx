@@ -99,6 +99,9 @@ describe("VnDialogueModal", () => {
       vi.advanceTimersByTime(40);
     });
 
+    expect(
+      screen.queryByRole("button", { name: /Reveal All/i }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
     expect(
       screen.getByText("I always keep healing potions stocked."),

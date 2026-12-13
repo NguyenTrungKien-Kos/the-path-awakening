@@ -218,17 +218,6 @@ function VnDialogueContent({
                   <span>{shopLabel}</span>
                 </GameButton>
               )}
-              {isTyping && (
-                <GameButton
-                  type="button"
-                  variant="blue"
-                  size="big"
-                  onClick={handleRevealAll}
-                  className="min-h-10 text-xs"
-                >
-                  Reveal All
-                </GameButton>
-              )}
             </div>
 
             <div className="flex items-center gap-2">
