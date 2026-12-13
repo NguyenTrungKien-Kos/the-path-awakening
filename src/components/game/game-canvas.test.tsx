@@ -7,6 +7,7 @@ import {
   getMapDarknessConfig,
   QUEST_ARROW_ICON_PATH,
   resolveInteractPromptAnchor,
+  SOUTH_LATE_NIGHT_DARKNESS_ALPHA,
 } from "@/components/game/game-canvas";
 import {
   buildQuestObjectKey,
@@ -136,6 +137,35 @@ describe("resolveInteractPromptAnchor", () => {
       y: herb.y - 10,
     });
 
+    const south = world.mapsById.south_late_night;
+    const sacredRiver = south.questObjects.find((o) => o.objectCode === "sacred-spring")!;
+    expect(
+      resolveInteractPromptAnchor(
+        south,
+        {
+          kind: "quest-object",
+          objectKey: buildQuestObjectKey(
+            south.id,
+            sacredRiver.objectCode,
+            sacredRiver.x,
+            sacredRiver.y,
+          ),
+          objectCode: sacredRiver.objectCode,
+          questCode: sacredRiver.questCode,
+          label: sacredRiver.label,
+          mapId: south.id,
+          distancePx: 6,
+        },
+        "FLAMUS",
+        [],
+        12,
+        240,
+      ),
+    ).toEqual({
+      x: 240,
+      y: sacredRiver.y + sacredRiver.height + 14,
+    });
+
     const torch = village.eternalTorches[0]!;
     expect(
       resolveInteractPromptAnchor(
@@ -156,9 +186,14 @@ describe("resolveInteractPromptAnchor", () => {
     });
   });
 
-  it("applies a 50% opacity full-map black darkness layer on east_late_night and radial vignettes elsewhere", () => {
+  it("applies a 50% opacity full-map black darkness layer on east_late_night and south_late_night and radial vignettes elsewhere", () => {
     expect(EAST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
+    expect(SOUTH_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
     expect(getMapDarknessConfig("east_late_night")).toEqual({
+      kind: "full-black",
+      alpha: 0.5,
+    });
+    expect(getMapDarknessConfig("south_late_night")).toEqual({
       kind: "full-black",
       alpha: 0.5,
     });

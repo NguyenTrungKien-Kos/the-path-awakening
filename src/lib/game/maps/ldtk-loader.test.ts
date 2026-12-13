@@ -440,4 +440,58 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
     }
     expect(unreachableWalkable).toEqual([]);
   });
+
+  it("renders south_late_night as a straight vertical Tiny Swords forest shorter than east_late_night, with delayed monsters and a full-width glowing river at the south end", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+    const south = world.mapsById[MAP_IDS.SOUTH_LATE_NIGHT];
+    const east = world.mapsById[MAP_IDS.EAST_LATE_NIGHT];
+
+    // Straight vertical forest shorter than east_late_night's 4800px length
+    expect(south.heightPx).toBeGreaterThan(south.widthPx * 2);
+    expect(south.heightPx).toBeLessThan(east.widthPx);
+    expect(south.tiles.some((t) => t.tilesetPath === "/assets/maps/south_late_night_terrain.png")).toBe(true);
+    expect(south.tiles.some((t) => t.tilesetPath === "/assets/maps/south_late_night_props.png")).toBe(true);
+    expect(south.tiles.some((t) => t.tilesetPath === "/assets/maps/south_late_night_forest.png")).toBe(true);
+    expect(south.overheadTiles.length).toBeGreaterThan(0);
+
+    // North portal returns to shivering_candle, and monsters spawn far south after exploring
+    const entryPortal = south.portals.find((p) => p.portalId === "to_village");
+    expect(entryPortal).toBeDefined();
+    if (!entryPortal) return;
+    expect(entryPortal.y).toBe(0);
+    expect(south.monsterZones.length).toBeGreaterThanOrEqual(4);
+    for (const zone of south.monsterZones) {
+      const distFromSpawn = Math.hypot(zone.x - south.playerSpawn.x, zone.y - south.playerSpawn.y);
+      const distFromLanding = Math.hypot(zone.x - entryPortal.landingX, zone.y - entryPortal.landingY);
+      expect(distFromSpawn).toBeGreaterThanOrEqual(600);
+      expect(distFromLanding).toBeGreaterThanOrEqual(600);
+    }
+
+    // Long horizontal river spans every column across the southern end of the map
+    const riverStartRow = south.rows - 10;
+    for (let r = riverStartRow; r < south.rows; r += 1) {
+      for (let c = 0; c < south.cols; c += 1) {
+        expect(getCollisionAtTile(south, c, r)).toBe(2);
+      }
+    }
+
+    // Sacred spring interaction spans the walkable riverbank right above the river
+    const sacredSpring = south.questObjects.find((o) => o.objectCode === "sacred-spring");
+    expect(sacredSpring).toBeDefined();
+    if (!sacredSpring) return;
+    expect(sacredSpring.y).toBe((riverStartRow - 1) * south.gridSize);
+    expect(sacredSpring.width).toBeGreaterThanOrEqual(300);
+
+    // Every walkable tile in south_late_night is reachable from PlayerSpawn
+    const reachable = findReachableTiles(south);
+    const unreachableWalkable: string[] = [];
+    for (let r = 0; r < south.rows; r += 1) {
+      for (let c = 0; c < south.cols; c += 1) {
+        if (getCollisionAtTile(south, c, r) === 0 && !reachable.has(`${c},${r}`)) {
+          unreachableWalkable.push(`${c},${r}`);
+        }
+      }
+    }
+    expect(unreachableWalkable).toEqual([]);
+  });
 });
