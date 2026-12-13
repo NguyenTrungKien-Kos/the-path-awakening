@@ -106,8 +106,11 @@ describe("SaveSlotList", () => {
       screen.getByRole("button", { name: /Select Save II \(Empty\)/i }),
     );
     expect(
-      screen.getByText(/New Journey \(Intro Cutscene\)/i),
+      screen.getByRole("heading", { name: "SAVE II" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/New Journey \(Intro Cutscene\)/i),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /GAME START/i }));
 

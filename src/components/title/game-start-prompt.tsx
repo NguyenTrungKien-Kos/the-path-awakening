@@ -36,7 +36,7 @@ export function GameStartPrompt({
   onBack,
 }: GameStartPromptProps) {
   const subtitle = isEmpty
-    ? `${slotLabel} · New Journey (Intro Cutscene)`
+    ? null
     : hasCompletedIntro
       ? `${slotLabel} · ${characterName?.trim() || "Adventurer"} — Enter Shivering Candle`
       : `${slotLabel} · ${characterName?.trim() || "Adventurer"} — Continue Intro Cutscene`;
@@ -65,9 +65,11 @@ export function GameStartPrompt({
           </GameSlotFrame>
         )}
 
-        <p className="text-xs font-semibold text-[#3e2712] sm:text-sm">
-          {subtitle}
-        </p>
+        {subtitle && (
+          <p className="text-xs font-semibold text-[#3e2712] sm:text-sm">
+            {subtitle}
+          </p>
+        )}
 
         {errorMessage && (
           <p
