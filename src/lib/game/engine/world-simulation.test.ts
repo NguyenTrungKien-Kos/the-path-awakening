@@ -296,4 +296,50 @@ describe("2D world simulation engine", () => {
     }
     expect(sim.player.hp).toBe(hpAfterKill);
   });
+
+  it("emits enemy-attack sound for snake, spider, and slime strikes and hit for goblins", () => {
+    const world = loadWorld();
+
+    const beastCases: Array<{ mapId: string; slug: string }> = [
+      { mapId: "east_late_night", slug: "spider" },
+      { mapId: "east_late_night", slug: "green-slime" },
+      { mapId: "south_late_night", slug: "snake" },
+    ];
+
+    for (const { mapId, slug } of beastCases) {
+      const sim = createWorldSimulation(
+        world,
+        makeBasePlayer({ currentMap: mapId, baseDef: 1 }),
+      );
+      const enemy = sim.monsters.find((m) => m.slug === slug);
+      expect(enemy).toBeDefined();
+      if (!enemy) return;
+
+      sim.monsters = [enemy];
+      enemy.attackCooldown = 0;
+      sim.player.x = enemy.x + enemy.width / 2;
+      sim.player.y = enemy.y + enemy.height / 2;
+
+      const step = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+      expect(step.sounds).toContain("enemy-attack");
+      expect(step.sounds).not.toContain("hit");
+    }
+
+    const goblinSim = createWorldSimulation(
+      world,
+      makeBasePlayer({ currentMap: "west_late_night", baseDef: 1 }),
+    );
+    const goblin = goblinSim.monsters.find((m) => m.slug === "corrupted-goblin");
+    expect(goblin).toBeDefined();
+    if (!goblin) return;
+
+    goblinSim.monsters = [goblin];
+    goblin.attackCooldown = 0;
+    goblinSim.player.x = goblin.x + goblin.width / 2;
+    goblinSim.player.y = goblin.y + goblin.height / 2;
+
+    const goblinStep = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
+    expect(goblinStep.sounds).toContain("hit");
+    expect(goblinStep.sounds).not.toContain("enemy-attack");
+  });
 });

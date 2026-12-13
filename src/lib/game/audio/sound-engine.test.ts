@@ -33,6 +33,12 @@ describe("jsfxr sound engine", () => {
       expect(JSFXR_PRESETS[key].length).toBeGreaterThan(0);
     }
 
+    expect(AUDIO_MANIFEST["enemy-attack"].externalOverride).toBe(true);
+    expect(AUDIO_MANIFEST["enemy-attack"].externalPath).toBe(
+      "/assets/audio/enemy-attack.mp3",
+    );
+    expect(JSFXR_PRESETS["enemy-attack"].length).toBeGreaterThan(0);
+
     expect(AUDIO_MANIFEST.bgm.externalPath).toBe("/assets/audio/bgm.ogg");
     expect(MAP_BGM_TRACKS[MAP_IDS.SHIVERING_CANDLE]).toBe(
       "/assets/audio/village-bgm.mp3",
@@ -165,5 +171,36 @@ describe("jsfxr sound engine", () => {
 
     engine.dispose();
     expect(secondTrack.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays the external MP3 override for enemy-attack SFX unless muted", () => {
+    const sfxInstances: Array<{
+      src: string;
+      volume: number;
+      play: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockSfxAudio {
+      src: string;
+      volume = 1;
+      play = vi.fn(() => Promise.resolve());
+
+      constructor(src: string) {
+        this.src = src;
+        sfxInstances.push(this);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockSfxAudio);
+
+    const engine = createSoundEngine(false);
+    engine.playSfx("enemy-attack");
+    expect(sfxInstances).toHaveLength(1);
+    expect(sfxInstances[0]?.src).toBe("/assets/audio/enemy-attack.mp3");
+    expect(sfxInstances[0]?.play).toHaveBeenCalledTimes(1);
+
+    engine.setMuted(true);
+    engine.playSfx("enemy-attack");
+    expect(sfxInstances).toHaveLength(1);
   });
 });

@@ -1,5 +1,6 @@
 import type { MonsterCategory } from "@/generated/prisma/enums";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
+import type { SoundEffectKey } from "@/lib/game/audio/sound-engine";
 import { isRectWalkable, moveRectWithWallSlide } from "@/lib/game/maps/ldtk-loader";
 import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
 import { calculateDamage } from "@/lib/game/mechanics";
@@ -402,8 +403,26 @@ export interface MonsterAiStepResult {
   playerHitKnockbackX: number;
   playerHitKnockbackY: number;
   playerHitOccurred: boolean;
+  playerHitSounds: SoundEffectKey[];
   slamDetonations: Array<{ x: number; y: number; radius: number }>;
   dashCastPositions: Array<{ x: number; y: number }>;
+}
+
+const CUSTOM_BEAST_ATTACK_SLUGS = new Set(["snake", "spider", "green-slime"]);
+
+/**
+ * Resolves the attack SFX key emitted when a creature strikes the player.
+ */
+export function getMonsterAttackSound(
+  monster: Pick<MonsterInstance, "slug" | "category">,
+): SoundEffectKey {
+  if (
+    CUSTOM_BEAST_ATTACK_SLUGS.has(monster.slug) ||
+    monster.category === "SLIME"
+  ) {
+    return "enemy-attack";
+  }
+  return "hit";
 }
 
 function distancePointToSegment(
@@ -503,6 +522,7 @@ export function stepMonstersAndBosses(
   let playerHitKnockbackX = 0;
   let playerHitKnockbackY = 0;
   let playerHitOccurred = false;
+  const playerHitSoundSet = new Set<SoundEffectKey>();
   const slamDetonations: Array<{ x: number; y: number; radius: number }> = [];
   const dashCastPositions: Array<{ x: number; y: number }> = [];
 
@@ -577,6 +597,7 @@ export function stepMonstersAndBosses(
           });
           playerDamageTaken += slamDmg;
           playerHitOccurred = true;
+          playerHitSoundSet.add("hit");
           const kbLen = Math.max(1, distPlayerToSlam);
           playerHitKnockbackX += ((playerCenterX - monster.slamTargetX) / kbLen) * 14;
           playerHitKnockbackY += ((playerCenterY - monster.slamTargetY) / kbLen) * 14;
@@ -633,6 +654,7 @@ export function stepMonstersAndBosses(
         });
         playerDamageTaken += dashDmg;
         playerHitOccurred = true;
+        playerHitSoundSet.add("hit");
         playerHitKnockbackX += monster.dashDirX * 14;
         playerHitKnockbackY += monster.dashDirY * 14;
       }
@@ -793,6 +815,7 @@ export function stepMonstersAndBosses(
         });
         playerDamageTaken += dmg;
         playerHitOccurred = true;
+        playerHitSoundSet.add(getMonsterAttackSound(monster));
         const len = Math.max(1, distToPlayer);
         playerHitKnockbackX += (toPlayerX / len) * 6;
         playerHitKnockbackY += (toPlayerY / len) * 6;
@@ -875,6 +898,7 @@ export function stepMonstersAndBosses(
     if (hitsPlayer) {
       playerDamageTaken += proj.damage;
       playerHitOccurred = true;
+      playerHitSoundSet.add("hit");
       const len = Math.max(1, Math.hypot(proj.vx, proj.vy));
       playerHitKnockbackX += (proj.vx / len) * 8;
       playerHitKnockbackY += (proj.vy / len) * 8;
@@ -897,6 +921,7 @@ export function stepMonstersAndBosses(
     playerHitKnockbackX,
     playerHitKnockbackY,
     playerHitOccurred,
+    playerHitSounds: Array.from(playerHitSoundSet),
     slamDetonations,
     dashCastPositions,
   };

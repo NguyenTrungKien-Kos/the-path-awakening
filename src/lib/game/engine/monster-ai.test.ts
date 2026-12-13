@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildMonsterTemplateLookup,
   findActiveBoss,
+  getMonsterAttackSound,
   spawnMonstersForMap,
   stepMonstersAndBosses,
   THE_BIG_WRECKER_SLAM_WINDUP_SECONDS,
@@ -95,6 +96,25 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     expect(spider.facingX).toBe(1);
     expect(closeResult.playerHitOccurred).toBe(true);
     expect(closeResult.playerDamageTaken).toBeGreaterThan(0);
+    expect(closeResult.playerHitSounds).toEqual(["enemy-attack"]);
+  });
+
+  it("assigns enemy-attack SFX to snake, spider, and slime while keeping hit for goblins and bosses", () => {
+    expect(getMonsterAttackSound({ slug: "snake", category: "WILD_BEAST" })).toBe(
+      "enemy-attack",
+    );
+    expect(getMonsterAttackSound({ slug: "spider", category: "WILD_BEAST" })).toBe(
+      "enemy-attack",
+    );
+    expect(getMonsterAttackSound({ slug: "green-slime", category: "SLIME" })).toBe(
+      "enemy-attack",
+    );
+    expect(
+      getMonsterAttackSound({ slug: "corrupted-goblin", category: "GOBLIN" }),
+    ).toBe("hit");
+    expect(
+      getMonsterAttackSound({ slug: "the-big-wrecker", category: "BOSS" }),
+    ).toBe("hit");
   });
 
   it("executes The Big Wrecker leap-slam with red warning telegraph and summons Slime backup below 50% HP", () => {

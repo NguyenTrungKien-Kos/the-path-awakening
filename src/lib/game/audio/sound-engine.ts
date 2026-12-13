@@ -10,6 +10,7 @@ export type SoundEffectKey =
   | "dialogue"
   | "level-up"
   | "hit"
+  | "enemy-attack"
   | "death";
 
 export interface AudioManifestEntry {
@@ -54,6 +55,11 @@ export const AUDIO_MANIFEST: Readonly<
     externalOverride: false,
   },
   hit: { key: "hit", externalPath: "/assets/audio/hit.wav", externalOverride: false },
+  "enemy-attack": {
+    key: "enemy-attack",
+    externalPath: "/assets/audio/enemy-attack.mp3",
+    externalOverride: true,
+  },
   death: { key: "death", externalPath: "/assets/audio/death.wav", externalOverride: false },
   bgm: { key: "bgm", externalPath: "/assets/audio/bgm.ogg", externalOverride: false },
 };
@@ -113,6 +119,9 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
     { waveform: "triangle", startFreq: 880, endFreq: 880, durationSec: 0.22, volume: 0.14, attackSec: 0.27 },
   ],
   hit: [
+    { waveform: "sawtooth", startFreq: 190, endFreq: 65, durationSec: 0.11, volume: 0.16 },
+  ],
+  "enemy-attack": [
     { waveform: "sawtooth", startFreq: 190, endFreq: 65, durationSec: 0.11, volume: 0.16 },
   ],
   death: [

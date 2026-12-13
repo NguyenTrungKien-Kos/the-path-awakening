@@ -953,7 +953,11 @@ export function stepWorldSimulation(
 
   if (aiResult.playerHitOccurred && aiResult.playerDamageTaken > 0) {
     player.hp = Math.max(0, player.hp - aiResult.playerDamageTaken);
-    sounds.push("hit");
+    if (aiResult.playerHitSounds.length > 0) {
+      sounds.push(...aiResult.playerHitSounds);
+    } else {
+      sounds.push("hit");
+    }
     pushEffect(state, {
       kind: "text",
       x: playerCenterX,
