@@ -384,9 +384,11 @@ def build_shivering_candle_level() -> dict:
     pave_rect(40, 15, 43, 23)  # Path down East Staircase to East Road
     # South Road down to South Exit Portal
     pave_rect(27, 25, 28, ROWS - 1)
-    # Side yard path spurs to Bloomer (SW) & Luna (E)
+    # Side yard path spurs to Bloomer (SW), Luna (E), Tier 2 Scholar Cottage, and East Gate Cottage
     pave_rect(23, 29, 27, 30)
     pave_rect(44, 24, 46, 28)
+    pave_rect(34, 12, 35, 13)
+    pave_rect(50, 21, 51, 23)
 
     def has_road(c: int, r: int) -> bool:
         if 0 <= c < COLS and 0 <= r < ROWS:
@@ -477,20 +479,32 @@ def build_shivering_candle_level() -> dict:
     # 2) Elder's Archive Cottage (House1, 4x6) on West wing of Tier 2 (cols 18..21, rows 6..11)
     place_building("house1", 18, 6, solid_top_offset=3, solid_rows=3)
 
-    # 3) Blacksmith Orin's Forge Workshop (Barracks, 6x8) on East Tier 2 (cols 40..45, rows 6..13)
+    # 3) Scholar's Council Cottage (House3, 4x6) on Center-East wing of Tier 2 (cols 33..36, rows 6..11)
+    place_building("house3", 33, 6, solid_top_offset=3, solid_rows=3)
+
+    # 4) Blacksmith Orin's Forge Workshop (Barracks, 6x8) on East Tier 2 (cols 40..45, rows 6..13)
     place_building("barracks", 40, 6, solid_top_offset=4, solid_rows=4)
 
-    # 4) Guard Gareth's West Gate Watchtower (Tower, 4x8) & Garrison (Archery, 6x8) clear of Tier 2 cliff
+    # 5) Guard Gareth's West Gate Watchtower (Tower, 4x8) & Garrison (Archery, 6x8) clear of Tier 2 cliff
     place_building("tower", 5, 14, solid_top_offset=4, solid_rows=4)
     place_building("archery", 9, 14, solid_top_offset=4, solid_rows=4)
 
-    # 5) Healer Bloomer's Apothecary Cottage (House2, 4x6) on South-West Tier 1 (cols 17..20, rows 27..32)
+    # 6) East Gatehouse Cottage (House2, 4x6) on East Tier 1 clear of Tier 2 cliff (cols 50..53, rows 15..20)
+    place_building("house2", 50, 15, solid_top_offset=3, solid_rows=3)
+
+    # 7) West Quarter Farmer's Cottage (House1, 4x6) on South-West Tier 1 (cols 11..14, rows 26..31)
+    place_building("house1", 11, 26, solid_top_offset=3, solid_rows=3)
+
+    # 8) Healer Bloomer's Apothecary Cottage (House2, 4x6) on South-West Tier 1 (cols 17..20, rows 27..32)
     place_building("house2", 17, 27, solid_top_offset=3, solid_rows=3)
 
-    # 6) Village Neighbor Cottage (House1, 4x6) on South-East Tier 1 (cols 34..37, rows 28..33)
-    place_building("house1", 34, 28, solid_top_offset=3, solid_rows=3)
+    # 9) Village Neighbor Cottage (House1, 4x6) on South-East Tier 1 (cols 33..36, rows 28..33)
+    place_building("house1", 33, 28, solid_top_offset=3, solid_rows=3)
 
-    # 7) Luna's Cottage (House3, 4x6) on East Tier 1 south of East Road (cols 47..50, rows 26..31)
+    # 10) Village Artisan Cottage (House2, 4x6) on South-East Tier 1 (cols 39..42, rows 27..32)
+    place_building("house2", 39, 27, solid_top_offset=3, solid_rows=3)
+
+    # 11) Luna's Cottage (House3, 4x6) on East Tier 1 south of East Road (cols 47..50, rows 26..31)
     place_building("house3", 47, 26, solid_top_offset=3, solid_rows=3)
 
     # --- 5. DECORATIVE LOGICAL PROPS ---
@@ -508,33 +522,38 @@ def build_shivering_candle_level() -> dict:
     place_deco("tool4", 38, 9, solid=False)    # Pickaxe
     place_deco("stump1", 46, 15, solid=True)
 
-    # Healer Bloomer's herb garden & mushrooms
-    place_deco("bush2", 13, 29, solid=True)
-    set_walk_rect(13, 29, 15, 31)
-    set_solid_rect(14, 30, 14, 30)
-    place_deco("bush3", 13, 32, solid=True)
-    set_walk_rect(13, 32, 15, 34)
-    set_solid_rect(14, 33, 14, 33)
+    # Healer Bloomer's & West Farmer's herb garden, pumpkins & scarecrow
+    place_deco("bush2", 34, 19, solid=True)
+    set_walk_rect(34, 19, 36, 21)
+    set_solid_rect(35, 20, 35, 20)
+    place_deco("bush3", 23, 25, solid=True)
+    set_walk_rect(23, 25, 25, 27)
+    set_solid_rect(24, 26, 24, 26)
     place_deco("mushroom1", 17, 33, solid=False)
     place_deco("mushroom2", 20, 33, solid=False)
     place_deco("herb1", 21, 31, solid=False)
     place_deco("herb2", 15, 28, solid=False)
     place_deco("pumpkin", 21, 27, solid=False)
-    place_deco("scarecrow", 9, 28, solid=False)
-    set_solid_rect(10, 30, 11, 31)
+    place_deco("pumpkin", 10, 30, solid=False)
+    place_deco("scarecrow", 7, 26, solid=False)
+    set_solid_rect(8, 28, 9, 29)
 
     # Guard Gareth's West road weapon tool & rock
     place_deco("tool2", 13, 21, solid=False)
-    place_deco("rock3", 7, 26, solid=True)
+    place_deco("rock3", 15, 21, solid=True)
 
-    # Luna's cottage & village green accents
+    # Crossroads signpost, Scholar cottage, East Gatehouse & South-East residential accents
+    place_deco("signpost", 30, 25, solid=False)
+    set_solid_rect(30, 27, 31, 27)
+    place_deco("herb2", 32, 11, solid=False)
     place_deco("bush1", 51, 28, solid=True)
     set_walk_rect(51, 28, 53, 30)
     set_solid_rect(52, 29, 52, 29)
     place_deco("mushroom1", 45, 30, solid=False)
-    place_deco("herb1", 39, 31, solid=False)
-    place_deco("rock1", 32, 28, solid=True)
-    place_deco("rock4", 51, 17, solid=True)
+    place_deco("herb1", 37, 32, solid=False)
+    place_deco("rock1", 31, 30, solid=True)
+    place_deco("rock4", 46, 20, solid=True)
+    place_deco("wood_stack", 48, 20, solid=True)
     place_deco("bush4", 22, 10, solid=True)
     set_walk_rect(22, 10, 24, 12)
     set_solid_rect(23, 11, 23, 11)
