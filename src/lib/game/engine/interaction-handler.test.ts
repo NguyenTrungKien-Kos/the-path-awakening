@@ -222,6 +222,42 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
       true,
     );
     expect(springWithFlask.shouldReportProgress).toBe(true);
+
+    // Sacred river [E] prompt only appears during active MQ6 across the riverbank
+    const world = loadWorld();
+    const south = world.mapsById.south_late_night;
+    const riverObj = south.questObjects.find((o) => o.objectCode === "sacred-spring")!;
+    for (const status of ["LOCKED", "AVAILABLE", "READY_TO_TURN_IN", "COMPLETED"] as const) {
+      expect(
+        findNearestInteractable(
+          south,
+          riverObj.x + riverObj.width / 2,
+          riverObj.y,
+          14,
+          14,
+          makeQuests({ MQ6: { status } }),
+          new Set(),
+          false,
+        ),
+      ).toBeNull();
+    }
+
+    for (const testX of [riverObj.x + 8, riverObj.x + riverObj.width / 2, riverObj.x + riverObj.width - 16]) {
+      const riverTarget = findNearestInteractable(
+        south,
+        testX,
+        riverObj.y,
+        14,
+        14,
+        makeQuests({ MQ6: { status: "IN_PROGRESS" } }),
+        new Set(),
+        false,
+      );
+      expect(riverTarget?.kind).toBe("quest-object");
+      if (riverTarget?.kind === "quest-object") {
+        expect(riverTarget.objectCode).toBe("sacred-spring");
+      }
+    }
   });
 
   it("shows at most one red quest arrow at a time following Pathway -> MQ1..MQ7, plus READY_TO_TURN_IN side quests", () => {

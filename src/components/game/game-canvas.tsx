@@ -312,6 +312,7 @@ function drawAmbientLights(
 }
 
 export const EAST_LATE_NIGHT_DARKNESS_ALPHA = 0.5;
+export const SOUTH_LATE_NIGHT_DARKNESS_ALPHA = 0.5;
 
 export function getMapDarknessConfig(
   mapId: string,
@@ -319,10 +320,87 @@ export function getMapDarknessConfig(
   if (mapId === "east_late_night") {
     return { kind: "full-black", alpha: EAST_LATE_NIGHT_DARKNESS_ALPHA };
   }
+  if (mapId === "south_late_night") {
+    return { kind: "full-black", alpha: SOUTH_LATE_NIGHT_DARKNESS_ALPHA };
+  }
   if (mapId === "shivering_candle") {
     return { kind: "radial-vignette", alpha: 0.32 };
   }
   return { kind: "radial-vignette", alpha: 0.62 };
+}
+
+function drawGlowingSacredRiver(
+  ctx: CanvasRenderingContext2D,
+  map: ParsedGameMap,
+  elapsedTime: number,
+  camX: number,
+  camY: number,
+  worldViewW: number,
+  worldViewH: number,
+): void {
+  if (map.id !== "south_late_night") return;
+
+  let minWaterRow = -1;
+  for (let r = 0; r < map.rows; r += 1) {
+    const rowOffset = r * map.cols;
+    for (let c = 0; c < map.cols; c += 1) {
+      if (map.collisionGrid[rowOffset + c] === 2) {
+        minWaterRow = r;
+        break;
+      }
+    }
+    if (minWaterRow !== -1) break;
+  }
+  if (minWaterRow === -1) return;
+
+  const riverTopY = minWaterRow * map.gridSize;
+  const viewTop = camY - 16;
+  const viewBottom = camY + worldViewH + 16;
+  if (riverTopY - 36 > viewBottom || map.heightPx < viewTop) return;
+
+  const leftX = Math.max(0, Math.floor(camX - 16));
+  const width = Math.min(map.widthPx - leftX, Math.ceil(worldViewW + 32));
+  if (width <= 0) return;
+
+  const pulse = Math.sin(elapsedTime * 2.4) * 0.05;
+
+  ctx.save();
+  // Soft cyan Aquamus light spilling onto the southern riverbank above the water
+  const bankGlowHeight = 32;
+  const bankGrad = ctx.createLinearGradient(
+    0,
+    riverTopY - bankGlowHeight,
+    0,
+    riverTopY,
+  );
+  bankGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
+  bankGrad.addColorStop(1, `rgba(56, 189, 248, ${(0.26 + pulse).toFixed(2)})`);
+  ctx.fillStyle = bankGrad;
+  ctx.fillRect(leftX, riverTopY - bankGlowHeight, width, bankGlowHeight);
+
+  // Luminous Sacred River surface cutting cleanly through the 50% night veil
+  const riverGrad = ctx.createLinearGradient(0, riverTopY, 0, map.heightPx);
+  riverGrad.addColorStop(0, `rgba(125, 211, 252, ${(0.38 + pulse).toFixed(2)})`);
+  riverGrad.addColorStop(0.25, `rgba(56, 189, 248, ${(0.30 + pulse).toFixed(2)})`);
+  riverGrad.addColorStop(1, `rgba(14, 165, 233, ${(0.22 + pulse).toFixed(2)})`);
+  ctx.fillStyle = riverGrad;
+  ctx.fillRect(leftX, riverTopY, width, map.heightPx - riverTopY);
+
+  // Glowing shoreline crest & gentle drifting water glints
+  ctx.fillStyle = `rgba(224, 242, 254, ${(0.55 + pulse).toFixed(2)})`;
+  ctx.fillRect(leftX, riverTopY, width, 2);
+
+  ctx.fillStyle = "rgba(224, 250, 255, 0.42)";
+  for (let row = 0; row < 4; row += 1) {
+    const wy = riverTopY + 10 + row * 24;
+    if (wy > viewBottom) break;
+    const drift = ((elapsedTime * (12 + row * 3)) % 48) - 24;
+    for (let wx = leftX - (leftX % 48); wx < leftX + width; wx += 48) {
+      const shimmerW = 10 + ((row + Math.floor(wx / 48)) % 3) * 4;
+      ctx.fillRect(Math.floor(wx + drift), wy, shimmerW, 1.5);
+    }
+  }
+  ctx.restore();
 }
 
 export const QUEST_ARROW_ICON_PATH = TINY_SWORDS_ICONS.back;
@@ -375,6 +453,7 @@ export function resolveInteractPromptAnchor(
   pathway: PathwayType,
   quests: readonly InteractableQuestSummary[] = [],
   playerLevel = 1,
+  playerCenterX?: number,
 ): { x: number; y: number } | null {
   if (target.kind === "npc") {
     const npc = map.npcs.find((entry) => entry.npcCode === target.npcCode);
@@ -398,6 +477,16 @@ export function resolveInteractPromptAnchor(
         target.objectKey,
     );
     if (!obj) return null;
+    if (obj.objectCode === "sacred-spring") {
+      const anchorX =
+        playerCenterX !== undefined
+          ? Math.max(obj.x + 12, Math.min(obj.x + obj.width - 12, playerCenterX))
+          : obj.x + obj.width / 2;
+      return {
+        x: anchorX,
+        y: obj.y + obj.height + 14,
+      };
+    }
     return {
       x: obj.x + obj.width / 2,
       y: obj.y - 10,
@@ -521,8 +610,11 @@ function renderWorldFrame(
     sprites.drawSprite(ctx, torchSprite, torch.x, torch.y, 16, 16);
   }
 
-  // 4. Quest Objects (hide harvested nodes in the current visit and permanently resolved ones like Luna's Cat)
+  // 4. Quest Objects (hide harvested nodes, resolved objects, and altar-free sacred river)
   for (const obj of map.questObjects) {
+    if (obj.objectCode === "sacred-spring") {
+      continue;
+    }
     if (
       isQuestObjectHidden(
         map.id,
@@ -821,6 +913,17 @@ function renderWorldFrame(
     ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
   }
 
+  // 10.5 Glowing Sacred Aquamus River aura in South Late-Night Woods
+  drawGlowingSacredRiver(
+    ctx,
+    map,
+    sim.elapsedTime,
+    camX,
+    camY,
+    worldViewW,
+    worldViewH,
+  );
+
   if (nearbyTarget && !isDead) {
     const promptAnchor = resolveInteractPromptAnchor(
       map,
@@ -828,6 +931,7 @@ function renderWorldFrame(
       sim.player.pathway,
       quests,
       sim.player.level,
+      sim.player.x + sim.player.width / 2,
     );
     if (promptAnchor) {
       drawInteractKeyPrompt(ctx, promptAnchor.x, promptAnchor.y, sim.elapsedTime);

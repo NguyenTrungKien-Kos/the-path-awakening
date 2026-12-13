@@ -176,12 +176,12 @@ export function findNearestInteractable(
       obj.questCode,
       quests,
     );
-    if (!isActive && obj.objectCode !== "guard-post-ruin" && obj.objectCode !== "sacred-spring") {
+    if (!isActive && obj.objectCode !== "guard-post-ruin") {
       continue;
     }
 
-    const ox = obj.x + obj.width / 2;
-    const oy = obj.y + obj.height / 2;
+    const ox = Math.max(obj.x, Math.min(px, obj.x + obj.width));
+    const oy = Math.max(obj.y, Math.min(py, obj.y + obj.height));
     const distSq = (px - ox) ** 2 + (py - oy) ** 2;
     if (distSq <= bestDistSq) {
       bestDistSq = distSq;
