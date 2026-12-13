@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Loader2Icon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { saveCheckpointAction } from "@/app/actions/gameplay-actions";
@@ -143,9 +144,10 @@ interface ActiveDialogueState {
   actionOnComplete: NpcDialogueAction;
 }
 
-const AUTO_SAVE_DEBOUNCE_MS = 1500;
+const AUTO_SAVE_DEBOUNCE_MS = 3500;
 const AUTO_SAVE_MONSTER_DEBOUNCE_MS = 400;
-const AUTO_SAVE_INTERVAL_MS = 5000;
+const AUTO_SAVE_INTERVAL_MS = 15000;
+const EXIT_SAVE_TIMEOUT_MS = 2000;
 
 const NPC_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   elder: "Village Elder",
@@ -293,6 +295,7 @@ export function GameShell({
   });
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
+  const [isExiting, setIsExiting] = React.useState(false);
   const [bgmVolume, setBgmVolume] = React.useState<number>(DEFAULT_BGM_VOLUME);
 
   const handleChangeBgmVolume = React.useCallback((nextVolume: number) => {
@@ -344,7 +347,8 @@ export function GameShell({
   const serverSyncEpochRef = React.useRef(0);
   const isSavingRef = React.useRef(false);
   const queuedSaveRef = React.useRef(false);
-  const inFlightSavePromiseRef = React.useRef<Promise<void> | null>(null);
+  const exitRequestedRef = React.useRef(false);
+  const inFlightSavePromiseRef = React.useRef<Promise<boolean> | null>(null);
   const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -388,108 +392,124 @@ export function GameShell({
     );
   }, []);
 
-  const flushAutoSave = React.useCallback(async () => {
-    if (debounceTimerRef.current !== null) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-
-    accumulatePlayTime(wasPausedRef.current);
-
-    if (isSavingRef.current) {
-      queuedSaveRef.current = true;
-      if (inFlightSavePromiseRef.current) {
-        await inFlightSavePromiseRef.current;
+  const flushAutoSave = React.useCallback(
+    async (options?: { revalidateSaves?: boolean }): Promise<boolean> => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
       }
-      return;
-    }
 
-    if (!hasPendingProgress()) {
-      return;
-    }
+      if (options?.revalidateSaves) {
+        exitRequestedRef.current = true;
+      }
 
-    const runSaveLoop = async () => {
-      isSavingRef.current = true;
+      accumulatePlayTime(wasPausedRef.current);
 
-      try {
-        do {
-          queuedSaveRef.current = false;
-          accumulatePlayTime(wasPausedRef.current);
+      if (isSavingRef.current) {
+        queuedSaveRef.current = true;
+        if (inFlightSavePromiseRef.current) {
+          return inFlightSavePromiseRef.current;
+        }
+        return false;
+      }
 
-          if (!hasPendingProgress()) {
-            break;
-          }
+      if (!hasPendingProgress()) {
+        return false;
+      }
 
-          const capturedVersion = changeVersionRef.current;
-          const epochAtStart = serverSyncEpochRef.current;
-          const target = { ...latestPosRef.current };
-          const coinGained = Math.max(
-            0,
-            Math.min(5000, target.coin - syncedCoinRef.current),
-          );
-          const expToFlush = Math.max(
-            0,
-            Math.min(5000, Math.floor(pendingExpRef.current)),
-          );
-          const playSecondsToFlush = Math.max(
-            0,
-            Math.min(3600, Math.floor(pendingPlayMsRef.current / 1000)),
-          );
+      const runSaveLoop = async (): Promise<boolean> => {
+        isSavingRef.current = true;
+        let didRevalidateSaves = false;
 
-          const result = await saveCheckpointAction({
-            saveSlotId: initialSave.id,
-            currentMap: target.currentMap as
-              | "shivering_candle"
-              | "east_late_night"
-              | "west_late_night"
-              | "south_late_night"
-              | "ancient_temple",
-            posX: Math.max(0, target.posX),
-            posY: Math.max(0, target.posY),
-            hp: Math.max(0, Math.round(target.hp)),
-            mana: Math.max(0, Math.round(target.mana)),
-            coinGained,
-            expGained: expToFlush,
-            playTimeDeltaSeconds: playSecondsToFlush,
-          });
+        try {
+          do {
+            queuedSaveRef.current = false;
+            accumulatePlayTime(wasPausedRef.current);
 
-          if (result.ok) {
-            pendingExpRef.current = Math.max(
-              0,
-              pendingExpRef.current - expToFlush,
-            );
-            pendingPlayMsRef.current = Math.max(
-              0,
-              pendingPlayMsRef.current - playSecondsToFlush * 1000,
-            );
-            savedVersionRef.current = Math.max(
-              savedVersionRef.current,
-              capturedVersion,
-            );
-
-            if (serverSyncEpochRef.current === epochAtStart) {
-              syncedCoinRef.current = result.coin;
-              lastSavedSnapshotRef.current = { ...target };
+            if (!hasPendingProgress()) {
+              break;
             }
-          } else {
-            break;
-          }
-        } while (
-          queuedSaveRef.current ||
-          changeVersionRef.current > savedVersionRef.current
-        );
-      } catch {
-        // Silent retry on the next auto-save tick or state change
-      } finally {
-        isSavingRef.current = false;
-        inFlightSavePromiseRef.current = null;
-      }
-    };
 
-    const promise = runSaveLoop();
-    inFlightSavePromiseRef.current = promise;
-    await promise;
-  }, [accumulatePlayTime, hasPendingProgress, initialSave.id]);
+            const capturedVersion = changeVersionRef.current;
+            const epochAtStart = serverSyncEpochRef.current;
+            const target = { ...latestPosRef.current };
+            const coinGained = Math.max(
+              0,
+              Math.min(5000, target.coin - syncedCoinRef.current),
+            );
+            const expToFlush = Math.max(
+              0,
+              Math.min(5000, Math.floor(pendingExpRef.current)),
+            );
+            const playSecondsToFlush = Math.max(
+              0,
+              Math.min(3600, Math.floor(pendingPlayMsRef.current / 1000)),
+            );
+            const shouldRevalidateSaves = exitRequestedRef.current;
+
+            const result = await saveCheckpointAction({
+              saveSlotId: initialSave.id,
+              currentMap: target.currentMap as
+                | "shivering_candle"
+                | "east_late_night"
+                | "west_late_night"
+                | "south_late_night"
+                | "ancient_temple",
+              posX: Math.max(0, target.posX),
+              posY: Math.max(0, target.posY),
+              hp: Math.max(0, Math.round(target.hp)),
+              mana: Math.max(0, Math.round(target.mana)),
+              coinGained,
+              expGained: expToFlush,
+              playTimeDeltaSeconds: playSecondsToFlush,
+              ...(shouldRevalidateSaves ? { revalidateSaves: true } : {}),
+            });
+
+            if (result.ok) {
+              if (shouldRevalidateSaves) {
+                didRevalidateSaves = true;
+              }
+              pendingExpRef.current = Math.max(
+                0,
+                pendingExpRef.current - expToFlush,
+              );
+              pendingPlayMsRef.current = Math.max(
+                0,
+                pendingPlayMsRef.current - playSecondsToFlush * 1000,
+              );
+              savedVersionRef.current = Math.max(
+                savedVersionRef.current,
+                capturedVersion,
+              );
+
+              if (serverSyncEpochRef.current === epochAtStart) {
+                syncedCoinRef.current = result.coin;
+                lastSavedSnapshotRef.current = { ...target };
+              }
+            } else {
+              break;
+            }
+          } while (
+            !exitRequestedRef.current &&
+            (queuedSaveRef.current ||
+              changeVersionRef.current > savedVersionRef.current)
+          );
+        } catch {
+          // Silent retry on the next auto-save tick or state change
+        } finally {
+          isSavingRef.current = false;
+          inFlightSavePromiseRef.current = null;
+        }
+
+        return didRevalidateSaves;
+      };
+
+      const promise = runSaveLoop();
+      inFlightSavePromiseRef.current = promise;
+      return promise;
+    },
+    [accumulatePlayTime, hasPendingProgress, initialSave.id],
+  );
 
   const scheduleAutoSave = React.useCallback(
     (delayMs = AUTO_SAVE_DEBOUNCE_MS) => {
@@ -1314,6 +1334,7 @@ export function GameShell({
 
   const isDead = player.hp <= 0;
   const isPaused =
+    isExiting ||
     isDead ||
     showChapterComplete ||
     activePanel !== "none" ||
@@ -1364,12 +1385,32 @@ export function GameShell({
   }, [accumulatePlayTime, flushAutoSave, hasPendingProgress]);
 
   const handleExitToSaves = React.useCallback(async () => {
-    try {
-      await flushAutoSave();
-    } finally {
-      router.push("/saves");
+    if (exitRequestedRef.current) {
+      return;
     }
-  }, [flushAutoSave, router]);
+    exitRequestedRef.current = true;
+    setIsExiting(true);
+    accumulatePlayTime(true);
+
+    let didRevalidateSaves = false;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    try {
+      didRevalidateSaves = await Promise.race([
+        flushAutoSave({ revalidateSaves: true }),
+        new Promise<boolean>((resolve) => {
+          timeoutId = setTimeout(() => resolve(false), EXIT_SAVE_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+      router.push("/saves");
+      if (!didRevalidateSaves) {
+        router.refresh();
+      }
+    }
+  }, [accumulatePlayTime, flushAutoSave, router]);
 
   return (
     <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
@@ -1440,8 +1481,24 @@ export function GameShell({
           onToggleMute={() => setIsMuted((prev) => !prev)}
           onChangeBgmVolume={handleChangeBgmVolume}
           onBeforeExit={handleExitToSaves}
+          isExiting={isExiting}
         />
       </div>
+
+      {isExiting && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-[1px]"
+        >
+          <GamePanel variant="special-paper" scale="sm">
+            <div className="flex items-center gap-2.5 px-2 py-1 text-sm font-semibold text-[#fff8ea]">
+              <Loader2Icon aria-hidden="true" className="size-4 animate-spin text-amber-300" />
+              <span>Saving progress &amp; returning to Save Slots...</span>
+            </div>
+          </GamePanel>
+        </div>
+      )}
 
       {/* Top-Center Active Boss HP Bar (BigBar + Ribbon_Red inside SpecialPaper) */}
       {activeBoss && !isDead && (

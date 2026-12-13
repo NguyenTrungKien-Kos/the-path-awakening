@@ -195,6 +195,40 @@ describe("GameHud", () => {
     expect(onBeforeExit).toHaveBeenCalledTimes(1);
   });
 
+  it("shows loading state and ignores repeated clicks while isExiting is true", () => {
+    const onBeforeExit = vi.fn();
+    render(
+      <GameHud
+        characterName="Kael"
+        pathway="FLAMUS"
+        level={5}
+        hp={100}
+        maxHp={100}
+        mana={60}
+        maxMana={60}
+        coin={10}
+        currentMapId="shivering_candle"
+        isMuted={false}
+        isExiting={true}
+        onOpenQuest={vi.fn()}
+        onOpenInventory={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenBestiary={vi.fn()}
+        onToggleMute={vi.fn()}
+        onBeforeExit={onBeforeExit}
+      />,
+    );
+
+    const exitLink = screen.getByRole("link", {
+      name: "Saving progress and exiting to Save Slots",
+    });
+    expect(exitLink).toHaveAttribute("aria-disabled", "true");
+    expect(exitLink).toHaveAttribute("aria-busy", "true");
+
+    fireEvent.click(exitLink, { button: 0 });
+    expect(onBeforeExit).not.toHaveBeenCalled();
+  });
+
   it("renders red notification dots on the top-right corner of Quest, Inventory, Map, and Bestiary icons when active", () => {
     render(
       <GameHud

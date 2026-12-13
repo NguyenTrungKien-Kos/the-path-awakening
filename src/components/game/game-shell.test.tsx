@@ -258,7 +258,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(saveCheckpointActionMock).not.toHaveBeenCalled();
 
     await act(async () => {
-      vi.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(3500);
       await Promise.resolve();
     });
 
@@ -272,7 +272,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       mana: 78,
       coinGained: 15,
       expGained: 35,
-      playTimeDeltaSeconds: 2,
+      playTimeDeltaSeconds: 4,
     });
   });
 
@@ -331,7 +331,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         posY: 170,
         activeBoss: null,
       });
-      vi.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(3500);
     });
 
     expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
@@ -455,7 +455,62 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     });
 
     expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
+    expect(saveCheckpointActionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        saveSlotId: "save-1",
+        revalidateSaves: true,
+      }),
+    );
     expect(pushMock).toHaveBeenCalledWith("/saves");
+  });
+
+  it("pauses gameplay, shows saving status, and navigates to /saves after exit timeout if checkpoint hangs", async () => {
+    saveCheckpointActionMock.mockImplementation(() => new Promise(() => {}));
+
+    render(
+      <GameShell
+        initialSave={BASE_SAVE}
+        initialInventory={[]}
+        initialQuests={[]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    act(() => {
+      latestCanvasProps?.onHudUpdate?.({
+        characterName: "Kael",
+        pathway: "FLAMUS",
+        level: 10,
+        exp: 0,
+        hp: 150,
+        maxHp: 150,
+        mana: 90,
+        maxMana: 90,
+        coin: 55,
+        currentMapId: "south_late_night",
+        posX: 195,
+        posY: 165,
+        activeBoss: null,
+      });
+    });
+
+    fireEvent.click(screen.getByRole("link", { name: "Exit to Save Slots" }));
+
+    expect(latestCanvasProps?.paused).toBe(true);
+    expect(
+      screen.getByText(/Saving progress & returning to Save Slots/i),
+    ).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+      await Promise.resolve();
+    });
+
+    expect(pushMock).toHaveBeenCalledWith("/saves");
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 
   it("shows red notification dots on HUD icons for quest, inventory, map, and bestiary updates and clears each when clicked", async () => {
