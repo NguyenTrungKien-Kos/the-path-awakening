@@ -312,6 +312,7 @@ function drawAmbientLights(
 }
 
 export const EAST_LATE_NIGHT_DARKNESS_ALPHA = 0.5;
+export const WEST_LATE_NIGHT_DARKNESS_ALPHA = 0.5;
 export const SOUTH_LATE_NIGHT_DARKNESS_ALPHA = 0.5;
 
 export function getMapDarknessConfig(
@@ -319,6 +320,9 @@ export function getMapDarknessConfig(
 ): { kind: "full-black"; alpha: number } | { kind: "radial-vignette"; alpha: number } {
   if (mapId === "east_late_night") {
     return { kind: "full-black", alpha: EAST_LATE_NIGHT_DARKNESS_ALPHA };
+  }
+  if (mapId === "west_late_night") {
+    return { kind: "full-black", alpha: WEST_LATE_NIGHT_DARKNESS_ALPHA };
   }
   if (mapId === "south_late_night") {
     return { kind: "full-black", alpha: SOUTH_LATE_NIGHT_DARKNESS_ALPHA };
