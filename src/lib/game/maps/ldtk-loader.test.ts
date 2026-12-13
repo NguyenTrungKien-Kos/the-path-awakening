@@ -382,4 +382,62 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
       ),
     ).toBe(true);
   });
+
+  it("renders east_late_night as an expansive Tiny Swords forest longer than ancient_temple with Luna's cat near center, delayed monster spawns, and an open Big Wrecker arena", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+    const east = world.mapsById[MAP_IDS.EAST_LATE_NIGHT];
+    const temple = world.mapsById[MAP_IDS.ANCIENT_TEMPLE];
+
+    // Large long rectangle, several times longer than ancient_temple
+    expect(east.widthPx).toBeGreaterThanOrEqual(temple.widthPx * 3);
+    expect(east.heightPx).toBeGreaterThanOrEqual(600);
+    expect(east.tiles.some((t) => t.tilesetPath === "/assets/maps/east_late_night_terrain.png")).toBe(true);
+    expect(east.tiles.some((t) => t.tilesetPath === "/assets/maps/east_late_night_props.png")).toBe(true);
+    expect(east.tiles.some((t) => t.tilesetPath === "/assets/maps/east_late_night_forest.png")).toBe(true);
+    expect(east.overheadTiles.length).toBeGreaterThan(0);
+
+    // Whispering Brook water tiles exist while both wooden bridges remain walkable
+    expect(east.collisionGrid.includes(2)).toBe(true);
+    expect(getCollisionAtTile(east, 115, 5)).toBe(2);
+    expect(getCollisionAtTile(east, 115, 12)).toBe(0);
+    expect(getCollisionAtTile(east, 115, 30)).toBe(0);
+
+    // Luna's Cat sits near the horizontal center of the forest
+    const lunaCat = east.questObjects.find((o) => o.objectCode === "luna-cat");
+    expect(lunaCat).toBeDefined();
+    if (!lunaCat) return;
+    expect(Math.abs(lunaCat.x - east.widthPx / 2)).toBeLessThanOrEqual(200);
+
+    // Players explore before encountering enemies (no monsters near spawn or West entry portal)
+    const entryPortal = east.portals.find((p) => p.portalId === "to_village");
+    expect(entryPortal).toBeDefined();
+    if (!entryPortal) return;
+    for (const zone of east.monsterZones) {
+      const distFromSpawn = Math.hypot(zone.x - east.playerSpawn.x, zone.y - east.playerSpawn.y);
+      const distFromLanding = Math.hypot(zone.x - entryPortal.landingX, zone.y - entryPortal.landingY);
+      expect(distFromSpawn).toBeGreaterThanOrEqual(600);
+      expect(distFromLanding).toBeGreaterThanOrEqual(600);
+    }
+
+    // Open Boss Arena at the far eastern end for The Big Wrecker
+    const bigWreckerZone = east.monsterZones.find(
+      (z) => z.monsterSlug === "the-big-wrecker" && z.isBoss,
+    );
+    expect(bigWreckerZone).toBeDefined();
+    if (!bigWreckerZone) return;
+    expect(bigWreckerZone.x).toBeGreaterThanOrEqual(east.widthPx * 0.85);
+    expect(isRectWalkable(east, 252 * 16, 12 * 16, 32 * 16, 17 * 16)).toBe(true);
+
+    // Every walkable tile in east_late_night is reachable from PlayerSpawn
+    const reachable = findReachableTiles(east);
+    const unreachableWalkable: string[] = [];
+    for (let r = 0; r < east.rows; r += 1) {
+      for (let c = 0; c < east.cols; c += 1) {
+        if (getCollisionAtTile(east, c, r) === 0 && !reachable.has(`${c},${r}`)) {
+          unreachableWalkable.push(`${c},${r}`);
+        }
+      }
+    }
+    expect(unreachableWalkable).toEqual([]);
+  });
 });
