@@ -6,6 +6,10 @@ export type SoundEffectKey =
   | "slash-2"
   | "slash-3"
   | "dash"
+  | "dash-1"
+  | "dash-2"
+  | "dash-3"
+  | "dash-4"
   | "skill-flamus"
   | "skill-aquamus"
   | "skill-bloomus"
@@ -26,6 +30,21 @@ export const SLASH_SOUND_KEYS = ["slash-1", "slash-2", "slash-3"] as const;
 
 export type SlashSoundKey = (typeof SLASH_SOUND_KEYS)[number];
 
+export const DASH_SOUND_KEYS = ["dash-1", "dash-2", "dash-3", "dash-4"] as const;
+
+export type DashSoundKey = (typeof DASH_SOUND_KEYS)[number];
+
+function getNextSoundVariant<T extends string>(
+  variants: readonly T[],
+  index: number,
+): { sound: T; nextIndex: number } {
+  const safeIndex = Number.isFinite(index) && index >= 0 ? Math.floor(index) : 0;
+  return {
+    sound: variants[safeIndex % variants.length],
+    nextIndex: (safeIndex + 1) % variants.length,
+  };
+}
+
 /**
  * Returns the next rotating slash SFX key (`slash-1` -> `slash-2` -> `slash-3` -> ...)
  * so consecutive slashes always use a distinct sound effect.
@@ -34,12 +53,18 @@ export function getNextSlashSound(index: number): {
   sound: SlashSoundKey;
   nextIndex: number;
 } {
-  const safeIndex = Number.isFinite(index) && index >= 0 ? Math.floor(index) : 0;
-  const sound = SLASH_SOUND_KEYS[safeIndex % SLASH_SOUND_KEYS.length];
-  return {
-    sound,
-    nextIndex: (safeIndex + 1) % SLASH_SOUND_KEYS.length,
-  };
+  return getNextSoundVariant(SLASH_SOUND_KEYS, index);
+}
+
+/**
+ * Returns the next rotating dash SFX key (`dash-1` -> `dash-2` -> `dash-3` -> `dash-4` -> ...)
+ * so consecutive dashes always use a distinct sound effect.
+ */
+export function getNextDashSound(index: number): {
+  sound: DashSoundKey;
+  nextIndex: number;
+} {
+  return getNextSoundVariant(DASH_SOUND_KEYS, index);
 }
 
 /**
@@ -54,6 +79,10 @@ export const AUDIO_MANIFEST: Readonly<
   "slash-2": { key: "slash-2", externalPath: "/assets/audio/slash-2.wav", externalOverride: true },
   "slash-3": { key: "slash-3", externalPath: "/assets/audio/slash-3.wav", externalOverride: true },
   dash: { key: "dash", externalPath: "/assets/audio/dash.wav", externalOverride: false },
+  "dash-1": { key: "dash-1", externalPath: "/assets/audio/dash-1.wav", externalOverride: true },
+  "dash-2": { key: "dash-2", externalPath: "/assets/audio/dash-2.wav", externalOverride: true },
+  "dash-3": { key: "dash-3", externalPath: "/assets/audio/dash-3.wav", externalOverride: true },
+  "dash-4": { key: "dash-4", externalPath: "/assets/audio/dash-4.wav", externalOverride: true },
   "skill-flamus": {
     key: "skill-flamus",
     externalPath: "/assets/audio/skill-flamus.wav",
@@ -130,6 +159,22 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
   dash: [
     { waveform: "triangle", startFreq: 260, endFreq: 680, durationSec: 0.12, volume: 0.12 },
     { waveform: "noise", startFreq: 700, endFreq: 350, durationSec: 0.11, volume: 0.09 },
+  ],
+  "dash-1": [
+    { waveform: "triangle", startFreq: 260, endFreq: 680, durationSec: 0.12, volume: 0.12 },
+    { waveform: "noise", startFreq: 700, endFreq: 350, durationSec: 0.11, volume: 0.09 },
+  ],
+  "dash-2": [
+    { waveform: "triangle", startFreq: 300, endFreq: 740, durationSec: 0.12, volume: 0.12 },
+    { waveform: "noise", startFreq: 780, endFreq: 390, durationSec: 0.11, volume: 0.09 },
+  ],
+  "dash-3": [
+    { waveform: "triangle", startFreq: 240, endFreq: 640, durationSec: 0.12, volume: 0.12 },
+    { waveform: "noise", startFreq: 660, endFreq: 320, durationSec: 0.11, volume: 0.09 },
+  ],
+  "dash-4": [
+    { waveform: "triangle", startFreq: 320, endFreq: 780, durationSec: 0.12, volume: 0.12 },
+    { waveform: "noise", startFreq: 820, endFreq: 420, durationSec: 0.11, volume: 0.09 },
   ],
   "skill-flamus": [
     { waveform: "sawtooth", startFreq: 220, endFreq: 75, durationSec: 0.24, volume: 0.15 },

@@ -1,6 +1,7 @@
 import type { MonsterCategory, PathwayType } from "@/generated/prisma/enums";
 import type { SpriteKey } from "@/lib/game/assets/manifest";
 import {
+  getNextDashSound,
   getNextSlashSound,
   type SoundEffectKey,
 } from "@/lib/game/audio/sound-engine";
@@ -156,6 +157,7 @@ export interface WorldSimulationState {
   elapsedTime: number;
   nextEntityId: number;
   slashSoundIndex: number;
+  dashSoundIndex: number;
 }
 
 export interface SimulationStepResult {
@@ -285,6 +287,7 @@ export function createWorldSimulation(
     elapsedTime: 0,
     nextEntityId: initialSpawn.nextEntityId,
     slashSoundIndex: 0,
+    dashSoundIndex: 0,
   };
 }
 
@@ -719,7 +722,9 @@ export function stepWorldSimulation(
       const dirY = vx !== 0 || vy !== 0 ? vy : fy;
       player.dashVx = dirX * PLAYER_DASH_SPEED;
       player.dashVy = dirY * PLAYER_DASH_SPEED;
-      sounds.push("dash");
+      const nextDash = getNextDashSound(state.dashSoundIndex);
+      state.dashSoundIndex = nextDash.nextIndex;
+      sounds.push(nextDash.sound);
       pushEffect(state, {
         kind: "dash",
         x: player.x + player.width / 2,

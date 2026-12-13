@@ -118,16 +118,42 @@ describe("2D world simulation engine", () => {
     );
     expect(fourthSlashStep.sounds).toContain("slash-1");
 
-    // Dash (Space) -> 12 Mana cost (60 -> ~48)
+    // Dash (Space) -> 12 Mana cost (60 -> ~48) and rotates dash-1 -> dash-2 -> dash-3 -> dash-4 -> dash-1
     const dashStep = stepWorldSimulation(
       sim,
       { ...IDLE_INPUT, right: true, dashPressed: true },
       0.016,
     );
-    expect(dashStep.sounds).toContain("dash");
+    expect(dashStep.sounds).toContain("dash-1");
     expect(sim.player.mana).toBeLessThan(50);
 
+    sim.player.mana = 100;
+    sim.player.dashCooldown = 0;
+    sim.player.dashTimer = 0;
+    expect(
+      stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, dashPressed: true }, 0.016).sounds,
+    ).toContain("dash-2");
+
+    sim.player.dashCooldown = 0;
+    sim.player.dashTimer = 0;
+    expect(
+      stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, dashPressed: true }, 0.016).sounds,
+    ).toContain("dash-3");
+
+    sim.player.dashCooldown = 0;
+    sim.player.dashTimer = 0;
+    expect(
+      stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, dashPressed: true }, 0.016).sounds,
+    ).toContain("dash-4");
+
+    sim.player.dashCooldown = 0;
+    sim.player.dashTimer = 0;
+    expect(
+      stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, dashPressed: true }, 0.016).sounds,
+    ).toContain("dash-1");
+
     // Pathway skill (K) -> spawns projectile & emits skill sound
+    sim.player.mana = 60;
     const manaBeforeSkill = sim.player.mana;
     const skillStep = stepWorldSimulation(
       sim,

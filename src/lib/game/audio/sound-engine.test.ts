@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AUDIO_MANIFEST,
   createSoundEngine,
+  DASH_SOUND_KEYS,
   DEFAULT_BGM_VOLUME,
+  getNextDashSound,
   getNextSlashSound,
   JSFXR_PRESETS,
   MAP_BGM_TRACKS,
@@ -41,6 +43,14 @@ describe("jsfxr sound engine", () => {
         `/assets/audio/${slashKey}.wav`,
       );
       expect(JSFXR_PRESETS[slashKey].length).toBeGreaterThan(0);
+    }
+
+    for (const dashKey of DASH_SOUND_KEYS) {
+      expect(AUDIO_MANIFEST[dashKey].externalOverride).toBe(true);
+      expect(AUDIO_MANIFEST[dashKey].externalPath).toBe(
+        `/assets/audio/${dashKey}.wav`,
+      );
+      expect(JSFXR_PRESETS[dashKey].length).toBeGreaterThan(0);
     }
 
     expect(AUDIO_MANIFEST["enemy-attack"].externalOverride).toBe(true);
@@ -248,6 +258,47 @@ describe("jsfxr sound engine", () => {
       "/assets/audio/slash-1.wav",
       "/assets/audio/slash-2.wav",
       "/assets/audio/slash-3.wav",
+    ]);
+  });
+
+  it("rotates dash-1 through dash-4 sequentially and plays external WAV overrides", () => {
+    const d1 = getNextDashSound(0);
+    const d2 = getNextDashSound(d1.nextIndex);
+    const d3 = getNextDashSound(d2.nextIndex);
+    const d4 = getNextDashSound(d3.nextIndex);
+    const d5 = getNextDashSound(d4.nextIndex);
+    expect([d1.sound, d2.sound, d3.sound, d4.sound, d5.sound]).toEqual([
+      "dash-1",
+      "dash-2",
+      "dash-3",
+      "dash-4",
+      "dash-1",
+    ]);
+
+    const dashSrcs: string[] = [];
+    class MockDashAudio {
+      src: string;
+      volume = 1;
+      play = vi.fn(() => Promise.resolve());
+
+      constructor(src: string) {
+        this.src = src;
+        dashSrcs.push(src);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockDashAudio);
+
+    const engine = createSoundEngine(false);
+    engine.playSfx(d1.sound);
+    engine.playSfx(d2.sound);
+    engine.playSfx(d3.sound);
+    engine.playSfx(d4.sound);
+    expect(dashSrcs).toEqual([
+      "/assets/audio/dash-1.wav",
+      "/assets/audio/dash-2.wav",
+      "/assets/audio/dash-3.wav",
+      "/assets/audio/dash-4.wav",
     ]);
   });
 });
