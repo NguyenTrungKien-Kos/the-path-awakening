@@ -71,6 +71,37 @@ export function buildQuestObjectKey(
   return `${mapId}:${objectCode}:${Math.round(x)},${Math.round(y)}`;
 }
 
+/**
+ * Returns whether a world QuestObject should be hidden from rendering and interaction
+ * (harvested during the current map visit, or permanently resolved like Luna's Cat).
+ */
+export function isQuestObjectHidden(
+  mapId: string,
+  objectCode: string,
+  questCode: string,
+  x: number,
+  y: number,
+  quests: readonly InteractableQuestSummary[],
+  collectedObjectKeys: ReadonlySet<string>,
+): boolean {
+  const objectKey = buildQuestObjectKey(mapId, objectCode, x, y);
+  if (collectedObjectKeys.has(objectKey)) {
+    return true;
+  }
+
+  if (objectCode === "luna-cat") {
+    const matched = quests.find((q) => q.code === (questCode || "MQ1"));
+    if (
+      matched &&
+      (matched.status === "READY_TO_TURN_IN" || matched.status === "COMPLETED")
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function isQuestObjectActiveForPlayer(
   objectCode: string,
   questCode: string,
@@ -124,8 +155,20 @@ export function findNearestInteractable(
   }
 
   for (const obj of map.questObjects) {
+    if (
+      isQuestObjectHidden(
+        map.id,
+        obj.objectCode,
+        obj.questCode,
+        obj.x,
+        obj.y,
+        quests,
+        collectedObjectKeys,
+      )
+    ) {
+      continue;
+    }
     const objectKey = buildQuestObjectKey(map.id, obj.objectCode, obj.x, obj.y);
-    if (collectedObjectKeys.has(objectKey)) continue;
 
     // Prioritize objects whose quest is currently active or guard-post-ruin inspection
     const isActive = isQuestObjectActiveForPlayer(

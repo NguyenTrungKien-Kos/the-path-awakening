@@ -28,6 +28,7 @@ import {
   buildQuestObjectKey,
   findNearestInteractable,
   type InteractableQuestSummary,
+  isQuestObjectHidden,
   type NearbyInteractionTarget,
   resolveQuestArrowNpcCode,
   shouldShowNpcQuestArrow,
@@ -505,10 +506,21 @@ function renderWorldFrame(
     sprites.drawSprite(ctx, torchSprite, torch.x, torch.y, 16, 16);
   }
 
-  // 4. Quest Objects (hide harvested nodes in the current map visit)
+  // 4. Quest Objects (hide harvested nodes in the current visit and permanently resolved ones like Luna's Cat)
   for (const obj of map.questObjects) {
-    const objKey = buildQuestObjectKey(map.id, obj.objectCode, obj.x, obj.y);
-    if (collectedObjectKeys.has(objKey)) continue;
+    if (
+      isQuestObjectHidden(
+        map.id,
+        obj.objectCode,
+        obj.questCode,
+        obj.x,
+        obj.y,
+        quests,
+        collectedObjectKeys,
+      )
+    ) {
+      continue;
+    }
     sprites.drawSprite(ctx, obj.spriteKey, obj.x, obj.y, obj.width, obj.height);
   }
 

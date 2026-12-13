@@ -5,6 +5,7 @@ import {
   buildQuestObjectKey,
   findNearestInteractable,
   type InteractableQuestSummary,
+  isQuestObjectHidden,
   resolveNpcInteractionPlan,
   resolveQuestArrowNpcCode,
   resolveWorldObjectInteraction,
@@ -291,5 +292,85 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
     expect(resolveQuestArrowNpcCode("FLAMUS", mq7WaitQuests, 14)).toBeNull();
     expect(resolveQuestArrowNpcCode("FLAMUS", mq7WaitQuests, 15)).toBe("elder");
     expect(countArrows("FLAMUS", mq7WaitQuests, 15)).toBe(1);
+  });
+
+  it("permanently hides Luna's Cat in east_late_night once MQ1 is READY_TO_TURN_IN or COMPLETED", () => {
+    const world = loadWorld();
+    const east = world.mapsById.east_late_night;
+    const lunaCat = east.questObjects.find((o) => o.objectCode === "luna-cat")!;
+    const emptyCollected = new Set<string>();
+
+    expect(
+      isQuestObjectHidden(
+        east.id,
+        lunaCat.objectCode,
+        lunaCat.questCode,
+        lunaCat.x,
+        lunaCat.y,
+        makeQuests({ MQ1: { status: "LOCKED" } }),
+        emptyCollected,
+      ),
+    ).toBe(false);
+
+    expect(
+      isQuestObjectHidden(
+        east.id,
+        lunaCat.objectCode,
+        lunaCat.questCode,
+        lunaCat.x,
+        lunaCat.y,
+        makeQuests({ MQ1: { status: "AVAILABLE" } }),
+        emptyCollected,
+      ),
+    ).toBe(false);
+
+    expect(
+      isQuestObjectHidden(
+        east.id,
+        lunaCat.objectCode,
+        lunaCat.questCode,
+        lunaCat.x,
+        lunaCat.y,
+        makeQuests({ MQ1: { status: "IN_PROGRESS" } }),
+        emptyCollected,
+      ),
+    ).toBe(false);
+
+    expect(
+      isQuestObjectHidden(
+        east.id,
+        lunaCat.objectCode,
+        lunaCat.questCode,
+        lunaCat.x,
+        lunaCat.y,
+        makeQuests({ MQ1: { status: "READY_TO_TURN_IN", progress: 1 } }),
+        emptyCollected,
+      ),
+    ).toBe(true);
+
+    expect(
+      isQuestObjectHidden(
+        east.id,
+        lunaCat.objectCode,
+        lunaCat.questCode,
+        lunaCat.x,
+        lunaCat.y,
+        makeQuests({ MQ1: { status: "COMPLETED", progress: 1 } }),
+        emptyCollected,
+      ),
+    ).toBe(true);
+
+    expect(
+      findNearestInteractable(
+        east,
+        lunaCat.x,
+        lunaCat.y,
+        14,
+        14,
+        makeQuests({ MQ1: { status: "COMPLETED", progress: 1 } }),
+        emptyCollected,
+        false,
+      ),
+    ).toBeNull();
   });
 });
