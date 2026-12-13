@@ -47,16 +47,12 @@ describe("VnDialogueModal", () => {
     expect(
       screen.getByText("Welcome to Shivering Candle, child."),
     ).toBeInTheDocument();
-
-    const portraitImg = screen.getByRole("img", { name: "Village Elder" });
-    expect(portraitImg).toHaveAttribute(
-      "src",
-      "/assets/ui/tiny-swords/avatars/avatar-14.png",
-    );
-    expect(portraitImg.closest("[data-slot='game-panel']")).toHaveAttribute(
-      "data-variant",
-      "banner",
-    );
+    expect(
+      screen.queryByRole("img", { name: "Village Elder" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveAttribute("data-variant", "banner");
 
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
 

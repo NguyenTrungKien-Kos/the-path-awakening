@@ -132,12 +132,12 @@ export const ASSET_MANIFEST: Readonly<Record<SpriteKey, SpriteManifestEntry>> = 
   "skill-high-flow": defineEntry("skill-high-flow", "skill", "High Flow (Aquamus)", 16),
   "skill-seed-grow": defineEntry("skill-seed-grow", "skill", "Seed Grow (Bloomus)", 16),
 
-  // 5 NPCs (24x24)
-  "npc-elder": defineEntry("npc-elder", "npc", "Village Elder", 24),
-  "npc-luna": defineEntry("npc-luna", "npc", "Luna", 24),
-  "npc-bloomer": defineEntry("npc-bloomer", "npc", "Healer Bloomer", 24),
-  "npc-gareth": defineEntry("npc-gareth", "npc", "Guard Gareth", 24),
-  "npc-orin": defineEntry("npc-orin", "npc", "Blacksmith Orin", 24),
+  // 5 NPCs (24x24 fallback matrix; 32x32 external rogue sprites)
+  "npc-elder": defineEntry("npc-elder", "npc", "Village Elder", 24, true),
+  "npc-luna": defineEntry("npc-luna", "npc", "Luna", 24, true),
+  "npc-bloomer": defineEntry("npc-bloomer", "npc", "Healer Bloomer", 24, true),
+  "npc-gareth": defineEntry("npc-gareth", "npc", "Guard Gareth", 24, true),
+  "npc-orin": defineEntry("npc-orin", "npc", "Blacksmith Orin", 24, true),
 
   // 5 Monsters (24x24) & 2 Bosses (48x48)
   "monster-spider": defineEntry("monster-spider", "monster", "Spider", 24, true),

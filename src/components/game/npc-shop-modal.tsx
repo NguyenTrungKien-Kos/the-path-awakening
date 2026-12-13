@@ -17,7 +17,6 @@ import {
   GamePanel,
   GameRibbonTitle,
   GameSlotFrame,
-  resolveTinySwordsAvatar,
   TINY_SWORDS_ICONS,
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
@@ -103,10 +102,6 @@ function NpcShopBody({
     text: string;
   } | null>(null);
 
-  const npcPortraitSrc = React.useMemo(
-    () => resolveTinySwordsAvatar(npcCode),
-    [npcCode],
-  );
   const shopTitle =
     npcCode === "orin" ? `${npcName}'s Smithy` : `${npcName}'s Apothecary`;
   const shopSubtitle =
@@ -182,28 +177,16 @@ function NpcShopBody({
         <div className="space-y-4">
           <DialogHeader>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <GameSlotFrame variant="wood-table" size="md">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={npcPortraitSrc}
-                    alt={npcName}
-                    width={48}
-                    height={48}
-                    className="pixel-art size-12 object-contain"
-                  />
-                </GameSlotFrame>
-                <div className="space-y-1">
-                  <DialogTitle asChild>
-                    <GameRibbonTitle color="red" size="small" as="h2">
-                      <ShoppingBagIcon aria-hidden="true" className="mr-1.5 size-4" />
-                      <span>{shopTitle}</span>
-                    </GameRibbonTitle>
-                  </DialogTitle>
-                  <DialogDescription className="text-xs text-[#e5d5b5] sm:text-sm">
-                    {shopSubtitle}
-                  </DialogDescription>
-                </div>
+              <div className="space-y-1">
+                <DialogTitle asChild>
+                  <GameRibbonTitle color="red" size="small" as="h2">
+                    <ShoppingBagIcon aria-hidden="true" className="mr-1.5 size-4" />
+                    <span>{shopTitle}</span>
+                  </GameRibbonTitle>
+                </DialogTitle>
+                <DialogDescription className="text-xs text-[#e5d5b5] sm:text-sm">
+                  {shopSubtitle}
+                </DialogDescription>
               </div>
 
               <div className="flex items-center gap-2">
@@ -386,7 +369,7 @@ function NpcShopBody({
 
 /**
  * NPC Shop modal for Bloomer (potions) and Orin (weapons/armor), styled with
- * Tiny Swords `WoodTable` + `WoodTable_Slots` and `Human Avatars`.
+ * Tiny Swords `WoodTable` + `WoodTable_Slots`.
  */
 export function NpcShopModal({
   open,

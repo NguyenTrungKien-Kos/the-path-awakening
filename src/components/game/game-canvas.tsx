@@ -470,7 +470,7 @@ export function resolveInteractPromptAnchor(
     );
     return {
       x: npc.x + 8,
-      y: hasQuestArrow ? npc.y - 38 : npc.y - 24,
+      y: hasQuestArrow ? npc.y - 46 : npc.y - 32,
     };
   }
 
@@ -649,17 +649,17 @@ function renderWorldFrame(
   );
   const questArrowImage = externalImages.get(QUEST_ARROW_ICON_PATH);
   for (const npc of map.npcs) {
-    sprites.drawSprite(ctx, npc.spriteKey, npc.x - 4, npc.y - 8, 24, 24);
+    sprites.drawSprite(ctx, npc.spriteKey, npc.x - 8, npc.y - 15, 32, 32);
     ctx.font = "6px monospace";
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(11, 12, 20, 0.78)";
     const textWidth = ctx.measureText(npc.displayName).width + 6;
-    ctx.fillRect(npc.x + 8 - textWidth / 2, npc.y - 16, textWidth, 8);
+    ctx.fillRect(npc.x + 8 - textWidth / 2, npc.y - 24, textWidth, 8);
     ctx.fillStyle = "#f3efe6";
-    ctx.fillText(npc.displayName, npc.x + 8, npc.y - 10);
+    ctx.fillText(npc.displayName, npc.x + 8, npc.y - 18);
 
     if (npc.npcCode === questArrowNpcCode) {
-      drawQuestArrow(ctx, npc.x + 8, npc.y - 19, sim.elapsedTime, questArrowImage);
+      drawQuestArrow(ctx, npc.x + 8, npc.y - 27, sim.elapsedTime, questArrowImage);
     }
   }
 

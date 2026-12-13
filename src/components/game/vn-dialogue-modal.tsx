@@ -14,8 +14,6 @@ import {
   GameButton,
   GamePanel,
   GameRibbonTitle,
-  GameSlotFrame,
-  resolveTinySwordsAvatar,
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 
@@ -132,11 +130,6 @@ function VnDialogueContent({
     return () => window.clearInterval(timer);
   }, [fullText.length, stepIndex, typingIntervalMs]);
 
-  const portraitSrc = React.useMemo(
-    () => resolveTinySwordsAvatar(currentStep.portraitKey, currentStep.npcCode),
-    [currentStep.npcCode, currentStep.portraitKey],
-  );
-
   function handleRevealAll() {
     setVisibleChars(fullText.length);
   }
@@ -195,45 +188,23 @@ function VnDialogueContent({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
-            <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 sm:w-32">
-              <GameSlotFrame
-                variant="banner"
-                size="lg"
-                className="size-24 sm:size-28"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={portraitSrc}
-                  alt={currentStep.speaker || npcName}
-                  width={80}
-                  height={80}
-                  className="pixel-art size-20 object-contain"
+          <GamePanel
+            variant="regular-paper"
+            scale="sm"
+            onClick={isTyping ? handleRevealAll : undefined}
+            aria-live="polite"
+            className="flex min-h-28 w-full flex-col justify-between text-sm leading-relaxed font-medium text-[#221409] sm:text-base"
+          >
+            <p>
+              {displayedText}
+              {isTyping && (
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-[#4a2e14] align-middle"
                 />
-              </GameSlotFrame>
-              <span className="text-center text-xs font-bold text-[#3a2310]">
-                {currentStep.speaker || npcName}
-              </span>
-            </div>
-
-            <GamePanel
-              variant="regular-paper"
-              scale="sm"
-              onClick={isTyping ? handleRevealAll : undefined}
-              aria-live="polite"
-              className="flex min-h-28 flex-1 flex-col justify-between text-sm leading-relaxed font-medium text-[#221409] sm:text-base"
-            >
-              <p>
-                {displayedText}
-                {isTyping && (
-                  <span
-                    aria-hidden="true"
-                    className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-[#4a2e14] align-middle"
-                  />
-                )}
-              </p>
-            </GamePanel>
-          </div>
+              )}
+            </p>
+          </GamePanel>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/30 pt-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -306,7 +277,7 @@ function VnDialogueContent({
 
 /**
  * Visual Novel dialogue modal displaying `NpcDialogue` steps directly from PostgreSQL
- * in a Tiny Swords Banner frame with Human Avatars portraits.
+ * in a Tiny Swords Banner frame.
  */
 export function VnDialogueModal({
   open,

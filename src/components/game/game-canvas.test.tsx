@@ -44,7 +44,7 @@ describe("resolveInteractPromptAnchor", () => {
       ),
     ).toEqual({
       x: elder.x + 8,
-      y: elder.y - 38,
+      y: elder.y - 46,
     });
 
     expect(
@@ -60,7 +60,7 @@ describe("resolveInteractPromptAnchor", () => {
       ),
     ).toEqual({
       x: luna.x + 8,
-      y: luna.y - 24,
+      y: luna.y - 32,
     });
 
     const lunaAvailable: InteractableQuestSummary[] = [
@@ -90,7 +90,7 @@ describe("resolveInteractPromptAnchor", () => {
       ),
     ).toEqual({
       x: luna.x + 8,
-      y: luna.y - 38,
+      y: luna.y - 46,
     });
 
     const lunaInProgress: InteractableQuestSummary[] = [
@@ -114,7 +114,7 @@ describe("resolveInteractPromptAnchor", () => {
       ),
     ).toEqual({
       x: luna.x + 8,
-      y: luna.y - 24,
+      y: luna.y - 32,
     });
 
     const east = world.mapsById.east_late_night;

@@ -78,9 +78,7 @@ describe("NpcShopModal", () => {
     expect(
       screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
     ).toHaveAttribute("data-variant", "wood-table");
-    expect(
-      screen.getByRole("img", { name: "Bloomer" }).closest("[data-slot='game-slot-frame']"),
-    ).toHaveAttribute("data-variant", "wood-table");
+    expect(screen.queryByRole("img", { name: "Bloomer" })).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Increase quantity for HP Potion" }),

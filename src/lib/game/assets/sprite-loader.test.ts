@@ -21,6 +21,11 @@ describe("game asset manifest and procedural pixel sprites", () => {
     expect(SPRITE_KEYS.length).toBe(57);
 
     const externalKeys = new Set<string>([
+      "npc-elder",
+      "npc-luna",
+      "npc-bloomer",
+      "npc-gareth",
+      "npc-orin",
       "monster-spider",
       "monster-snake",
       "monster-green-slime",
