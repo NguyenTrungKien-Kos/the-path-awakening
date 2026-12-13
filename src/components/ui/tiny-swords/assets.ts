@@ -65,7 +65,7 @@ export const TINY_SWORDS_PANELS: Readonly<
     src: `${ASSET_BASE}/panels/wood-table.png`,
     width: 232,
     height: 252,
-    slice: { top: 85, right: 84, bottom: 103, left: 84 },
+    slice: { top: 40, right: 40, bottom: 58, left: 40 },
   },
 };
 
