@@ -408,5 +408,40 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
         false,
       ),
     ).toBeNull();
+
+    // Ruined Watchpost & Temple Gate Eternal Torch in redesigned west_late_night
+    const west = world.mapsById.west_late_night;
+    const watchpost = west.questObjects.find((o) => o.objectCode === "guard-post-ruin")!;
+    const gateTorch = west.eternalTorches.find((t) => t.torchId === "temple-gate-torch")!;
+
+    const ruinTarget = findNearestInteractable(
+      west,
+      watchpost.x,
+      watchpost.y,
+      14,
+      14,
+      makeQuests({ MQ3: { status: "IN_PROGRESS" } }),
+      emptyCollected,
+      false,
+    );
+    expect(ruinTarget?.kind).toBe("quest-object");
+    if (ruinTarget?.kind === "quest-object") {
+      expect(ruinTarget.objectCode).toBe("guard-post-ruin");
+    }
+
+    const torchTarget = findNearestInteractable(
+      west,
+      gateTorch.x,
+      gateTorch.y,
+      14,
+      14,
+      makeQuests({ MQ3: { status: "IN_PROGRESS" } }),
+      emptyCollected,
+      false,
+    );
+    expect(torchTarget?.kind).toBe("eternal-torch");
+    if (torchTarget?.kind === "eternal-torch") {
+      expect(torchTarget.torchId).toBe("temple-gate-torch");
+    }
   });
 });

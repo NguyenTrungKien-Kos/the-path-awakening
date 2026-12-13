@@ -8,6 +8,7 @@ import {
   QUEST_ARROW_ICON_PATH,
   resolveInteractPromptAnchor,
   SOUTH_LATE_NIGHT_DARKNESS_ALPHA,
+  WEST_LATE_NIGHT_DARKNESS_ALPHA,
 } from "@/components/game/game-canvas";
 import {
   buildQuestObjectKey,
@@ -186,10 +187,15 @@ describe("resolveInteractPromptAnchor", () => {
     });
   });
 
-  it("applies a 50% opacity full-map black darkness layer on east_late_night and south_late_night and radial vignettes elsewhere", () => {
+  it("applies a 50% opacity full-map black darkness layer on east, west, and south late-night maps and radial vignettes elsewhere", () => {
     expect(EAST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
+    expect(WEST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
     expect(SOUTH_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
     expect(getMapDarknessConfig("east_late_night")).toEqual({
+      kind: "full-black",
+      alpha: 0.5,
+    });
+    expect(getMapDarknessConfig("west_late_night")).toEqual({
       kind: "full-black",
       alpha: 0.5,
     });
