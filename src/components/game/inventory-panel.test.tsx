@@ -119,6 +119,7 @@ describe("InventoryPanel", () => {
     expect(
       screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
     ).toHaveAttribute("data-variant", "wood-table");
+    expect(screen.queryByAltText("Kael avatar")).not.toBeInTheDocument();
     const longswordSlot = screen.getByRole("button", {
       name: "Select Iron Longsword",
     });
