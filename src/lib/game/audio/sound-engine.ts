@@ -128,6 +128,7 @@ export const DEFAULT_BGM_VOLUME = 0.5;
 export const MAP_BGM_TRACKS: Readonly<Record<string, `/assets/audio/${string}`>> = {
   [MAP_IDS.SHIVERING_CANDLE]: "/assets/audio/village-bgm.mp3",
   [MAP_IDS.EAST_LATE_NIGHT]: "/assets/audio/east-woods-bgm.mp3",
+  [MAP_IDS.SOUTH_LATE_NIGHT]: "/assets/audio/south-woods-bgm.mp3",
 };
 
 export interface JsfxrToneParams {

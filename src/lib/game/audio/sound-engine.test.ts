@@ -66,6 +66,9 @@ describe("jsfxr sound engine", () => {
     expect(MAP_BGM_TRACKS[MAP_IDS.EAST_LATE_NIGHT]).toBe(
       "/assets/audio/east-woods-bgm.mp3",
     );
+    expect(MAP_BGM_TRACKS[MAP_IDS.SOUTH_LATE_NIGHT]).toBe(
+      "/assets/audio/south-woods-bgm.mp3",
+    );
   });
 
   it("handles mute toggle and headless playback safely without AudioContext", () => {
@@ -148,10 +151,10 @@ describe("jsfxr sound engine", () => {
     engine.setBgmVolume(0.4);
 
     // Leave village -> stops & resets village track, switches to other map BGM
-    engine.startBgm(MAP_IDS.SOUTH_LATE_NIGHT);
+    engine.startBgm(MAP_IDS.WEST_LATE_NIGHT);
     expect(firstTrack.pause).toHaveBeenCalledTimes(1);
     expect(firstTrack.currentTime).toBe(0);
-    expect(engine.getCurrentBgmMapId()).toBe(MAP_IDS.SOUTH_LATE_NIGHT);
+    expect(engine.getCurrentBgmMapId()).toBe(MAP_IDS.WEST_LATE_NIGHT);
 
     // Re-enter village -> starts village track fresh from 0 with current volume
     engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
@@ -177,7 +180,7 @@ describe("jsfxr sound engine", () => {
 
     // Simulate progress, leave east_late_night, then re-enter -> restarts from 0
     eastTrack1.currentTime = 75;
-    engine.startBgm(MAP_IDS.SOUTH_LATE_NIGHT);
+    engine.startBgm(MAP_IDS.WEST_LATE_NIGHT);
     expect(eastTrack1.pause).toHaveBeenCalledTimes(1);
     expect(eastTrack1.currentTime).toBe(0);
     engine.startBgm(MAP_IDS.EAST_LATE_NIGHT);
@@ -189,8 +192,34 @@ describe("jsfxr sound engine", () => {
     expect(eastTrack2.volume).toBe(0.4);
     expect(eastTrack2.play).toHaveBeenCalledTimes(1);
 
+    // Enter south_late_night -> stops east track, loops south-woods-bgm from 0
+    engine.startBgm(MAP_IDS.SOUTH_LATE_NIGHT);
+    expect(eastTrack2.pause).toHaveBeenCalledTimes(1);
+    expect(eastTrack2.currentTime).toBe(0);
+    expect(instances).toHaveLength(5);
+    const southTrack1 = instances[4]!;
+    expect(southTrack1.src).toBe("/assets/audio/south-woods-bgm.mp3");
+    expect(southTrack1.loop).toBe(true);
+    expect(southTrack1.currentTime).toBe(0);
+    expect(southTrack1.volume).toBe(0.4);
+    expect(southTrack1.play).toHaveBeenCalledTimes(1);
+
+    // Simulate progress, leave south_late_night, then re-enter -> restarts from 0
+    southTrack1.currentTime = 63;
+    engine.startBgm(MAP_IDS.WEST_LATE_NIGHT);
+    expect(southTrack1.pause).toHaveBeenCalledTimes(1);
+    expect(southTrack1.currentTime).toBe(0);
+    engine.startBgm(MAP_IDS.SOUTH_LATE_NIGHT);
+    expect(instances).toHaveLength(6);
+    const southTrack2 = instances[5]!;
+    expect(southTrack2.src).toBe("/assets/audio/south-woods-bgm.mp3");
+    expect(southTrack2.loop).toBe(true);
+    expect(southTrack2.currentTime).toBe(0);
+    expect(southTrack2.volume).toBe(0.4);
+    expect(southTrack2.play).toHaveBeenCalledTimes(1);
+
     engine.dispose();
-    expect(secondTrack.pause).toHaveBeenCalledTimes(1);
+    expect(southTrack2.pause).toHaveBeenCalledTimes(1);
   });
 
   it("plays the external MP3 override for enemy-attack SFX unless muted", () => {
