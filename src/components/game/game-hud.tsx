@@ -207,6 +207,11 @@ export function GameHud({
       >
         <div className="flex flex-col items-end gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
+            <GameRibbonTitle color="black" size="tag" as="span" className="mr-0.5">
+              <MapPinIcon aria-hidden="true" className="mr-1 size-3 text-amber-300" />
+              <span>{formatMapDisplayName(currentMapId)}</span>
+            </GameRibbonTitle>
+
             <div className="relative inline-flex">
               <GameButton
                 type="button"
@@ -345,11 +350,6 @@ export function GameHud({
                 )}
               </Link>
             </GameButton>
-
-            <GameRibbonTitle color="black" size="tag" as="span" className="ml-0.5">
-              <MapPinIcon aria-hidden="true" className="mr-1 size-3 text-amber-300" />
-              <span>{formatMapDisplayName(currentMapId)}</span>
-            </GameRibbonTitle>
           </div>
 
           <div

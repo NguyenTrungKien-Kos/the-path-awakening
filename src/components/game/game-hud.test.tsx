@@ -84,6 +84,17 @@ describe("GameHud", () => {
       "red",
     );
 
+    const mapRibbon = screen
+      .getByText("Shivering Candle")
+      .closest("[data-slot='game-ribbon-title']");
+    expect(mapRibbon).not.toBeNull();
+    expect(
+      Boolean(
+        mapRibbon!.compareDocumentPosition(questBtn) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+
     fireEvent.click(questBtn);
     fireEvent.click(
       screen.getByRole("button", { name: /Open Equipment and Inventory/i }),
