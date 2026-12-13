@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  ANCIENT_TEMPLE_DARKNESS_ALPHA,
   drawQuestArrow,
   EAST_LATE_NIGHT_DARKNESS_ALPHA,
   getMapDarknessConfig,
@@ -187,29 +188,30 @@ describe("resolveInteractPromptAnchor", () => {
     });
   });
 
-  it("applies a 50% opacity full-map black darkness layer on east, west, and south late-night maps and radial vignettes elsewhere", () => {
-    expect(EAST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
-    expect(WEST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
-    expect(SOUTH_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
+  it("applies 85% fog-of-war darkness on all 4 non-village maps and preserves village radial vignette", () => {
+    expect(EAST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.85);
+    expect(WEST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.85);
+    expect(SOUTH_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.85);
+    expect(ANCIENT_TEMPLE_DARKNESS_ALPHA).toBe(0.85);
     expect(getMapDarknessConfig("east_late_night")).toEqual({
-      kind: "full-black",
-      alpha: 0.5,
+      kind: "fog-of-war",
+      alpha: 0.85,
     });
     expect(getMapDarknessConfig("west_late_night")).toEqual({
-      kind: "full-black",
-      alpha: 0.5,
+      kind: "fog-of-war",
+      alpha: 0.85,
     });
     expect(getMapDarknessConfig("south_late_night")).toEqual({
-      kind: "full-black",
-      alpha: 0.5,
+      kind: "fog-of-war",
+      alpha: 0.85,
+    });
+    expect(getMapDarknessConfig("ancient_temple")).toEqual({
+      kind: "fog-of-war",
+      alpha: 0.85,
     });
     expect(getMapDarknessConfig("shivering_candle")).toEqual({
       kind: "radial-vignette",
       alpha: 0.32,
-    });
-    expect(getMapDarknessConfig("ancient_temple")).toEqual({
-      kind: "radial-vignette",
-      alpha: 0.62,
     });
   });
 
