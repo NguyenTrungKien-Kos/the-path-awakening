@@ -2,6 +2,9 @@ import { MAP_IDS } from "@/lib/game/seed-catalog";
 
 export type SoundEffectKey =
   | "slash"
+  | "slash-1"
+  | "slash-2"
+  | "slash-3"
   | "dash"
   | "skill-flamus"
   | "skill-aquamus"
@@ -19,6 +22,26 @@ export interface AudioManifestEntry {
   externalOverride: boolean;
 }
 
+export const SLASH_SOUND_KEYS = ["slash-1", "slash-2", "slash-3"] as const;
+
+export type SlashSoundKey = (typeof SLASH_SOUND_KEYS)[number];
+
+/**
+ * Returns the next rotating slash SFX key (`slash-1` -> `slash-2` -> `slash-3` -> ...)
+ * so consecutive slashes always use a distinct sound effect.
+ */
+export function getNextSlashSound(index: number): {
+  sound: SlashSoundKey;
+  nextIndex: number;
+} {
+  const safeIndex = Number.isFinite(index) && index >= 0 ? Math.floor(index) : 0;
+  const sound = SLASH_SOUND_KEYS[safeIndex % SLASH_SOUND_KEYS.length];
+  return {
+    sound,
+    nextIndex: (safeIndex + 1) % SLASH_SOUND_KEYS.length,
+  };
+}
+
 /**
  * Central audio manifest. Drop `.wav`/`.mp3`/`.ogg` files into `public/assets/audio/`
  * and flip `externalOverride` to `true` to replace synthesized jsfxr audio.
@@ -27,6 +50,9 @@ export const AUDIO_MANIFEST: Readonly<
   Record<SoundEffectKey | "bgm", AudioManifestEntry>
 > = {
   slash: { key: "slash", externalPath: "/assets/audio/slash.wav", externalOverride: false },
+  "slash-1": { key: "slash-1", externalPath: "/assets/audio/slash-1.wav", externalOverride: true },
+  "slash-2": { key: "slash-2", externalPath: "/assets/audio/slash-2.wav", externalOverride: true },
+  "slash-3": { key: "slash-3", externalPath: "/assets/audio/slash-3.wav", externalOverride: true },
   dash: { key: "dash", externalPath: "/assets/audio/dash.wav", externalOverride: false },
   "skill-flamus": {
     key: "skill-flamus",
@@ -88,6 +114,18 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
   slash: [
     { waveform: "noise", startFreq: 950, endFreq: 240, durationSec: 0.09, volume: 0.16 },
     { waveform: "sawtooth", startFreq: 520, endFreq: 160, durationSec: 0.08, volume: 0.1 },
+  ],
+  "slash-1": [
+    { waveform: "noise", startFreq: 950, endFreq: 240, durationSec: 0.09, volume: 0.16 },
+    { waveform: "sawtooth", startFreq: 520, endFreq: 160, durationSec: 0.08, volume: 0.1 },
+  ],
+  "slash-2": [
+    { waveform: "noise", startFreq: 1050, endFreq: 280, durationSec: 0.09, volume: 0.16 },
+    { waveform: "sawtooth", startFreq: 580, endFreq: 180, durationSec: 0.08, volume: 0.1 },
+  ],
+  "slash-3": [
+    { waveform: "noise", startFreq: 860, endFreq: 210, durationSec: 0.09, volume: 0.16 },
+    { waveform: "sawtooth", startFreq: 470, endFreq: 140, durationSec: 0.08, volume: 0.1 },
   ],
   dash: [
     { waveform: "triangle", startFreq: 260, endFreq: 680, durationSec: 0.12, volume: 0.12 },

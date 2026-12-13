@@ -1,6 +1,9 @@
 import type { MonsterCategory, PathwayType } from "@/generated/prisma/enums";
 import type { SpriteKey } from "@/lib/game/assets/manifest";
-import type { SoundEffectKey } from "@/lib/game/audio/sound-engine";
+import {
+  getNextSlashSound,
+  type SoundEffectKey,
+} from "@/lib/game/audio/sound-engine";
 import {
   buildMonsterTemplateLookup,
   type EnemyProjectile,
@@ -152,6 +155,7 @@ export interface WorldSimulationState {
   effects: VisualEffect[];
   elapsedTime: number;
   nextEntityId: number;
+  slashSoundIndex: number;
 }
 
 export interface SimulationStepResult {
@@ -280,6 +284,7 @@ export function createWorldSimulation(
     effects: [],
     elapsedTime: 0,
     nextEntityId: initialSpawn.nextEntityId,
+    slashSoundIndex: 0,
   };
 }
 
@@ -760,7 +765,9 @@ export function stepWorldSimulation(
     player.swingTimer = PLAYER_SWING_DURATION_SECONDS;
     player.swingCooldown = BASIC_ATTACK_COOLDOWN_SECONDS;
     player.attackComboStep = player.attackComboStep === 0 ? 1 : 0;
-    sounds.push("slash");
+    const nextSlash = getNextSlashSound(state.slashSoundIndex);
+    state.slashSoundIndex = nextSlash.nextIndex;
+    sounds.push(nextSlash.sound);
 
     const [fx, fy] = FACING_VECTORS[player.facing];
     const slashCenterX = playerCenterX + fx * 15;
@@ -922,8 +929,10 @@ export function stepWorldSimulation(
     playerDef: combatStats.totalDef,
     dt,
     nextEntityId: state.nextEntityId,
+    slashSoundIndex: state.slashSoundIndex,
   });
   state.nextEntityId = aiResult.nextEntityId;
+  state.slashSoundIndex = aiResult.nextSlashSoundIndex;
 
   for (const slam of aiResult.slamDetonations) {
     sounds.push("hit");

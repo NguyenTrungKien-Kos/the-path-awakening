@@ -3,8 +3,10 @@ import {
   AUDIO_MANIFEST,
   createSoundEngine,
   DEFAULT_BGM_VOLUME,
+  getNextSlashSound,
   JSFXR_PRESETS,
   MAP_BGM_TRACKS,
+  SLASH_SOUND_KEYS,
   type SoundEffectKey,
 } from "@/lib/game/audio/sound-engine";
 import { MAP_IDS } from "@/lib/game/seed-catalog";
@@ -31,6 +33,14 @@ describe("jsfxr sound engine", () => {
       expect(AUDIO_MANIFEST[key].externalOverride).toBe(false);
       expect(AUDIO_MANIFEST[key].externalPath).toBe(`/assets/audio/${key}.wav`);
       expect(JSFXR_PRESETS[key].length).toBeGreaterThan(0);
+    }
+
+    for (const slashKey of SLASH_SOUND_KEYS) {
+      expect(AUDIO_MANIFEST[slashKey].externalOverride).toBe(true);
+      expect(AUDIO_MANIFEST[slashKey].externalPath).toBe(
+        `/assets/audio/${slashKey}.wav`,
+      );
+      expect(JSFXR_PRESETS[slashKey].length).toBeGreaterThan(0);
     }
 
     expect(AUDIO_MANIFEST["enemy-attack"].externalOverride).toBe(true);
@@ -202,5 +212,42 @@ describe("jsfxr sound engine", () => {
     engine.setMuted(true);
     engine.playSfx("enemy-attack");
     expect(sfxInstances).toHaveLength(1);
+  });
+
+  it("rotates slash-1, slash-2, and slash-3 sequentially and plays external WAV overrides", () => {
+    const first = getNextSlashSound(0);
+    const second = getNextSlashSound(first.nextIndex);
+    const third = getNextSlashSound(second.nextIndex);
+    const fourth = getNextSlashSound(third.nextIndex);
+    expect([first.sound, second.sound, third.sound, fourth.sound]).toEqual([
+      "slash-1",
+      "slash-2",
+      "slash-3",
+      "slash-1",
+    ]);
+
+    const sfxSrcs: string[] = [];
+    class MockSlashAudio {
+      src: string;
+      volume = 1;
+      play = vi.fn(() => Promise.resolve());
+
+      constructor(src: string) {
+        this.src = src;
+        sfxSrcs.push(src);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockSlashAudio);
+
+    const engine = createSoundEngine(false);
+    engine.playSfx(first.sound);
+    engine.playSfx(second.sound);
+    engine.playSfx(third.sound);
+    expect(sfxSrcs).toEqual([
+      "/assets/audio/slash-1.wav",
+      "/assets/audio/slash-2.wav",
+      "/assets/audio/slash-3.wav",
+    ]);
   });
 });

@@ -99,7 +99,7 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     expect(closeResult.playerHitSounds).toEqual(["enemy-attack"]);
   });
 
-  it("assigns enemy-attack SFX to snake, spider, and slime while keeping hit for goblins and bosses", () => {
+  it("assigns enemy-attack SFX to snake, spider, and slime, rotating slash-1..3 for goblins, and hit for bosses", () => {
     expect(getMonsterAttackSound({ slug: "snake", category: "WILD_BEAST" })).toBe(
       "enemy-attack",
     );
@@ -110,8 +110,14 @@ describe("monster AI & 2 Boss combat mechanics", () => {
       "enemy-attack",
     );
     expect(
-      getMonsterAttackSound({ slug: "corrupted-goblin", category: "GOBLIN" }),
-    ).toBe("hit");
+      getMonsterAttackSound({ slug: "corrupted-goblin", category: "GOBLIN" }, 0),
+    ).toBe("slash-1");
+    expect(
+      getMonsterAttackSound({ slug: "corrupted-goblin", category: "GOBLIN" }, 1),
+    ).toBe("slash-2");
+    expect(
+      getMonsterAttackSound({ slug: "goblin-stalker", category: "GOBLIN" }, 2),
+    ).toBe("slash-3");
     expect(
       getMonsterAttackSound({ slug: "the-big-wrecker", category: "BOSS" }),
     ).toBe("hit");

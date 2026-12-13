@@ -1,6 +1,9 @@
 import type { MonsterCategory } from "@/generated/prisma/enums";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
-import type { SoundEffectKey } from "@/lib/game/audio/sound-engine";
+import {
+  getNextSlashSound,
+  type SoundEffectKey,
+} from "@/lib/game/audio/sound-engine";
 import { isRectWalkable, moveRectWithWallSlide } from "@/lib/game/maps/ldtk-loader";
 import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
 import { calculateDamage } from "@/lib/game/mechanics";
@@ -395,10 +398,12 @@ export interface MonsterAiStepInput {
   playerDef: number;
   dt: number;
   nextEntityId: number;
+  slashSoundIndex?: number;
 }
 
 export interface MonsterAiStepResult {
   nextEntityId: number;
+  nextSlashSoundIndex: number;
   playerDamageTaken: number;
   playerHitKnockbackX: number;
   playerHitKnockbackY: number;
@@ -415,12 +420,16 @@ const CUSTOM_BEAST_ATTACK_SLUGS = new Set(["snake", "spider", "green-slime"]);
  */
 export function getMonsterAttackSound(
   monster: Pick<MonsterInstance, "slug" | "category">,
+  slashSoundIndex = 0,
 ): SoundEffectKey {
   if (
     CUSTOM_BEAST_ATTACK_SLUGS.has(monster.slug) ||
     monster.category === "SLIME"
   ) {
     return "enemy-attack";
+  }
+  if (monster.category === "GOBLIN") {
+    return getNextSlashSound(slashSoundIndex).sound;
   }
   return "hit";
 }
@@ -518,6 +527,7 @@ export function stepMonstersAndBosses(
   } = input;
 
   let nextEntityId = input.nextEntityId;
+  let slashSoundIndex = input.slashSoundIndex ?? 0;
   let playerDamageTaken = 0;
   let playerHitKnockbackX = 0;
   let playerHitKnockbackY = 0;
@@ -815,7 +825,11 @@ export function stepMonstersAndBosses(
         });
         playerDamageTaken += dmg;
         playerHitOccurred = true;
-        playerHitSoundSet.add(getMonsterAttackSound(monster));
+        const attackSound = getMonsterAttackSound(monster, slashSoundIndex);
+        if (monster.category === "GOBLIN") {
+          slashSoundIndex = getNextSlashSound(slashSoundIndex).nextIndex;
+        }
+        playerHitSoundSet.add(attackSound);
         const len = Math.max(1, distToPlayer);
         playerHitKnockbackX += (toPlayerX / len) * 6;
         playerHitKnockbackY += (toPlayerY / len) * 6;
@@ -917,6 +931,7 @@ export function stepMonstersAndBosses(
 
   return {
     nextEntityId,
+    nextSlashSoundIndex: slashSoundIndex,
     playerDamageTaken,
     playerHitKnockbackX,
     playerHitKnockbackY,

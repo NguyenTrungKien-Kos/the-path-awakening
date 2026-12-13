@@ -88,10 +88,35 @@ describe("2D world simulation engine", () => {
       { ...IDLE_INPUT, attackPressed: true },
       0.016,
     );
-    expect(slashStep.sounds).toContain("slash");
+    expect(slashStep.sounds).toContain("slash-1");
     expect(sim.player.swingTimer).toBeGreaterThan(0);
     expect(sim.player.attackComboStep).not.toBe(initialCombo);
     expect(sim.player.mana).toBeGreaterThanOrEqual(60);
+
+    // Consecutive sword slashes rotate through slash-2, slash-3, then back to slash-1
+    sim.player.swingCooldown = 0;
+    const secondSlashStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, attackPressed: true },
+      0.016,
+    );
+    expect(secondSlashStep.sounds).toContain("slash-2");
+
+    sim.player.swingCooldown = 0;
+    const thirdSlashStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, attackPressed: true },
+      0.016,
+    );
+    expect(thirdSlashStep.sounds).toContain("slash-3");
+
+    sim.player.swingCooldown = 0;
+    const fourthSlashStep = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, attackPressed: true },
+      0.016,
+    );
+    expect(fourthSlashStep.sounds).toContain("slash-1");
 
     // Dash (Space) -> 12 Mana cost (60 -> ~48)
     const dashStep = stepWorldSimulation(
@@ -297,7 +322,7 @@ describe("2D world simulation engine", () => {
     expect(sim.player.hp).toBe(hpAfterKill);
   });
 
-  it("emits enemy-attack sound for snake, spider, and slime strikes and hit for goblins", () => {
+  it("emits enemy-attack sound for snake, spider, and slime strikes and rotating slash-1..3 for goblins", () => {
     const world = loadWorld();
 
     const beastCases: Array<{ mapId: string; slug: string }> = [
@@ -338,8 +363,21 @@ describe("2D world simulation engine", () => {
     goblinSim.player.x = goblin.x + goblin.width / 2;
     goblinSim.player.y = goblin.y + goblin.height / 2;
 
-    const goblinStep = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
-    expect(goblinStep.sounds).toContain("hit");
-    expect(goblinStep.sounds).not.toContain("enemy-attack");
+    const goblinStep1 = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
+    expect(goblinStep1.sounds).toContain("slash-1");
+    expect(goblinStep1.sounds).not.toContain("enemy-attack");
+    expect(goblinStep1.sounds).not.toContain("hit");
+
+    goblin.attackCooldown = 0;
+    goblinSim.player.x = goblin.x + goblin.width / 2;
+    goblinSim.player.y = goblin.y + goblin.height / 2;
+    const goblinStep2 = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
+    expect(goblinStep2.sounds).toContain("slash-2");
+
+    goblin.attackCooldown = 0;
+    goblinSim.player.x = goblin.x + goblin.width / 2;
+    goblinSim.player.y = goblin.y + goblin.height / 2;
+    const goblinStep3 = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
+    expect(goblinStep3.sounds).toContain("slash-3");
   });
 });
