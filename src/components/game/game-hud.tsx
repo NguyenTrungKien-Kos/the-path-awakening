@@ -2,6 +2,7 @@
 
 import {
   BackpackIcon,
+  Loader2Icon,
   MapIcon,
   MapPinIcon,
   MinusIcon,
@@ -48,6 +49,7 @@ export interface GameHudProps {
   onToggleMute: () => void;
   onChangeBgmVolume?: (volume: number) => void;
   onBeforeExit?: () => void | Promise<void>;
+  isExiting?: boolean;
   exitHref?: string;
   overlay?: boolean;
 }
@@ -113,6 +115,7 @@ export function GameHud({
   onToggleMute,
   onChangeBgmVolume,
   onBeforeExit,
+  isExiting = false,
   exitHref = "/saves",
   overlay = false,
 }: GameHudProps) {
@@ -299,12 +302,25 @@ export function GameHud({
               variant="red"
               size="small"
               shape="square"
+              disabled={isExiting}
             >
               <Link
                 href={exitHref}
-                aria-label="Exit to Save Slots"
-                title="Exit to Save Slots"
+                prefetch={false}
+                aria-label={
+                  isExiting
+                    ? "Saving progress and exiting to Save Slots"
+                    : "Exit to Save Slots"
+                }
+                title={isExiting ? "Saving & Exiting..." : "Exit to Save Slots"}
+                aria-disabled={isExiting || undefined}
+                aria-busy={isExiting || undefined}
+                className={isExiting ? "pointer-events-none opacity-75" : undefined}
                 onClick={(event) => {
+                  if (isExiting) {
+                    event.preventDefault();
+                    return;
+                  }
                   if (
                     !onBeforeExit ||
                     event.metaKey ||
@@ -319,7 +335,14 @@ export function GameHud({
                   void onBeforeExit();
                 }}
               >
-                <SpriteIcon src={TINY_SWORDS_ICONS.exit} />
+                {isExiting ? (
+                  <Loader2Icon
+                    aria-hidden="true"
+                    className="size-4 animate-spin text-[#fff8ea]"
+                  />
+                ) : (
+                  <SpriteIcon src={TINY_SWORDS_ICONS.exit} />
+                )}
               </Link>
             </GameButton>
 

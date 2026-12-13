@@ -73,6 +73,7 @@ export const saveCheckpointSchema = z.object({
     .min(0, { error: "Play time cannot be negative." })
     .max(3600, { error: "Max play time synced per request is 3600 seconds." })
     .default(0),
+  revalidateSaves: z.boolean().default(false),
 });
 
 export const toggleEquipItemSchema = z.object({

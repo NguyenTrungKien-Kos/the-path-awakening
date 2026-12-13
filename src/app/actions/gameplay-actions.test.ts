@@ -14,6 +14,7 @@ const requireUserMock = vi.fn();
 const requireOwnedSaveSlotMock = vi.fn();
 const revalidatePathMock = vi.fn();
 const transactionMock = vi.fn();
+const saveSlotUpdateManyMock = vi.fn();
 
 vi.mock("next/cache", () => ({
   revalidatePath: (...args: unknown[]) => revalidatePathMock(...args),
@@ -32,6 +33,9 @@ vi.mock("@/lib/dal", async (importOriginal) => {
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     $transaction: (...args: unknown[]) => transactionMock(...args),
+    saveSlot: {
+      updateMany: (...args: unknown[]) => saveSlotUpdateManyMock(...args),
+    },
   },
 }));
 
@@ -65,6 +69,7 @@ describe("gameplay-actions", () => {
     requireOwnedSaveSlotMock.mockReset();
     revalidatePathMock.mockReset();
     transactionMock.mockReset();
+    saveSlotUpdateManyMock.mockReset();
   });
 
   it("rejects unauthenticated callers via requireUser() across all gameplay actions", async () => {
@@ -261,6 +266,71 @@ describe("gameplay-actions", () => {
         },
         data: { status: "AVAILABLE" },
       });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    });
+
+    it("uses fast-path updateMany without $transaction when coinGained and expGained are 0, and only revalidates /saves when requested", async () => {
+      requireUserMock.mockResolvedValue({ id: "user-1", role: "PLAYER" });
+      requireOwnedSaveSlotMock.mockResolvedValue({ ...BASE_SAVE });
+      saveSlotUpdateManyMock.mockResolvedValue({ count: 1 });
+
+      const bgResult = await saveCheckpointAction({
+        saveSlotId: "save-1",
+        currentMap: "shivering_candle",
+        posX: 256,
+        posY: 204,
+        hp: 95,
+        mana: 50,
+        playTimeDeltaSeconds: 5,
+      });
+
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(saveSlotUpdateManyMock).toHaveBeenCalledWith({
+        where: {
+          id: "save-1",
+          userId: "user-1",
+        },
+        data: {
+          currentMap: "shivering_candle",
+          posX: 256,
+          posY: 204,
+          hp: 95,
+          mana: 50,
+          playTimeSeconds: { increment: 5 },
+        },
+      });
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+      expect(bgResult).toEqual({
+        ok: true,
+        saveSlotId: "save-1",
+        currentMap: "shivering_candle",
+        posX: 256,
+        posY: 204,
+        level: 1,
+        exp: 0,
+        hp: 95,
+        maxHp: 100,
+        mana: 50,
+        maxMana: 60,
+        baseAtk: 10,
+        baseDef: 5,
+        coin: 100,
+        playTimeSeconds: 65,
+        levelsGained: 0,
+      });
+
+      const exitResult = await saveCheckpointAction({
+        saveSlotId: "save-1",
+        currentMap: "shivering_candle",
+        posX: 260,
+        posY: 204,
+        hp: 95,
+        mana: 50,
+        revalidateSaves: true,
+      });
+
+      expect(exitResult.ok).toBe(true);
+      expect(revalidatePathMock).toHaveBeenCalledWith("/saves");
     });
   });
 

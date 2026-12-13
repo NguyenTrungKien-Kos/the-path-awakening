@@ -234,9 +234,64 @@ export async function saveCheckpointAction(
     coinGained,
     expGained,
     playTimeDeltaSeconds,
+    revalidateSaves,
   } = parsed.data;
 
-  await requireOwnedSaveSlot(saveSlotId, user.id);
+  const owned = await requireOwnedSaveSlot(saveSlotId, user.id);
+
+  // Fast path for routine position/HP/Mana/playtime checkpoints: skips the interactive
+  // $transaction and extra findFirst round-trips when no Coin or EXP delta is synced.
+  if (coinGained === 0 && expGained === 0) {
+    const clampedHp = Math.min(owned.maxHp, Math.max(0, hp));
+    const clampedMana = Math.min(owned.maxMana, Math.max(0, mana));
+
+    const updated = await prisma.saveSlot.updateMany({
+      where: {
+        id: saveSlotId,
+        userId: user.id,
+      },
+      data: {
+        currentMap,
+        posX,
+        posY,
+        hp: clampedHp,
+        mana: clampedMana,
+        ...(playTimeDeltaSeconds > 0
+          ? { playTimeSeconds: { increment: playTimeDeltaSeconds } }
+          : {}),
+      },
+    });
+
+    if (updated.count !== 1) {
+      return {
+        ok: false,
+        error: "Unable to sync checkpoint for this Save Slot.",
+      };
+    }
+
+    if (revalidateSaves) {
+      revalidatePath("/saves");
+    }
+
+    return {
+      ok: true,
+      saveSlotId,
+      currentMap,
+      posX,
+      posY,
+      level: owned.level,
+      exp: owned.exp,
+      hp: clampedHp,
+      maxHp: owned.maxHp,
+      mana: clampedMana,
+      maxMana: owned.maxMana,
+      baseAtk: owned.baseAtk,
+      baseDef: owned.baseDef,
+      coin: owned.coin,
+      playTimeSeconds: owned.playTimeSeconds + playTimeDeltaSeconds,
+      levelsGained: 0,
+    };
+  }
 
   const txResult = await prisma.$transaction(async (tx) => {
     const latest = await tx.saveSlot.findFirst({
@@ -371,7 +426,9 @@ export async function saveCheckpointAction(
     return txResult;
   }
 
-  revalidatePath("/saves");
+  if (revalidateSaves) {
+    revalidatePath("/saves");
+  }
 
   return txResult;
 }
