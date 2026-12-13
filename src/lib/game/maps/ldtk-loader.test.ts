@@ -494,4 +494,80 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
     }
     expect(unreachableWalkable).toEqual([]);
   });
+
+  it("renders west_late_night as an expansive Tiny Swords forest matching east_late_night, with delayed monster spawns, ruined watchpost, and a path into ancient_temple", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+    const west = world.mapsById[MAP_IDS.WEST_LATE_NIGHT];
+    const temple = world.mapsById[MAP_IDS.ANCIENT_TEMPLE];
+
+    // Expansive horizontal forest matching east_late_night (> 3x ancient_temple)
+    expect(west.widthPx).toBeGreaterThanOrEqual(temple.widthPx * 3);
+    expect(west.heightPx).toBeGreaterThanOrEqual(600);
+    expect(west.tiles.some((t) => t.tilesetPath === "/assets/maps/west_late_night_terrain.png")).toBe(true);
+    expect(west.tiles.some((t) => t.tilesetPath === "/assets/maps/west_late_night_props.png")).toBe(true);
+    expect(west.tiles.some((t) => t.tilesetPath === "/assets/maps/west_late_night_forest.png")).toBe(true);
+    expect(west.overheadTiles.length).toBeGreaterThan(0);
+
+    // Shadowbrook water tiles exist while both wooden bridges and Tier-2 staircases remain walkable
+    expect(west.collisionGrid.includes(2)).toBe(true);
+    expect(getCollisionAtTile(west, 179, 5)).toBe(2);
+    expect(getCollisionAtTile(west, 179, 13)).toBe(0);
+    expect(getCollisionAtTile(west, 179, 29)).toBe(0);
+    expect(getCollisionAtTile(west, 18, 12)).toBe(1);
+    expect(getCollisionAtTile(west, 13, 12)).toBe(0);
+    expect(getCollisionAtTile(west, 27, 12)).toBe(0);
+
+    // Smashed Western Watchpost (MQ3) sits near the middle, and Violet Eternal Torch sits at the Temple Gate
+    const watchpost = west.questObjects.find((o) => o.objectCode === "guard-post-ruin");
+    const gateTorch = west.eternalTorches.find((t) => t.torchId === "temple-gate-torch");
+    expect(watchpost).toBeDefined();
+    expect(gateTorch).toBeDefined();
+    if (!watchpost || !gateTorch) return;
+    expect(Math.abs(watchpost.x - west.widthPx / 2)).toBeLessThanOrEqual(200);
+    expect(gateTorch.defaultColor).toBe("purple");
+    expect(gateTorch.x).toBeLessThan(west.widthPx * 0.15);
+
+    // East portal returns to shivering_candle, and West portal leads into ancient_temple
+    const villagePortal = west.portals.find((p) => p.portalId === "to_village");
+    const templePortal = west.portals.find((p) => p.portalId === "to_temple");
+    expect(villagePortal).toBeDefined();
+    expect(templePortal).toBeDefined();
+    if (!villagePortal || !templePortal) return;
+    expect(villagePortal.x).toBe(west.widthPx - 16);
+    expect(templePortal.x).toBe(0);
+    expect(templePortal.targetMap).toBe(MAP_IDS.ANCIENT_TEMPLE);
+
+    // Players explore before encountering enemies (no monsters near East spawn/landing or Temple Forecourt landing)
+    for (const zone of west.monsterZones) {
+      const distFromSpawn = Math.hypot(zone.x - west.playerSpawn.x, zone.y - west.playerSpawn.y);
+      const distFromVillageLanding = Math.hypot(
+        zone.x - villagePortal.landingX,
+        zone.y - villagePortal.landingY,
+      );
+      const distFromTempleLanding = Math.hypot(
+        zone.x - templePortal.landingX,
+        zone.y - templePortal.landingY,
+      );
+      expect(distFromSpawn).toBeGreaterThanOrEqual(600);
+      expect(distFromVillageLanding).toBeGreaterThanOrEqual(600);
+      expect(distFromTempleLanding).toBeGreaterThanOrEqual(600);
+    }
+
+    const goblinTotal = west.monsterZones
+      .filter((z) => z.monsterSlug === "corrupted-goblin")
+      .reduce((sum, z) => sum + z.count, 0);
+    expect(goblinTotal).toBeGreaterThanOrEqual(12);
+
+    // Every walkable tile in west_late_night is reachable from PlayerSpawn
+    const reachable = findReachableTiles(west);
+    const unreachableWalkable: string[] = [];
+    for (let r = 0; r < west.rows; r += 1) {
+      for (let c = 0; c < west.cols; c += 1) {
+        if (getCollisionAtTile(west, c, r) === 0 && !reachable.has(`${c},${r}`)) {
+          unreachableWalkable.push(`${c},${r}`);
+        }
+      }
+    }
+    expect(unreachableWalkable).toEqual([]);
+  });
 });

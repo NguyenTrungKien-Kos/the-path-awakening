@@ -406,4 +406,46 @@ describe("2D world simulation engine", () => {
     const goblinStep3 = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
     expect(goblinStep3.sounds).toContain("slash-3");
   });
+
+  it("spawns west_late_night monsters away from East entry and supports seamless Village <-> West <-> Ancient Temple portal travel", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({ currentMap: "west_late_night" }),
+    );
+
+    expect(sim.monsters.length).toBeGreaterThanOrEqual(12);
+    for (const monster of sim.monsters) {
+      const distFromSpawn = Math.hypot(
+        monster.x - sim.player.x,
+        monster.y - sim.player.y,
+      );
+      expect(distFromSpawn).toBeGreaterThanOrEqual(600);
+    }
+
+    const toTemple = world.mapsById.west_late_night.portals.find(
+      (p) => p.portalId === "to_temple",
+    );
+    expect(toTemple).toBeDefined();
+    if (!toTemple) return;
+
+    sim.player.x = toTemple.x;
+    sim.player.y = toTemple.y;
+    const enterTemple = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(enterTemple.mapChangedTo).toBe("ancient_temple");
+
+    const backWestPortal = world.mapsById.ancient_temple.portals.find(
+      (p) => p.portalId === "to_west",
+    );
+    expect(backWestPortal).toBeDefined();
+    if (!backWestPortal) return;
+
+    sim.player.portalCooldown = 0;
+    sim.player.x = backWestPortal.x;
+    sim.player.y = backWestPortal.y;
+    const returnWest = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(returnWest.mapChangedTo).toBe("west_late_night");
+    expect(sim.player.x).toBe(toTemple.landingX);
+    expect(sim.player.y).toBe(toTemple.landingY);
+  });
 });
