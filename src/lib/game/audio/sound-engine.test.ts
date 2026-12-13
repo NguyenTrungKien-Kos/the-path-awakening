@@ -72,6 +72,9 @@ describe("jsfxr sound engine", () => {
     expect(MAP_BGM_TRACKS[MAP_IDS.WEST_LATE_NIGHT]).toBe(
       "/assets/audio/west-woods-bgm.mp3",
     );
+    expect(MAP_BGM_TRACKS[MAP_IDS.ANCIENT_TEMPLE]).toBe(
+      "/assets/audio/ancient-temple-bgm.mp3",
+    );
   });
 
   it("handles mute toggle and headless playback safely without AudioContext", () => {
@@ -154,10 +157,10 @@ describe("jsfxr sound engine", () => {
     engine.setBgmVolume(0.4);
 
     // Leave village -> stops & resets village track, switches to other map BGM
-    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
+    engine.startBgm("unknown_region");
     expect(firstTrack.pause).toHaveBeenCalledTimes(1);
     expect(firstTrack.currentTime).toBe(0);
-    expect(engine.getCurrentBgmMapId()).toBe(MAP_IDS.ANCIENT_TEMPLE);
+    expect(engine.getCurrentBgmMapId()).toBe("unknown_region");
 
     // Re-enter village -> starts village track fresh from 0 with current volume
     engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
@@ -183,7 +186,7 @@ describe("jsfxr sound engine", () => {
 
     // Simulate progress, leave east_late_night, then re-enter -> restarts from 0
     eastTrack1.currentTime = 75;
-    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
+    engine.startBgm("unknown_region");
     expect(eastTrack1.pause).toHaveBeenCalledTimes(1);
     expect(eastTrack1.currentTime).toBe(0);
     engine.startBgm(MAP_IDS.EAST_LATE_NIGHT);
@@ -209,7 +212,7 @@ describe("jsfxr sound engine", () => {
 
     // Simulate progress, leave south_late_night, then re-enter -> restarts from 0
     southTrack1.currentTime = 63;
-    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
+    engine.startBgm("unknown_region");
     expect(southTrack1.pause).toHaveBeenCalledTimes(1);
     expect(southTrack1.currentTime).toBe(0);
     engine.startBgm(MAP_IDS.SOUTH_LATE_NIGHT);
@@ -235,7 +238,7 @@ describe("jsfxr sound engine", () => {
 
     // Simulate progress, leave west_late_night, then re-enter -> restarts from 0
     westTrack1.currentTime = 84;
-    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
+    engine.startBgm("unknown_region");
     expect(westTrack1.pause).toHaveBeenCalledTimes(1);
     expect(westTrack1.currentTime).toBe(0);
     engine.startBgm(MAP_IDS.WEST_LATE_NIGHT);
@@ -247,8 +250,39 @@ describe("jsfxr sound engine", () => {
     expect(westTrack2.volume).toBe(0.4);
     expect(westTrack2.play).toHaveBeenCalledTimes(1);
 
-    engine.dispose();
+    // Enter ancient_temple -> stops west_late_night track and starts temple BGM from 0
+    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
     expect(westTrack2.pause).toHaveBeenCalledTimes(1);
+    expect(westTrack2.currentTime).toBe(0);
+    expect(instances).toHaveLength(9);
+    const templeTrack1 = instances[8]!;
+    expect(templeTrack1.src).toBe("/assets/audio/ancient-temple-bgm.mp3");
+    expect(templeTrack1.loop).toBe(true);
+    expect(templeTrack1.currentTime).toBe(0);
+    expect(templeTrack1.volume).toBe(0.4);
+    expect(templeTrack1.play).toHaveBeenCalledTimes(1);
+
+    // Simulate progress, leave ancient_temple for another MP3 map, then re-enter -> restarts from 0
+    templeTrack1.currentTime = 95;
+    engine.startBgm(MAP_IDS.WEST_LATE_NIGHT);
+    expect(templeTrack1.pause).toHaveBeenCalledTimes(1);
+    expect(templeTrack1.currentTime).toBe(0);
+    expect(instances).toHaveLength(10);
+    const westTrack3 = instances[9]!;
+
+    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
+    expect(westTrack3.pause).toHaveBeenCalledTimes(1);
+    expect(westTrack3.currentTime).toBe(0);
+    expect(instances).toHaveLength(11);
+    const templeTrack2 = instances[10]!;
+    expect(templeTrack2.src).toBe("/assets/audio/ancient-temple-bgm.mp3");
+    expect(templeTrack2.loop).toBe(true);
+    expect(templeTrack2.currentTime).toBe(0);
+    expect(templeTrack2.volume).toBe(0.4);
+    expect(templeTrack2.play).toHaveBeenCalledTimes(1);
+
+    engine.dispose();
+    expect(templeTrack2.pause).toHaveBeenCalledTimes(1);
   });
 
   it("plays the external MP3 override for enemy-attack SFX unless muted", () => {
