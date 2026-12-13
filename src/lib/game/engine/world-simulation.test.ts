@@ -177,8 +177,8 @@ describe("2D world simulation engine", () => {
     expect(spider).toBeDefined();
     if (!spider) return;
 
-    // Position player right to the left of the spider facing right
-    sim.player.x = spider.x - 16;
+    // Position player to the left of the spider facing right (within sword reach, outside instant coin pickup radius)
+    sim.player.x = spider.x - 20;
     sim.player.y = spider.y;
     sim.player.facing = "right";
 

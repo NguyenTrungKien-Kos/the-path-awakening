@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveInteractPromptAnchor } from "@/components/game/game-canvas";
+import {
+  EAST_LATE_NIGHT_DARKNESS_ALPHA,
+  getMapDarknessConfig,
+  resolveInteractPromptAnchor,
+} from "@/components/game/game-canvas";
 import {
   buildQuestObjectKey,
   type InteractableQuestSummary,
@@ -147,6 +151,22 @@ describe("resolveInteractPromptAnchor", () => {
     ).toEqual({
       x: torch.x + 8,
       y: torch.y - 10,
+    });
+  });
+
+  it("applies a 50% opacity full-map black darkness layer on east_late_night and radial vignettes elsewhere", () => {
+    expect(EAST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0.5);
+    expect(getMapDarknessConfig("east_late_night")).toEqual({
+      kind: "full-black",
+      alpha: 0.5,
+    });
+    expect(getMapDarknessConfig("shivering_candle")).toEqual({
+      kind: "radial-vignette",
+      alpha: 0.32,
+    });
+    expect(getMapDarknessConfig("ancient_temple")).toEqual({
+      kind: "radial-vignette",
+      alpha: 0.62,
     });
   });
 });

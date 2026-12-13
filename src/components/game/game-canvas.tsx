@@ -308,10 +308,18 @@ function drawAmbientLights(
   }
 }
 
-function getFogAlphaForMap(mapId: string): number {
-  if (mapId === "shivering_candle") return 0.32;
-  if (mapId === "ancient_temple") return 0.62;
-  return 0.62;
+export const EAST_LATE_NIGHT_DARKNESS_ALPHA = 0.5;
+
+export function getMapDarknessConfig(
+  mapId: string,
+): { kind: "full-black"; alpha: number } | { kind: "radial-vignette"; alpha: number } {
+  if (mapId === "east_late_night") {
+    return { kind: "full-black", alpha: EAST_LATE_NIGHT_DARKNESS_ALPHA };
+  }
+  if (mapId === "shivering_candle") {
+    return { kind: "radial-vignette", alpha: 0.32 };
+  }
+  return { kind: "radial-vignette", alpha: 0.62 };
 }
 
 function drawRedQuestArrow(
@@ -762,22 +770,28 @@ function renderWorldFrame(
   }
 
   // 10. Late-Night Forest Atmospheric Darkness & Vignette
-  const fogAlpha = getFogAlphaForMap(sim.currentMapId);
-  const playerScreenCenterX = sim.player.x + sim.player.width / 2;
-  const playerScreenCenterY = sim.player.y + sim.player.height / 2;
-  const gradient = ctx.createRadialGradient(
-    playerScreenCenterX,
-    playerScreenCenterY,
-    46,
-    playerScreenCenterX,
-    playerScreenCenterY,
-    185,
-  );
-  gradient.addColorStop(0, "rgba(11, 12, 20, 0)");
-  gradient.addColorStop(0.55, `rgba(11, 12, 20, ${(fogAlpha * 0.55).toFixed(2)})`);
-  gradient.addColorStop(1, `rgba(7, 8, 14, ${fogAlpha.toFixed(2)})`);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
+  const darkness = getMapDarknessConfig(sim.currentMapId);
+  if (darkness.kind === "full-black") {
+    ctx.fillStyle = `rgba(0, 0, 0, ${darkness.alpha})`;
+    ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
+  } else {
+    const fogAlpha = darkness.alpha;
+    const playerScreenCenterX = sim.player.x + sim.player.width / 2;
+    const playerScreenCenterY = sim.player.y + sim.player.height / 2;
+    const gradient = ctx.createRadialGradient(
+      playerScreenCenterX,
+      playerScreenCenterY,
+      46,
+      playerScreenCenterX,
+      playerScreenCenterY,
+      185,
+    );
+    gradient.addColorStop(0, "rgba(11, 12, 20, 0)");
+    gradient.addColorStop(0.55, `rgba(11, 12, 20, ${(fogAlpha * 0.55).toFixed(2)})`);
+    gradient.addColorStop(1, `rgba(7, 8, 14, ${fogAlpha.toFixed(2)})`);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
+  }
 
   if (nearbyTarget && !isDead) {
     const promptAnchor = resolveInteractPromptAnchor(
