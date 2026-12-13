@@ -27,15 +27,6 @@ import {
   type SoundEngine,
 } from "@/lib/game/audio/sound-engine";
 import {
-  collectVisibleFogLights,
-  computeCellFogAlpha,
-  createFogOfWarState,
-  FOG_UNEXPLORED_ALPHA,
-  type FogOfWarState,
-  isFogOfWarMap,
-  stepFogOfWar,
-} from "@/lib/game/engine/fog-of-war";
-import {
   buildQuestObjectKey,
   findNearestInteractable,
   type InteractableQuestSummary,
@@ -321,203 +312,24 @@ function drawAmbientLights(
   }
 }
 
-export const EAST_LATE_NIGHT_DARKNESS_ALPHA = FOG_UNEXPLORED_ALPHA;
-export const WEST_LATE_NIGHT_DARKNESS_ALPHA = FOG_UNEXPLORED_ALPHA;
-export const SOUTH_LATE_NIGHT_DARKNESS_ALPHA = FOG_UNEXPLORED_ALPHA;
-export const ANCIENT_TEMPLE_DARKNESS_ALPHA = FOG_UNEXPLORED_ALPHA;
+export const EAST_LATE_NIGHT_DARKNESS_ALPHA = 0;
+export const WEST_LATE_NIGHT_DARKNESS_ALPHA = 0;
+export const SOUTH_LATE_NIGHT_DARKNESS_ALPHA = 0;
 
 export function getMapDarknessConfig(
   mapId: string,
-): { kind: "fog-of-war"; alpha: number } | { kind: "radial-vignette"; alpha: number } {
-  if (isFogOfWarMap(mapId)) {
-    return { kind: "fog-of-war", alpha: FOG_UNEXPLORED_ALPHA };
-  }
-  return { kind: "radial-vignette", alpha: 0.32 };
-}
-
-function findSacredRiverTopY(map: ParsedGameMap): number | null {
-  if (map.id !== "south_late_night") return null;
-  for (let r = 0; r < map.rows; r += 1) {
-    const rowOffset = r * map.cols;
-    for (let c = 0; c < map.cols; c += 1) {
-      if (map.collisionGrid[rowOffset + c] === 2) {
-        return r * map.gridSize;
-      }
-    }
-  }
-  return null;
-}
-
-interface FogCanvasBuffers {
-  fogCanvas: HTMLCanvasElement;
-  fogCtx: CanvasRenderingContext2D;
-  maskCanvas: HTMLCanvasElement;
-  maskCtx: CanvasRenderingContext2D;
-  maskImageData: ImageData | null;
-}
-
-function createFogCanvasBuffers(
-  worldViewW: number,
-  worldViewH: number,
-): FogCanvasBuffers | null {
-  if (typeof document === "undefined") return null;
-  const fogCanvas = document.createElement("canvas");
-  fogCanvas.width = Math.ceil(worldViewW);
-  fogCanvas.height = Math.ceil(worldViewH);
-  const fogCtx = fogCanvas.getContext("2d");
-
-  const maskCanvas = document.createElement("canvas");
-  const maskCtx = maskCanvas.getContext("2d");
-
-  if (!fogCtx || !maskCtx) return null;
-  return {
-    fogCanvas,
-    fogCtx,
-    maskCanvas,
-    maskCtx,
-    maskImageData: null,
-  };
-}
-
-function drawFogOfWarLayer(
-  ctx: CanvasRenderingContext2D,
-  map: ParsedGameMap,
-  fogState: FogOfWarState | null,
-  fogBuffers: FogCanvasBuffers | null,
-  playerCenterX: number,
-  playerCenterY: number,
-  elapsedTime: number,
-  camX: number,
-  camY: number,
-  worldViewW: number,
-  worldViewH: number,
-  fallbackAlpha: number,
-): void {
-  const camXFloor = Math.floor(camX);
-  const camYFloor = Math.floor(camY);
-
-  if (!fogBuffers || !fogState) {
-    // Graceful fallback if offscreen 2D contexts are unavailable
-    const gradient = ctx.createRadialGradient(
-      playerCenterX,
-      playerCenterY,
-      58,
-      playerCenterX,
-      playerCenterY,
-      110,
-    );
-    gradient.addColorStop(0, "rgba(6, 7, 13, 0)");
-    gradient.addColorStop(1, `rgba(6, 7, 13, ${fallbackAlpha.toFixed(2)})`);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(camXFloor - 16, camYFloor - 16, worldViewW + 32, worldViewH + 32);
-    return;
-  }
-
-  const { fogCanvas, fogCtx, maskCanvas, maskCtx } = fogBuffers;
-  const gridSize = fogState.cellSize;
-  const startCol = Math.floor(camXFloor / gridSize) - 1;
-  const startRow = Math.floor(camYFloor / gridSize) - 1;
-  const endCol = Math.ceil((camXFloor + worldViewW) / gridSize) + 1;
-  const endRow = Math.ceil((camYFloor + worldViewH) / gridSize) + 1;
-  const maskCols = Math.max(1, endCol - startCol + 1);
-  const maskRows = Math.max(1, endRow - startRow + 1);
-
+): { kind: "none"; alpha: 0 } | { kind: "radial-vignette"; alpha: number } {
   if (
-    maskCanvas.width !== maskCols ||
-    maskCanvas.height !== maskRows ||
-    !fogBuffers.maskImageData
+    mapId === "east_late_night" ||
+    mapId === "west_late_night" ||
+    mapId === "south_late_night"
   ) {
-    maskCanvas.width = maskCols;
-    maskCanvas.height = maskRows;
-    fogBuffers.maskImageData = maskCtx.createImageData(maskCols, maskRows);
+    return { kind: "none", alpha: 0 };
   }
-
-  const imageData = fogBuffers.maskImageData;
-  const data = imageData.data;
-
-  for (let r = 0; r < maskRows; r += 1) {
-    const mapRow = startRow + r;
-    const inRow = mapRow >= 0 && mapRow < fogState.rows;
-    const rowOffset = mapRow * fogState.cols;
-
-    for (let c = 0; c < maskCols; c += 1) {
-      const mapCol = startCol + c;
-      const exploration =
-        inRow && mapCol >= 0 && mapCol < fogState.cols
-          ? fogState.cells[rowOffset + mapCol]
-          : 0;
-      const alpha = computeCellFogAlpha(exploration);
-      const pIdx = (r * maskCols + c) * 4;
-      data[pIdx] = 6;
-      data[pIdx + 1] = 7;
-      data[pIdx + 2] = 13;
-      data[pIdx + 3] = Math.round(alpha * 255);
-    }
+  if (mapId === "shivering_candle") {
+    return { kind: "radial-vignette", alpha: 0.32 };
   }
-
-  maskCtx.putImageData(imageData, 0, 0);
-
-  fogCtx.save();
-  fogCtx.globalCompositeOperation = "source-over";
-  fogCtx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
-  fogCtx.imageSmoothingEnabled = true;
-
-  const destX = startCol * gridSize - camXFloor;
-  const destY = startRow * gridSize - camYFloor;
-  fogCtx.drawImage(maskCanvas, destX, destY, maskCols * gridSize, maskRows * gridSize);
-
-  // Carve smooth light holes for the player vision circle, ambient lights, and eternal torches
-  fogCtx.globalCompositeOperation = "destination-out";
-  const lights = collectVisibleFogLights(
-    map,
-    playerCenterX,
-    playerCenterY,
-    elapsedTime,
-    camX,
-    camY,
-    worldViewW,
-    worldViewH,
-  );
-
-  for (const light of lights) {
-    const lx = light.x - camXFloor;
-    const ly = light.y - camYFloor;
-    const grad = fogCtx.createRadialGradient(
-      lx,
-      ly,
-      light.innerRadius,
-      lx,
-      ly,
-      light.outerRadius,
-    );
-    grad.addColorStop(0, `rgba(0, 0, 0, ${light.strength})`);
-    grad.addColorStop(0.55, `rgba(0, 0, 0, ${(light.strength * 0.55).toFixed(3)})`);
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    fogCtx.fillStyle = grad;
-    fogCtx.beginPath();
-    fogCtx.arc(lx, ly, light.outerRadius, 0, Math.PI * 2);
-    fogCtx.fill();
-  }
-
-  // Softly illuminate the Sacred Aquamus River shoreline in South Late-Night Woods
-  const riverTopY = findSacredRiverTopY(map);
-  if (riverTopY !== null) {
-    const localRiverTop = riverTopY - camYFloor;
-    if (localRiverTop - 32 <= fogCanvas.height) {
-      const riverGlowTop = localRiverTop - 28;
-      const riverGlowBottom = Math.min(fogCanvas.height, map.heightPx - camYFloor);
-      if (riverGlowBottom > riverGlowTop) {
-        const riverGrad = fogCtx.createLinearGradient(0, riverGlowTop, 0, localRiverTop + 20);
-        riverGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
-        riverGrad.addColorStop(1, "rgba(0, 0, 0, 0.55)");
-        fogCtx.fillStyle = riverGrad;
-        fogCtx.fillRect(0, riverGlowTop, fogCanvas.width, riverGlowBottom - riverGlowTop);
-      }
-    }
-  }
-
-  fogCtx.restore();
-  ctx.drawImage(fogCanvas, camXFloor, camYFloor, worldViewW, worldViewH);
+  return { kind: "radial-vignette", alpha: 0.62 };
 }
 
 function drawGlowingSacredRiver(
@@ -529,9 +341,22 @@ function drawGlowingSacredRiver(
   worldViewW: number,
   worldViewH: number,
 ): void {
-  const riverTopY = findSacredRiverTopY(map);
-  if (riverTopY === null) return;
+  if (map.id !== "south_late_night") return;
 
+  let minWaterRow = -1;
+  for (let r = 0; r < map.rows; r += 1) {
+    const rowOffset = r * map.cols;
+    for (let c = 0; c < map.cols; c += 1) {
+      if (map.collisionGrid[rowOffset + c] === 2) {
+        minWaterRow = r;
+        break;
+      }
+    }
+    if (minWaterRow !== -1) break;
+  }
+  if (minWaterRow === -1) return;
+
+  const riverTopY = minWaterRow * map.gridSize;
   const viewTop = camY - 16;
   const viewBottom = camY + worldViewH + 16;
   if (riverTopY - 36 > viewBottom || map.heightPx < viewTop) return;
@@ -720,8 +545,6 @@ function renderWorldFrame(
   showCanvasBossBar = true,
   nearbyTarget: NearbyInteractionTarget | null = null,
   quests: readonly InteractableQuestSummary[] = [],
-  fogState: FogOfWarState | null = null,
-  fogBuffers: FogCanvasBuffers | null = null,
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
   if (!map) return;
@@ -784,30 +607,10 @@ function renderWorldFrame(
   );
 
   // 2. Eternal Torches (portal transitions remain active without drawing a portal icon)
-  for (let i = 0; i < map.eternalTorches.length; i += 1) {
-    const torch = map.eternalTorches[i];
+  for (const torch of map.eternalTorches) {
     const isRed = torch.defaultColor === "red" || sim.player.isWorldPurified;
     const torchSprite: SpriteKey = isRed ? "object-torch-red" : "object-torch-purple";
     sprites.drawSprite(ctx, torchSprite, torch.x, torch.y, 16, 16);
-
-    const flicker = 0.9 + Math.sin(sim.elapsedTime * 5 + i * 1.3) * 0.1;
-    const gx = torch.x + 8;
-    const gy = torch.y + 8;
-    const glowR = 40 * flicker;
-    const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, glowR);
-    glow.addColorStop(
-      0,
-      isRed ? "rgba(255, 168, 76, 0.28)" : "rgba(192, 132, 252, 0.28)",
-    );
-    glow.addColorStop(
-      0.55,
-      isRed ? "rgba(245, 110, 32, 0.10)" : "rgba(147, 51, 234, 0.10)",
-    );
-    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(gx, gy, glowR, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   // 4. Quest Objects (hide harvested nodes, resolved objects, and altar-free sacred river)
@@ -1097,27 +900,12 @@ function renderWorldFrame(
     );
   }
 
-  // 10. Dynamic Fog of War (outside village) & Village Vignette
+  // 10. Atmospheric Vignette (village & ancient temple; no 50% full-black darkness layer on forest maps)
   const darkness = getMapDarknessConfig(sim.currentMapId);
-  const playerScreenCenterX = sim.player.x + sim.player.width / 2;
-  const playerScreenCenterY = sim.player.y + sim.player.height / 2;
-  if (darkness.kind === "fog-of-war") {
-    drawFogOfWarLayer(
-      ctx,
-      map,
-      fogState,
-      fogBuffers,
-      playerScreenCenterX,
-      playerScreenCenterY,
-      sim.elapsedTime,
-      camX,
-      camY,
-      worldViewW,
-      worldViewH,
-      darkness.alpha,
-    );
-  } else {
+  if (darkness.kind === "radial-vignette") {
     const fogAlpha = darkness.alpha;
+    const playerScreenCenterX = sim.player.x + sim.player.width / 2;
+    const playerScreenCenterY = sim.player.y + sim.player.height / 2;
     const gradient = ctx.createRadialGradient(
       playerScreenCenterX,
       playerScreenCenterY,
@@ -1570,12 +1358,6 @@ export function GameCanvas({
         syncHudFromSim(sim);
         setIsLoading(false);
 
-        let fogState: FogOfWarState | null = null;
-        const fogBuffers = createFogCanvasBuffers(
-          VIEWPORT_WIDTH / CAMERA_ZOOM,
-          VIEWPORT_HEIGHT / CAMERA_ZOOM,
-        );
-
         const loop = (now: number) => {
           if (cancelled) return;
           const dt = (now - lastTimestamp) / 1000;
@@ -1617,24 +1399,6 @@ export function GameCanvas({
           }
 
           const currentMap = sim.world.mapsById[sim.currentMapId];
-          if (currentMap && isFogOfWarMap(currentMap.id)) {
-            const playerCenterX = sim.player.x + sim.player.width / 2;
-            const playerCenterY = sim.player.y + sim.player.height / 2;
-            if (!fogState || fogState.mapId !== currentMap.id) {
-              fogState = createFogOfWarState(currentMap);
-              stepFogOfWar(fogState, playerCenterX, playerCenterY, 0);
-            } else {
-              stepFogOfWar(
-                fogState,
-                playerCenterX,
-                playerCenterY,
-                pausedRef.current ? 0 : dt,
-              );
-            }
-          } else {
-            fogState = null;
-          }
-
           const nearestTarget = findNearestInteractable(
             currentMap,
             sim.player.x,
@@ -1676,8 +1440,6 @@ export function GameCanvas({
               !hideBuiltInHudRef.current,
               nearbyTargetRef.current,
               questsRef.current,
-              fogState,
-              fogBuffers,
             );
           }
 
