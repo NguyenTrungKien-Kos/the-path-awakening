@@ -5,10 +5,14 @@ import {
   ANIMATED_MONSTER_SHEETS,
   BOSS_EXPLOSION_CLIP,
   createAnimatedSpriteRenderer,
+  drawIdleNpcSprite,
   MONSTER_ATTACK_ANIM_SECONDS,
   MONSTER_HURT_ANIM_SECONDS,
+  NPC_IDLE_FPS,
   PLAYER_SHEET_SET,
   resolveMonsterAnimationFrame,
+  resolveNpcIdleDipPx,
+  resolveNpcIdlePhaseOffset,
   resolvePlayerAnimationFrame,
 } from "@/lib/game/assets/animated-sprites";
 import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
@@ -435,5 +439,100 @@ describe("animated monster sprite sheets", () => {
       0.5,
     );
     expect(slash2.state).toBe("attack2");
+  });
+
+  it("renders grounded NPC idle breathing with planted feet, 1px upper-body dip, and shadow", () => {
+    const phases = ["elder", "luna", "bloomer", "gareth", "orin"].map(
+      resolveNpcIdlePhaseOffset,
+    );
+    expect(new Set(phases).size).toBeGreaterThan(1);
+
+    const frameDur = 1 / NPC_IDLE_FPS;
+    expect(resolveNpcIdleDipPx(0, 0)).toBe(0);
+    expect(resolveNpcIdleDipPx(frameDur * 1.1, 0)).toBe(0);
+    expect(resolveNpcIdleDipPx(frameDur * 2.1, 0)).toBe(1);
+    expect(resolveNpcIdleDipPx(frameDur * 3.1, 0)).toBe(1);
+
+    const drawImage = vi.fn();
+    const ellipse = vi.fn();
+    const fakeCtx = {
+      imageSmoothingEnabled: true,
+      fillStyle: "",
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      ellipse,
+      fill: vi.fn(),
+      drawImage,
+    } as unknown as CanvasRenderingContext2D;
+
+    const fakeDrawable = { width: 32, height: 32 } as HTMLImageElement;
+    const drawSpriteFallback = vi.fn();
+
+    const phase = resolveNpcIdlePhaseOffset("elder");
+    const exhaleTime = Math.max(0, frameDur * 2.5 - phase);
+    // Pick exact time where dipPx === 1 for elder
+    const testTime = resolveNpcIdleDipPx(exhaleTime, phase) === 1
+      ? exhaleTime
+      : exhaleTime + frameDur * 2;
+    expect(resolveNpcIdleDipPx(testTime, phase)).toBe(1);
+
+    drawIdleNpcSprite(
+      fakeCtx,
+      {
+        getDrawable: () => fakeDrawable,
+        drawSprite: drawSpriteFallback,
+      },
+      "npc-elder",
+      "elder",
+      100,
+      200,
+      testTime,
+    );
+
+    expect(ellipse).toHaveBeenCalledWith(108, 215, 9.5, 2.8, 0, 0, Math.PI * 2);
+    expect(drawImage).toHaveBeenCalledTimes(2);
+    // Planted feet (y = 200 - 15 + 25 = 210)
+    expect(drawImage).toHaveBeenNthCalledWith(
+      1,
+      fakeDrawable,
+      0,
+      25,
+      32,
+      7,
+      92,
+      210,
+      32,
+      7,
+    );
+    // Upper body dipped 1px (y = 200 - 15 + 1 = 186)
+    expect(drawImage).toHaveBeenNthCalledWith(
+      2,
+      fakeDrawable,
+      0,
+      0,
+      32,
+      25,
+      92,
+      186,
+      32,
+      25,
+    );
+    expect(drawSpriteFallback).not.toHaveBeenCalled();
+
+    // Fallback when drawable is not loaded yet
+    drawIdleNpcSprite(
+      fakeCtx,
+      {
+        getDrawable: () => null,
+        drawSprite: drawSpriteFallback,
+      },
+      "npc-luna",
+      "luna",
+      50,
+      60,
+      0,
+    );
+    expect(drawSpriteFallback).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,6 +17,7 @@ import { TINY_SWORDS_ICONS } from "@/components/ui/tiny-swords/assets";
 import {
   type AnimatedSpriteRenderer,
   createAnimatedSpriteRenderer,
+  drawIdleNpcSprite,
 } from "@/lib/game/assets/animated-sprites";
 import type { SpriteKey } from "@/lib/game/assets/manifest";
 import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
@@ -649,7 +650,15 @@ function renderWorldFrame(
   );
   const questArrowImage = externalImages.get(QUEST_ARROW_ICON_PATH);
   for (const npc of map.npcs) {
-    sprites.drawSprite(ctx, npc.spriteKey, npc.x - 8, npc.y - 15, 32, 32);
+    drawIdleNpcSprite(
+      ctx,
+      sprites,
+      npc.spriteKey,
+      npc.npcCode,
+      npc.x,
+      npc.y,
+      sim.elapsedTime,
+    );
     ctx.font = "6px monospace";
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(11, 12, 20, 0.78)";

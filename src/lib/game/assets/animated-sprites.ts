@@ -1,4 +1,5 @@
 import type { SpriteKey } from "@/lib/game/assets/manifest";
+import type { SpriteLoader } from "@/lib/game/assets/sprite-loader";
 import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
 import {
   PLAYER_SWING_DURATION_SECONDS,
@@ -303,6 +304,110 @@ export const PLAYER_SHEET_SET: {
 
 export const MONSTER_ATTACK_ANIM_SECONDS = 0.42;
 export const MONSTER_HURT_ANIM_SECONDS = 0.14;
+export const NPC_IDLE_FPS = 4.5;
+export const NPC_UPPER_BODY_SPLIT_RATIO = 25 / 32;
+
+/**
+ * Computes a deterministic phase offset (in seconds) from an NPC code so
+ * multiple village NPCs breathe asynchronously rather than in lockstep.
+ */
+export function resolveNpcIdlePhaseOffset(npcCode: string): number {
+  let hash = 0;
+  for (let i = 0; i < npcCode.length; i += 1) {
+    hash = (hash * 31 + npcCode.charCodeAt(i)) % 997;
+  }
+  return (hash % 16) * 0.13;
+}
+
+/**
+ * Resolves the crisp 1px vertical breathing offset for a static NPC sprite
+ * on a 4-beat idle cycle (`[0, 0, 1, 1]` at `NPC_IDLE_FPS`).
+ */
+export function resolveNpcIdleDipPx(
+  elapsedTime: number,
+  phaseOffset = 0,
+): 0 | 1 {
+  const step = Math.floor(Math.max(0, elapsedTime + phaseOffset) * NPC_IDLE_FPS) % 4;
+  return step >= 2 ? 1 : 0;
+}
+
+/**
+ * Draws an NPC with a subtle grounded shadow and crisp pixel-art idle breathing:
+ * the lower legs/boots remain planted while the upper body dips 1px on exhale.
+ */
+export function drawIdleNpcSprite(
+  ctx: CanvasRenderingContext2D,
+  sprites: Pick<SpriteLoader, "getDrawable" | "drawSprite">,
+  spriteKey: SpriteKey,
+  npcCode: string,
+  tileX: number,
+  tileY: number,
+  elapsedTime: number,
+): void {
+  const destW = 32;
+  const destH = 32;
+  const drawX = Math.floor(tileX - 8);
+  const drawY = Math.floor(tileY - 15);
+  const phaseOffset = resolveNpcIdlePhaseOffset(npcCode);
+  const dipPx = resolveNpcIdleDipPx(elapsedTime, phaseOffset);
+
+  // Subtle grounded shadow under the NPC's feet that widens slightly on exhale
+  ctx.save();
+  ctx.fillStyle = "rgba(7, 10, 18, 0.36)";
+  ctx.beginPath();
+  ctx.ellipse(
+    tileX + 8,
+    tileY + 15,
+    dipPx ? 9.5 : 8.5,
+    2.8,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+  ctx.restore();
+
+  const drawable = sprites.getDrawable(spriteKey);
+  if (drawable && drawable.width > 0 && drawable.height > 0) {
+    const srcW = drawable.width;
+    const srcH = drawable.height;
+    const splitSrcY = Math.round(srcH * NPC_UPPER_BODY_SPLIT_RATIO);
+    const footSrcH = srcH - splitSrcY;
+    const splitDestH = Math.round(destH * NPC_UPPER_BODY_SPLIT_RATIO);
+    const footDestH = destH - splitDestH;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    // Draw planted lower legs/feet first
+    ctx.drawImage(
+      drawable,
+      0,
+      splitSrcY,
+      srcW,
+      footSrcH,
+      drawX,
+      drawY + splitDestH,
+      destW,
+      footDestH,
+    );
+    // Draw upper body slightly dipped on exhale frames without moving feet
+    ctx.drawImage(
+      drawable,
+      0,
+      0,
+      srcW,
+      splitSrcY,
+      drawX,
+      drawY + dipPx,
+      destW,
+      splitDestH,
+    );
+    ctx.restore();
+    return;
+  }
+
+  sprites.drawSprite(ctx, spriteKey, drawX, drawY + dipPx, destW, destH - dipPx);
+}
 
 /**
  * Resolves the current animation clip state and frame index for the Blue Warrior player.
