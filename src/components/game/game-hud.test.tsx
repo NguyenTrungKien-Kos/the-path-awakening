@@ -170,9 +170,12 @@ describe("GameHud", () => {
     expect(screen.getByText("Aquamus")).toBeInTheDocument();
 
     const panels = header.querySelectorAll(":scope > [data-slot='game-panel']");
-    expect(panels).toHaveLength(2);
+    expect(panels).toHaveLength(1);
     expect(panels[0]).toHaveAttribute("data-variant", "special-paper");
-    expect(panels[1]).toHaveAttribute("data-variant", "wood-table");
+
+    const topRightControls = screen.getByTestId("hud-top-right-controls");
+    expect(topRightControls.className).toContain("pointer-events-auto");
+    expect(topRightControls).not.toHaveAttribute("data-slot", "game-panel");
   });
 
   it("calls onBeforeExit on plain left-click of Exit to Save Slots", () => {

@@ -197,16 +197,14 @@ export function GameHud({
       </GamePanel>
 
       {/* Top-Right: Tiny Swords action buttons (Quest, Inventory, Map, Bestiary, Audio, Exit) */}
-      <GamePanel
-        variant="wood-table"
-        scale="sm"
+      <div
+        data-testid="hud-top-right-controls"
         className={cn(
-          "drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]",
+          "flex flex-col items-end gap-1.5 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]",
           overlay && "pointer-events-auto",
         )}
       >
-        <div className="flex flex-col items-end gap-1.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
             <GameRibbonTitle color="black" size="tag" as="span" className="mr-0.5">
               <MapPinIcon aria-hidden="true" className="mr-1 size-3 text-amber-300" />
               <span>{formatMapDisplayName(currentMapId)}</span>
@@ -400,8 +398,7 @@ export function GameHud({
               {isMuted ? "Mute" : `${volumePercent}%`}
             </span>
           </div>
-        </div>
-      </GamePanel>
+      </div>
     </header>
   );
 }
