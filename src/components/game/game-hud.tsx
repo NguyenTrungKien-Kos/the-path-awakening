@@ -35,7 +35,6 @@ export interface GameHudProps {
   maxMana: number;
   coin: number;
   currentMapId: string;
-  activeQuestCount?: number;
   hasQuestNotification?: boolean;
   hasInventoryNotification?: boolean;
   hasMapNotification?: boolean;
@@ -101,7 +100,6 @@ export function GameHud({
   maxMana,
   coin,
   currentMapId,
-  activeQuestCount = 0,
   hasQuestNotification = false,
   hasInventoryNotification = false,
   hasMapNotification = false,
@@ -223,11 +221,6 @@ export function GameHud({
               />
               {hasQuestNotification ? (
                 <HudNotificationDot label="New quest notification" />
-              ) : null}
-              {activeQuestCount > 0 ? (
-                <span className="ts-text-shadow pointer-events-none absolute -right-0.5 -bottom-0.5 z-10 rounded-full border border-[#1b1109] bg-amber-400 px-1 font-mono text-[10px] leading-tight font-bold text-[#1b1109]">
-                  {activeQuestCount}
-                </span>
               ) : null}
             </div>
 

@@ -22,7 +22,6 @@ describe("GameHud", () => {
         maxMana={60}
         coin={125}
         currentMapId="shivering_candle"
-        activeQuestCount={2}
         isMuted={false}
         onOpenQuest={onOpenQuest}
         onOpenInventory={onOpenInventory}
@@ -255,7 +254,6 @@ describe("GameHud", () => {
         maxMana={60}
         coin={10}
         currentMapId="shivering_candle"
-        activeQuestCount={3}
         hasQuestNotification={true}
         hasInventoryNotification={true}
         hasMapNotification={true}
@@ -281,7 +279,11 @@ describe("GameHud", () => {
     expect(
       screen.getByRole("status", { name: "New bestiary notification" }),
     ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
-    expect(screen.getByText("3")).toBeInTheDocument();
+
+    const questBtnWrapper = screen
+      .getByRole("button", { name: /Open Quest Log/i })
+      .parentElement;
+    expect(questBtnWrapper?.querySelector(".bg-amber-400")).toBeNull();
   });
 
   it("renders music volume buttons and slider and notifies on volume changes", () => {

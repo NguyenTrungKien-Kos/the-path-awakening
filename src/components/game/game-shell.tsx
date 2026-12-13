@@ -1316,17 +1316,6 @@ export function GameShell({
     return counts;
   }, [inventory]);
 
-  const activeQuestCount = React.useMemo(
-    () =>
-      quests.filter(
-        (q) =>
-          q.status === "AVAILABLE" ||
-          q.status === "IN_PROGRESS" ||
-          q.status === "READY_TO_TURN_IN",
-      ).length,
-    [quests],
-  );
-
   const activeShopItems = React.useMemo(() => {
     if (!activeShopNpc) return [];
     return shopItems.filter((item) => item.shopNpcCode === activeShopNpc);
@@ -1455,7 +1444,6 @@ export function GameShell({
           maxMana={player.maxMana}
           coin={player.coin}
           currentMapId={player.currentMap}
-          activeQuestCount={activeQuestCount}
           hasQuestNotification={notifications.quest}
           hasInventoryNotification={notifications.inventory}
           hasMapNotification={notifications.map}
