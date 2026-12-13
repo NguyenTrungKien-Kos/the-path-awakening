@@ -315,21 +315,14 @@ function drawAmbientLights(
 export const EAST_LATE_NIGHT_DARKNESS_ALPHA = 0;
 export const WEST_LATE_NIGHT_DARKNESS_ALPHA = 0;
 export const SOUTH_LATE_NIGHT_DARKNESS_ALPHA = 0;
+export const SHIVERING_CANDLE_DARKNESS_ALPHA = 0;
+export const ANCIENT_TEMPLE_DARKNESS_ALPHA = 0;
 
 export function getMapDarknessConfig(
-  mapId: string,
-): { kind: "none"; alpha: 0 } | { kind: "radial-vignette"; alpha: number } {
-  if (
-    mapId === "east_late_night" ||
-    mapId === "west_late_night" ||
-    mapId === "south_late_night"
-  ) {
-    return { kind: "none", alpha: 0 };
-  }
-  if (mapId === "shivering_candle") {
-    return { kind: "radial-vignette", alpha: 0.32 };
-  }
-  return { kind: "radial-vignette", alpha: 0.62 };
+  _mapId: string,
+): { kind: "none"; alpha: 0 } {
+  void _mapId;
+  return { kind: "none", alpha: 0 };
 }
 
 function drawGlowingSacredRiver(
@@ -900,28 +893,7 @@ function renderWorldFrame(
     );
   }
 
-  // 10. Atmospheric Vignette (village & ancient temple; no 50% full-black darkness layer on forest maps)
-  const darkness = getMapDarknessConfig(sim.currentMapId);
-  if (darkness.kind === "radial-vignette") {
-    const fogAlpha = darkness.alpha;
-    const playerScreenCenterX = sim.player.x + sim.player.width / 2;
-    const playerScreenCenterY = sim.player.y + sim.player.height / 2;
-    const gradient = ctx.createRadialGradient(
-      playerScreenCenterX,
-      playerScreenCenterY,
-      46,
-      playerScreenCenterX,
-      playerScreenCenterY,
-      185,
-    );
-    gradient.addColorStop(0, "rgba(11, 12, 20, 0)");
-    gradient.addColorStop(0.55, `rgba(11, 12, 20, ${(fogAlpha * 0.55).toFixed(2)})`);
-    gradient.addColorStop(1, `rgba(7, 8, 14, ${fogAlpha.toFixed(2)})`);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(camX - 16, camY - 16, worldViewW + 32, worldViewH + 32);
-  }
-
-  // 10.5 Glowing Sacred Aquamus River aura in South Late-Night Woods
+  // 10. Glowing Sacred Aquamus River aura in South Late-Night Woods
   drawGlowingSacredRiver(
     ctx,
     map,

@@ -2,11 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  ANCIENT_TEMPLE_DARKNESS_ALPHA,
   drawQuestArrow,
   EAST_LATE_NIGHT_DARKNESS_ALPHA,
   getMapDarknessConfig,
   QUEST_ARROW_ICON_PATH,
   resolveInteractPromptAnchor,
+  SHIVERING_CANDLE_DARKNESS_ALPHA,
   SOUTH_LATE_NIGHT_DARKNESS_ALPHA,
   WEST_LATE_NIGHT_DARKNESS_ALPHA,
 } from "@/components/game/game-canvas";
@@ -187,10 +189,12 @@ describe("resolveInteractPromptAnchor", () => {
     });
   });
 
-  it("removes the 50% darkness and fog-of-war layers on east, west, and south late-night maps while keeping radial vignettes elsewhere", () => {
+  it("disables darkness and radial vignette layers across all 5 maps", () => {
     expect(EAST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0);
     expect(WEST_LATE_NIGHT_DARKNESS_ALPHA).toBe(0);
     expect(SOUTH_LATE_NIGHT_DARKNESS_ALPHA).toBe(0);
+    expect(SHIVERING_CANDLE_DARKNESS_ALPHA).toBe(0);
+    expect(ANCIENT_TEMPLE_DARKNESS_ALPHA).toBe(0);
     expect(getMapDarknessConfig("east_late_night")).toEqual({
       kind: "none",
       alpha: 0,
@@ -204,12 +208,12 @@ describe("resolveInteractPromptAnchor", () => {
       alpha: 0,
     });
     expect(getMapDarknessConfig("shivering_candle")).toEqual({
-      kind: "radial-vignette",
-      alpha: 0.32,
+      kind: "none",
+      alpha: 0,
     });
     expect(getMapDarknessConfig("ancient_temple")).toEqual({
-      kind: "radial-vignette",
-      alpha: 0.62,
+      kind: "none",
+      alpha: 0,
     });
   });
 
