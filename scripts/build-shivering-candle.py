@@ -542,9 +542,7 @@ def build_shivering_candle_level() -> dict:
     place_deco("tool2", 13, 21, solid=False)
     place_deco("rock3", 15, 21, solid=True)
 
-    # Crossroads signpost, Scholar cottage, East Gatehouse & South-East residential accents
-    place_deco("signpost", 30, 25, solid=False)
-    set_solid_rect(30, 27, 31, 27)
+    # Scholar cottage, East Gatehouse & South-East residential accents
     place_deco("herb2", 32, 11, solid=False)
     place_deco("bush1", 51, 28, solid=True)
     set_walk_rect(51, 28, 53, 30)
