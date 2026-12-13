@@ -53,6 +53,8 @@ describe("VnDialogueModal", () => {
     expect(
       screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
     ).toHaveAttribute("data-variant", "banner");
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
 

@@ -297,18 +297,6 @@ export function WorldMapPanel({
                 {activeRegion.description}
               </p>
             </GamePanel>
-
-            <div className="flex justify-end border-t border-amber-200/20 pt-3">
-              <GameButton
-                type="button"
-                variant="red"
-                size="big"
-                onClick={onClose}
-                className="min-h-10 text-xs"
-              >
-                Close Map
-              </GameButton>
-            </div>
           </div>
         </GamePanel>
       </DialogContent>

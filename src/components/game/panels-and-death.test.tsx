@@ -139,6 +139,8 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(
       screen.getByRole("link", { name: /Open Codex/i }),
     ).toHaveAttribute("href", "/codex?tab=monsters");
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
   });
 
   it("QuestPanel separates Main Quests above and accepted Side Quests below", () => {
@@ -159,6 +161,8 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(
       screen.getByText("1 new side quest(s) from NPCs"),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
   });
 
   it("DeathOverlay renders 'You Have Fallen' and revives via Come Back button", async () => {
@@ -228,5 +232,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(
       screen.getByText(/final boss Warlordz Lv\.20/i),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close Map" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
   });
 });

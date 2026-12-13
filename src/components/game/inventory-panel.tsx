@@ -130,8 +130,7 @@ function InventoryPanelBody({
   items,
   onItemToggled,
   onItemConsumed,
-  onClose,
-}: Omit<InventoryPanelProps, "open">) {
+}: Omit<InventoryPanelProps, "open" | "onClose">) {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [isMutating, setIsMutating] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<{
@@ -580,45 +579,39 @@ function InventoryPanelBody({
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3">
-                  {selectedItem &&
-                    (selectedItem.type === "WEAPON" ||
-                      selectedItem.type === "ARMOR") && (
-                      <GameButton
-                        type="button"
-                        variant="blue"
-                        size="big"
-                        disabled={isMutating}
-                        onClick={() => handleToggleEquip(selectedItem)}
-                        className="min-h-10 text-xs"
-                      >
-                        {selectedItem.isEquipped ? "Unequip" : "Equip"}
-                      </GameButton>
-                    )}
+                {selectedItem &&
+                  (selectedItem.type === "WEAPON" ||
+                    selectedItem.type === "ARMOR" ||
+                    selectedItem.type === "POTION") && (
+                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3">
+                      {(selectedItem.type === "WEAPON" ||
+                        selectedItem.type === "ARMOR") && (
+                        <GameButton
+                          type="button"
+                          variant="blue"
+                          size="big"
+                          disabled={isMutating}
+                          onClick={() => handleToggleEquip(selectedItem)}
+                          className="min-h-10 text-xs"
+                        >
+                          {selectedItem.isEquipped ? "Unequip" : "Equip"}
+                        </GameButton>
+                      )}
 
-                  {selectedItem && selectedItem.type === "POTION" && (
-                    <GameButton
-                      type="button"
-                      variant="blue"
-                      size="big"
-                      disabled={isMutating}
-                      onClick={() => handleConsume(selectedItem)}
-                      className="min-h-10 text-xs"
-                    >
-                      Use
-                    </GameButton>
+                      {selectedItem.type === "POTION" && (
+                        <GameButton
+                          type="button"
+                          variant="blue"
+                          size="big"
+                          disabled={isMutating}
+                          onClick={() => handleConsume(selectedItem)}
+                          className="min-h-10 text-xs"
+                        >
+                          Use
+                        </GameButton>
+                      )}
+                    </div>
                   )}
-
-                  <GameButton
-                    type="button"
-                    variant="red"
-                    size="big"
-                    onClick={onClose}
-                    className="min-h-10 text-xs"
-                  >
-                    Close
-                  </GameButton>
-                </div>
               </GamePanel>
             </aside>
           </div>
@@ -670,7 +663,6 @@ export function InventoryPanel({
           items={items}
           onItemToggled={onItemToggled}
           onItemConsumed={onItemConsumed}
-          onClose={onClose}
         />
       )}
     </Dialog>

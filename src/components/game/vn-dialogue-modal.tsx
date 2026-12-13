@@ -79,7 +79,6 @@ function VnDialogueContent({
   typingIntervalMs,
   onOpenShop,
   onComplete,
-  onClose,
 }: {
   npcCode: string;
   npcName: string;
@@ -90,7 +89,6 @@ function VnDialogueContent({
   typingIntervalMs: number;
   onOpenShop?: () => void;
   onComplete: () => void;
-  onClose: () => void;
 }) {
   const [stepIndex, setStepIndex] = React.useState(0);
   const firstStepTextLength = orderedSteps[0]?.text.length ?? 3;
@@ -236,15 +234,6 @@ function VnDialogueContent({
             <div className="flex items-center gap-2">
               <GameButton
                 type="button"
-                variant="red"
-                size="big"
-                onClick={onClose}
-                className="min-h-10 text-xs"
-              >
-                Close
-              </GameButton>
-              <GameButton
-                type="button"
                 variant="blue"
                 size="big"
                 onClick={handleAdvance}
@@ -320,7 +309,6 @@ export function VnDialogueModal({
           typingIntervalMs={typingIntervalMs}
           onOpenShop={onOpenShop}
           onComplete={onComplete}
-          onClose={onClose}
         />
       )}
     </Dialog>

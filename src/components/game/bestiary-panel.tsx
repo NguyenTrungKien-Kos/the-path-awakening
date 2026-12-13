@@ -64,8 +64,7 @@ function resolveMonsterSprite(spriteKey: string): SpriteKey {
 
 function BestiaryBody({
   monsters,
-  onClose,
-}: Omit<BestiaryPanelProps, "open">) {
+}: Omit<BestiaryPanelProps, "open" | "onClose">) {
   const [selectedSlug, setSelectedSlug] = React.useState<string | null>(
     monsters[0]?.slug ?? null,
   );
@@ -312,22 +311,12 @@ function BestiaryBody({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/30 pt-3">
+          <div className="flex flex-wrap items-center justify-start gap-2 border-t border-[#6e4a1e]/30 pt-3">
             <GameButton asChild variant="blue" size="big" className="min-h-10 text-xs">
               <Link href="/codex?tab=monsters">
                 <ExternalLinkIcon aria-hidden="true" className="size-4" />
                 <span>Open Codex (/codex)</span>
               </Link>
-            </GameButton>
-
-            <GameButton
-              type="button"
-              variant="red"
-              size="big"
-              onClick={onClose}
-              className="min-h-10 text-xs"
-            >
-              Close
             </GameButton>
           </div>
         </div>
@@ -350,7 +339,7 @@ export function BestiaryPanel({ open, monsters, onClose }: BestiaryPanelProps) {
         }
       }}
     >
-      {open && <BestiaryBody monsters={monsters} onClose={onClose} />}
+      {open && <BestiaryBody monsters={monsters} />}
     </Dialog>
   );
 }
