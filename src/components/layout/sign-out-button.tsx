@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { LogOutIcon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { GameButton, TINY_SWORDS_ICONS } from "@/components/ui/tiny-swords";
 import { signOut } from "@/lib/auth-client";
 
 /** Signs out the current Better Auth session and refreshes navigation state. */
@@ -23,16 +23,29 @@ export function SignOutButton() {
   }
 
   return (
-    <Button
+    <GameButton
       type="button"
-      variant="outline"
-      size="sm"
+      variant="red"
+      size="small"
+      shape="square"
       disabled={isPending}
       onClick={handleSignOut}
       aria-label="Sign out of account"
-    >
-      <LogOutIcon aria-hidden="true" />
-      <span>{isPending ? "Signing out..." : "Sign Out"}</span>
-    </Button>
+      title={isPending ? "Signing out..." : "Sign Out"}
+      icon={
+        isPending ? (
+          <Loader2Icon
+            aria-hidden="true"
+            className="size-4 animate-spin text-[#fff8ea]"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="ts-pixelated inline-block size-5 shrink-0 bg-contain bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${TINY_SWORDS_ICONS.exit})` }}
+          />
+        )
+      }
+    />
   );
 }
