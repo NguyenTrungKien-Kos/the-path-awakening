@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { PackageIcon } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { GmItemsManager } from "@/components/gm/gm-items-manager";
+import {
+  GM_SKELETON_PANEL_CLASS,
+  GmPageHeader,
+} from "@/components/gm/gm-ui";
 import { requireGameMaster } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import {
@@ -91,24 +95,25 @@ export default function GmItemsPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          <PackageIcon aria-hidden="true" className="size-6 text-primary" />
-          <span>Item &amp; Shop Price Manager</span>
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Search, filter, create, or adjust prices in{" "}
-          <strong className="text-foreground">Bloomer</strong> and{" "}
-          <strong className="text-foreground">Orin</strong>&apos;s shops. Story
-          items are protected from deletion to preserve quest progression.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <GmPageHeader
+        ribbonColor="yellow"
+        icon={<PackageIcon className="size-5" />}
+        title="Item & Shop Price Manager"
+        description={
+          <>
+            Search, filter, create, or adjust prices in{" "}
+            <strong className="text-[#fff8ea]">Bloomer</strong> and{" "}
+            <strong className="text-[#fff8ea]">Orin</strong>&apos;s shops. Story
+            items are protected from deletion to preserve quest progression.
+          </>
+        }
+      />
 
       <Suspense
         fallback={
           <div
-            className="h-96 animate-pulse rounded-xl border border-border bg-card/60"
+            className={`h-96 ${GM_SKELETON_PANEL_CLASS}`}
             aria-busy="true"
           />
         }

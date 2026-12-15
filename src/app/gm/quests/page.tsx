@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { ScrollTextIcon } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { GmQuestsManager } from "@/components/gm/gm-quests-manager";
+import {
+  GM_SKELETON_PANEL_CLASS,
+  GmPageHeader,
+} from "@/components/gm/gm-ui";
 import { requireGameMaster } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { parseGmQuestsSearchParams } from "@/lib/validations/gm";
@@ -71,23 +75,35 @@ export default function GmQuestsPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          <ScrollTextIcon aria-hidden="true" className="size-6 text-primary" />
-          <span>Quest &amp; Reward Manager</span>
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Edit descriptions, level gates, target counts, and Coin / EXP rewards for
-          the 7 main quests (<code>MQ1</code>–<code>MQ7</code>), and create or
-          delete side quests (<code>SIDE</code>).
-        </p>
-      </div>
+    <div className="space-y-5">
+      <GmPageHeader
+        ribbonColor="blue"
+        icon={<ScrollTextIcon className="size-5" />}
+        title="Quest & Reward Manager"
+        description={
+          <>
+            Edit descriptions, level gates, target counts, and Coin / EXP rewards
+            for the 7 main quests (
+            <code className="rounded bg-[#2b1d12] px-1.5 py-0.5 font-mono text-xs text-[#ffe08a]">
+              MQ1
+            </code>
+            –
+            <code className="rounded bg-[#2b1d12] px-1.5 py-0.5 font-mono text-xs text-[#ffe08a]">
+              MQ7
+            </code>
+            ), and create or delete side quests (
+            <code className="rounded bg-[#2b1d12] px-1.5 py-0.5 font-mono text-xs text-[#ffe08a]">
+              SIDE
+            </code>
+            ).
+          </>
+        }
+      />
 
       <Suspense
         fallback={
           <div
-            className="h-96 animate-pulse rounded-xl border border-border bg-card/60"
+            className={`h-96 ${GM_SKELETON_PANEL_CLASS}`}
             aria-busy="true"
           />
         }

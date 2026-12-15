@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  FilmIcon,
   ImageIcon,
   PencilIcon,
   PlusIcon,
@@ -20,23 +21,22 @@ import {
   updateGmCutsceneSlideAction,
 } from "@/app/actions/gm-cutscene-actions";
 import { CutsceneArtwork } from "@/components/game/cutscene-artwork";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  GM_DIALOG_CONTENT_CLASS,
+  GM_MODAL_ERROR_CLASS,
+  GM_PARCHMENT_INPUT_CLASS,
+  GM_PARCHMENT_INSET_CLASS,
+  GM_PARCHMENT_LABEL_CLASS,
+  GM_PARCHMENT_SELECT_CONTENT_CLASS,
+  GM_PARCHMENT_SELECT_ITEM_CLASS,
+  GM_PARCHMENT_SELECT_TRIGGER_CLASS,
+  GM_PARCHMENT_TEXTAREA_CLASS,
+  GmActionButton,
+  GmFeedbackBanner,
+  GmModalHeader,
+  GmTag,
+} from "@/components/gm/gm-ui";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { GamePanel } from "@/components/ui/tiny-swords";
 import {
   CUTSCENE_ARTWORK_KEYS,
   CUTSCENE_ARTWORK_LABELS,
@@ -227,212 +228,272 @@ function SlideEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            {editingSlide
-              ? `Edit Slide #${editingSlide.stepNumber}: ${editingSlide.title}`
-              : "Add New Intro Cutscene Slide"}
-          </DialogTitle>
-          <DialogDescription>
-            Upload an image from your computer or choose a built-in pixel-art
-            scene, then edit the title and narration text.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/15 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-slide-title">Slide Title</Label>
-            <Input
-              id="gm-slide-title"
-              value={form.title}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, title: e.target.value }))
+      <DialogContent
+        showCloseButton={false}
+        className={cn(GM_DIALOG_CONTENT_CLASS, "sm:max-w-2xl")}
+      >
+        <GamePanel
+          variant="banner"
+          scale="sm"
+          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          style={{
+            borderImageWidth: "18px 22px 26px 24px",
+            borderWidth: "18px 22px 26px 24px",
+          }}
+        >
+          <div className="space-y-4">
+            <GmModalHeader
+              ribbonColor="yellow"
+              icon={<FilmIcon className="size-4" />}
+              title={
+                editingSlide
+                  ? `Edit Slide #${editingSlide.stepNumber}: ${editingSlide.title}`
+                  : "Add New Intro Cutscene Slide"
               }
-              placeholder="e.g. Era of the Twelve Gods"
-              maxLength={80}
-              required
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-slide-narration">Slide Narration Content</Label>
-            <Textarea
-              id="gm-slide-narration"
-              rows={4}
-              value={form.narration}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, narration: e.target.value }))
-              }
-              placeholder="Write the story text shown in the cutscene dialogue box..."
-              maxLength={1000}
-              required
-            />
-          </div>
-
-          {/* Image Source Selector */}
-          <div className="space-y-3 rounded-xl border border-border bg-muted/35 p-3.5">
-            {/* Keep the file input mounted regardless of active tab so Upload button can open it synchronously */}
-            <input
-              ref={fileInputRef}
-              id="gm-slide-image-file"
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={handleFileChange}
-              tabIndex={-1}
-              className="sr-only"
+              description="Upload an image from your computer or choose a built-in pixel-art scene, then edit the title and narration text."
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-sm font-medium">Slide Image</Label>
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={form.useExternalImage ? "default" : "outline"}
-                  onClick={() => {
-                    setForm((prev) => ({ ...prev, useExternalImage: true }));
-                    fileInputRef.current?.click();
-                  }}
-                >
-                  <UploadIcon aria-hidden="true" />
-                  <span>Upload</span>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={!form.useExternalImage ? "default" : "outline"}
-                  onClick={() =>
-                    setForm((prev) => ({ ...prev, useExternalImage: false }))
-                  }
-                >
-                  <ImageIcon aria-hidden="true" />
-                  <span>Built-in Pixel Art</span>
-                </Button>
-              </div>
-            </div>
-
-            {form.useExternalImage ? (
-              <div className="space-y-2">
-                <Label
-                  htmlFor="gm-slide-image-file"
-                  className="text-xs text-muted-foreground"
-                >
-                  Choose an image file (PNG, JPG, WebP, GIF · max 2 MB)
-                </Label>
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDragging(true);
-                  }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleDrop}
-                  className={cn(
-                    "flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2.5 transition-colors",
-                    isDragging
-                      ? "border-primary bg-primary/10"
-                      : "border-input bg-background/60 hover:border-ring/70 hover:bg-background/80",
-                  )}
-                >
-                  <span className="truncate text-xs text-muted-foreground">
-                    {form.uploadedFileName && form.externalImagePath
-                      ? "Drop another image to replace, or click Change Image"
-                      : "Drag & drop an image here, or click to browse..."}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                  >
-                    <UploadIcon aria-hidden="true" />
-                    <span>
-                      {form.uploadedFileName && form.externalImagePath
-                        ? "Change Image"
-                        : "Choose Image"}
-                    </span>
-                  </Button>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div role="alert" className={GM_MODAL_ERROR_CLASS}>
+                  {error}
                 </div>
-                {form.uploadedFileName && form.externalImagePath && (
-                  <p className="text-xs text-bloomus">
-                    Selected: <strong>{form.uploadedFileName}</strong>
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Label htmlFor="gm-slide-artwork-key" className="text-xs text-muted-foreground">
-                  Select one of the 6 built-in scenes
-                </Label>
-                <Select
-                  value={form.artworkKey}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      artworkKey: value as CutsceneArtworkKey,
-                    }))
-                  }
-                >
-                  <SelectTrigger id="gm-slide-artwork-key" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CUTSCENE_ARTWORK_KEYS.map((key) => (
-                      <SelectItem key={key} value={key}>
-                        {CUTSCENE_ARTWORK_LABELS[key]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+              )}
 
-            {/* Live 16:9 Slide Background Preview */}
-            <div className="space-y-1">
-              <p className="text-xs text-muted-foreground">Preview</p>
-              <div className="aspect-video w-full overflow-hidden rounded-lg border border-border bg-[#070810]">
-                {form.useExternalImage && !form.externalImagePath ? (
-                  <div className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground">
-                    No image selected yet. Choose an image from your computer
-                    above.
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="gm-slide-title"
+                  className={GM_PARCHMENT_LABEL_CLASS}
+                >
+                  Slide Title
+                </Label>
+                <Input
+                  id="gm-slide-title"
+                  value={form.title}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder="e.g. Era of the Twelve Gods"
+                  maxLength={80}
+                  required
+                  className={GM_PARCHMENT_INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="gm-slide-narration"
+                  className={GM_PARCHMENT_LABEL_CLASS}
+                >
+                  Slide Narration Content
+                </Label>
+                <Textarea
+                  id="gm-slide-narration"
+                  rows={4}
+                  value={form.narration}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, narration: e.target.value }))
+                  }
+                  placeholder="Write the story text shown in the cutscene dialogue box..."
+                  maxLength={1000}
+                  required
+                  className={GM_PARCHMENT_TEXTAREA_CLASS}
+                />
+              </div>
+
+              {/* Image Source Selector */}
+              <div className={cn(GM_PARCHMENT_INSET_CLASS, "space-y-3 p-3.5")}>
+                {/* Keep the file input mounted regardless of active tab so Upload button can open it synchronously */}
+                <input
+                  ref={fileInputRef}
+                  id="gm-slide-image-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleFileChange}
+                  tabIndex={-1}
+                  className="sr-only"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-sm font-bold text-[#2d1b0e]">
+                    Slide Image
+                  </Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    <GmActionButton
+                      type="button"
+                      size="xs"
+                      variant="blue"
+                      pressed={form.useExternalImage}
+                      className={cn(
+                        !form.useExternalImage && "opacity-80 hover:opacity-100",
+                      )}
+                      icon={
+                        <UploadIcon aria-hidden="true" className="size-3.5" />
+                      }
+                      onClick={() => {
+                        setForm((prev) => ({ ...prev, useExternalImage: true }));
+                        fileInputRef.current?.click();
+                      }}
+                    >
+                      Upload
+                    </GmActionButton>
+                    <GmActionButton
+                      type="button"
+                      size="xs"
+                      variant="blue"
+                      pressed={!form.useExternalImage}
+                      className={cn(
+                        form.useExternalImage && "opacity-80 hover:opacity-100",
+                      )}
+                      icon={
+                        <ImageIcon aria-hidden="true" className="size-3.5" />
+                      }
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          useExternalImage: false,
+                        }))
+                      }
+                    >
+                      Built-in Pixel Art
+                    </GmActionButton>
+                  </div>
+                </div>
+
+                {form.useExternalImage ? (
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="gm-slide-image-file"
+                      className="text-xs font-medium text-[#4f3416]"
+                    >
+                      Choose an image file (PNG, JPG, WebP, GIF · max 2 MB)
+                    </Label>
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDragging(true);
+                      }}
+                      onDragLeave={() => setIsDragging(false)}
+                      onDrop={handleDrop}
+                      className={cn(
+                        "ts-cursor-pointer flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-dashed px-3 py-2.5 transition-colors",
+                        isDragging
+                          ? "border-[#1f568d] bg-[#d5e8f8]/70"
+                          : "border-[#8a6030]/65 bg-[#fff8e6]/80 hover:border-[#1f568d]/75",
+                      )}
+                    >
+                      <span className="truncate text-xs text-[#4f3416]">
+                        {form.uploadedFileName && form.externalImagePath
+                          ? "Drop another image to replace, or click Change Image"
+                          : "Drag & drop an image here, or click to browse..."}
+                      </span>
+                      <GmActionButton
+                        type="button"
+                        variant="blue"
+                        size="xs"
+                        icon={
+                          <UploadIcon aria-hidden="true" className="size-3" />
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          fileInputRef.current?.click();
+                        }}
+                      >
+                        {form.uploadedFileName && form.externalImagePath
+                          ? "Change Image"
+                          : "Choose Image"}
+                      </GmActionButton>
+                    </div>
+                    {form.uploadedFileName && form.externalImagePath && (
+                      <p className="text-xs font-medium text-[#1b5a2e]">
+                        Selected: <strong>{form.uploadedFileName}</strong>
+                      </p>
+                    )}
                   </div>
                 ) : (
-                  <CutsceneArtwork slide={previewSlide} />
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="gm-slide-artwork-key"
+                      className="text-xs font-medium text-[#4f3416]"
+                    >
+                      Select one of the 6 built-in scenes
+                    </Label>
+                    <Select
+                      value={form.artworkKey}
+                      onValueChange={(value) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          artworkKey: value as CutsceneArtworkKey,
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        id="gm-slide-artwork-key"
+                        className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        className={GM_PARCHMENT_SELECT_CONTENT_CLASS}
+                      >
+                        {CUTSCENE_ARTWORK_KEYS.map((key) => (
+                          <SelectItem
+                            key={key}
+                            value={key}
+                            className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                          >
+                            {CUTSCENE_ARTWORK_LABELS[key]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 )}
-              </div>
-            </div>
-          </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving..."
-                : editingSlide
-                  ? "Save Changes"
-                  : "Add Slide"}
-            </Button>
-          </DialogFooter>
-        </form>
+                {/* Live 16:9 Slide Background Preview */}
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-[#4f3416]">
+                    Preview
+                  </p>
+                  <div className="aspect-video w-full overflow-hidden rounded-lg border-2 border-[#6e4a22] bg-[#070810] shadow-inner">
+                    {form.useExternalImage && !form.externalImagePath ? (
+                      <div className="flex h-full items-center justify-center px-4 text-center text-xs text-[#d6c9ae]">
+                        No image selected yet. Choose an image from your
+                        computer above.
+                      </div>
+                    ) : (
+                      <CutsceneArtwork slide={previewSlide} />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 border-t-2 border-[#8a6030]/35 pt-3">
+                <GmActionButton
+                  type="button"
+                  variant="red"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </GmActionButton>
+                <GmActionButton
+                  type="submit"
+                  variant="blue"
+                  size="sm"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? "Saving..."
+                    : editingSlide
+                      ? "Save Changes"
+                      : "Add Slide"}
+                </GmActionButton>
+              </div>
+            </form>
+          </div>
+        </GamePanel>
       </DialogContent>
     </Dialog>
   );
@@ -531,52 +592,54 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {feedback && (
-        <div
-          role={feedback.kind === "error" ? "alert" : "status"}
-          className={
-            feedback.kind === "error"
-              ? "rounded-xl border border-destructive/40 bg-destructive/15 px-4 py-3 text-sm text-destructive"
-              : "rounded-xl border border-bloomus/40 bg-bloomus/15 px-4 py-3 text-sm text-bloomus"
-          }
-        >
-          {feedback.text}
-        </div>
+        <GmFeedbackBanner kind={feedback.kind} text={feedback.text} />
       )}
 
       {/* Top Toolbar */}
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <p className="font-mono text-xs text-muted-foreground">
+      <GamePanel
+        variant="wood-table"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "12px 12px 15px 12px",
+          borderWidth: "12px 12px 15px 12px",
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
             Total {slides.length} slide{slides.length === 1 ? "" : "s"} in
             playback order
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
+            <GmActionButton
               type="button"
-              variant="outline"
+              variant="red"
+              size="sm"
               disabled={isResetting || busyId !== null}
+              icon={<RotateCcwIcon aria-hidden="true" className="size-3.5" />}
               onClick={handleResetDefaults}
             >
-              <RotateCcwIcon aria-hidden="true" />
-              <span>{isResetting ? "Restoring..." : "Restore Defaults"}</span>
-            </Button>
+              {isResetting ? "Restoring..." : "Restore Defaults"}
+            </GmActionButton>
 
-            <Button
+            <GmActionButton
               type="button"
+              variant="blue"
+              size="sm"
+              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
               onClick={() => {
                 setEditingSlide(null);
                 setDialogOpen(true);
               }}
             >
-              <PlusIcon aria-hidden="true" />
-              <span>Add Slide</span>
-            </Button>
+              Add Slide
+            </GmActionButton>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </GamePanel>
 
       {/* Slides List */}
       <div className="space-y-4">
@@ -586,97 +649,118 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
           const isBusy = busyId === slide.id;
 
           return (
-            <Card key={slide.id} className="overflow-hidden">
+            <GamePanel
+              key={slide.id}
+              variant="special-paper"
+              scale="sm"
+              className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+              style={{
+                borderImageWidth: "14px 16px 14px 16px",
+                borderWidth: "14px 16px 14px 16px",
+              }}
+            >
               <div className="grid gap-4 md:grid-cols-[260px_1fr]">
                 {/* Thumbnail Preview */}
-                <div className="aspect-video w-full bg-[#070810] md:h-full">
+                <div className="aspect-video w-full overflow-hidden rounded-md border-2 border-[#d6b36a]/55 bg-[#070810] shadow-inner md:h-full">
                   <CutsceneArtwork slide={slide} />
                 </div>
 
                 {/* Details & Actions */}
-                <div className="flex flex-col justify-between gap-3 p-4 md:pl-0">
-                  <CardHeader className="p-0">
+                <div className="flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="phantomite" className="font-mono">
+                      <GmTag tone="purple" className="font-mono">
                         Slide #{slide.stepNumber}
-                      </Badge>
-                      <Badge
-                        variant={slide.useExternalImage ? "aquamus" : "outline"}
-                      >
+                      </GmTag>
+                      <GmTag tone={slide.useExternalImage ? "blue" : "gold"}>
                         {slide.useExternalImage
                           ? "Uploaded Image"
                           : "Built-in Pixel Art"}
-                      </Badge>
+                      </GmTag>
                     </div>
-                    <CardTitle className="mt-1 text-lg">
+                    <h3
+                      data-slot="card-title"
+                      className="ts-text-shadow text-lg font-bold text-[#fff8ea]"
+                    >
                       {slide.title}
-                    </CardTitle>
-                    <CardDescription className="leading-relaxed text-foreground/90">
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#ece2cc]">
                       {slide.narration}
-                    </CardDescription>
-                  </CardHeader>
+                    </p>
+                  </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#d6b36a]/30 pt-3">
                     <div className="flex items-center gap-1.5">
-                      <Button
+                      <GmActionButton
                         type="button"
-                        variant="outline"
-                        size="sm"
+                        variant="blue"
+                        size="xs"
                         disabled={isFirst || isBusy || isResetting}
                         aria-label={`Move Slide #${slide.stepNumber} up`}
+                        icon={
+                          <ArrowUpIcon aria-hidden="true" className="size-3" />
+                        }
                         onClick={() => handleMove(slide, "up")}
                       >
-                        <ArrowUpIcon aria-hidden="true" />
-                        <span>Up</span>
-                      </Button>
-                      <Button
+                        Up
+                      </GmActionButton>
+                      <GmActionButton
                         type="button"
-                        variant="outline"
-                        size="sm"
+                        variant="blue"
+                        size="xs"
                         disabled={isLast || isBusy || isResetting}
                         aria-label={`Move Slide #${slide.stepNumber} down`}
+                        icon={
+                          <ArrowDownIcon
+                            aria-hidden="true"
+                            className="size-3"
+                          />
+                        }
                         onClick={() => handleMove(slide, "down")}
                       >
-                        <ArrowDownIcon aria-hidden="true" />
-                        <span>Down</span>
-                      </Button>
+                        Down
+                      </GmActionButton>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button
+                    <div className="flex items-center gap-1.5">
+                      <GmActionButton
                         type="button"
-                        variant="outline"
-                        size="sm"
+                        variant="blue"
+                        size="xs"
                         disabled={isBusy || isResetting}
+                        icon={
+                          <PencilIcon aria-hidden="true" className="size-3" />
+                        }
                         onClick={() => {
                           setEditingSlide(slide);
                           setDialogOpen(true);
                         }}
                       >
-                        <PencilIcon aria-hidden="true" />
-                        <span>Edit</span>
-                      </Button>
+                        Edit
+                      </GmActionButton>
 
-                      <Button
+                      <GmActionButton
                         type="button"
-                        variant="destructive"
-                        size="sm"
+                        variant="red"
+                        size="xs"
                         disabled={slides.length <= 1 || isBusy || isResetting}
                         title={
                           slides.length <= 1
                             ? "At least 1 slide is required"
                             : "Delete slide"
                         }
+                        icon={
+                          <Trash2Icon aria-hidden="true" className="size-3" />
+                        }
                         onClick={() => handleDelete(slide)}
                       >
-                        <Trash2Icon aria-hidden="true" />
-                        <span>Delete</span>
-                      </Button>
+                        Delete
+                      </GmActionButton>
                     </div>
                   </div>
                 </div>
               </div>
-            </Card>
+            </GamePanel>
           );
         })}
       </div>

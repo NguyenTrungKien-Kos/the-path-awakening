@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { UsersIcon } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { GmPlayersManager } from "@/components/gm/gm-players-manager";
+import {
+  GM_SKELETON_PANEL_CLASS,
+  GmPageHeader,
+} from "@/components/gm/gm-ui";
 import { requireGameMaster } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import {
@@ -172,22 +176,18 @@ export default function GmPlayersPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          <UsersIcon aria-hidden="true" className="size-6 text-primary" />
-          <span>Players &amp; Deleted Save Logs</span>
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Search, filter, and paginate accounts, monitor active Save Slot
-          progress, and inspect full snapshots of deleted saves.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <GmPageHeader
+        ribbonColor="black"
+        icon={<UsersIcon className="size-5" />}
+        title="Players & Deleted Save Logs"
+        description="Search, filter, and paginate accounts, monitor active Save Slot progress, and inspect full snapshots of deleted saves."
+      />
 
       <Suspense
         fallback={
           <div
-            className="h-96 animate-pulse rounded-xl border border-border bg-card/60"
+            className={`h-96 ${GM_SKELETON_PANEL_CLASS}`}
             aria-busy="true"
           />
         }

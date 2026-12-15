@@ -4,9 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
   LockIcon,
+  PackageIcon,
   PencilIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -19,17 +18,31 @@ import {
   updateGmItemAction,
 } from "@/app/actions/gm-item-actions";
 import type { ItemType } from "@/generated/prisma/enums";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  GM_DIALOG_CONTENT_CLASS,
+  GM_MODAL_ERROR_CLASS,
+  GM_PARCHMENT_INPUT_CLASS,
+  GM_PARCHMENT_INSET_CLASS,
+  GM_PARCHMENT_LABEL_CLASS,
+  GM_PARCHMENT_SELECT_CONTENT_CLASS,
+  GM_PARCHMENT_SELECT_ITEM_CLASS,
+  GM_PARCHMENT_SELECT_TRIGGER_CLASS,
+  GM_PARCHMENT_TEXTAREA_CLASS,
+  GM_TABLE_HEAD_CLASS,
+  GM_TABLE_ROW_CLASS,
+  GM_TABLE_WRAPPER_CLASS,
+  GM_WOOD_INPUT_CLASS,
+  GM_WOOD_LABEL_CLASS,
+  GM_WOOD_SELECT_CONTENT_CLASS,
+  GM_WOOD_SELECT_ITEM_CLASS,
+  GM_WOOD_SELECT_TRIGGER_CLASS,
+  GmActionButton,
+  GmFeedbackBanner,
+  GmModalHeader,
+  GmPaginationBar,
+  GmTag,
+} from "@/components/gm/gm-ui";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -48,8 +61,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { GamePanel, GameSlotFrame } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import { cn } from "@/lib/utils";
 import {
   buildGmItemsHref,
   GM_ITEM_SPRITE_OPTIONS,
@@ -201,253 +216,380 @@ function ItemEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            {editingItem
-              ? `Edit Item: ${editingItem.name}`
-              : "Create New Item"}
-          </DialogTitle>
-          <DialogDescription>
-            Update buy/sell prices, combat stats, Lore, and shop availability for
-            Bloomer / Orin.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/15 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-slug">Item Slug</Label>
-              <Input
-                id="gm-item-slug"
-                value={form.slug}
-                disabled={Boolean(editingItem)}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, slug: e.target.value }))
-                }
-                placeholder="sunfire-elixir"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-name">Item Name</Label>
-              <Input
-                id="gm-item-name"
-                value={form.name}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, name: e.target.value }))
-                }
-                placeholder="Moonlight Elixir"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-type">Type</Label>
-              <Select
-                value={form.type}
-                onValueChange={(value) =>
-                  setForm((prev) => ({ ...prev, type: value as ItemType }))
-                }
-              >
-                <SelectTrigger id="gm-item-type" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ITEM_TYPES.map((itemType) => (
-                    <SelectItem key={itemType} value={itemType}>
-                      {ITEM_TYPE_LABELS[itemType]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-icon">Sprite Icon</Label>
-              <Select
-                value={form.iconKey}
-                onValueChange={(value) =>
-                  setForm((prev) => ({ ...prev, iconKey: value }))
-                }
-              >
-                <SelectTrigger id="gm-item-icon" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {GM_ITEM_SPRITE_OPTIONS.map((option) => (
-                    <SelectItem key={option.key} value={option.key}>
-                      {option.label} ({option.key})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-item-lore">Lore Description</Label>
-            <Textarea
-              id="gm-item-lore"
-              rows={3}
-              value={form.lore}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, lore: e.target.value }))
+      <DialogContent
+        showCloseButton={false}
+        className={cn(GM_DIALOG_CONTENT_CLASS, "sm:max-w-2xl")}
+      >
+        <GamePanel
+          variant="banner"
+          scale="sm"
+          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          style={{
+            borderImageWidth: "18px 22px 26px 24px",
+            borderWidth: "18px 22px 26px 24px",
+          }}
+        >
+          <div className="space-y-4">
+            <GmModalHeader
+              ribbonColor="yellow"
+              icon={<PackageIcon className="size-4" />}
+              title={
+                editingItem
+                  ? `Edit Item: ${editingItem.name}`
+                  : "Create New Item"
               }
-              required
+              description="Update buy/sell prices, combat stats, Lore, and shop availability for Bloomer / Orin."
             />
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-buy">Buy Price (Coin)</Label>
-              <Input
-                id="gm-item-buy"
-                type="number"
-                min={0}
-                value={form.buyPrice}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, buyPrice: e.target.value }))
-                }
-              />
-            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div role="alert" className={GM_MODAL_ERROR_CLASS}>
+                  {error}
+                </div>
+              )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-sell">Sell Price (Coin)</Label>
-              <Input
-                id="gm-item-sell"
-                type="number"
-                min={0}
-                value={form.sellPrice}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, sellPrice: e.target.value }))
-                }
-              />
-            </div>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-slug"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Item Slug
+                  </Label>
+                  <Input
+                    id="gm-item-slug"
+                    value={form.slug}
+                    disabled={Boolean(editingItem)}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, slug: e.target.value }))
+                    }
+                    placeholder="sunfire-elixir"
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-atk">ATK Bonus</Label>
-              <Input
-                id="gm-item-atk"
-                type="number"
-                min={0}
-                value={form.atkBonus}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, atkBonus: e.target.value }))
-                }
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-name"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Item Name
+                  </Label>
+                  <Input
+                    id="gm-item-name"
+                    value={form.name}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    placeholder="Moonlight Elixir"
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-def">DEF Bonus</Label>
-              <Input
-                id="gm-item-def"
-                type="number"
-                min={0}
-                value={form.defBonus}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, defBonus: e.target.value }))
-                }
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-type"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Type
+                  </Label>
+                  <Select
+                    value={form.type}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({ ...prev, type: value as ItemType }))
+                    }
+                  >
+                    <SelectTrigger
+                      id="gm-item-type"
+                      className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
+                      {ITEM_TYPES.map((itemType) => (
+                        <SelectItem
+                          key={itemType}
+                          value={itemType}
+                          className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                        >
+                          {ITEM_TYPE_LABELS[itemType]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-hp">HP Restore</Label>
-              <Input
-                id="gm-item-hp"
-                type="number"
-                min={0}
-                value={form.hpRestore}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, hpRestore: e.target.value }))
-                }
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-icon"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Sprite Icon
+                  </Label>
+                  <Select
+                    value={form.iconKey}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({ ...prev, iconKey: value }))
+                    }
+                  >
+                    <SelectTrigger
+                      id="gm-item-icon"
+                      className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
+                      {GM_ITEM_SPRITE_OPTIONS.map((option) => (
+                        <SelectItem
+                          key={option.key}
+                          value={option.key}
+                          className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                        >
+                          {option.label} ({option.key})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-mana">Mana Restore</Label>
-              <Input
-                id="gm-item-mana"
-                type="number"
-                min={0}
-                value={form.manaRestore}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, manaRestore: e.target.value }))
-                }
-              />
-            </div>
-          </div>
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="gm-item-lore"
+                  className={GM_PARCHMENT_LABEL_CLASS}
+                >
+                  Lore Description
+                </Label>
+                <Textarea
+                  id="gm-item-lore"
+                  rows={3}
+                  value={form.lore}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, lore: e.target.value }))
+                  }
+                  required
+                  className={GM_PARCHMENT_TEXTAREA_CLASS}
+                />
+              </div>
 
-          <div className="grid gap-4 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-2 sm:items-center">
-            <label
-              htmlFor="gm-item-shop-toggle"
-              className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground"
-            >
-              <input
-                id="gm-item-shop-toggle"
-                type="checkbox"
-                checked={form.isShopAvailable}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    isShopAvailable: e.target.checked,
-                  }))
-                }
-                className="size-4 accent-primary"
-              />
-              <span>Available in NPC Shop</span>
-            </label>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-buy"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Buy Price (Coin)
+                  </Label>
+                  <Input
+                    id="gm-item-buy"
+                    type="number"
+                    min={0}
+                    value={form.buyPrice}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, buyPrice: e.target.value }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-item-shop-npc">Shop Merchant NPC</Label>
-              <Select
-                value={form.shopNpcCode}
-                disabled={!form.isShopAvailable}
-                onValueChange={(value) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    shopNpcCode: value as "bloomer" | "orin",
-                  }))
-                }
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-sell"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Sell Price (Coin)
+                  </Label>
+                  <Input
+                    id="gm-item-sell"
+                    type="number"
+                    min={0}
+                    value={form.sellPrice}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        sellPrice: e.target.value,
+                      }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-atk"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    ATK Bonus
+                  </Label>
+                  <Input
+                    id="gm-item-atk"
+                    type="number"
+                    min={0}
+                    value={form.atkBonus}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, atkBonus: e.target.value }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-def"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    DEF Bonus
+                  </Label>
+                  <Input
+                    id="gm-item-def"
+                    type="number"
+                    min={0}
+                    value={form.defBonus}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, defBonus: e.target.value }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-hp"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    HP Restore
+                  </Label>
+                  <Input
+                    id="gm-item-hp"
+                    type="number"
+                    min={0}
+                    value={form.hpRestore}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        hpRestore: e.target.value,
+                      }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-mana"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Mana Restore
+                  </Label>
+                  <Input
+                    id="gm-item-mana"
+                    type="number"
+                    min={0}
+                    value={form.manaRestore}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        manaRestore: e.target.value,
+                      }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div
+                className={cn(
+                  GM_PARCHMENT_INSET_CLASS,
+                  "grid gap-4 p-3 sm:grid-cols-2 sm:items-center",
+                )}
               >
-                <SelectTrigger id="gm-item-shop-npc" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="bloomer">Healer Bloomer</SelectItem>
-                  <SelectItem value="orin">Blacksmith Orin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+                <label
+                  htmlFor="gm-item-shop-toggle"
+                  className="ts-cursor-pointer flex items-center gap-2.5 text-sm font-semibold text-[#2d1b0e]"
+                >
+                  <input
+                    id="gm-item-shop-toggle"
+                    type="checkbox"
+                    checked={form.isShopAvailable}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isShopAvailable: e.target.checked,
+                      }))
+                    }
+                    className="size-4 accent-[#1f568d]"
+                  />
+                  <span>Available in NPC Shop</span>
+                </label>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving..."
-                : editingItem
-                  ? "Save Changes"
-                  : "Create Item"}
-            </Button>
-          </DialogFooter>
-        </form>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-item-shop-npc"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Shop Merchant NPC
+                  </Label>
+                  <Select
+                    value={form.shopNpcCode}
+                    disabled={!form.isShopAvailable}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        shopNpcCode: value as "bloomer" | "orin",
+                      }))
+                    }
+                  >
+                    <SelectTrigger
+                      id="gm-item-shop-npc"
+                      className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
+                      <SelectItem
+                        value="bloomer"
+                        className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                      >
+                        Healer Bloomer
+                      </SelectItem>
+                      <SelectItem
+                        value="orin"
+                        className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                      >
+                        Blacksmith Orin
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 border-t-2 border-[#8a6030]/35 pt-3">
+                <GmActionButton
+                  type="button"
+                  variant="red"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </GmActionButton>
+                <GmActionButton
+                  type="submit"
+                  variant="blue"
+                  size="sm"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? "Saving..."
+                    : editingItem
+                      ? "Save Changes"
+                      : "Create Item"}
+                </GmActionButton>
+              </div>
+            </form>
+          </div>
+        </GamePanel>
       </DialogContent>
     </Dialog>
   );
@@ -523,39 +665,39 @@ export function GmItemsManager({
   const pageNumbers = buildPaginationWindow(page, totalPages);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {feedback && (
-        <div
-          role={feedback.kind === "error" ? "alert" : "status"}
-          className={
-            feedback.kind === "error"
-              ? "rounded-xl border border-destructive/40 bg-destructive/15 px-4 py-3 text-sm text-destructive"
-              : "rounded-xl border border-bloomus/40 bg-bloomus/15 px-4 py-3 text-sm text-bloomus"
-          }
-        >
-          {feedback.text}
-        </div>
+        <GmFeedbackBanner kind={feedback.kind} text={feedback.text} />
       )}
 
       {/* Filter & Create bar */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-1">
+      <GamePanel
+        variant="wood-table"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "12px 12px 15px 12px",
+          borderWidth: "12px 12px 15px 12px",
+        }}
+      >
+        <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-xs text-muted-foreground">
-              Total {totalCount} matching items (Page {page} /{" "}
-              {totalPages})
+            <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
+              Total {totalCount} matching items (Page {page} / {totalPages})
             </p>
 
-            <Button
+            <GmActionButton
               type="button"
+              variant="blue"
+              size="sm"
+              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
               onClick={() => {
                 setEditingItem(null);
                 setDialogOpen(true);
               }}
             >
-              <PlusIcon aria-hidden="true" />
-              <span>Add New Item</span>
-            </Button>
+              Add New Item
+            </GmActionButton>
           </div>
 
           <form
@@ -565,11 +707,13 @@ export function GmItemsManager({
             className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-search">Search items</Label>
+              <Label htmlFor="gm-items-search" className={GM_WOOD_LABEL_CLASS}>
+                Search items
+              </Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
                 />
                 <Input
                   id="gm-items-search"
@@ -579,13 +723,15 @@ export function GmItemsManager({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Name, slug, or Lore..."
-                  className="pl-9"
+                  className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-type">Item Type</Label>
+              <Label htmlFor="gm-items-type" className={GM_WOOD_LABEL_CLASS}>
+                Item Type
+              </Label>
               <Select
                 value={type}
                 onValueChange={(nextType) =>
@@ -599,13 +745,25 @@ export function GmItemsManager({
                   )
                 }
               >
-                <SelectTrigger id="gm-items-type" className="w-full">
+                <SelectTrigger
+                  id="gm-items-type"
+                  className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Types</SelectItem>
+                <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
+                  <SelectItem
+                    value="ALL"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    All Types
+                  </SelectItem>
                   {ITEM_TYPES.map((itemType) => (
-                    <SelectItem key={itemType} value={itemType}>
+                    <SelectItem
+                      key={itemType}
+                      value={itemType}
+                      className={GM_WOOD_SELECT_ITEM_CLASS}
+                    >
                       {ITEM_TYPE_LABELS[itemType]}
                     </SelectItem>
                   ))}
@@ -614,7 +772,9 @@ export function GmItemsManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-shop">Shop</Label>
+              <Label htmlFor="gm-items-shop" className={GM_WOOD_LABEL_CLASS}>
+                Shop
+              </Label>
               <Select
                 value={shop}
                 onValueChange={(nextShop) =>
@@ -628,53 +788,85 @@ export function GmItemsManager({
                   )
                 }
               >
-                <SelectTrigger id="gm-items-shop" className="w-full">
+                <SelectTrigger
+                  id="gm-items-shop"
+                  className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All</SelectItem>
-                  <SelectItem value="SHOP">In Shop</SelectItem>
-                  <SelectItem value="NON_SHOP">Not in Shop</SelectItem>
+                <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
+                  <SelectItem
+                    value="ALL"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    All
+                  </SelectItem>
+                  <SelectItem
+                    value="SHOP"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    In Shop
+                  </SelectItem>
+                  <SelectItem
+                    value="NON_SHOP"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    Not in Shop
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit">Filter</Button>
+              <GmActionButton type="submit" variant="blue" size="sm">
+                Filter
+              </GmActionButton>
               {hasFilters && (
-                <Button asChild variant="outline">
+                <GmActionButton asChild variant="red" size="sm">
                   <Link href="/gm/items">
-                    <RotateCcwIcon aria-hidden="true" />
+                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
                   </Link>
-                </Button>
+                </GmActionButton>
               )}
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </GamePanel>
 
       {/* Items Table */}
-      <Card>
-        <CardContent className="p-0">
+      <GamePanel
+        variant="special-paper"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "14px 16px 14px 16px",
+          borderWidth: "14px 16px 14px 16px",
+        }}
+      >
+        <div className={GM_TABLE_WRAPPER_CLASS}>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Price (Buy / Sell)</TableHead>
-                <TableHead>Stats</TableHead>
-                <TableHead>Shop NPC</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+              <TableRow className={GM_TABLE_HEAD_CLASS}>
+                <TableHead className="text-[#f9dea4]">Item</TableHead>
+                <TableHead className="text-[#f9dea4]">Type</TableHead>
+                <TableHead className="text-[#f9dea4]">
+                  Price (Buy / Sell)
+                </TableHead>
+                <TableHead className="text-[#f9dea4]">Stats</TableHead>
+                <TableHead className="text-[#f9dea4]">Shop NPC</TableHead>
+                <TableHead className="text-right text-[#f9dea4]">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {items.length === 0 ? (
-                <TableRow>
+                <TableRow className="border-b-0 hover:bg-transparent">
                   <TableCell
                     colSpan={6}
-                    className="py-10 text-center text-muted-foreground"
+                    className="py-10 text-center text-sm text-[#e6dec9]"
                   >
                     No items match the current filter.
                   </TableCell>
@@ -694,10 +886,14 @@ export function GmItemsManager({
                   }
 
                   return (
-                    <TableRow key={item.id}>
+                    <TableRow key={item.id} className={GM_TABLE_ROW_CLASS}>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background/80 p-1">
+                          <GameSlotFrame
+                            variant="wood-table"
+                            size="sm"
+                            className="size-11"
+                          >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={getSpriteSrc(spriteKey)}
@@ -706,26 +902,26 @@ export function GmItemsManager({
                               height={28}
                               className="pixel-art size-7 object-contain"
                             />
-                          </div>
+                          </GameSlotFrame>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-semibold text-foreground">
+                              <span className="font-semibold text-[#fff8ea]">
                                 {item.name}
                               </span>
                               {item.isStoryProtected && (
-                                <Badge
-                                  variant="phantomite"
-                                  className="gap-1 px-1.5 py-0 text-[10px]"
+                                <GmTag
+                                  tone="purple"
+                                  className="px-1.5 py-0 text-[10px]"
                                 >
                                   <LockIcon
                                     aria-hidden="true"
                                     className="size-2.5"
                                   />
                                   Story
-                                </Badge>
+                                </GmTag>
                               )}
                             </div>
-                            <p className="font-mono text-xs text-muted-foreground">
+                            <p className="font-mono text-xs text-[#dfd5bc]">
                               {item.slug}
                             </p>
                           </div>
@@ -733,53 +929,58 @@ export function GmItemsManager({
                       </TableCell>
 
                       <TableCell>
-                        <Badge variant="outline">
+                        <GmTag tone="neutral">
                           {ITEM_TYPE_LABELS[item.type]}
-                        </Badge>
+                        </GmTag>
                       </TableCell>
 
                       <TableCell className="font-mono text-xs">
-                        <span className="text-primary">{item.buyPrice}</span> /{" "}
-                        <span className="text-muted-foreground">
+                        <span className="font-semibold text-[#ffe08a]">
+                          {item.buyPrice}
+                        </span>{" "}
+                        /{" "}
+                        <span className="text-[#e0d6be]">
                           {item.sellPrice} Coin
                         </span>
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs text-muted-foreground">
+                      <TableCell className="font-mono text-xs text-[#e3dac4]">
                         {statParts.length > 0 ? statParts.join(" · ") : "—"}
                       </TableCell>
 
                       <TableCell className="text-xs">
                         {item.isShopAvailable && item.shopNpcCode ? (
-                          <Badge variant="bloomus">
+                          <GmTag tone="green">
                             {GM_NPC_LABELS[
                               item.shopNpcCode as keyof typeof GM_NPC_LABELS
                             ] ?? item.shopNpcCode}
-                          </Badge>
+                          </GmTag>
                         ) : (
-                          <Badge variant="secondary">Hidden from Shop</Badge>
+                          <GmTag tone="neutral">Hidden from Shop</GmTag>
                         )}
                       </TableCell>
 
                       <TableCell className="text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          <Button
+                          <GmActionButton
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="blue"
+                            size="xs"
+                            icon={
+                              <PencilIcon aria-hidden="true" className="size-3" />
+                            }
                             onClick={() => {
                               setEditingItem(item);
                               setDialogOpen(true);
                             }}
                           >
-                            <PencilIcon aria-hidden="true" />
-                            <span>Edit</span>
-                          </Button>
+                            Edit
+                          </GmActionButton>
 
-                          <Button
+                          <GmActionButton
                             type="button"
-                            variant="destructive"
-                            size="sm"
+                            variant="red"
+                            size="xs"
                             disabled={
                               item.isStoryProtected || deletingId === item.id
                             }
@@ -788,11 +989,13 @@ export function GmItemsManager({
                                 ? "Story-protected items cannot be deleted"
                                 : "Delete item"
                             }
+                            icon={
+                              <Trash2Icon aria-hidden="true" className="size-3" />
+                            }
                             onClick={() => handleDelete(item)}
                           >
-                            <Trash2Icon aria-hidden="true" />
-                            <span>Delete</span>
-                          </Button>
+                            Delete
+                          </GmActionButton>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -801,71 +1004,19 @@ export function GmItemsManager({
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </GamePanel>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <nav
-          aria-label="GM items pagination"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
-        >
-          <p className="font-mono text-xs text-muted-foreground">
-            Page {page} / {totalPages}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {page > 1 ? (
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  href={buildGmItemsHref({ q, type, shop, page: page - 1 })}
-                >
-                  <ChevronLeftIcon aria-hidden="true" />
-                  <span>Prev</span>
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                <ChevronLeftIcon aria-hidden="true" />
-                <span>Prev</span>
-              </Button>
-            )}
-
-            {pageNumbers.map((pageNumber) => (
-              <Button
-                key={pageNumber}
-                asChild
-                variant={pageNumber === page ? "default" : "ghost"}
-                size="sm"
-                className="min-w-9 font-mono"
-              >
-                <Link
-                  href={buildGmItemsHref({ q, type, shop, page: pageNumber })}
-                  aria-current={pageNumber === page ? "page" : undefined}
-                >
-                  {pageNumber}
-                </Link>
-              </Button>
-            ))}
-
-            {page < totalPages ? (
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  href={buildGmItemsHref({ q, type, shop, page: page + 1 })}
-                >
-                  <span>Next</span>
-                  <ChevronRightIcon aria-hidden="true" />
-                </Link>
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                <span>Next</span>
-                <ChevronRightIcon aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        </nav>
-      )}
+      <GmPaginationBar
+        ariaLabel="GM items pagination"
+        page={page}
+        totalPages={totalPages}
+        pageNumbers={pageNumbers}
+        hrefForPage={(pageNumber) =>
+          buildGmItemsHref({ q, type, shop, page: pageNumber })
+        }
+      />
 
       <ItemEditorDialog
         key={`${editingItem?.id ?? "new"}-${dialogOpen ? "open" : "closed"}`}

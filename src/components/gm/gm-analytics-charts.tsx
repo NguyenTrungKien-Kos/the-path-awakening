@@ -1,12 +1,6 @@
 import { FlameIcon, ScrollTextIcon, TrendingUpIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { GM_SLATE_INSET_CLASS, GmTag } from "@/components/gm/gm-ui";
+import { GamePanel } from "@/components/ui/tiny-swords";
 
 export interface PathwayChartDatum {
   pathway: "FLAMUS" | "AQUAMUS" | "BLOOMUS";
@@ -37,6 +31,11 @@ export interface GmAnalyticsData {
 
 const DONUT_RADIUS = 68;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+
+const CHART_PANEL_STYLE = {
+  borderImageWidth: "14px 16px 14px 16px",
+  borderWidth: "14px 16px 14px 16px",
+} as const;
 
 function computePercent(value: number, total: number): number {
   if (total <= 0) {
@@ -79,24 +78,31 @@ function PathwayDistributionChart({
   }, []);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FlameIcon aria-hidden="true" className="size-4 text-flamus" />
+    <GamePanel
+      variant="special-paper"
+      scale="sm"
+      className="flex h-full flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+      style={CHART_PANEL_STYLE}
+    >
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="ts-text-shadow flex items-center gap-2 text-base font-bold text-[#fff8ea]">
+            <FlameIcon aria-hidden="true" className="size-4 text-[#ff9966]" />
             <span>3 Pathway Spark Distribution</span>
-          </CardTitle>
-          <Badge variant="outline" className="font-mono text-xs">
+          </h3>
+          <GmTag tone="gold" className="font-mono">
             {awakenedTotal} awakened
-          </Badge>
+          </GmTag>
         </div>
-        <CardDescription>
+        <p className="text-xs text-[#e6dec9]">
           Share of players choosing Flamus, Aquamus, and Bloomus across active
           Save Slots.
-        </CardDescription>
-      </CardHeader>
+        </p>
+      </div>
 
-      <CardContent className="grid items-center gap-5 sm:grid-cols-[200px_1fr]">
+      <div
+        className={`${GM_SLATE_INSET_CLASS} grid flex-1 items-center gap-4 p-3.5 sm:grid-cols-[188px_1fr]`}
+      >
         <div className="mx-auto w-44">
           <svg
             viewBox="0 0 220 220"
@@ -109,7 +115,7 @@ function PathwayDistributionChart({
               cy="110"
               r={DONUT_RADIUS}
               fill="none"
-              stroke="rgba(229, 213, 181, 0.14)"
+              stroke="rgba(255, 248, 234, 0.16)"
               strokeWidth="26"
             />
 
@@ -140,7 +146,7 @@ function PathwayDistributionChart({
               x="110"
               y="104"
               textAnchor="middle"
-              fill="#f3efe6"
+              fill="#fff8ea"
               fontSize="26"
               fontWeight="700"
             >
@@ -150,7 +156,7 @@ function PathwayDistributionChart({
               x="110"
               y="126"
               textAnchor="middle"
-              fill="#c5c9da"
+              fill="#dfd6be"
               fontSize="12"
             >
               Awakened
@@ -163,31 +169,32 @@ function PathwayDistributionChart({
             {segments.map((segment) => (
               <li
                 key={segment.pathway}
-                className="flex items-center justify-between rounded-lg border border-border/80 bg-muted/40 px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-2 rounded-md border border-[#d6b36a]/28 bg-[#181d21]/78 px-3 py-2 text-sm"
               >
                 <div className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="size-3 rounded-full"
+                    className="size-3 rounded-full ring-1 ring-white/30"
                     style={{ backgroundColor: segment.color }}
                   />
-                  <span className="font-medium text-foreground">
+                  <span className="font-semibold text-[#fff8ea]">
                     {segment.label}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-mono text-xs text-[#e5d9bc]">
                   {segment.count} Save ({segment.percent}%)
                 </span>
               </li>
             ))}
           </ul>
 
-          <p className="text-xs text-muted-foreground">
-            Unawakened Pathway: <strong className="text-foreground">{unawakenedCount}</strong> Saves
+          <p className="text-xs text-[#dfd5bd]">
+            Unawakened Pathway:{" "}
+            <strong className="text-[#fff8ea]">{unawakenedCount}</strong> Saves
           </p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </GamePanel>
   );
 }
 
@@ -207,24 +214,29 @@ function QuestCompletionFunnelChart({
   const trackWidth = 370;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ScrollTextIcon aria-hidden="true" className="size-4 text-primary" />
+    <GamePanel
+      variant="special-paper"
+      scale="sm"
+      className="flex h-full flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+      style={CHART_PANEL_STYLE}
+    >
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="ts-text-shadow flex items-center gap-2 text-base font-bold text-[#fff8ea]">
+            <ScrollTextIcon aria-hidden="true" className="size-4 text-[#f5cc66]" />
             <span>7 Main Quest Completion Funnel</span>
-          </CardTitle>
-          <Badge variant="outline" className="font-mono text-xs">
+          </h3>
+          <GmTag tone="gold" className="font-mono">
             MQ1 → MQ7
-          </Badge>
+          </GmTag>
         </div>
-        <CardDescription>
-          Number of Saves that completed each main quest out of{" "}
-          {activeSaveCount} active Saves.
-        </CardDescription>
-      </CardHeader>
+        <p className="text-xs text-[#e6dec9]">
+          Number of Saves that completed each main quest out of {activeSaveCount}{" "}
+          active Saves.
+        </p>
+      </div>
 
-      <CardContent className="space-y-3">
+      <div className={`${GM_SLATE_INSET_CLASS} flex-1 space-y-3 p-3.5`}>
         <svg
           viewBox="0 0 540 245"
           role="img"
@@ -242,16 +254,16 @@ function QuestCompletionFunnelChart({
                 ? "#4ade80"
                 : quest.code === "MQ5" || quest.code === "MQ6"
                   ? "#4cc9f0"
-                  : "#e5a93c";
+                  : "#f0b94b";
 
             return (
               <g key={quest.code}>
                 <text
                   x="8"
                   y={y + 16}
-                  fill="#f3efe6"
+                  fill="#fff8ea"
                   fontSize="12"
-                  fontWeight="600"
+                  fontWeight="700"
                 >
                   {quest.code}
                 </text>
@@ -262,7 +274,7 @@ function QuestCompletionFunnelChart({
                   width={trackWidth}
                   height="20"
                   rx="6"
-                  fill="rgba(229, 213, 181, 0.1)"
+                  fill="rgba(255, 248, 234, 0.14)"
                 />
 
                 {barWidth > 0 && (
@@ -283,7 +295,7 @@ function QuestCompletionFunnelChart({
                 <text
                   x={trackX + trackWidth + 12}
                   y={y + 16}
-                  fill="#c5c9da"
+                  fill="#e8dec6"
                   fontSize="12"
                 >
                   {`${quest.completedCount} (${percent}%)`}
@@ -293,16 +305,16 @@ function QuestCompletionFunnelChart({
           })}
         </svg>
 
-        <ul className="grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-2">
+        <ul className="grid gap-1.5 text-xs text-[#e0d7c1] sm:grid-cols-2">
           {data.map((quest) => (
             <li key={quest.code} className="truncate">
-              <strong className="font-mono text-foreground">{quest.code}:</strong>{" "}
+              <strong className="font-mono text-[#ffe39c]">{quest.code}:</strong>{" "}
               {quest.title}
             </li>
           ))}
         </ul>
-      </CardContent>
-    </Card>
+      </div>
+    </GamePanel>
   );
 }
 
@@ -321,29 +333,34 @@ function LevelAndSaveStatusChart({
   const maxBarHeight = 112;
 
   return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
+    <GamePanel
+      variant="special-paper"
+      scale="sm"
+      className="flex flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)] lg:col-span-2"
+      style={CHART_PANEL_STYLE}
+    >
+      <div className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingUpIcon aria-hidden="true" className="size-4 text-aquamus" />
+          <h3 className="ts-text-shadow flex items-center gap-2 text-base font-bold text-[#fff8ea]">
+            <TrendingUpIcon aria-hidden="true" className="size-4 text-[#7bd3f6]" />
             <span>Character Level Distribution &amp; Save Status</span>
-          </CardTitle>
+          </h3>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="aquamus" className="font-mono text-xs">
+            <GmTag tone="blue" className="font-mono">
               Active Saves: {activeSaveCount}
-            </Badge>
-            <Badge variant="destructive" className="font-mono text-xs">
+            </GmTag>
+            <GmTag tone="red" className="font-mono">
               Deleted Saves: {deletedSaveCount}
-            </Badge>
+            </GmTag>
           </div>
         </div>
-        <CardDescription>
+        <p className="text-xs text-[#e6dec9]">
           Level distribution of active characters (Lv.15 unlocks MQ7, Lv.20+
           unlocks the new region) compared against deleted saves.
-        </CardDescription>
-      </CardHeader>
+        </p>
+      </div>
 
-      <CardContent>
+      <div className={`${GM_SLATE_INSET_CLASS} p-3.5`}>
         <svg
           viewBox="0 0 680 220"
           role="img"
@@ -351,7 +368,7 @@ function LevelAndSaveStatusChart({
           className="h-auto w-full"
         >
           {/* Left: Level distribution vertical bars */}
-          <text x="16" y="22" fill="#c5c9da" fontSize="12" fontWeight="600">
+          <text x="16" y="22" fill="#e8dec6" fontSize="12" fontWeight="600">
             Level distribution (Active Saves)
           </text>
 
@@ -360,7 +377,7 @@ function LevelAndSaveStatusChart({
             y1={chartBaseY}
             x2="412"
             y2={chartBaseY}
-            stroke="rgba(229, 213, 181, 0.2)"
+            stroke="rgba(255, 248, 234, 0.25)"
             strokeWidth="1"
           />
 
@@ -375,7 +392,7 @@ function LevelAndSaveStatusChart({
               index >= 4
                 ? "#4ade80"
                 : index === 3
-                  ? "#e5a93c"
+                  ? "#f0b94b"
                   : "#4cc9f0";
 
             return (
@@ -384,9 +401,9 @@ function LevelAndSaveStatusChart({
                   x={x + 22}
                   y={y - 6}
                   textAnchor="middle"
-                  fill="#f3efe6"
+                  fill="#fff8ea"
                   fontSize="12"
-                  fontWeight="600"
+                  fontWeight="700"
                 >
                   {bucket.count}
                 </text>
@@ -396,7 +413,7 @@ function LevelAndSaveStatusChart({
                   width="44"
                   height={barHeight}
                   rx="6"
-                  fill={bucket.count > 0 ? fill : "rgba(229, 213, 181, 0.14)"}
+                  fill={bucket.count > 0 ? fill : "rgba(255, 248, 234, 0.16)"}
                 >
                   <title>{`${bucket.bucket}: ${bucket.count} characters`}</title>
                 </rect>
@@ -404,7 +421,7 @@ function LevelAndSaveStatusChart({
                   x={x + 22}
                   y={chartBaseY + 20}
                   textAnchor="middle"
-                  fill="#c5c9da"
+                  fill="#e6dec9"
                   fontSize="11"
                 >
                   {bucket.bucket}
@@ -419,12 +436,12 @@ function LevelAndSaveStatusChart({
             y1="16"
             x2="436"
             y2="200"
-            stroke="rgba(229, 213, 181, 0.18)"
+            stroke="rgba(214, 179, 106, 0.35)"
             strokeDasharray="4 4"
           />
 
           {/* Right: Active vs Deleted Saves */}
-          <text x="456" y="22" fill="#c5c9da" fontSize="12" fontWeight="600">
+          <text x="456" y="22" fill="#e8dec6" fontSize="12" fontWeight="600">
             Active Saves vs Deleted Saves
           </text>
 
@@ -450,14 +467,14 @@ function LevelAndSaveStatusChart({
 
             return (
               <g key={row.label}>
-                <text x="456" y={row.y - 8} fill="#f3efe6" fontSize="12">
+                <text x="456" y={row.y - 8} fill="#fff8ea" fontSize="12">
                   {row.label}
                 </text>
                 <text
                   x="664"
                   y={row.y - 8}
                   textAnchor="end"
-                  fill="#f3efe6"
+                  fill="#fff8ea"
                   fontSize="12"
                   fontWeight="700"
                 >
@@ -469,7 +486,7 @@ function LevelAndSaveStatusChart({
                   width={trackWidth}
                   height="22"
                   rx="6"
-                  fill="rgba(229, 213, 181, 0.1)"
+                  fill="rgba(255, 248, 234, 0.14)"
                 />
                 {barWidth > 0 && (
                   <rect
@@ -487,8 +504,8 @@ function LevelAndSaveStatusChart({
             );
           })}
         </svg>
-      </CardContent>
-    </Card>
+      </div>
+    </GamePanel>
   );
 }
 
@@ -499,7 +516,7 @@ export function GmAnalyticsCharts({ data }: { data: GmAnalyticsData }) {
   return (
     <section
       aria-label="Game Master analytics charts"
-      className="grid gap-6 lg:grid-cols-2"
+      className="grid gap-5 lg:grid-cols-2"
     >
       <PathwayDistributionChart
         data={data.pathwayDistribution}
