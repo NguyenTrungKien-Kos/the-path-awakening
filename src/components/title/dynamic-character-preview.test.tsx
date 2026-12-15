@@ -33,14 +33,18 @@ describe("DynamicCharacterPreview", () => {
     expect(portrait).toHaveAttribute("data-empty", "false");
     expect(portrait).toHaveAttribute("data-armor", "none");
     expect(portrait).toHaveAttribute("data-weapon", "rusty-sword");
-    expect(screen.getByTestId("character-unarmored-layer")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("character-unarmored-layer"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("character-armor-layer"),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("character-weapon-layer")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("character-weapon-layer"),
+    ).not.toBeInTheDocument();
   });
 
-  it("automatically renders equipped armor and pathway weapon when equipped", () => {
+  it("renders equipped armor and pathway attributes without corner swatch squares", () => {
     render(
       <DynamicCharacterPreview
         isEmpty={false}
@@ -57,10 +61,14 @@ describe("DynamicCharacterPreview", () => {
     expect(portrait).toHaveAttribute("data-armor", "guardian-plate");
     expect(portrait).toHaveAttribute("data-weapon", "pathway-blade");
     expect(portrait).toHaveAttribute("data-pathway", "FLAMUS");
-    expect(screen.getByTestId("character-armor-layer")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("character-armor-layer"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("character-unarmored-layer"),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("character-weapon-layer")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("character-weapon-layer"),
+    ).not.toBeInTheDocument();
   });
 });
