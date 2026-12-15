@@ -54,6 +54,7 @@ import {
   type CutsceneSlide,
   isCutsceneArtworkKey,
 } from "@/lib/game/cutscene-slides";
+import { cn } from "@/lib/utils";
 import { MAX_CUTSCENE_IMAGE_DATA_URL_LENGTH } from "@/lib/validations/gm";
 
 export interface GmCutsceneManagerProps {
@@ -126,25 +127,19 @@ function SlideEditorDialog({
   );
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isDragging, setIsDragging] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-
+  const processImageFile = (file: File) => {
     setError(null);
 
     if (!ACCEPTED_IMAGE_TYPES.has(file.type)) {
       setError("Please select a PNG, JPG, WebP, or GIF image file.");
-      event.target.value = "";
       return;
     }
 
     if (file.size > MAX_RAW_FILE_BYTES) {
       setError("Image file is too large. Please choose an image under 2 MB.");
-      event.target.value = "";
       return;
     }
 
@@ -167,6 +162,26 @@ function SlideEditorDialog({
       setError("Could not read the selected image file.");
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Reset value so picking the same edited file again still triggers onChange.
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    processImageFile(file);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) {
+      return;
+    }
+    processImageFile(file);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -266,6 +281,17 @@ function SlideEditorDialog({
 
           {/* Image Source Selector */}
           <div className="space-y-3 rounded-xl border border-border bg-muted/35 p-3.5">
+            {/* Keep the file input mounted regardless of active tab so Upload button can open it synchronously */}
+            <input
+              ref={fileInputRef}
+              id="gm-slide-image-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={handleFileChange}
+              tabIndex={-1}
+              className="sr-only"
+            />
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="text-sm font-medium">Slide Image</Label>
               <div className="flex flex-wrap gap-1.5">
@@ -273,12 +299,13 @@ function SlideEditorDialog({
                   type="button"
                   size="sm"
                   variant={form.useExternalImage ? "default" : "outline"}
-                  onClick={() =>
-                    setForm((prev) => ({ ...prev, useExternalImage: true }))
-                  }
+                  onClick={() => {
+                    setForm((prev) => ({ ...prev, useExternalImage: true }));
+                    fileInputRef.current?.click();
+                  }}
                 >
                   <UploadIcon aria-hidden="true" />
-                  <span>Upload from Computer</span>
+                  <span>Upload</span>
                 </Button>
                 <Button
                   type="button"
@@ -296,18 +323,48 @@ function SlideEditorDialog({
 
             {form.useExternalImage ? (
               <div className="space-y-2">
-                <Label htmlFor="gm-slide-image-file" className="text-xs text-muted-foreground">
+                <Label
+                  htmlFor="gm-slide-image-file"
+                  className="text-xs text-muted-foreground"
+                >
                   Choose an image file (PNG, JPG, WebP, GIF · max 2 MB)
                 </Label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    ref={fileInputRef}
-                    id="gm-slide-image-file"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={handleFileChange}
-                    className="cursor-pointer"
-                  />
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  className={cn(
+                    "flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2.5 transition-colors",
+                    isDragging
+                      ? "border-primary bg-primary/10"
+                      : "border-input bg-background/60 hover:border-ring/70 hover:bg-background/80",
+                  )}
+                >
+                  <span className="truncate text-xs text-muted-foreground">
+                    {form.uploadedFileName && form.externalImagePath
+                      ? "Drop another image to replace, or click Change Image"
+                      : "Drag & drop an image here, or click to browse..."}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                  >
+                    <UploadIcon aria-hidden="true" />
+                    <span>
+                      {form.uploadedFileName && form.externalImagePath
+                        ? "Change Image"
+                        : "Choose Image"}
+                    </span>
+                  </Button>
                 </div>
                 {form.uploadedFileName && form.externalImagePath && (
                   <p className="text-xs text-bloomus">

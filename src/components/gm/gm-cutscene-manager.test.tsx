@@ -161,4 +161,33 @@ describe("GmCutsceneManager", () => {
     await user.click(deleteButtons[0]!);
     expect(deleteSlideMock).toHaveBeenCalledWith({ id: "slide-1" });
   });
+
+  it("opens the file picker synchronously when clicking Upload even from Built-in Pixel Art mode", async () => {
+    const user = userEvent.setup();
+    render(<GmCutsceneManager slides={SAMPLE_SLIDES} />);
+
+    // Slide #1 uses Built-in Pixel Art initially (useExternalImage: false)
+    const editButtons = screen.getAllByRole("button", { name: /^Edit$/i });
+    await user.click(editButtons[0]!);
+
+    const fileInput = document.getElementById(
+      "gm-slide-image-file",
+    ) as HTMLInputElement | null;
+    expect(fileInput).not.toBeNull();
+    const clickSpy = vi.spyOn(fileInput!, "click").mockImplementation(() => {});
+
+    const uploadButton = screen.getByRole("button", { name: /^Upload$/i });
+    await user.click(uploadButton);
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    // Clicking Choose Image inside the dropzone also triggers the file picker once
+    const chooseImageButton = screen.getByRole("button", {
+      name: /^Choose Image$/i,
+    });
+    await user.click(chooseImageButton);
+
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    clickSpy.mockRestore();
+  });
 });
