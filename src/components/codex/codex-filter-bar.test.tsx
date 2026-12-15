@@ -24,15 +24,16 @@ describe("CodexFilterBar", () => {
         tab="monsters"
         q=""
         category="ALL"
-        totalCount={7}
         tabCounts={{ monsters: 7, items: 16 }}
       />,
     );
 
-    const monstersTab = screen.getByRole("link", { name: /Monsters/i });
-    const itemsTab = screen.getByRole("link", { name: /Items/i });
+    const monstersTab = screen.getByRole("link", { name: /^Monsters\b/i });
+    const itemsTab = screen.getByRole("link", { name: /^Items\b/i });
     expect(monstersTab).toHaveAttribute("aria-current", "page");
+    expect(monstersTab).not.toHaveTextContent(/Bestiary/i);
     expect(itemsTab).toHaveAttribute("href", "/codex?tab=items");
+    expect(screen.queryByText(/matching entries/i)).not.toBeInTheDocument();
 
     const searchInput = screen.getByLabelText("Search by name or Lore");
     expect(screen.getByLabelText("Monster Category")).toBeInTheDocument();
@@ -51,13 +52,12 @@ describe("CodexFilterBar", () => {
         tab="items"
         q="Flamus"
         category="CRYSTAL"
-        totalCount={1}
         tabCounts={{ monsters: 7, items: 16 }}
       />,
     );
 
     expect(screen.getByLabelText("Item Type")).toBeInTheDocument();
-    expect(screen.getByText("1 matching entries")).toBeInTheDocument();
+    expect(screen.queryByText(/matching entries/i)).not.toBeInTheDocument();
 
     const resetLink = screen.getByRole("link", { name: /Clear Filters/i });
     expect(resetLink).toHaveAttribute("href", "/codex?tab=items");

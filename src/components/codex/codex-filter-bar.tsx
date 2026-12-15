@@ -3,12 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  PackageIcon,
-  RotateCcwIcon,
-  SearchIcon,
-  SkullIcon,
-} from "lucide-react";
+import { RotateCcwIcon, SearchIcon } from "lucide-react";
 import {
   GM_PARCHMENT_INPUT_CLASS,
   GM_PARCHMENT_LABEL_CLASS,
@@ -26,7 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { GamePanel } from "@/components/ui/tiny-swords";
+import { GamePanel, TINY_SWORDS_ICONS } from "@/components/ui/tiny-swords";
+import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import { cn } from "@/lib/utils";
 import {
   buildCodexHref,
@@ -50,7 +46,6 @@ export interface CodexFilterBarProps {
   tab: CodexTab;
   q: string;
   category: ParsedCodexSearchParams["category"];
-  totalCount: number;
   tabCounts: {
     monsters: number;
     items: number;
@@ -70,7 +65,6 @@ function CodexFilterBarView({
   tab,
   q,
   category,
-  totalCount,
   tabCounts,
   mode,
   isPending,
@@ -202,11 +196,16 @@ function CodexFilterBarView({
                   aria-current={tab === "monsters" ? "page" : undefined}
                   className={tabButtonClass(tab === "monsters")}
                 >
-                  <SkullIcon
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getSpriteSrc("monster-green-slime")}
+                    alt=""
                     aria-hidden="true"
-                    className="size-4 text-[#9e2c2c]"
+                    width={18}
+                    height={18}
+                    className="pixel-art size-4.5 shrink-0 object-contain"
                   />
-                  <span>Monsters (Bestiary)</span>{" "}
+                  <span>Monsters</span>{" "}
                   <span className={countPillClass(tab === "monsters", "red")}>
                     {tabCounts.monsters}
                   </span>
@@ -217,9 +216,12 @@ function CodexFilterBarView({
                   aria-current={tab === "items" ? "page" : undefined}
                   className={tabButtonClass(tab === "items")}
                 >
-                  <PackageIcon
+                  <span
                     aria-hidden="true"
-                    className="size-4 text-[#1f568d]"
+                    className="ts-pixelated inline-block size-4 shrink-0 bg-contain bg-center bg-no-repeat"
+                    style={{
+                      backgroundImage: `url(${TINY_SWORDS_ICONS.sword})`,
+                    }}
                   />
                   <span>Items</span>{" "}
                   <span className={countPillClass(tab === "items", "blue")}>
@@ -245,11 +247,16 @@ function CodexFilterBarView({
                   }}
                   className={tabButtonClass(tab === "monsters")}
                 >
-                  <SkullIcon
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getSpriteSrc("monster-green-slime")}
+                    alt=""
                     aria-hidden="true"
-                    className="size-4 text-[#9e2c2c]"
+                    width={18}
+                    height={18}
+                    className="pixel-art size-4.5 shrink-0 object-contain"
                   />
-                  <span>Monsters (Bestiary)</span>{" "}
+                  <span>Monsters</span>{" "}
                   <span className={countPillClass(tab === "monsters", "red")}>
                     {tabCounts.monsters}
                   </span>
@@ -271,9 +278,12 @@ function CodexFilterBarView({
                   }}
                   className={tabButtonClass(tab === "items")}
                 >
-                  <PackageIcon
+                  <span
                     aria-hidden="true"
-                    className="size-4 text-[#1f568d]"
+                    className="ts-pixelated inline-block size-4 shrink-0 bg-contain bg-center bg-no-repeat"
+                    style={{
+                      backgroundImage: `url(${TINY_SWORDS_ICONS.sword})`,
+                    }}
                   />
                   <span>Items</span>{" "}
                   <span className={countPillClass(tab === "items", "blue")}>
@@ -283,13 +293,6 @@ function CodexFilterBarView({
               </>
             )}
           </nav>
-
-          <p
-            aria-live="polite"
-            className="font-mono text-xs font-semibold text-[#4f3416]"
-          >
-            {isPending ? "Updating..." : `${totalCount} matching entries`}
-          </p>
         </div>
 
         {/* Search & Category filter form */}
@@ -304,7 +307,7 @@ function CodexFilterBarView({
             <input type="hidden" name="category" value={category} />
           )}
 
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="codex-search" className={GM_PARCHMENT_LABEL_CLASS}>
               Search by name or Lore
             </Label>
@@ -325,43 +328,48 @@ function CodexFilterBarView({
                     ? "e.g. Slime, Goblin, Warlordz..."
                     : "e.g. Sword, Phantomite, Potion..."
                 }
-                className={cn(GM_PARCHMENT_INPUT_CLASS, "pl-9")}
+                className={cn(GM_PARCHMENT_INPUT_CLASS, "h-10 pl-9")}
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label
               htmlFor="codex-category"
               className={GM_PARCHMENT_LABEL_CLASS}
             >
               {tab === "monsters" ? "Monster Category" : "Item Type"}
             </Label>
-            <Select value={category} onValueChange={handleCategoryChange}>
-              <SelectTrigger
-                id="codex-category"
-                className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
-              >
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
-                <SelectItem
-                  value="ALL"
-                  className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+            <div>
+              <Select value={category} onValueChange={handleCategoryChange}>
+                <SelectTrigger
+                  id="codex-category"
+                  className={cn(
+                    GM_PARCHMENT_SELECT_TRIGGER_CLASS,
+                    "data-[size=default]:h-10",
+                  )}
                 >
-                  All Categories
-                </SelectItem>
-                {categoryOptions.map((option) => (
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
                   <SelectItem
-                    key={option.value}
-                    value={option.value}
+                    value="ALL"
                     className={GM_PARCHMENT_SELECT_ITEM_CLASS}
                   >
-                    {option.label}
+                    All Categories
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  {categoryOptions.map((option) => (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                      className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                    >
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -369,6 +377,7 @@ function CodexFilterBarView({
               type="submit"
               variant="blue"
               size="sm"
+              className="h-10 min-h-10"
               disabled={isPending}
             >
               <SearchIcon aria-hidden="true" className="size-3.5" />
@@ -377,7 +386,7 @@ function CodexFilterBarView({
 
             {hasActiveFilter &&
               (mode === "url" ? (
-                <GmActionButton asChild variant="red" size="sm">
+                <GmActionButton asChild variant="red" size="sm" className="h-10 min-h-10">
                   <Link href={buildCodexHref({ tab })} onClick={handleReset}>
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Clear Filters</span>
@@ -388,6 +397,7 @@ function CodexFilterBarView({
                   type="button"
                   variant="red"
                   size="sm"
+                  className="h-10 min-h-10"
                   onClick={handleReset}
                 >
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
