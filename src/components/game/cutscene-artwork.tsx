@@ -1,4 +1,7 @@
-import type { CutsceneSlide } from "@/lib/game/cutscene-slides";
+import {
+  type CutsceneSlide,
+  isCutsceneArtworkKey,
+} from "@/lib/game/cutscene-slides";
 
 export interface CutsceneArtworkProps {
   slide: CutsceneSlide;
@@ -18,7 +21,7 @@ const TWELVE_STARS = Array.from({ length: 12 }, (_, index) => {
  * Automatically swaps when `slide` changes, and supports PNG overrides via `useExternalImage`.
  */
 export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
-  if (slide.useExternalImage) {
+  if (slide.useExternalImage && slide.externalImagePath) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -30,13 +33,17 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
     );
   }
 
+  const effectiveArtworkKey = isCutsceneArtworkKey(slide.artworkKey)
+    ? slide.artworkKey
+    : "pantheon-dawn";
+
   return (
     <svg
       viewBox="0 0 960 540"
       preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={slide.title}
-      data-artwork-key={slide.artworkKey}
+      data-artwork-key={effectiveArtworkKey}
       shapeRendering="crispEdges"
       className="pixel-art h-full w-full select-none"
     >
@@ -74,7 +81,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
         </linearGradient>
       </defs>
 
-      {slide.artworkKey === "pantheon-dawn" && (
+      {effectiveArtworkKey === "pantheon-dawn" && (
         <g>
           <rect width="960" height="540" fill="url(#sky-pantheon)" />
           {/* Pixel stars */}
@@ -157,7 +164,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
         </g>
       )}
 
-      {slide.artworkKey === "betrayal-war" && (
+      {effectiveArtworkKey === "betrayal-war" && (
         <g>
           <rect width="960" height="540" fill="url(#sky-betrayal)" />
           {/* Split heaven glow */}
@@ -206,7 +213,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
         </g>
       )}
 
-      {slide.artworkKey === "dark-pathway" && (
+      {effectiveArtworkKey === "dark-pathway" && (
         <g>
           <rect width="960" height="540" fill="url(#sky-dark-pathway)" />
           <circle cx="480" cy="195" r="190" fill="#c792ff" fillOpacity="0.14" />
@@ -242,7 +249,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
         </g>
       )}
 
-      {slide.artworkKey === "shivering-candle" && (
+      {effectiveArtworkKey === "shivering-candle" && (
         <g>
           <rect width="960" height="540" fill="url(#sky-candle)" />
           <circle cx="480" cy="240" r="190" fill="#e5a93c" fillOpacity="0.14" />
@@ -285,7 +292,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
         </g>
       )}
 
-      {slide.artworkKey === "pathway-sparks" && (
+      {effectiveArtworkKey === "pathway-sparks" && (
         <g>
           <rect width="960" height="540" fill="url(#sky-sparks)" />
           {/* Flamus Spark */}
@@ -372,7 +379,7 @@ export function CutsceneArtwork({ slide }: CutsceneArtworkProps) {
         </g>
       )}
 
-      {slide.artworkKey === "awakening-destiny" && (
+      {effectiveArtworkKey === "awakening-destiny" && (
         <g>
           <rect width="960" height="540" fill="url(#sky-awakening)" />
           <circle cx="480" cy="195" r="190" fill="#e5a93c" fillOpacity="0.16" />

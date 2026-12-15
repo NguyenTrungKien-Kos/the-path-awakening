@@ -166,4 +166,38 @@ describe("IntroCutscene", () => {
     expect(mockPush).toHaveBeenCalledWith("/play/save-1");
     expect(mockRefresh).toHaveBeenCalled();
   });
+
+  it("renders custom slides configured by the Game Master including uploaded image data URLs", () => {
+    const customImage =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+    render(
+      <IntroCutscene
+        saveSlotId="save-1"
+        slotNumber={1}
+        typingIntervalMs={0}
+        slides={[
+          {
+            id: "custom-1",
+            stepNumber: 1,
+            artworkKey: "pantheon-dawn",
+            externalImagePath: customImage,
+            useExternalImage: true,
+            title: "GM Custom Opening",
+            narration: "Custom narration set from the GM Console.",
+            caption: "",
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "GM Custom Opening" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Custom narration set from the GM Console."),
+    ).toBeInTheDocument();
+    const img = screen.getByRole("img", { name: "GM Custom Opening" });
+    expect(img).toHaveAttribute("src", customImage);
+  });
 });

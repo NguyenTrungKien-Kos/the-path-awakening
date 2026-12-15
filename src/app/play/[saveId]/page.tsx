@@ -5,6 +5,7 @@ import { IntroCutscene } from "@/components/game/intro-cutscene";
 import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import { getIntroCutsceneSlides } from "@/lib/queries/cutscene-queries";
 
 export const metadata: Metadata = {
   title: "Play Game",
@@ -24,10 +25,12 @@ async function PlaySaveLoader({
   });
 
   if (!saveSlot.hasCompletedIntro) {
+    const cutsceneSlides = await getIntroCutsceneSlides();
     return (
       <IntroCutscene
         saveSlotId={saveSlot.id}
         slotNumber={saveSlot.slotNumber}
+        slides={cutsceneSlides}
       />
     );
   }

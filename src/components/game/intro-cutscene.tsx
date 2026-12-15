@@ -11,7 +11,10 @@ import {
   GamePanel,
   GameRibbonTitle,
 } from "@/components/ui/tiny-swords";
-import { INTRO_CUTSCENE_SLIDES } from "@/lib/game/cutscene-slides";
+import {
+  type CutsceneSlide,
+  INTRO_CUTSCENE_SLIDES,
+} from "@/lib/game/cutscene-slides";
 import {
   completeIntroCutsceneSchema,
   formatFirstSaveValidationError,
@@ -21,6 +24,7 @@ import {
 export interface IntroCutsceneProps {
   saveSlotId: string;
   slotNumber: number;
+  slides?: readonly CutsceneSlide[];
   typingIntervalMs?: number;
 }
 
@@ -32,6 +36,7 @@ export interface IntroCutsceneProps {
 export function IntroCutscene({
   saveSlotId,
   slotNumber,
+  slides,
   typingIntervalMs = 22,
 }: IntroCutsceneProps) {
   const router = useRouter();
@@ -40,7 +45,9 @@ export function IntroCutscene({
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const finalSlide = INTRO_CUTSCENE_SLIDES[INTRO_CUTSCENE_SLIDES.length - 1]!;
+  const effectiveSlides =
+    slides && slides.length > 0 ? slides : INTRO_CUTSCENE_SLIDES;
+  const finalSlide = effectiveSlides[effectiveSlides.length - 1]!;
 
   async function handleConfirmName(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +85,7 @@ export function IntroCutscene({
   if (phase === "cutscene") {
     return (
       <CutscenePlayer
-        slides={INTRO_CUTSCENE_SLIDES}
+        slides={effectiveSlides}
         typingIntervalMs={typingIntervalMs}
         onComplete={() => setPhase("naming")}
         onSkip={() => setPhase("naming")}

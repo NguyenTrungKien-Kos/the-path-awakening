@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
+import { INTRO_CUTSCENE_SLIDES } from "../src/lib/game/cutscene-slides";
 import {
   SEED_ITEMS,
   SEED_MONSTERS,
@@ -251,15 +252,36 @@ async function seedDialogues() {
   }
 }
 
+async function seedCutsceneSlides() {
+  const existingCount = await prisma.cutsceneSlide.count();
+  if (existingCount > 0) {
+    return;
+  }
+
+  await prisma.cutsceneSlide.createMany({
+    data: INTRO_CUTSCENE_SLIDES.map((slide) => ({
+      stepOrder: slide.stepNumber,
+      artworkKey: slide.artworkKey,
+      externalImagePath: slide.externalImagePath,
+      useExternalImage: slide.useExternalImage,
+      title: slide.title,
+      narration: slide.narration,
+      caption: slide.caption,
+    })),
+    skipDuplicates: true,
+  });
+}
+
 async function main() {
   await seedDemoUsers();
   await seedItems();
   await seedMonsters();
   await seedQuests();
   await seedDialogues();
+  await seedCutsceneSlides();
 
   console.log(
-    `Seeded ${DEMO_ACCOUNTS.length} demo accounts, ${SEED_ITEMS.length} items, ${SEED_MONSTERS.length} monsters, ${SEED_QUESTS.length} quests, and ${SEED_DIALOGUES.length} dialogue steps.`,
+    `Seeded ${DEMO_ACCOUNTS.length} demo accounts, ${SEED_ITEMS.length} items, ${SEED_MONSTERS.length} monsters, ${SEED_QUESTS.length} quests, ${SEED_DIALOGUES.length} dialogue steps, and ${INTRO_CUTSCENE_SLIDES.length} intro cutscene slides.`,
   );
 }
 

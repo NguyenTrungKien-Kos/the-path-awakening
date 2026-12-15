@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { ItemType, QuestType } from "@/generated/prisma/enums";
-import { ASSET_MANIFEST, isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
+import {
+  ASSET_MANIFEST,
+  isValidSpriteKey,
+  type SpriteKey,
+} from "@/lib/game/assets/manifest";
+import { CUTSCENE_ARTWORK_KEYS } from "@/lib/game/cutscene-slides";
 import { SHOP_NPC_CODES, VALID_MAP_IDS } from "@/lib/validations/gameplay";
 import {
   clampPage,
@@ -721,3 +726,93 @@ export function buildGmMonstersHref(params: {
   const query = search.toString();
   return query ? `/gm/monsters?${query}` : "/gm/monsters";
 }
+
+export const MAX_CUTSCENE_IMAGE_DATA_URL_LENGTH = 2_800_000;
+
+const SAFE_CUTSCENE_IMAGE_DATA_URL_REGEX =
+  /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const SAFE_CUTSCENE_LOCAL_PATH_REGEX =
+  /^\/assets\/[a-zA-Z0-9/_-]+\.(?:png|jpe?g|webp|gif)$/;
+
+export function isValidCutsceneImageSource(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes("..")) {
+    return false;
+  }
+  return (
+    SAFE_CUTSCENE_IMAGE_DATA_URL_REGEX.test(trimmed) ||
+    SAFE_CUTSCENE_LOCAL_PATH_REGEX.test(trimmed)
+  );
+}
+
+const cutsceneSlideBaseFields = {
+  title: z
+    .string()
+    .trim()
+    .min(2, { error: "Slide title must be at least 2 characters." })
+    .max(80, { error: "Slide title must be at most 80 characters." }),
+  narration: z
+    .string()
+    .trim()
+    .min(4, { error: "Slide narration must be at least 4 characters." })
+    .max(1000, { error: "Slide narration must be at most 1,000 characters." }),
+  useExternalImage: z.boolean(),
+  artworkKey: z.enum(CUTSCENE_ARTWORK_KEYS, {
+    error: "Invalid built-in cutscene artwork key.",
+  }),
+  externalImagePath: z
+    .string()
+    .trim()
+    .max(MAX_CUTSCENE_IMAGE_DATA_URL_LENGTH, {
+      error: "Uploaded image is too large (maximum 2 MB).",
+    }),
+};
+
+function validateCutsceneImageConsistency(
+  data: { useExternalImage: boolean; externalImagePath: string },
+  ctx: z.RefinementCtx,
+) {
+  if (data.useExternalImage && !isValidCutsceneImageSource(data.externalImagePath)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["externalImagePath"],
+      message:
+        "Please upload a valid PNG, JPG, WebP, or GIF image from your device.",
+    });
+  }
+}
+
+export const createGmCutsceneSlideSchema = z
+  .object(cutsceneSlideBaseFields)
+  .superRefine(validateCutsceneImageConsistency);
+
+export const updateGmCutsceneSlideSchema = z
+  .object({
+    id: z.string().trim().min(1, { error: "Missing slide ID." }),
+    ...cutsceneSlideBaseFields,
+  })
+  .superRefine(validateCutsceneImageConsistency);
+
+export const deleteGmCutsceneSlideSchema = z.object({
+  id: z.string().trim().min(1, { error: "Missing slide ID to delete." }),
+});
+
+export const moveGmCutsceneSlideSchema = z.object({
+  id: z.string().trim().min(1, { error: "Missing slide ID to reorder." }),
+  direction: z.enum(["up", "down"], {
+    error: "Reorder direction must be up or down.",
+  }),
+});
+
+export type CreateGmCutsceneSlideInput = z.input<
+  typeof createGmCutsceneSlideSchema
+>;
+export type UpdateGmCutsceneSlideInput = z.input<
+  typeof updateGmCutsceneSlideSchema
+>;
+export type DeleteGmCutsceneSlideInput = z.input<
+  typeof deleteGmCutsceneSlideSchema
+>;
+export type MoveGmCutsceneSlideInput = z.input<
+  typeof moveGmCutsceneSlideSchema
+>;

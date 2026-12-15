@@ -298,3 +298,19 @@ model NpcDialogue {
   @@index([npcCode, contextKey])
   @@map("npc_dialogue")
 }
+
+model CutsceneSlide {
+  id                String   @id @default(cuid())
+  stepOrder         Int      @unique
+  artworkKey        String   @default("pantheon-dawn")
+  externalImagePath String   @default("")
+  useExternalImage  Boolean  @default(false)
+  title             String
+  narration         String
+  caption           String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([stepOrder])
+  @@map("cutscene_slide")
+}

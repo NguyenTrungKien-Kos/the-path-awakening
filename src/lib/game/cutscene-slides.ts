@@ -1,10 +1,28 @@
-export type CutsceneArtworkKey =
-  | "pantheon-dawn"
-  | "betrayal-war"
-  | "dark-pathway"
-  | "shivering-candle"
-  | "pathway-sparks"
-  | "awakening-destiny";
+export const CUTSCENE_ARTWORK_KEYS = [
+  "pantheon-dawn",
+  "betrayal-war",
+  "dark-pathway",
+  "shivering-candle",
+  "pathway-sparks",
+  "awakening-destiny",
+] as const;
+
+export type CutsceneArtworkKey = (typeof CUTSCENE_ARTWORK_KEYS)[number];
+
+export const CUTSCENE_ARTWORK_LABELS: Readonly<
+  Record<CutsceneArtworkKey, string>
+> = {
+  "pantheon-dawn": "Era of the Twelve Gods (Pantheon)",
+  "betrayal-war": "The Six-vs-Six Betrayal",
+  "dark-pathway": "The Creeping Dark Pathway",
+  "shivering-candle": "Shivering Candle Village",
+  "pathway-sparks": "Three Pathway Sparks",
+  "awakening-destiny": "Sword in Stone (Awakening)",
+};
+
+export function isCutsceneArtworkKey(value: string): value is CutsceneArtworkKey {
+  return (CUTSCENE_ARTWORK_KEYS as readonly string[]).includes(value);
+}
 
 export interface CutsceneSlide {
   id: string;

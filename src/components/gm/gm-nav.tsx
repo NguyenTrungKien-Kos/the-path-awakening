@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3Icon,
+  FilmIcon,
   MessageSquareTextIcon,
   PackageIcon,
   ScrollTextIcon,
@@ -20,6 +21,12 @@ const GM_NAV_ITEMS = [
     href: "/gm/dialogues",
     label: "NPC Dialogues",
     icon: MessageSquareTextIcon,
+    exact: false,
+  },
+  {
+    href: "/gm/cutscene",
+    label: "Intro Cutscene",
+    icon: FilmIcon,
     exact: false,
   },
   { href: "/gm/monsters", label: "Monsters", icon: SkullIcon, exact: false },
