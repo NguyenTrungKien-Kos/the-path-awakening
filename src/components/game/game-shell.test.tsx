@@ -513,7 +513,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 
-  it("shows red notification dots on HUD icons for quest, inventory, map, and bestiary updates and clears each when clicked", async () => {
+  it("shows red notification dots on HUD icons for quest, inventory, and map updates, clears each when clicked, and opens World Codex without a notification dot", async () => {
     reportQuestProgressActionMock.mockResolvedValue({
       ok: true,
       updatedQuests: [
@@ -569,9 +569,6 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(
       screen.queryByRole("status", { name: "New world map notification" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("status", { name: "New bestiary notification" }),
-    ).not.toBeInTheDocument();
 
     await act(async () => {
       await latestCanvasProps?.onMonstersDefeated?.([
@@ -611,8 +608,8 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       screen.getByRole("status", { name: "New world map notification" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("status", { name: "New bestiary notification" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("status", { name: /bestiary|codex/i }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open Quest Log" }));
     expect(
@@ -635,11 +632,11 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Open Monster Bestiary" }),
+      screen.getByRole("button", { name: "Open World Codex" }),
     );
     expect(
-      screen.queryByRole("status", { name: "New bestiary notification" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "World Codex" }),
+    ).toBeInTheDocument();
   });
 
   it("updates quest statuses immediately on accept and turn-in before server actions resolve and rolls back on failure", async () => {

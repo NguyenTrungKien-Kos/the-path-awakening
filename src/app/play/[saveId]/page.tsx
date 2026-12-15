@@ -35,7 +35,7 @@ async function PlaySaveLoader({
     );
   }
 
-  const [saveInventories, saveQuests, shopItems, monsters, dialogues] =
+  const [saveInventories, saveQuests, allItems, monsters, dialogues] =
     await Promise.all([
       prisma.saveInventory.findMany({
         where: { saveSlotId: saveSlot.id },
@@ -48,8 +48,7 @@ async function PlaySaveLoader({
         orderBy: { quest: { sortOrder: "asc" } },
       }),
       prisma.item.findMany({
-        where: { isShopAvailable: true },
-        orderBy: { buyPrice: "asc" },
+        orderBy: [{ type: "asc" }, { buyPrice: "asc" }, { name: "asc" }],
       }),
       prisma.monster.findMany({
         orderBy: [{ isBoss: "asc" }, { level: "asc" }],
@@ -58,6 +57,10 @@ async function PlaySaveLoader({
         orderBy: [{ npcCode: "asc" }, { contextKey: "asc" }, { stepOrder: "asc" }],
       }),
     ]);
+
+  const shopItems = allItems
+    .filter((item) => item.isShopAvailable)
+    .sort((a, b) => a.buyPrice - b.buyPrice);
 
   return (
     <GameShell
@@ -146,7 +149,26 @@ async function PlaySaveLoader({
         expReward: monster.expReward,
         coinMin: monster.coinMin,
         coinMax: monster.coinMax,
+        dropItemSlug: monster.dropItemSlug,
+        dropChance: monster.dropChance,
         isBoss: monster.isBoss,
+      }))}
+      codexItems={allItems.map((item) => ({
+        id: item.id,
+        slug: item.slug,
+        name: item.name,
+        type: item.type,
+        lore: item.lore,
+        iconKey: item.iconKey,
+        buyPrice: item.buyPrice,
+        sellPrice: item.sellPrice,
+        atkBonus: item.atkBonus,
+        defBonus: item.defBonus,
+        hpRestore: item.hpRestore,
+        manaRestore: item.manaRestore,
+        isShopAvailable: item.isShopAvailable,
+        shopNpcCode: item.shopNpcCode,
+        isStoryProtected: item.isStoryProtected,
       }))}
       dialogues={dialogues.map((row) => ({
         id: row.id,

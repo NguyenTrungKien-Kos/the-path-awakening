@@ -7,7 +7,7 @@ describe("GameHud", () => {
     const onOpenQuest = vi.fn();
     const onOpenInventory = vi.fn();
     const onOpenMap = vi.fn();
-    const onOpenBestiary = vi.fn();
+    const onOpenCodex = vi.fn();
     const onToggleMute = vi.fn();
 
     render(
@@ -26,7 +26,7 @@ describe("GameHud", () => {
         onOpenQuest={onOpenQuest}
         onOpenInventory={onOpenInventory}
         onOpenMap={onOpenMap}
-        onOpenBestiary={onOpenBestiary}
+        onOpenCodex={onOpenCodex}
         onToggleMute={onToggleMute}
       />,
     );
@@ -102,14 +102,14 @@ describe("GameHud", () => {
       screen.getByRole("button", { name: /Open World Map/i }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Open Monster Bestiary/i }),
+      screen.getByRole("button", { name: /Open World Codex/i }),
     );
     fireEvent.click(muteBtn);
 
     expect(onOpenQuest).toHaveBeenCalledTimes(1);
     expect(onOpenInventory).toHaveBeenCalledTimes(1);
     expect(onOpenMap).toHaveBeenCalledTimes(1);
-    expect(onOpenBestiary).toHaveBeenCalledTimes(1);
+    expect(onOpenCodex).toHaveBeenCalledTimes(1);
     expect(onToggleMute).toHaveBeenCalledTimes(1);
   });
 
@@ -129,7 +129,7 @@ describe("GameHud", () => {
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
         onOpenMap={vi.fn()}
-        onOpenBestiary={vi.fn()}
+        onOpenCodex={vi.fn()}
         onToggleMute={vi.fn()}
       />,
     );
@@ -157,7 +157,7 @@ describe("GameHud", () => {
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
         onOpenMap={vi.fn()}
-        onOpenBestiary={vi.fn()}
+        onOpenCodex={vi.fn()}
         onToggleMute={vi.fn()}
       />,
     );
@@ -194,7 +194,7 @@ describe("GameHud", () => {
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
         onOpenMap={vi.fn()}
-        onOpenBestiary={vi.fn()}
+        onOpenCodex={vi.fn()}
         onToggleMute={vi.fn()}
         onBeforeExit={onBeforeExit}
       />,
@@ -226,7 +226,7 @@ describe("GameHud", () => {
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
         onOpenMap={vi.fn()}
-        onOpenBestiary={vi.fn()}
+        onOpenCodex={vi.fn()}
         onToggleMute={vi.fn()}
         onBeforeExit={onBeforeExit}
       />,
@@ -242,7 +242,7 @@ describe("GameHud", () => {
     expect(onBeforeExit).not.toHaveBeenCalled();
   });
 
-  it("renders red notification dots on the top-right corner of Quest, Inventory, Map, and Bestiary icons when active", () => {
+  it("renders red notification dots on the top-right corner of Quest, Inventory, and Map icons without a dot on Codex", () => {
     render(
       <GameHud
         characterName="Kael"
@@ -257,12 +257,11 @@ describe("GameHud", () => {
         hasQuestNotification={true}
         hasInventoryNotification={true}
         hasMapNotification={true}
-        hasBestiaryNotification={true}
         isMuted={false}
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
         onOpenMap={vi.fn()}
-        onOpenBestiary={vi.fn()}
+        onOpenCodex={vi.fn()}
         onToggleMute={vi.fn()}
       />,
     );
@@ -277,8 +276,8 @@ describe("GameHud", () => {
       screen.getByRole("status", { name: "New world map notification" }),
     ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
     expect(
-      screen.getByRole("status", { name: "New bestiary notification" }),
-    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+      screen.queryByRole("status", { name: /bestiary|codex/i }),
+    ).not.toBeInTheDocument();
 
     const questBtnWrapper = screen
       .getByRole("button", { name: /Open Quest Log/i })
@@ -304,7 +303,7 @@ describe("GameHud", () => {
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
         onOpenMap={vi.fn()}
-        onOpenBestiary={vi.fn()}
+        onOpenCodex={vi.fn()}
         onToggleMute={vi.fn()}
         onChangeBgmVolume={onChangeBgmVolume}
       />,
