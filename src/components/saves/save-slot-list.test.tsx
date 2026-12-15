@@ -150,7 +150,11 @@ describe("SaveSlotList", () => {
     expect(
       deleteDialog.querySelector("[data-slot='game-panel']"),
     ).toHaveAttribute("data-variant", "special-paper");
-    expect(screen.getByText(/SaveDeletionLog/i)).toBeInTheDocument();
+    expect(screen.queryByText(/SaveDeletionLog/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/will be removed from your active list/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Delete Save I\?/i)).not.toBeInTheDocument();
 
     const confirmBtn = screen.getByRole("button", {
       name: "Confirm Delete Save",
