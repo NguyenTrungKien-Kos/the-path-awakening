@@ -127,7 +127,7 @@ export const GM_LIGHT_TABLE_ROW_CLASS =
   "border-b border-[#8a6030]/22 text-[#2d1b0e] transition-colors hover:bg-[#8a6030]/10";
 
 export const GM_HEADER_LINK_CLASS =
-  "ts-cursor-pointer ts-text-shadow inline-flex items-center gap-1.5 rounded-md border-2 border-[#7b522a]/85 bg-[#2b1c11]/90 px-3 py-1.5 text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#dfb055] hover:bg-[#3a2617] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:border-[#8b5e2b]/75 group-data-[gm-theme=light]/header:bg-[#fff8e6]/90 group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:ts-text-shadow-light group-data-[gm-theme=light]/header:hover:border-[#5e3a16] group-data-[gm-theme=light]/header:hover:bg-[#f6e6c2]";
+  "ts-cursor-pointer [text-shadow:0_2px_0_rgba(16,12,22,0.85)] inline-flex items-center gap-1.5 rounded-md border-2 border-[#7b522a]/85 bg-[#2b1c11]/90 px-3 py-1.5 text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#dfb055] hover:bg-[#3a2617] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:border-[#8b5e2b]/75 group-data-[gm-theme=light]/header:bg-[#fff8e6]/90 group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:[text-shadow:none] group-data-[gm-theme=light]/header:hover:border-[#5e3a16] group-data-[gm-theme=light]/header:hover:bg-[#f6e6c2]";
 
 export const GM_MODAL_ERROR_CLASS =
   "rounded-lg border-2 border-[#9e2c2c]/70 bg-[#f7d4ce] px-3 py-2 text-sm font-medium text-[#691616]";
