@@ -2,6 +2,7 @@
 
 import {
   BackpackIcon,
+  BookOpenIcon,
   Loader2Icon,
   MapIcon,
   MapPinIcon,
@@ -38,13 +39,12 @@ export interface GameHudProps {
   hasQuestNotification?: boolean;
   hasInventoryNotification?: boolean;
   hasMapNotification?: boolean;
-  hasBestiaryNotification?: boolean;
   isMuted: boolean;
   bgmVolume?: number;
   onOpenQuest: () => void;
   onOpenInventory: () => void;
   onOpenMap: () => void;
-  onOpenBestiary: () => void;
+  onOpenCodex: () => void;
   onToggleMute: () => void;
   onChangeBgmVolume?: (volume: number) => void;
   onBeforeExit?: () => void | Promise<void>;
@@ -103,13 +103,12 @@ export function GameHud({
   hasQuestNotification = false,
   hasInventoryNotification = false,
   hasMapNotification = false,
-  hasBestiaryNotification = false,
   isMuted,
   bgmVolume = DEFAULT_BGM_VOLUME,
   onOpenQuest,
   onOpenInventory,
   onOpenMap,
-  onOpenBestiary,
+  onOpenCodex,
   onToggleMute,
   onChangeBgmVolume,
   onBeforeExit,
@@ -194,7 +193,7 @@ export function GameHud({
         </div>
       </GamePanel>
 
-      {/* Top-Right: Tiny Swords action buttons (Quest, Inventory, Map, Bestiary, Audio, Exit) */}
+      {/* Top-Right: Tiny Swords action buttons (Quest, Inventory, Map, Codex, Audio, Exit) */}
       <div
         data-testid="hud-top-right-controls"
         className={cn(
@@ -256,21 +255,16 @@ export function GameHud({
               ) : null}
             </div>
 
-            <div className="relative inline-flex">
-              <GameButton
-                type="button"
-                variant="blue"
-                size="small"
-                shape="square"
-                onClick={onOpenBestiary}
-                aria-label="Open Monster Bestiary"
-                title="Monster Bestiary"
-                icon={<SpriteIcon src={TINY_SWORDS_ICONS.sword} />}
-              />
-              {hasBestiaryNotification ? (
-                <HudNotificationDot label="New bestiary notification" />
-              ) : null}
-            </div>
+            <GameButton
+              type="button"
+              variant="blue"
+              size="small"
+              shape="square"
+              onClick={onOpenCodex}
+              aria-label="Open World Codex"
+              title="World Codex"
+              icon={<BookOpenIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+            />
 
             <GameButton
               type="button"

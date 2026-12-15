@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BestiaryPanel,
-  type BestiaryMonsterEntry,
-} from "@/components/game/bestiary-panel";
+  CodexPanel,
+} from "@/components/game/codex-panel";
+import type {
+  CodexItemRecord,
+  CodexMonsterRecord,
+} from "@/lib/queries/codex-queries";
 import { DeathOverlay } from "@/components/game/death-overlay";
 import {
   QuestPanel,
@@ -18,7 +21,7 @@ vi.mock("@/app/actions/gameplay-actions", () => ({
     comeBackToVillageActionMock(...args),
 }));
 
-const SAMPLE_MONSTERS: readonly BestiaryMonsterEntry[] = [
+const SAMPLE_MONSTERS: readonly CodexMonsterRecord[] = [
   {
     id: "m-spider",
     slug: "spider",
@@ -35,6 +38,8 @@ const SAMPLE_MONSTERS: readonly BestiaryMonsterEntry[] = [
     expReward: 25,
     coinMin: 2,
     coinMax: 5,
+    dropItemSlug: null,
+    dropChance: 0,
     isBoss: false,
   },
   {
@@ -53,7 +58,29 @@ const SAMPLE_MONSTERS: readonly BestiaryMonsterEntry[] = [
     expReward: 1200,
     coinMin: 250,
     coinMax: 350,
+    dropItemSlug: "phantomite-shard",
+    dropChance: 1,
     isBoss: true,
+  },
+];
+
+const SAMPLE_ITEMS: readonly CodexItemRecord[] = [
+  {
+    id: "i-hp-potion",
+    slug: "hp-potion",
+    name: "HP Potion",
+    type: "POTION",
+    lore: "Restores vitality with glowing forest herbs.",
+    iconKey: "item-hp-potion",
+    buyPrice: 25,
+    sellPrice: 10,
+    atkBonus: 0,
+    defBonus: 0,
+    hpRestore: 50,
+    manaRestore: 0,
+    isShopAvailable: true,
+    shopNpcCode: "bloomer",
+    isStoryProtected: false,
   },
 ];
 
@@ -122,9 +149,14 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     comeBackToVillageActionMock.mockReset();
   });
 
-  it("BestiaryPanel switches monster selection, shows Lore & stats, and links to /codex", () => {
+  it("CodexPanel switches monsters, tabs to items locally, and stays inside the game dialog", () => {
     render(
-      <BestiaryPanel open={true} monsters={SAMPLE_MONSTERS} onClose={vi.fn()} />,
+      <CodexPanel
+        open={true}
+        monsters={SAMPLE_MONSTERS}
+        items={SAMPLE_ITEMS}
+        onClose={vi.fn()}
+      />,
     );
 
     expect(
@@ -136,9 +168,16 @@ describe("Task 4.4 panels and DeathOverlay", () => {
       screen.getByText("Dark overlord inside the Ancient Temple sanctum."),
     ).toBeInTheDocument();
     expect(screen.getByText("900")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Items\b/i }));
     expect(
-      screen.getByRole("link", { name: /Open Codex/i }),
-    ).toHaveAttribute("href", "/codex?tab=monsters");
+      screen.getByText("Restores vitality with glowing forest herbs."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("25 Coin")).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("link", { name: /Open Codex/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
   });

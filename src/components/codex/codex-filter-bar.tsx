@@ -9,8 +9,14 @@ import {
   SearchIcon,
   SkullIcon,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  GM_PARCHMENT_INPUT_CLASS,
+  GM_PARCHMENT_LABEL_CLASS,
+  GM_PARCHMENT_SELECT_CONTENT_CLASS,
+  GM_PARCHMENT_SELECT_ITEM_CLASS,
+  GM_PARCHMENT_SELECT_TRIGGER_CLASS,
+  GmActionButton,
+} from "@/components/gm/gm-ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { GamePanel } from "@/components/ui/tiny-swords";
 import { cn } from "@/lib/utils";
 import {
   buildCodexHref,
@@ -32,6 +39,13 @@ import {
   type ParsedCodexSearchParams,
 } from "@/lib/validations/search-params";
 
+export interface CodexNavigationParams {
+  tab?: CodexTab;
+  q?: string;
+  category?: string;
+  page?: number;
+}
+
 export interface CodexFilterBarProps {
   tab: CodexTab;
   q: string;
@@ -41,17 +55,27 @@ export interface CodexFilterBarProps {
     monsters: number;
     items: number;
   };
+  /** `"url"` syncs via Next.js router/searchParams (`/codex`), `"local"` invokes `onNavigate` in-memory. */
+  mode?: "url" | "local";
+  onNavigate?: (next: CodexNavigationParams) => void;
 }
 
-export function CodexFilterBar({
+interface CodexFilterBarViewProps extends CodexFilterBarProps {
+  mode: "url" | "local";
+  isPending: boolean;
+  onDispatchNavigate: (next: CodexNavigationParams) => void;
+}
+
+function CodexFilterBarView({
   tab,
   q,
   category,
   totalCount,
   tabCounts,
-}: CodexFilterBarProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = React.useTransition();
+  mode,
+  isPending,
+  onDispatchNavigate,
+}: CodexFilterBarViewProps) {
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
   const [prevQ, setPrevQ] = React.useState(q);
   const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,21 +102,6 @@ export function CodexFilterBar({
     };
   }, []);
 
-  const navigateWithParams = React.useCallback(
-    (next: {
-      tab?: CodexTab;
-      q?: string;
-      category?: string;
-      page?: number;
-    }) => {
-      const href = buildCodexHref(next);
-      startTransition(() => {
-        router.push(href, { scroll: false });
-      });
-    },
-    [router],
-  );
-
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
     setDraftQuery(nextValue);
@@ -102,7 +111,7 @@ export function CodexFilterBar({
     }
 
     debounceRef.current = setTimeout(() => {
-      navigateWithParams({
+      onDispatchNavigate({
         tab,
         q: nextValue,
         category,
@@ -116,7 +125,7 @@ export function CodexFilterBar({
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
-    navigateWithParams({
+    onDispatchNavigate({
       tab,
       q: searchInput,
       category,
@@ -128,12 +137,22 @@ export function CodexFilterBar({
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
-    navigateWithParams({
+    onDispatchNavigate({
       tab,
       q: searchInput,
       category: nextCategory,
       page: 1,
     });
+  };
+
+  const handleReset = () => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    setDraftQuery(null);
+    if (mode === "local") {
+      onDispatchNavigate({ tab, q: "", category: "ALL", page: 1 });
+    }
   };
 
   const categoryOptions =
@@ -149,139 +168,279 @@ export function CodexFilterBar({
 
   const hasActiveFilter = q.trim().length > 0 || category !== "ALL";
 
+  const tabButtonClass = (isActive: boolean) =>
+    cn(
+      "ts-cursor-pointer inline-flex items-center gap-2 rounded-md border-2 px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-[#1f568d] focus-visible:outline-none sm:text-sm",
+      isActive
+        ? "border-[#5e3a16] bg-[#fff8e6] text-[#221409] shadow-[0_2px_0_rgba(94,58,22,0.35)]"
+        : "border-[#8a6030]/45 bg-[#dfc89a]/75 text-[#4a2f14] hover:border-[#6e4a1e] hover:bg-[#f2e2be] hover:text-[#221409]",
+    );
+
+  const countPillClass = (isActive: boolean, activeTone: "red" | "blue") =>
+    cn(
+      "rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none",
+      isActive
+        ? activeTone === "red"
+          ? "border-[#7d1f1f] bg-[#a32e2e] text-[#fff8ea]"
+          : "border-[#1b4673] bg-[#245c96] text-[#fff8ea]"
+        : "border-[#6e4a1e]/60 bg-[#2b1c11] text-[#f5e7ca]",
+    );
+
   return (
-    <section
-      aria-label="Codex search and filters"
-      className="space-y-4 rounded-xl border border-border bg-card/85 p-4 sm:p-5"
-    >
-      {/* Tab navigation synced via URL searchParams */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <nav
-          aria-label="Select Codex category"
-          className="inline-flex flex-wrap gap-2 rounded-lg border border-border bg-muted/70 p-1"
-        >
-          <Link
-            href={buildCodexHref({ tab: "monsters", q: searchInput })}
-            aria-current={tab === "monsters" ? "page" : undefined}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              tab === "monsters"
-                ? "bg-card text-foreground shadow-xs ring-1 ring-border"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+    <GamePanel variant="banner" scale="sm" className="w-full">
+      <section aria-label="Codex search and filters" className="space-y-4">
+        {/* Tab navigation synced via URL searchParams or local state */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#6e4a1e]/30 pb-3">
+          <nav
+            aria-label="Select Codex category"
+            className="inline-flex flex-wrap gap-2"
           >
-            <SkullIcon aria-hidden="true" className="size-4 text-flamus" />
-            <span>Monsters (Bestiary)</span>
-            <Badge variant="secondary" className="font-mono text-[11px]">
-              {tabCounts.monsters}
-            </Badge>
-          </Link>
+            {mode === "url" ? (
+              <>
+                <Link
+                  href={buildCodexHref({ tab: "monsters", q: searchInput })}
+                  aria-current={tab === "monsters" ? "page" : undefined}
+                  className={tabButtonClass(tab === "monsters")}
+                >
+                  <SkullIcon
+                    aria-hidden="true"
+                    className="size-4 text-[#9e2c2c]"
+                  />
+                  <span>Monsters (Bestiary)</span>{" "}
+                  <span className={countPillClass(tab === "monsters", "red")}>
+                    {tabCounts.monsters}
+                  </span>
+                </Link>
 
-          <Link
-            href={buildCodexHref({ tab: "items", q: searchInput })}
-            aria-current={tab === "items" ? "page" : undefined}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              tab === "items"
-                ? "bg-card text-foreground shadow-xs ring-1 ring-border"
-                : "text-muted-foreground hover:text-foreground",
+                <Link
+                  href={buildCodexHref({ tab: "items", q: searchInput })}
+                  aria-current={tab === "items" ? "page" : undefined}
+                  className={tabButtonClass(tab === "items")}
+                >
+                  <PackageIcon
+                    aria-hidden="true"
+                    className="size-4 text-[#1f568d]"
+                  />
+                  <span>Items</span>{" "}
+                  <span className={countPillClass(tab === "items", "blue")}>
+                    {tabCounts.items}
+                  </span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={tab === "monsters"}
+                  onClick={() => {
+                    if (debounceRef.current) {
+                      clearTimeout(debounceRef.current);
+                    }
+                    onDispatchNavigate({
+                      tab: "monsters",
+                      q: searchInput,
+                      category: "ALL",
+                      page: 1,
+                    });
+                  }}
+                  className={tabButtonClass(tab === "monsters")}
+                >
+                  <SkullIcon
+                    aria-hidden="true"
+                    className="size-4 text-[#9e2c2c]"
+                  />
+                  <span>Monsters (Bestiary)</span>{" "}
+                  <span className={countPillClass(tab === "monsters", "red")}>
+                    {tabCounts.monsters}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={tab === "items"}
+                  onClick={() => {
+                    if (debounceRef.current) {
+                      clearTimeout(debounceRef.current);
+                    }
+                    onDispatchNavigate({
+                      tab: "items",
+                      q: searchInput,
+                      category: "ALL",
+                      page: 1,
+                    });
+                  }}
+                  className={tabButtonClass(tab === "items")}
+                >
+                  <PackageIcon
+                    aria-hidden="true"
+                    className="size-4 text-[#1f568d]"
+                  />
+                  <span>Items</span>{" "}
+                  <span className={countPillClass(tab === "items", "blue")}>
+                    {tabCounts.items}
+                  </span>
+                </button>
+              </>
             )}
+          </nav>
+
+          <p
+            aria-live="polite"
+            className="font-mono text-xs font-semibold text-[#4f3416]"
           >
-            <PackageIcon aria-hidden="true" className="size-4 text-primary" />
-            <span>Items</span>
-            <Badge variant="secondary" className="font-mono text-[11px]">
-              {tabCounts.items}
-            </Badge>
-          </Link>
-        </nav>
-
-        <p
-          aria-live="polite"
-          className="font-mono text-xs text-muted-foreground"
-        >
-          {isPending ? "Updating..." : `${totalCount} matching entries`}
-        </p>
-      </div>
-
-      {/* Search & Category filter form */}
-      <form
-        action="/codex"
-        method="get"
-        onSubmit={handleSubmit}
-        className="grid gap-4 md:grid-cols-[1fr_240px_auto] md:items-end"
-      >
-        <input type="hidden" name="tab" value={tab} />
-        {category !== "ALL" && (
-          <input type="hidden" name="category" value={category} />
-        )}
-
-        <div className="space-y-2">
-          <Label htmlFor="codex-search">Search by name or Lore</Label>
-          <div className="relative">
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id="codex-search"
-              name="q"
-              type="search"
-              value={searchInput}
-              maxLength={MAX_SEARCH_QUERY_LENGTH}
-              onChange={handleSearchChange}
-              placeholder={
-                tab === "monsters"
-                  ? "e.g. Slime, Goblin, Warlordz..."
-                  : "e.g. Sword, Phantomite, Potion..."
-              }
-              className="pl-9"
-            />
-          </div>
+            {isPending ? "Updating..." : `${totalCount} matching entries`}
+          </p>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="codex-category">
-            {tab === "monsters" ? "Monster Category" : "Item Type"}
-          </Label>
-          <Select value={category} onValueChange={handleCategoryChange}>
-            <SelectTrigger id="codex-category" className="w-full">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Categories</SelectItem>
-              {categoryOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={isPending}>
-            <SearchIcon aria-hidden="true" />
-            <span>Search</span>
-          </Button>
-
-          {hasActiveFilter && (
-            <Button asChild variant="outline">
-              <Link
-                href={buildCodexHref({ tab })}
-                onClick={() => {
-                  if (debounceRef.current) {
-                    clearTimeout(debounceRef.current);
-                  }
-                  setDraftQuery(null);
-                }}
-              >
-                <RotateCcwIcon aria-hidden="true" />
-                <span>Clear Filters</span>
-              </Link>
-            </Button>
+        {/* Search & Category filter form */}
+        <form
+          action={mode === "url" ? "/codex" : undefined}
+          method={mode === "url" ? "get" : undefined}
+          onSubmit={handleSubmit}
+          className="grid gap-3 md:grid-cols-[1fr_220px_auto] md:items-end"
+        >
+          <input type="hidden" name="tab" value={tab} />
+          {category !== "ALL" && (
+            <input type="hidden" name="category" value={category} />
           )}
-        </div>
-      </form>
-    </section>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="codex-search" className={GM_PARCHMENT_LABEL_CLASS}>
+              Search by name or Lore
+            </Label>
+            <div className="relative">
+              <SearchIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e4a1e]"
+              />
+              <Input
+                id="codex-search"
+                name="q"
+                type="search"
+                value={searchInput}
+                maxLength={MAX_SEARCH_QUERY_LENGTH}
+                onChange={handleSearchChange}
+                placeholder={
+                  tab === "monsters"
+                    ? "e.g. Slime, Goblin, Warlordz..."
+                    : "e.g. Sword, Phantomite, Potion..."
+                }
+                className={cn(GM_PARCHMENT_INPUT_CLASS, "pl-9")}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="codex-category"
+              className={GM_PARCHMENT_LABEL_CLASS}
+            >
+              {tab === "monsters" ? "Monster Category" : "Item Type"}
+            </Label>
+            <Select value={category} onValueChange={handleCategoryChange}>
+              <SelectTrigger
+                id="codex-category"
+                className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+              >
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
+                <SelectItem
+                  value="ALL"
+                  className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                >
+                  All Categories
+                </SelectItem>
+                {categoryOptions.map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <GmActionButton
+              type="submit"
+              variant="blue"
+              size="sm"
+              disabled={isPending}
+            >
+              <SearchIcon aria-hidden="true" className="size-3.5" />
+              <span>Search</span>
+            </GmActionButton>
+
+            {hasActiveFilter &&
+              (mode === "url" ? (
+                <GmActionButton asChild variant="red" size="sm">
+                  <Link href={buildCodexHref({ tab })} onClick={handleReset}>
+                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
+                    <span>Clear Filters</span>
+                  </Link>
+                </GmActionButton>
+              ) : (
+                <GmActionButton
+                  type="button"
+                  variant="red"
+                  size="sm"
+                  onClick={handleReset}
+                >
+                  <RotateCcwIcon aria-hidden="true" className="size-3.5" />
+                  <span>Clear Filters</span>
+                </GmActionButton>
+              ))}
+          </div>
+        </form>
+      </section>
+    </GamePanel>
   );
+}
+
+function UrlCodexFilterBar(props: CodexFilterBarProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = React.useTransition();
+
+  const handleDispatchNavigate = React.useCallback(
+    (next: CodexNavigationParams) => {
+      const href = buildCodexHref(next);
+      startTransition(() => {
+        router.push(href, { scroll: false });
+      });
+    },
+    [router],
+  );
+
+  return (
+    <CodexFilterBarView
+      {...props}
+      mode="url"
+      isPending={isPending}
+      onDispatchNavigate={handleDispatchNavigate}
+    />
+  );
+}
+
+export function CodexFilterBar({
+  mode = "url",
+  onNavigate,
+  ...rest
+}: CodexFilterBarProps) {
+  if (mode === "local") {
+    return (
+      <CodexFilterBarView
+        {...rest}
+        mode="local"
+        onNavigate={onNavigate}
+        isPending={false}
+        onDispatchNavigate={(next) => onNavigate?.(next)}
+      />
+    );
+  }
+
+  return <UrlCodexFilterBar {...rest} mode="url" onNavigate={onNavigate} />;
 }

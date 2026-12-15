@@ -11,10 +11,11 @@ import {
   deliverCrystalToOrinAction,
   reportQuestProgressAction,
 } from "@/app/actions/quest-actions";
-import {
-  BestiaryPanel,
-  type BestiaryMonsterEntry,
-} from "@/components/game/bestiary-panel";
+import { CodexPanel } from "@/components/game/codex-panel";
+import type {
+  CodexItemRecord,
+  CodexMonsterRecord,
+} from "@/lib/queries/codex-queries";
 import { ChapterCompleteBanner } from "@/components/game/chapter-complete-banner";
 import { DeathOverlay } from "@/components/game/death-overlay";
 import type {
@@ -122,7 +123,8 @@ export interface GameShellProps {
   initialInventory: readonly InventoryItemEntry[];
   initialQuests: readonly QuestPanelEntry[];
   shopItems: readonly GameShellShopItem[];
-  monsters: readonly BestiaryMonsterEntry[];
+  monsters: readonly CodexMonsterRecord[];
+  codexItems?: readonly CodexItemRecord[];
   dialogues: readonly VnDialogueStep[];
   isGameMaster?: boolean;
 }
@@ -131,7 +133,7 @@ type ActivePanel =
   | "none"
   | "inventory"
   | "map"
-  | "bestiary"
+  | "codex"
   | "quest"
   | "pathway";
 
@@ -234,7 +236,7 @@ function getEquippedCombatBonuses(items: readonly InventoryItemEntry[]): {
 /**
  * Coordinates the 2D Canvas engine with the HUD, Visual Novel dialogues,
  * Pathway Spark selector, NPC Shops, Minecraft-style Inventory, World Map,
- * Bestiary, Quest log, Death Overlay, and automatic latest-progress DB syncing.
+ * World Codex, Quest log, Death Overlay, and automatic latest-progress DB syncing.
  */
 export function GameShell({
   initialSave,
@@ -242,6 +244,7 @@ export function GameShell({
   initialQuests,
   shopItems,
   monsters,
+  codexItems = [],
   dialogues,
   isGameMaster = false,
 }: GameShellProps) {
@@ -291,7 +294,6 @@ export function GameShell({
     quest: false,
     inventory: false,
     map: false,
-    bestiary: false,
   });
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
@@ -316,7 +318,6 @@ export function GameShell({
     questsRef.current = quests;
   }, [quests]);
   const visitedMapsRef = React.useRef(new Set([initialSave.currentMap]));
-  const seenBestiarySlugsRef = React.useRef(new Set<string>());
   const chapterBannerShownRef = React.useRef(
     isNewRegionUnlocked(initialSave.level, initialSave.isWorldPurified),
   );
@@ -527,19 +528,17 @@ export function GameShell({
   const pushNotifications = React.useCallback(
     (
       patch: Partial<
-        Record<"quest" | "inventory" | "map" | "bestiary", boolean>
+        Record<"quest" | "inventory" | "map", boolean>
       >,
     ) => {
       setNotifications((prev) => {
         const nextQuest = patch.quest ?? prev.quest;
         const nextInventory = patch.inventory ?? prev.inventory;
         const nextMap = patch.map ?? prev.map;
-        const nextBestiary = patch.bestiary ?? prev.bestiary;
         if (
           nextQuest === prev.quest &&
           nextInventory === prev.inventory &&
-          nextMap === prev.map &&
-          nextBestiary === prev.bestiary
+          nextMap === prev.map
         ) {
           return prev;
         }
@@ -547,7 +546,6 @@ export function GameShell({
           quest: nextQuest,
           inventory: nextInventory,
           map: nextMap,
-          bestiary: nextBestiary,
         };
       });
     },
@@ -771,10 +769,6 @@ export function GameShell({
   const handleMonstersDefeated = React.useCallback(
     async (events: DefeatedMonsterEvent[]) => {
       for (const defeated of events) {
-        if (!seenBestiarySlugsRef.current.has(defeated.slug) || defeated.isBoss) {
-          seenBestiarySlugsRef.current.add(defeated.slug);
-          pushNotifications({ bestiary: true });
-        }
 
         const hasKillOrBossQuest = quests.some(
           (q) =>
@@ -841,7 +835,6 @@ export function GameShell({
     },
     [
       initialSave.id,
-      pushNotifications,
       quests,
       scheduleAutoSave,
       syncQuestUpdatesFromServer,
@@ -1447,7 +1440,6 @@ export function GameShell({
           hasQuestNotification={notifications.quest}
           hasInventoryNotification={notifications.inventory}
           hasMapNotification={notifications.map}
-          hasBestiaryNotification={notifications.bestiary}
           isMuted={isMuted}
           bgmVolume={bgmVolume}
           onOpenQuest={() => {
@@ -1462,10 +1454,7 @@ export function GameShell({
             pushNotifications({ map: false });
             setActivePanel("map");
           }}
-          onOpenBestiary={() => {
-            pushNotifications({ bestiary: false });
-            setActivePanel("bestiary");
-          }}
+          onOpenCodex={() => setActivePanel("codex")}
           onToggleMute={() => setIsMuted((prev) => !prev)}
           onChangeBgmVolume={handleChangeBgmVolume}
           onBeforeExit={handleExitToSaves}
@@ -1614,9 +1603,10 @@ export function GameShell({
         onClose={() => setActivePanel("none")}
       />
 
-      <BestiaryPanel
-        open={activePanel === "bestiary"}
+      <CodexPanel
+        open={activePanel === "codex"}
         monsters={monsters}
+        items={codexItems}
         onClose={() => setActivePanel("none")}
       />
 
