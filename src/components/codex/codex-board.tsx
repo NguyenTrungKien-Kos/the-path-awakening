@@ -511,13 +511,6 @@ export function CodexBoard({
         null)
       : null;
 
-  const rangeStart =
-    result.totalCount === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
-  const rangeEnd = Math.min(
-    result.page * result.pageSize,
-    result.totalCount,
-  );
-
   return (
     <GamePanel
       variant="wood-table"
@@ -531,7 +524,6 @@ export function CodexBoard({
           tab={result.tab}
           q={result.q}
           category={result.category}
-          totalCount={result.totalCount}
           tabCounts={result.tabCounts}
           mode={mode}
           onNavigate={onNavigate}
@@ -557,12 +549,6 @@ export function CodexBoard({
               </>
             )}
           </h2>
-
-          <p className="font-mono text-xs text-[#e5d5b5]">
-            {result.totalCount === 0
-              ? "0 entries displayed"
-              : `Showing ${rangeStart}–${rangeEnd} of ${result.totalCount} entries`}
-          </p>
         </div>
 
         {result.totalCount === 0 ? (

@@ -178,6 +178,11 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(
       screen.queryByRole("link", { name: /Open Codex/i }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/without leaving your adventure/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/monsters ·/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Showing /i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
   });

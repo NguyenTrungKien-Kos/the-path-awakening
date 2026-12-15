@@ -76,25 +76,19 @@ function CodexPanelBody({
                 </GameRibbonTitle>
               </DialogTitle>
 
-              <div className="flex items-center gap-2">
-                <GameRibbonTitle color="black" size="tag" as="span">
-                  {monsters.length} monsters · {items.length} items
-                </GameRibbonTitle>
-                <DialogClose asChild>
-                  <GameButton
-                    type="button"
-                    variant="red"
-                    size="tiny"
-                    shape="square"
-                    aria-label="Close dialog"
-                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
-                  />
-                </DialogClose>
-              </div>
+              <DialogClose asChild>
+                <GameButton
+                  type="button"
+                  variant="red"
+                  size="tiny"
+                  shape="square"
+                  aria-label="Close dialog"
+                  icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                />
+              </DialogClose>
             </div>
-            <DialogDescription className="text-sm text-[#e5d5b5]">
-              Browse monsters, Bosses, weapons, potions, and crystals across
-              Shivering Candle without leaving your adventure.
+            <DialogDescription className="sr-only">
+              World Codex
             </DialogDescription>
           </DialogHeader>
         }
