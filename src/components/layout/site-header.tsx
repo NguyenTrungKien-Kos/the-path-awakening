@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenIcon, HomeIcon, ShieldIcon, SwordsIcon } from "lucide-react";
+import { BookOpenIcon, ShieldIcon, SwordsIcon } from "lucide-react";
 import { GmThemeToggle } from "@/components/gm/gm-theme";
 import {
   GM_HEADER_LINK_CLASS,
@@ -107,13 +107,6 @@ export function SiteHeader() {
             aria-label="Main navigation"
             className="hidden items-center gap-2 sm:flex"
           >
-            <Link href="/" className={GM_HEADER_LINK_CLASS}>
-              <HomeIcon
-                aria-hidden="true"
-                className="size-3.5 text-[#f0d28b] group-data-[gm-theme=light]/header:text-[#7a4f1d]"
-              />
-              <span>Home</span>
-            </Link>
             <Link href="/codex" className={GM_HEADER_LINK_CLASS}>
               <BookOpenIcon
                 aria-hidden="true"
