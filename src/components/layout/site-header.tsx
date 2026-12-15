@@ -48,7 +48,7 @@ async function HeaderSessionActions() {
         >
           {isGameMaster ? "Game Master" : "Player"}
         </GameRibbonTitle>
-        <span className="ts-text-shadow max-w-36 truncate text-xs font-medium text-[#f4e6c7] group-data-[gm-theme=light]/header:text-[#3a230c] group-data-[gm-theme=light]/header:ts-text-shadow-light">
+        <span className="max-w-36 truncate text-xs font-medium text-[#f4e6c7] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] group-data-[gm-theme=light]/header:text-[#3a230c] group-data-[gm-theme=light]/header:[text-shadow:none]">
           {session.user.name || session.user.email}
         </span>
       </div>
@@ -91,7 +91,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-4">
           <Link
             href="/"
-            className="ts-cursor-pointer ts-text-shadow flex items-center gap-2.5 rounded-md font-bold tracking-wide text-[#fff8ea] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:ts-text-shadow-light group-data-[gm-theme=light]/header:hover:text-[#7c4c12]"
+            className="ts-cursor-pointer flex items-center gap-2.5 rounded-md font-bold tracking-wide text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:[text-shadow:none] group-data-[gm-theme=light]/header:hover:text-[#7c4c12]"
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[#d4a64c]/85 bg-[#1f140c] shadow-[inset_0_1px_0_rgba(255,248,234,0.22),0_2px_0_#0f0905] group-data-[gm-theme=light]/header:border-[#8b5e2b] group-data-[gm-theme=light]/header:bg-[#fff8e6] group-data-[gm-theme=light]/header:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_0_#8b5e2b]">
               <span

@@ -8,6 +8,7 @@ import {
   GmThemeToggle,
   useGmTheme,
 } from "@/components/gm/gm-theme";
+import { GM_HEADER_LINK_CLASS } from "@/components/gm/gm-ui";
 import { SiteHeaderShell } from "@/components/layout/site-header-shell";
 
 vi.mock("next/navigation", () => ({
@@ -89,5 +90,12 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(
       screen.getByRole("button", { name: /^Dark$/i }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("clears dark text-shadow on header links in GM Light mode", () => {
+    expect(GM_HEADER_LINK_CLASS).not.toContain("ts-text-shadow");
+    expect(GM_HEADER_LINK_CLASS).toContain(
+      "group-data-[gm-theme=light]/header:[text-shadow:none]",
+    );
   });
 });
