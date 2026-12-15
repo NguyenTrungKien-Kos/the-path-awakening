@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArchiveIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   EyeIcon,
   RotateCcwIcon,
   SearchIcon,
@@ -17,9 +15,19 @@ import {
   DeletedSaveModal,
   type DeletedSaveLogEntry,
 } from "@/components/gm/deleted-save-modal";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  GM_TABLE_HEAD_CLASS,
+  GM_TABLE_ROW_CLASS,
+  GM_TABLE_WRAPPER_CLASS,
+  GM_WOOD_INPUT_CLASS,
+  GM_WOOD_LABEL_CLASS,
+  GM_WOOD_SELECT_CONTENT_CLASS,
+  GM_WOOD_SELECT_ITEM_CLASS,
+  GM_WOOD_SELECT_TRIGGER_CLASS,
+  GmActionButton,
+  GmPaginationBar,
+  GmTag,
+} from "@/components/gm/gm-ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -37,6 +45,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { GamePanel, GameRibbonTitle } from "@/components/ui/tiny-swords";
+import { cn } from "@/lib/utils";
 import { buildGmPlayersHref, type GmRoleFilter } from "@/lib/validations/gm";
 import {
   formatMapDisplayName,
@@ -123,157 +133,193 @@ export function GmPlayersManager({
   const logPages = buildPaginationWindow(logPage, totalLogPages);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Search & Role Filter */}
-      <Card>
-        <CardContent className="pt-1">
-          <form
-            action="/gm/players"
-            method="get"
-            onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-players-search">
-                Search player or character name
-              </Label>
-              <div className="relative">
-                <SearchIcon
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  id="gm-players-search"
-                  name="q"
-                  type="search"
-                  maxLength={MAX_SEARCH_QUERY_LENGTH}
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Email, account name, or character name..."
-                  className="pl-9"
-                />
-              </div>
+      <GamePanel
+        variant="wood-table"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "12px 12px 15px 12px",
+          borderWidth: "12px 12px 15px 12px",
+        }}
+      >
+        <form
+          action="/gm/players"
+          method="get"
+          onSubmit={handleFilterSubmit}
+          className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="gm-players-search" className={GM_WOOD_LABEL_CLASS}>
+              Search player or character name
+            </Label>
+            <div className="relative">
+              <SearchIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
+              />
+              <Input
+                id="gm-players-search"
+                name="q"
+                type="search"
+                maxLength={MAX_SEARCH_QUERY_LENGTH}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Email, account name, or character name..."
+                className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
+              />
             </div>
+          </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-players-role">Role</Label>
-              <Select
-                value={role}
-                onValueChange={(nextRole) =>
-                  router.push(
-                    buildGmPlayersHref({
-                      q: searchInput,
-                      role: nextRole as GmRoleFilter,
-                      page: 1,
-                      logPage: 1,
-                    }),
-                  )
-                }
+          <div className="space-y-1.5">
+            <Label htmlFor="gm-players-role" className={GM_WOOD_LABEL_CLASS}>
+              Role
+            </Label>
+            <Select
+              value={role}
+              onValueChange={(nextRole) =>
+                router.push(
+                  buildGmPlayersHref({
+                    q: searchInput,
+                    role: nextRole as GmRoleFilter,
+                    page: 1,
+                    logPage: 1,
+                  }),
+                )
+              }
+            >
+              <SelectTrigger
+                id="gm-players-role"
+                className={GM_WOOD_SELECT_TRIGGER_CLASS}
               >
-                <SelectTrigger id="gm-players-role" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All Roles</SelectItem>
-                  <SelectItem value="PLAYER">Player</SelectItem>
-                  <SelectItem value="GAME_MASTER">Game Master</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
+                <SelectItem value="ALL" className={GM_WOOD_SELECT_ITEM_CLASS}>
+                  All Roles
+                </SelectItem>
+                <SelectItem
+                  value="PLAYER"
+                  className={GM_WOOD_SELECT_ITEM_CLASS}
+                >
+                  Player
+                </SelectItem>
+                <SelectItem
+                  value="GAME_MASTER"
+                  className={GM_WOOD_SELECT_ITEM_CLASS}
+                >
+                  Game Master
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit">Search</Button>
-              {hasFilters && (
-                <Button asChild variant="outline">
-                  <Link href="/gm/players">
-                    <RotateCcwIcon aria-hidden="true" />
-                    <span>Reset</span>
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <div className="flex flex-wrap gap-2">
+            <GmActionButton type="submit" variant="blue" size="sm">
+              Search
+            </GmActionButton>
+            {hasFilters && (
+              <GmActionButton asChild variant="red" size="sm">
+                <Link href="/gm/players">
+                  <RotateCcwIcon aria-hidden="true" className="size-3.5" />
+                  <span>Reset</span>
+                </Link>
+              </GmActionButton>
+            )}
+          </div>
+        </form>
+      </GamePanel>
 
       {/* Active Players & Save Slots */}
-      <section aria-labelledby="gm-players-list-heading" className="space-y-4">
+      <section aria-labelledby="gm-players-list-heading" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
+          <GameRibbonTitle
+            color="blue"
+            size="small"
+            as="h2"
             id="gm-players-list-heading"
-            className="flex items-center gap-2 text-lg font-semibold text-foreground"
+            className="gap-1.5"
           >
-            <UsersIcon aria-hidden="true" className="size-5 text-primary" />
+            <UsersIcon aria-hidden="true" className="size-4" />
             <span>Accounts &amp; Save Slots Status</span>
-          </h2>
-          <p className="font-mono text-xs text-muted-foreground">
+          </GameRibbonTitle>
+          <p className="font-mono text-xs text-[#e9ddc3]">
             {totalPlayerCount} accounts (Page {page} / {totalPlayerPages})
           </p>
         </div>
 
-        <Card>
-          <CardContent className="p-0">
+        <GamePanel
+          variant="special-paper"
+          scale="sm"
+          className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+          style={{
+            borderImageWidth: "14px 16px 14px 16px",
+            borderWidth: "14px 16px 14px 16px",
+          }}
+        >
+          <div className={GM_TABLE_WRAPPER_CLASS}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Player</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Active Save Slots</TableHead>
-                  <TableHead className="text-right">Deleted</TableHead>
+                <TableRow className={GM_TABLE_HEAD_CLASS}>
+                  <TableHead className="text-[#f9dea4]">Player</TableHead>
+                  <TableHead className="text-[#f9dea4]">Role</TableHead>
+                  <TableHead className="text-[#f9dea4]">
+                    Active Save Slots
+                  </TableHead>
+                  <TableHead className="text-right text-[#f9dea4]">
+                    Deleted
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {players.length === 0 ? (
-                  <TableRow>
+                  <TableRow className="border-b-0 hover:bg-transparent">
                     <TableCell
                       colSpan={4}
-                      className="py-10 text-center text-muted-foreground"
+                      className="py-10 text-center text-sm text-[#e6dec9]"
                     >
                       No matching accounts found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   players.map((player) => (
-                    <TableRow key={player.id}>
+                    <TableRow key={player.id} className={GM_TABLE_ROW_CLASS}>
                       <TableCell>
                         <div className="space-y-0.5">
-                          <p className="font-semibold text-foreground">
+                          <p className="font-semibold text-[#fff8ea]">
                             {player.name || "(Unnamed)"}
                           </p>
-                          <p className="font-mono text-xs text-muted-foreground">
+                          <p className="font-mono text-xs text-[#dfd5bc]">
                             {player.email}
                           </p>
                         </div>
                       </TableCell>
 
                       <TableCell>
-                        <Badge
-                          variant={
-                            player.role === "GAME_MASTER"
-                              ? "phantomite"
-                              : "secondary"
+                        <GmTag
+                          tone={
+                            player.role === "GAME_MASTER" ? "purple" : "neutral"
                           }
                         >
                           {player.role === "GAME_MASTER"
                             ? "Game Master"
                             : "Player"}
-                        </Badge>
+                        </GmTag>
                       </TableCell>
 
                       <TableCell className="whitespace-normal">
                         {player.saveSlots.length === 0 ? (
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-[#dfd5bc]">
                             No saves created yet
                           </span>
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
                             {player.saveSlots.map((slot) => (
-                              <Badge
+                              <GmTag
                                 key={slot.id}
-                                variant={
-                                  slot.isWorldPurified ? "bloomus" : "outline"
-                                }
-                                className="gap-1.5 font-mono text-[11px]"
+                                tone={slot.isWorldPurified ? "green" : "neutral"}
+                                className="gap-1.5 font-mono text-[11px] whitespace-normal"
                               >
                                 <span>
                                   {formatSaveRomanLabel(slot.slotNumber)}:
@@ -285,13 +331,13 @@ export function GmPlayersManager({
                                   {slot.coin}c ·{" "}
                                   {formatMapDisplayName(slot.currentMap)})
                                 </span>
-                              </Badge>
+                              </GmTag>
                             ))}
                           </div>
                         )}
                       </TableCell>
 
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right font-mono text-xs text-[#f9e7be]">
                         {player.deletionCount} log
                       </TableCell>
                     </TableRow>
@@ -299,255 +345,146 @@ export function GmPlayersManager({
                 )}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
+          </div>
+        </GamePanel>
 
-        {totalPlayerPages > 1 && (
-          <nav
-            aria-label="Player list pagination"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
-          >
-            <p className="font-mono text-xs text-muted-foreground">
-              Page {page} / {totalPlayerPages}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {page > 1 ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link
-                    href={buildGmPlayersHref({
-                      q,
-                      role,
-                      page: page - 1,
-                      logPage,
-                    })}
-                  >
-                    <ChevronLeftIcon aria-hidden="true" />
-                    <span>Prev</span>
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  <ChevronLeftIcon aria-hidden="true" />
-                  <span>Prev</span>
-                </Button>
-              )}
-
-              {playerPages.map((p) => (
-                <Button
-                  key={p}
-                  asChild
-                  variant={p === page ? "default" : "ghost"}
-                  size="sm"
-                  className="min-w-9 font-mono"
-                >
-                  <Link
-                    href={buildGmPlayersHref({ q, role, page: p, logPage })}
-                    aria-current={p === page ? "page" : undefined}
-                  >
-                    {p}
-                  </Link>
-                </Button>
-              ))}
-
-              {page < totalPlayerPages ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link
-                    href={buildGmPlayersHref({
-                      q,
-                      role,
-                      page: page + 1,
-                      logPage,
-                    })}
-                  >
-                    <span>Next</span>
-                    <ChevronRightIcon aria-hidden="true" />
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  <span>Next</span>
-                  <ChevronRightIcon aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </nav>
-        )}
+        <GmPaginationBar
+          ariaLabel="Player list pagination"
+          page={page}
+          totalPages={totalPlayerPages}
+          pageNumbers={playerPages}
+          hrefForPage={(p) => buildGmPlayersHref({ q, role, page: p, logPage })}
+        />
       </section>
 
       {/* SaveDeletionLog Audit Table */}
-      <section aria-labelledby="gm-deletion-logs-heading" className="space-y-4">
+      <section aria-labelledby="gm-deletion-logs-heading" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
+          <GameRibbonTitle
+            color="red"
+            size="small"
+            as="h2"
             id="gm-deletion-logs-heading"
-            className="flex items-center gap-2 text-lg font-semibold text-foreground"
+            className="gap-1.5"
           >
-            <ArchiveIcon
-              aria-hidden="true"
-              className="size-5 text-destructive"
-            />
+            <ArchiveIcon aria-hidden="true" className="size-4" />
             <span>Deleted Save Logs (SaveDeletionLog)</span>
-          </h2>
-          <p className="font-mono text-xs text-muted-foreground">
+          </GameRibbonTitle>
+          <p className="font-mono text-xs text-[#e9ddc3]">
             {totalLogCount} records (Page {logPage} / {totalLogPages})
           </p>
         </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Click &ldquo;View Snapshot&rdquo; to inspect full gear, Coin,
-              Pathway, and quest progress before deletion.
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
+        <GamePanel
+          variant="special-paper"
+          scale="sm"
+          className="space-y-2.5 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+          style={{
+            borderImageWidth: "14px 16px 14px 16px",
+            borderWidth: "14px 16px 14px 16px",
+          }}
+        >
+          <p className="text-xs font-medium text-[#e8dec6]">
+            Click &ldquo;View Snapshot&rdquo; to inspect full gear, Coin,
+            Pathway, and quest progress before deletion.
+          </p>
+
+          <div className={GM_TABLE_WRAPPER_CLASS}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Character</TableHead>
-                  <TableHead>Account</TableHead>
-                  <TableHead>Slot &amp; Level</TableHead>
-                  <TableHead>Pathway &amp; Coin</TableHead>
-                  <TableHead>Deleted At</TableHead>
-                  <TableHead className="text-right">Details</TableHead>
+                <TableRow className={GM_TABLE_HEAD_CLASS}>
+                  <TableHead className="text-[#f9dea4]">Character</TableHead>
+                  <TableHead className="text-[#f9dea4]">Account</TableHead>
+                  <TableHead className="text-[#f9dea4]">
+                    Slot &amp; Level
+                  </TableHead>
+                  <TableHead className="text-[#f9dea4]">
+                    Pathway &amp; Coin
+                  </TableHead>
+                  <TableHead className="text-[#f9dea4]">Deleted At</TableHead>
+                  <TableHead className="text-right text-[#f9dea4]">
+                    Details
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {deletionLogs.length === 0 ? (
-                  <TableRow>
+                  <TableRow className="border-b-0 hover:bg-transparent">
                     <TableCell
                       colSpan={6}
-                      className="py-10 text-center text-muted-foreground"
+                      className="py-10 text-center text-sm text-[#e6dec9]"
                     >
                       No deleted save logs match the current filter.
                     </TableCell>
                   </TableRow>
                 ) : (
                   deletionLogs.map((log) => (
-                    <TableRow key={log.id}>
+                    <TableRow key={log.id} className={GM_TABLE_ROW_CLASS}>
                       <TableCell>
                         <div className="space-y-0.5">
-                          <p className="font-semibold text-foreground">
+                          <p className="font-semibold text-[#fff8ea]">
                             {log.characterName || "(Unnamed)"}
                           </p>
                           {log.title && (
-                            <p className="text-xs text-primary">{log.title}</p>
+                            <p className="text-xs text-[#ffe399]">{log.title}</p>
                           )}
                         </div>
                       </TableCell>
 
                       <TableCell>
                         <div className="space-y-0.5">
-                          <p className="text-xs font-medium text-foreground">
+                          <p className="text-xs font-semibold text-[#fff8ea]">
                             {log.ownerName}
                           </p>
-                          <p className="font-mono text-xs text-muted-foreground">
+                          <p className="font-mono text-xs text-[#dfd5bc]">
                             {log.ownerEmail}
                           </p>
                         </div>
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="font-mono text-xs text-[#f6ecd7]">
                         {formatSaveRomanLabel(log.slotNumber)} · Lv.{log.level}
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="font-mono text-xs text-[#f6ecd7]">
                         {PATHWAY_SHORT_LABELS[log.pathway]} ·{" "}
-                        <span className="text-primary">{log.coin} Coin</span>
+                        <span className="font-semibold text-[#ffe399]">
+                          {log.coin} Coin
+                        </span>
                       </TableCell>
 
-                      <TableCell className="text-xs text-muted-foreground">
+                      <TableCell className="text-xs text-[#e0d6be]">
                         {new Date(log.deletedAt).toLocaleString("en-US")}
                       </TableCell>
 
                       <TableCell className="text-right">
-                        <Button
+                        <GmActionButton
                           type="button"
-                          variant="outline"
-                          size="sm"
+                          variant="blue"
+                          size="xs"
+                          icon={
+                            <EyeIcon aria-hidden="true" className="size-3" />
+                          }
                           onClick={() => setSelectedLog(log)}
                         >
-                          <EyeIcon aria-hidden="true" />
-                          <span>View Snapshot</span>
-                        </Button>
+                          View Snapshot
+                        </GmActionButton>
                       </TableCell>
                     </TableRow>
                   ))
                 )}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
+          </div>
+        </GamePanel>
 
-        {totalLogPages > 1 && (
-          <nav
-            aria-label="Deleted save log pagination"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3"
-          >
-            <p className="font-mono text-xs text-muted-foreground">
-              Page {logPage} / {totalLogPages}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {logPage > 1 ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link
-                    href={buildGmPlayersHref({
-                      q,
-                      role,
-                      page,
-                      logPage: logPage - 1,
-                    })}
-                  >
-                    <ChevronLeftIcon aria-hidden="true" />
-                    <span>Prev</span>
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  <ChevronLeftIcon aria-hidden="true" />
-                  <span>Prev</span>
-                </Button>
-              )}
-
-              {logPages.map((p) => (
-                <Button
-                  key={p}
-                  asChild
-                  variant={p === logPage ? "default" : "ghost"}
-                  size="sm"
-                  className="min-w-9 font-mono"
-                >
-                  <Link
-                    href={buildGmPlayersHref({ q, role, page, logPage: p })}
-                    aria-current={p === logPage ? "page" : undefined}
-                  >
-                    {p}
-                  </Link>
-                </Button>
-              ))}
-
-              {logPage < totalLogPages ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link
-                    href={buildGmPlayersHref({
-                      q,
-                      role,
-                      page,
-                      logPage: logPage + 1,
-                    })}
-                  >
-                    <span>Next</span>
-                    <ChevronRightIcon aria-hidden="true" />
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" disabled>
-                  <span>Next</span>
-                  <ChevronRightIcon aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </nav>
-        )}
+        <GmPaginationBar
+          ariaLabel="Deleted save log pagination"
+          page={logPage}
+          totalPages={totalLogPages}
+          pageNumbers={logPages}
+          hrefForPage={(p) => buildGmPlayersHref({ q, role, page, logPage: p })}
+        />
       </section>
 
       <DeletedSaveModal

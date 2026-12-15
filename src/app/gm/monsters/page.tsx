@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { SkullIcon } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { GmMonstersManager } from "@/components/gm/gm-monsters-manager";
+import {
+  GM_SKELETON_PANEL_CLASS,
+  GmPageHeader,
+} from "@/components/gm/gm-ui";
 import { requireGameMaster } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { parseGmMonstersSearchParams } from "@/lib/validations/gm";
@@ -74,22 +78,27 @@ export default function GmMonstersPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          <SkullIcon aria-hidden="true" className="size-6 text-flamus" />
-          <span>Monster &amp; Bestiary Manager</span>
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Balance HP, ATK, DEF, speed, Coin drops, EXP, and update Lore shown in
-          the Bestiary and <code>/codex</code>.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <GmPageHeader
+        ribbonColor="red"
+        icon={<SkullIcon className="size-5" />}
+        title="Monster & Bestiary Manager"
+        description={
+          <>
+            Balance HP, ATK, DEF, speed, Coin drops, EXP, and update Lore shown
+            in the Bestiary and{" "}
+            <code className="rounded bg-[#2b1d12] px-1.5 py-0.5 font-mono text-xs text-[#ffe08a]">
+              /codex
+            </code>
+            .
+          </>
+        }
+      />
 
       <Suspense
         fallback={
           <div
-            className="h-96 animate-pulse rounded-xl border border-border bg-card/60"
+            className={`h-96 ${GM_SKELETON_PANEL_CLASS}`}
             aria-busy="true"
           />
         }

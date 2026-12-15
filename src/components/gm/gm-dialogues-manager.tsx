@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  MessageSquareTextIcon,
   PencilIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -15,17 +16,26 @@ import {
   deleteGmDialogueAction,
   updateGmDialogueAction,
 } from "@/app/actions/gm-dialogue-actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  GM_DIALOG_CONTENT_CLASS,
+  GM_MODAL_ERROR_CLASS,
+  GM_PARCHMENT_INPUT_CLASS,
+  GM_PARCHMENT_LABEL_CLASS,
+  GM_PARCHMENT_SELECT_CONTENT_CLASS,
+  GM_PARCHMENT_SELECT_ITEM_CLASS,
+  GM_PARCHMENT_SELECT_TRIGGER_CLASS,
+  GM_PARCHMENT_TEXTAREA_CLASS,
+  GM_TABLE_HEAD_CLASS,
+  GM_TABLE_ROW_CLASS,
+  GM_TABLE_WRAPPER_CLASS,
+  GM_WOOD_INPUT_CLASS,
+  GM_WOOD_LABEL_CLASS,
+  GmActionButton,
+  GmFeedbackBanner,
+  GmModalHeader,
+  GmTag,
+} from "@/components/gm/gm-ui";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -44,6 +54,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { GamePanel } from "@/components/ui/tiny-swords";
 import { cn } from "@/lib/utils";
 import {
   buildGmDialoguesHref,
@@ -159,129 +170,188 @@ function DialogueEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {editingRow
-              ? `Edit Dialogue #${editingRow.stepOrder} — ${editingRow.npcName}`
-              : "Add Visual Novel Dialogue Line"}
-          </DialogTitle>
-          <DialogDescription>
-            Any dialogue edits apply directly to the Visual Novel modal when players
-            speak with NPCs.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/15 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-npc">NPC</Label>
-              <Select
-                value={form.npcCode}
-                disabled={Boolean(editingRow)}
-                onValueChange={(value) => {
-                  const nextNpc = value as GmNpcCode;
-                  setForm((prev) => ({
-                    ...prev,
-                    npcCode: nextNpc,
-                    speaker: GM_NPC_LABELS[nextNpc],
-                  }));
-                }}
-              >
-                <SelectTrigger id="gm-dlg-npc" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {GM_NPC_CODES.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {GM_NPC_LABELS[code]} ({code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-context">Context Key</Label>
-              <Input
-                id="gm-dlg-context"
-                value={form.contextKey}
-                disabled={Boolean(editingRow)}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, contextKey: e.target.value }))
-                }
-                placeholder="intro_greeting, mq1_available..."
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-step">Step Order</Label>
-              <Input
-                id="gm-dlg-step"
-                type="number"
-                min={1}
-                max={99}
-                value={form.stepOrder}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, stepOrder: e.target.value }))
-                }
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-dlg-speaker">Speaker Display Name</Label>
-              <Input
-                id="gm-dlg-speaker"
-                value={form.speaker}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, speaker: e.target.value }))
-                }
-                required
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-dlg-text">Dialogue Text</Label>
-            <Textarea
-              id="gm-dlg-text"
-              rows={4}
-              value={form.text}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, text: e.target.value }))
+      <DialogContent
+        showCloseButton={false}
+        className={cn(GM_DIALOG_CONTENT_CLASS, "sm:max-w-xl")}
+      >
+        <GamePanel
+          variant="banner"
+          scale="sm"
+          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          style={{
+            borderImageWidth: "18px 22px 26px 24px",
+            borderWidth: "18px 22px 26px 24px",
+          }}
+        >
+          <div className="space-y-4">
+            <GmModalHeader
+              ribbonColor="purple"
+              icon={<MessageSquareTextIcon className="size-4" />}
+              title={
+                editingRow
+                  ? `Edit Dialogue #${editingRow.stepOrder} — ${editingRow.npcName}`
+                  : "Add Visual Novel Dialogue Line"
               }
-              required
+              description="Any dialogue edits apply directly to the Visual Novel modal when players speak with NPCs."
             />
-          </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving..."
-                : editingRow
-                  ? "Save Dialogue"
-                  : "Add Dialogue"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div role="alert" className={GM_MODAL_ERROR_CLASS}>
+                  {error}
+                </div>
+              )}
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-dlg-npc"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    NPC
+                  </Label>
+                  <Select
+                    value={form.npcCode}
+                    disabled={Boolean(editingRow)}
+                    onValueChange={(value) => {
+                      const nextNpc = value as GmNpcCode;
+                      setForm((prev) => ({
+                        ...prev,
+                        npcCode: nextNpc,
+                        speaker: GM_NPC_LABELS[nextNpc],
+                      }));
+                    }}
+                  >
+                    <SelectTrigger
+                      id="gm-dlg-npc"
+                      className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
+                      {GM_NPC_CODES.map((code) => (
+                        <SelectItem
+                          key={code}
+                          value={code}
+                          className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                        >
+                          {GM_NPC_LABELS[code]} ({code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-dlg-context"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Context Key
+                  </Label>
+                  <Input
+                    id="gm-dlg-context"
+                    value={form.contextKey}
+                    disabled={Boolean(editingRow)}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        contextKey: e.target.value,
+                      }))
+                    }
+                    placeholder="intro_greeting, mq1_available..."
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-dlg-step"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Step Order
+                  </Label>
+                  <Input
+                    id="gm-dlg-step"
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={form.stepOrder}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        stepOrder: e.target.value,
+                      }))
+                    }
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-dlg-speaker"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Speaker Display Name
+                  </Label>
+                  <Input
+                    id="gm-dlg-speaker"
+                    value={form.speaker}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, speaker: e.target.value }))
+                    }
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="gm-dlg-text"
+                  className={GM_PARCHMENT_LABEL_CLASS}
+                >
+                  Dialogue Text
+                </Label>
+                <Textarea
+                  id="gm-dlg-text"
+                  rows={4}
+                  value={form.text}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, text: e.target.value }))
+                  }
+                  required
+                  className={GM_PARCHMENT_TEXTAREA_CLASS}
+                />
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 border-t-2 border-[#8a6030]/35 pt-3">
+                <GmActionButton
+                  type="button"
+                  variant="red"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </GmActionButton>
+                <GmActionButton
+                  type="submit"
+                  variant="blue"
+                  size="sm"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? "Saving..."
+                    : editingRow
+                      ? "Save Dialogue"
+                      : "Add Dialogue"}
+                </GmActionButton>
+              </div>
+            </form>
+          </div>
+        </GamePanel>
       </DialogContent>
     </Dialog>
   );
@@ -348,66 +418,69 @@ export function GmDialoguesManager({
   const hasFilters = npc !== "ALL" || q.trim().length > 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {feedback && (
-        <div
-          role={feedback.kind === "error" ? "alert" : "status"}
-          className={
-            feedback.kind === "error"
-              ? "rounded-xl border border-destructive/40 bg-destructive/15 px-4 py-3 text-sm text-destructive"
-              : "rounded-xl border border-bloomus/40 bg-bloomus/15 px-4 py-3 text-sm text-bloomus"
-          }
-        >
-          {feedback.text}
-        </div>
+        <GmFeedbackBanner kind={feedback.kind} text={feedback.text} />
       )}
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-1">
+      <GamePanel
+        variant="wood-table"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "12px 12px 15px 12px",
+          borderWidth: "12px 12px 15px 12px",
+        }}
+      >
+        <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <nav
-              aria-label="Filter by NPC"
-              className="flex flex-wrap gap-1.5"
-            >
-              <Link
-                href={buildGmDialoguesHref({ npc: "ALL", q: searchInput })}
-                aria-current={npc === "ALL" ? "page" : undefined}
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
-                  npc === "ALL"
-                    ? "border-primary bg-primary/15 text-primary"
-                    : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                All NPCs
-              </Link>
-              {GM_NPC_CODES.map((code) => (
-                <Link
-                  key={code}
-                  href={buildGmDialoguesHref({ npc: code, q: searchInput })}
-                  aria-current={npc === code ? "page" : undefined}
-                  className={cn(
-                    "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
-                    npc === code
-                      ? "border-primary bg-primary/15 text-primary"
-                      : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {GM_NPC_LABELS[code]}
-                </Link>
-              ))}
+            <nav aria-label="Filter by NPC" className="flex flex-wrap gap-1.5">
+              {(["ALL", ...GM_NPC_CODES] as const).map((code) => {
+                const isActive = npc === code;
+                const label = code === "ALL" ? "All NPCs" : GM_NPC_LABELS[code];
+                if (isActive) {
+                  return (
+                    <GmActionButton
+                      key={code}
+                      asChild
+                      variant="blue"
+                      size="xs"
+                      pressed
+                      className="ring-1 ring-[#ffe299]/80"
+                    >
+                      <Link
+                        href={buildGmDialoguesHref({ npc: code, q: searchInput })}
+                        aria-current="page"
+                      >
+                        {label}
+                      </Link>
+                    </GmActionButton>
+                  );
+                }
+                return (
+                  <Link
+                    key={code}
+                    href={buildGmDialoguesHref({ npc: code, q: searchInput })}
+                    className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 items-center rounded-md border-2 border-[#d4aa5d]/45 bg-[#26170f]/82 px-2.5 py-1 text-xs font-semibold text-[#f3e4c5] transition-colors hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </nav>
 
-            <Button
+            <GmActionButton
               type="button"
+              variant="blue"
+              size="sm"
+              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
               onClick={() => {
                 setEditingRow(null);
                 setDialogOpen(true);
               }}
             >
-              <PlusIcon aria-hidden="true" />
-              <span>Add Dialogue Line</span>
-            </Button>
+              Add Dialogue Line
+            </GmActionButton>
           </div>
 
           <form
@@ -419,13 +492,16 @@ export function GmDialoguesManager({
             {npc !== "ALL" && <input type="hidden" name="npc" value={npc} />}
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-dialogues-search">
+              <Label
+                htmlFor="gm-dialogues-search"
+                className={GM_WOOD_LABEL_CLASS}
+              >
                 Search by context or dialogue text
               </Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
                 />
                 <Input
                   id="gm-dialogues-search"
@@ -435,105 +511,119 @@ export function GmDialoguesManager({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="e.g. intro_greeting, mq1, Phantomite..."
-                  className="pl-9"
+                  className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit">Search</Button>
+              <GmActionButton type="submit" variant="blue" size="sm">
+                Search
+              </GmActionButton>
               {hasFilters && (
-                <Button asChild variant="outline">
+                <GmActionButton asChild variant="red" size="sm">
                   <Link href="/gm/dialogues">
-                    <RotateCcwIcon aria-hidden="true" />
+                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
                   </Link>
-                </Button>
+                </GmActionButton>
               )}
-              <span className="font-mono text-xs text-muted-foreground">
+              <span className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
                 {dialogues.length} lines
               </span>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </GamePanel>
 
-      <Card>
-        <CardContent className="p-0">
+      <GamePanel
+        variant="special-paper"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "14px 16px 14px 16px",
+          borderWidth: "14px 16px 14px 16px",
+        }}
+      >
+        <div className={GM_TABLE_WRAPPER_CLASS}>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>NPC</TableHead>
-                <TableHead>Context</TableHead>
-                <TableHead>Step</TableHead>
-                <TableHead>Dialogue Text</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+              <TableRow className={GM_TABLE_HEAD_CLASS}>
+                <TableHead className="text-[#f9dea4]">NPC</TableHead>
+                <TableHead className="text-[#f9dea4]">Context</TableHead>
+                <TableHead className="text-[#f9dea4]">Step</TableHead>
+                <TableHead className="text-[#f9dea4]">Dialogue Text</TableHead>
+                <TableHead className="text-right text-[#f9dea4]">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {dialogues.length === 0 ? (
-                <TableRow>
+                <TableRow className="border-b-0 hover:bg-transparent">
                   <TableCell
                     colSpan={5}
-                    className="py-10 text-center text-muted-foreground"
+                    className="py-10 text-center text-sm text-[#e6dec9]"
                   >
                     No dialogue lines match the current filter.
                   </TableCell>
                 </TableRow>
               ) : (
                 dialogues.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow key={row.id} className={GM_TABLE_ROW_CLASS}>
                     <TableCell>
                       <div className="space-y-0.5">
-                        <p className="font-semibold text-foreground">
+                        <p className="font-semibold text-[#fff8ea]">
                           {row.npcName}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                          {row.speaker}
-                        </p>
+                        <p className="text-xs text-[#dfd5bc]">{row.speaker}</p>
                       </div>
                     </TableCell>
 
                     <TableCell>
-                      <Badge variant="outline" className="font-mono text-xs">
+                      <GmTag tone="gold" className="font-mono">
                         {row.contextKey}
-                      </Badge>
+                      </GmTag>
                     </TableCell>
 
-                    <TableCell className="font-mono text-xs font-semibold">
+                    <TableCell className="font-mono text-xs font-semibold text-[#f9e7be]">
                       #{row.stepOrder}
                     </TableCell>
 
-                    <TableCell className="max-w-md whitespace-normal text-sm leading-relaxed text-foreground/95">
+                    <TableCell className="max-w-md whitespace-normal text-sm leading-relaxed text-[#f6ecd7]">
                       {row.text}
                     </TableCell>
 
                     <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        <Button
+                        <GmActionButton
                           type="button"
-                          variant="outline"
-                          size="sm"
+                          variant="blue"
+                          size="xs"
+                          icon={
+                            <PencilIcon aria-hidden="true" className="size-3" />
+                          }
                           onClick={() => {
                             setEditingRow(row);
                             setDialogOpen(true);
                           }}
                         >
-                          <PencilIcon aria-hidden="true" />
-                          <span>Edit</span>
-                        </Button>
+                          Edit
+                        </GmActionButton>
 
-                        <Button
+                        <GmActionButton
                           type="button"
-                          variant="destructive"
-                          size="sm"
+                          variant="red"
+                          size="xs"
                           disabled={deletingId === row.id}
+                          icon={
+                            <Trash2Icon aria-hidden="true" className="size-3" />
+                          }
                           onClick={() => handleDelete(row)}
                         >
-                          <Trash2Icon aria-hidden="true" />
-                          <span>Delete</span>
-                        </Button>
+                          Delete
+                        </GmActionButton>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -541,8 +631,8 @@ export function GmDialoguesManager({
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+        </div>
+      </GamePanel>
 
       <DialogueEditorDialog
         key={`${editingRow?.id ?? "new"}-${npc}-${dialogOpen ? "open" : "closed"}`}

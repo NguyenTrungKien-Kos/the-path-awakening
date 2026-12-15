@@ -9,6 +9,7 @@ import {
   PencilIcon,
   PlusIcon,
   RotateCcwIcon,
+  ScrollTextIcon,
   SearchIcon,
   SparklesIcon,
   Trash2Icon,
@@ -19,23 +20,28 @@ import {
   updateGmQuestAction,
 } from "@/app/actions/gm-quest-actions";
 import type { QuestType } from "@/generated/prisma/enums";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  GM_DIALOG_CONTENT_CLASS,
+  GM_MODAL_ERROR_CLASS,
+  GM_PARCHMENT_INPUT_CLASS,
+  GM_PARCHMENT_INSET_CLASS,
+  GM_PARCHMENT_LABEL_CLASS,
+  GM_PARCHMENT_SELECT_CONTENT_CLASS,
+  GM_PARCHMENT_SELECT_ITEM_CLASS,
+  GM_PARCHMENT_SELECT_TRIGGER_CLASS,
+  GM_PARCHMENT_TEXTAREA_CLASS,
+  GM_SLATE_INSET_CLASS,
+  GM_WOOD_INPUT_CLASS,
+  GM_WOOD_LABEL_CLASS,
+  GM_WOOD_SELECT_CONTENT_CLASS,
+  GM_WOOD_SELECT_ITEM_CLASS,
+  GM_WOOD_SELECT_TRIGGER_CLASS,
+  GmActionButton,
+  GmFeedbackBanner,
+  GmModalHeader,
+  GmTag,
+} from "@/components/gm/gm-ui";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -46,6 +52,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { GamePanel } from "@/components/ui/tiny-swords";
+import { cn } from "@/lib/utils";
 import { VALID_MAP_IDS } from "@/lib/validations/gameplay";
 import {
   buildGmQuestsHref,
@@ -221,289 +229,444 @@ function QuestEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            {editingQuest
-              ? `Edit Quest ${editingQuest.code}`
-              : "Create New Side Quest (SIDE)"}
-          </DialogTitle>
-          <DialogDescription>
-            {editingQuest
-              ? "Update description, level requirement, target count, and Coin / EXP rewards."
-              : "New side quests automatically sync into the Quest log of active saves."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/15 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-code">Quest Code</Label>
-              <Input
-                id="gm-quest-code"
-                value={form.code}
-                disabled={Boolean(editingQuest)}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    code: e.target.value.toUpperCase(),
-                  }))
-                }
-                placeholder="SQ5"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-title">Quest Title</Label>
-              <Input
-                id="gm-quest-title"
-                value={form.title}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, title: e.target.value }))
-                }
-                placeholder="Southern Woods Patrol"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-quest-summary">Short Summary</Label>
-            <Input
-              id="gm-quest-summary"
-              value={form.summary}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, summary: e.target.value }))
+      <DialogContent
+        showCloseButton={false}
+        className={cn(GM_DIALOG_CONTENT_CLASS, "sm:max-w-2xl")}
+      >
+        <GamePanel
+          variant="banner"
+          scale="sm"
+          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          style={{
+            borderImageWidth: "18px 22px 26px 24px",
+            borderWidth: "18px 22px 26px 24px",
+          }}
+        >
+          <div className="space-y-4">
+            <GmModalHeader
+              ribbonColor="blue"
+              icon={<ScrollTextIcon className="size-4" />}
+              title={
+                editingQuest
+                  ? `Edit Quest ${editingQuest.code}`
+                  : "Create New Side Quest (SIDE)"
               }
-              required
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-quest-description">Detailed Description</Label>
-            <Textarea
-              id="gm-quest-description"
-              rows={3}
-              value={form.description}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, description: e.target.value }))
+              description={
+                editingQuest
+                  ? "Update description, level requirement, target count, and Coin / EXP rewards."
+                  : "New side quests automatically sync into the Quest log of active saves."
               }
-              required
             />
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-min-level">Required Level</Label>
-              <Input
-                id="gm-quest-min-level"
-                type="number"
-                min={1}
-                max={99}
-                value={form.minLevel}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, minLevel: e.target.value }))
-                }
-              />
-            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div role="alert" className={GM_MODAL_ERROR_CLASS}>
+                  {error}
+                </div>
+              )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-target-count">Target Count</Label>
-              <Input
-                id="gm-quest-target-count"
-                type="number"
-                min={1}
-                max={999}
-                value={form.targetCount}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, targetCount: e.target.value }))
-                }
-              />
-            </div>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-quest-code"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Quest Code
+                  </Label>
+                  <Input
+                    id="gm-quest-code"
+                    value={form.code}
+                    disabled={Boolean(editingQuest)}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        code: e.target.value.toUpperCase(),
+                      }))
+                    }
+                    placeholder="SQ5"
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-coin">Reward Coin</Label>
-              <Input
-                id="gm-quest-coin"
-                type="number"
-                min={0}
-                value={form.rewardCoin}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, rewardCoin: e.target.value }))
-                }
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="gm-quest-exp">Reward EXP</Label>
-              <Input
-                id="gm-quest-exp"
-                type="number"
-                min={0}
-                value={form.rewardExp}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, rewardExp: e.target.value }))
-                }
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="gm-quest-reward-title">
-              Reward Title (optional)
-            </Label>
-            <Input
-              id="gm-quest-reward-title"
-              value={form.rewardTitle}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, rewardTitle: e.target.value }))
-              }
-              placeholder="e.g. Nightwood Hunter"
-            />
-          </div>
-
-          {!editingQuest && (
-            <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-giver">Giver NPC</Label>
-                <Select
-                  value={form.giverNpcCode}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      giverNpcCode: value as (typeof GM_NPC_CODES)[number],
-                    }))
-                  }
-                >
-                  <SelectTrigger id="gm-quest-giver" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GM_NPC_CODES.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {GM_NPC_LABELS[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-quest-title"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Quest Title
+                  </Label>
+                  <Input
+                    id="gm-quest-title"
+                    value={form.title}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, title: e.target.value }))
+                    }
+                    placeholder="Southern Woods Patrol"
+                    required
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-turnin">Turn-in NPC</Label>
-                <Select
-                  value={form.turnInNpcCode}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      turnInNpcCode: value as (typeof GM_NPC_CODES)[number],
-                    }))
-                  }
+                <Label
+                  htmlFor="gm-quest-summary"
+                  className={GM_PARCHMENT_LABEL_CLASS}
                 >
-                  <SelectTrigger id="gm-quest-turnin" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GM_NPC_CODES.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {GM_NPC_LABELS[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-objective">Objective Type</Label>
-                <Select
-                  value={form.objectiveType}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      objectiveType:
-                        value as (typeof GM_QUEST_OBJECTIVE_TYPES)[number],
-                    }))
-                  }
-                >
-                  <SelectTrigger id="gm-quest-objective" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GM_QUEST_OBJECTIVE_TYPES.map((objType) => (
-                      <SelectItem key={objType} value={objType}>
-                        {objType}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="gm-quest-map">Target Region</Label>
-                <Select
-                  value={form.targetMap}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      targetMap: value as (typeof VALID_MAP_IDS)[number],
-                    }))
-                  }
-                >
-                  <SelectTrigger id="gm-quest-map" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {VALID_MAP_IDS.map((mapId) => (
-                      <SelectItem key={mapId} value={mapId}>
-                        {formatMapDisplayName(mapId)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="gm-quest-target-slug">
-                  Target Slug (monster / item)
+                  Short Summary
                 </Label>
                 <Input
-                  id="gm-quest-target-slug"
-                  value={form.targetSlug}
+                  id="gm-quest-summary"
+                  value={form.summary}
                   onChange={(e) =>
-                    setForm((prev) => ({ ...prev, targetSlug: e.target.value }))
+                    setForm((prev) => ({ ...prev, summary: e.target.value }))
                   }
-                  placeholder="spider, snake, green-slime, forest-herb..."
+                  required
+                  className={GM_PARCHMENT_INPUT_CLASS}
                 />
               </div>
-            </div>
-          )}
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving..."
-                : editingQuest
-                  ? "Save Changes"
-                  : "Create Side Quest"}
-            </Button>
-          </DialogFooter>
-        </form>
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="gm-quest-description"
+                  className={GM_PARCHMENT_LABEL_CLASS}
+                >
+                  Detailed Description
+                </Label>
+                <Textarea
+                  id="gm-quest-description"
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                    }))
+                  }
+                  required
+                  className={GM_PARCHMENT_TEXTAREA_CLASS}
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-quest-min-level"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Required Level
+                  </Label>
+                  <Input
+                    id="gm-quest-min-level"
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={form.minLevel}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, minLevel: e.target.value }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-quest-target-count"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Target Count
+                  </Label>
+                  <Input
+                    id="gm-quest-target-count"
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={form.targetCount}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        targetCount: e.target.value,
+                      }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-quest-coin"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Reward Coin
+                  </Label>
+                  <Input
+                    id="gm-quest-coin"
+                    type="number"
+                    min={0}
+                    value={form.rewardCoin}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        rewardCoin: e.target.value,
+                      }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="gm-quest-exp"
+                    className={GM_PARCHMENT_LABEL_CLASS}
+                  >
+                    Reward EXP
+                  </Label>
+                  <Input
+                    id="gm-quest-exp"
+                    type="number"
+                    min={0}
+                    value={form.rewardExp}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        rewardExp: e.target.value,
+                      }))
+                    }
+                    className={GM_PARCHMENT_INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="gm-quest-reward-title"
+                  className={GM_PARCHMENT_LABEL_CLASS}
+                >
+                  Reward Title (optional)
+                </Label>
+                <Input
+                  id="gm-quest-reward-title"
+                  value={form.rewardTitle}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      rewardTitle: e.target.value,
+                    }))
+                  }
+                  placeholder="e.g. Nightwood Hunter"
+                  className={GM_PARCHMENT_INPUT_CLASS}
+                />
+              </div>
+
+              {!editingQuest && (
+                <div
+                  className={cn(
+                    GM_PARCHMENT_INSET_CLASS,
+                    "grid gap-3 p-3 sm:grid-cols-2",
+                  )}
+                >
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="gm-quest-giver"
+                      className={GM_PARCHMENT_LABEL_CLASS}
+                    >
+                      Giver NPC
+                    </Label>
+                    <Select
+                      value={form.giverNpcCode}
+                      onValueChange={(value) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          giverNpcCode: value as (typeof GM_NPC_CODES)[number],
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        id="gm-quest-giver"
+                        className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        className={GM_PARCHMENT_SELECT_CONTENT_CLASS}
+                      >
+                        {GM_NPC_CODES.map((code) => (
+                          <SelectItem
+                            key={code}
+                            value={code}
+                            className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                          >
+                            {GM_NPC_LABELS[code]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="gm-quest-turnin"
+                      className={GM_PARCHMENT_LABEL_CLASS}
+                    >
+                      Turn-in NPC
+                    </Label>
+                    <Select
+                      value={form.turnInNpcCode}
+                      onValueChange={(value) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          turnInNpcCode: value as (typeof GM_NPC_CODES)[number],
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        id="gm-quest-turnin"
+                        className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        className={GM_PARCHMENT_SELECT_CONTENT_CLASS}
+                      >
+                        {GM_NPC_CODES.map((code) => (
+                          <SelectItem
+                            key={code}
+                            value={code}
+                            className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                          >
+                            {GM_NPC_LABELS[code]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="gm-quest-objective"
+                      className={GM_PARCHMENT_LABEL_CLASS}
+                    >
+                      Objective Type
+                    </Label>
+                    <Select
+                      value={form.objectiveType}
+                      onValueChange={(value) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          objectiveType:
+                            value as (typeof GM_QUEST_OBJECTIVE_TYPES)[number],
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        id="gm-quest-objective"
+                        className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        className={GM_PARCHMENT_SELECT_CONTENT_CLASS}
+                      >
+                        {GM_QUEST_OBJECTIVE_TYPES.map((objType) => (
+                          <SelectItem
+                            key={objType}
+                            value={objType}
+                            className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                          >
+                            {objType}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="gm-quest-map"
+                      className={GM_PARCHMENT_LABEL_CLASS}
+                    >
+                      Target Region
+                    </Label>
+                    <Select
+                      value={form.targetMap}
+                      onValueChange={(value) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          targetMap: value as (typeof VALID_MAP_IDS)[number],
+                        }))
+                      }
+                    >
+                      <SelectTrigger
+                        id="gm-quest-map"
+                        className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        className={GM_PARCHMENT_SELECT_CONTENT_CLASS}
+                      >
+                        {VALID_MAP_IDS.map((mapId) => (
+                          <SelectItem
+                            key={mapId}
+                            value={mapId}
+                            className={GM_PARCHMENT_SELECT_ITEM_CLASS}
+                          >
+                            {formatMapDisplayName(mapId)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label
+                      htmlFor="gm-quest-target-slug"
+                      className={GM_PARCHMENT_LABEL_CLASS}
+                    >
+                      Target Slug (monster / item)
+                    </Label>
+                    <Input
+                      id="gm-quest-target-slug"
+                      value={form.targetSlug}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          targetSlug: e.target.value,
+                        }))
+                      }
+                      placeholder="spider, snake, green-slime, forest-herb..."
+                      className={GM_PARCHMENT_INPUT_CLASS}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 border-t-2 border-[#8a6030]/35 pt-3">
+                <GmActionButton
+                  type="button"
+                  variant="red"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </GmActionButton>
+                <GmActionButton
+                  type="submit"
+                  variant="blue"
+                  size="sm"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? "Saving..."
+                    : editingQuest
+                      ? "Save Changes"
+                      : "Create Side Quest"}
+                </GmActionButton>
+              </div>
+            </form>
+          </div>
+        </GamePanel>
       </DialogContent>
     </Dialog>
   );
@@ -549,7 +712,9 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
 
     if (
       typeof window !== "undefined" &&
-      !window.confirm(`Confirm deleting side quest ${quest.code} — "${quest.title}"?`)
+      !window.confirm(
+        `Confirm deleting side quest ${quest.code} — "${quest.title}"?`,
+      )
     ) {
       return;
     }
@@ -572,51 +737,54 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
   const hasFilters = q.trim().length > 0 || type !== "ALL";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {feedback && (
-        <div
-          role={feedback.kind === "error" ? "alert" : "status"}
-          className={
-            feedback.kind === "error"
-              ? "rounded-xl border border-destructive/40 bg-destructive/15 px-4 py-3 text-sm text-destructive"
-              : "rounded-xl border border-bloomus/40 bg-bloomus/15 px-4 py-3 text-sm text-bloomus"
-          }
-        >
-          {feedback.text}
-        </div>
+        <GmFeedbackBanner kind={feedback.kind} text={feedback.text} />
       )}
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-1">
+      <GamePanel
+        variant="wood-table"
+        scale="sm"
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+        style={{
+          borderImageWidth: "12px 12px 15px 12px",
+          borderWidth: "12px 12px 15px 12px",
+        }}
+      >
+        <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-xs text-muted-foreground">
+            <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
               Showing {quests.length} quests
             </p>
 
-            <Button
+            <GmActionButton
               type="button"
+              variant="blue"
+              size="sm"
+              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
               onClick={() => {
                 setEditingQuest(null);
                 setDialogOpen(true);
               }}
             >
-              <PlusIcon aria-hidden="true" />
-              <span>Create Side Quest (SIDE)</span>
-            </Button>
+              Create Side Quest (SIDE)
+            </GmActionButton>
           </div>
 
           <form
             action="/gm/quests"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
+            className="grid gap-3 md:grid-cols-[1fr_210px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quests-search">Search quests</Label>
+              <Label htmlFor="gm-quests-search" className={GM_WOOD_LABEL_CLASS}>
+                Search quests
+              </Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
                 />
                 <Input
                   id="gm-quests-search"
@@ -626,13 +794,15 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="MQ/SQ code, title, or description..."
-                  className="pl-9"
+                  className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quests-type">Quest Type</Label>
+              <Label htmlFor="gm-quests-type" className={GM_WOOD_LABEL_CLASS}>
+                Quest Type
+              </Label>
               <Select
                 value={type}
                 onValueChange={(nextType) =>
@@ -644,116 +814,154 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   )
                 }
               >
-                <SelectTrigger id="gm-quests-type" className="w-full">
+                <SelectTrigger
+                  id="gm-quests-type"
+                  className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All (Main &amp; Side)</SelectItem>
-                  <SelectItem value="MAIN">Main Story (MAIN)</SelectItem>
-                  <SelectItem value="SIDE">Side Quest (SIDE)</SelectItem>
+                <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
+                  <SelectItem
+                    value="ALL"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    All (Main &amp; Side)
+                  </SelectItem>
+                  <SelectItem
+                    value="MAIN"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    Main Story (MAIN)
+                  </SelectItem>
+                  <SelectItem
+                    value="SIDE"
+                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                  >
+                    Side Quest (SIDE)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit">Filter</Button>
+              <GmActionButton type="submit" variant="blue" size="sm">
+                Filter
+              </GmActionButton>
               {hasFilters && (
-                <Button asChild variant="outline">
+                <GmActionButton asChild variant="red" size="sm">
                   <Link href="/gm/quests">
-                    <RotateCcwIcon aria-hidden="true" />
+                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
                   </Link>
-                </Button>
+                </GmActionButton>
               )}
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </GamePanel>
 
       {quests.length === 0 ? (
-        <Card className="border-dashed bg-card/60">
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+        <GamePanel
+          variant="special-paper"
+          scale="sm"
+          style={{
+            borderImageWidth: "14px 16px 14px 16px",
+            borderWidth: "14px 16px 14px 16px",
+          }}
+        >
+          <p className="py-10 text-center text-sm text-[#e6dec9]">
             No quests match the current filter.
-          </CardContent>
-        </Card>
+          </p>
+        </GamePanel>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {quests.map((quest) => (
-            <Card key={quest.id} className="flex flex-col justify-between">
-              <CardHeader className="gap-2">
+            <GamePanel
+              key={quest.id}
+              variant="special-paper"
+              scale="sm"
+              className="flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
+              style={{
+                borderImageWidth: "14px 16px 14px 16px",
+                borderWidth: "14px 16px 14px 16px",
+              }}
+            >
+              <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant={quest.type === "MAIN" ? "flamus" : "aquamus"}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <GmTag
+                      tone={quest.type === "MAIN" ? "gold" : "blue"}
                       className="font-mono"
                     >
                       {quest.code}
-                    </Badge>
-                    <Badge variant="outline">
+                    </GmTag>
+                    <GmTag tone="neutral">
                       {quest.type === "MAIN" ? "Main Quest" : "Side Quest"}
-                    </Badge>
-                    <Badge variant="secondary" className="font-mono">
+                    </GmTag>
+                    <GmTag tone="neutral" className="font-mono">
                       Lv.{quest.minLevel}+
-                    </Badge>
+                    </GmTag>
                   </div>
 
                   {quest.type === "MAIN" && (
-                    <Badge variant="phantomite" className="gap-1 text-[11px]">
+                    <GmTag tone="purple">
                       <LockIcon aria-hidden="true" className="size-3" />
                       Storyline
-                    </Badge>
+                    </GmTag>
                   )}
                 </div>
 
-                <CardTitle className="text-base">{quest.title}</CardTitle>
-                <CardDescription className="text-foreground/90">
+                <h3 className="ts-text-shadow text-base font-bold text-[#fff8ea]">
+                  {quest.title}
+                </h3>
+                <p className="text-sm font-medium text-[#f2e8d1]">
                   {quest.summary}
-                </CardDescription>
-                <p className="text-xs leading-relaxed text-muted-foreground">
+                </p>
+                <p className="text-xs leading-relaxed text-[#dfd6be]">
                   {quest.description}
                 </p>
-              </CardHeader>
+              </div>
 
-              <CardContent className="space-y-4 border-t border-border/70 pt-4">
+              <div className="space-y-3 border-t border-[#d6b36a]/30 pt-3">
                 <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-                    <dt className="text-muted-foreground">Objective</dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-foreground">
+                  <div className={cn(GM_SLATE_INSET_CLASS, "px-2.5 py-2")}>
+                    <dt className="text-[#dfd5bc]">Objective</dt>
+                    <dd className="mt-0.5 font-mono font-semibold text-[#fff8ea]">
                       {quest.objectiveType} ×{quest.targetCount}
                     </dd>
                   </div>
 
-                  <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-                    <dt className="flex items-center gap-1 text-muted-foreground">
+                  <div className={cn(GM_SLATE_INSET_CLASS, "px-2.5 py-2")}>
+                    <dt className="flex items-center gap-1 text-[#dfd5bc]">
                       <CoinsIcon
                         aria-hidden="true"
-                        className="size-3 text-primary"
+                        className="size-3 text-[#f5cc66]"
                       />
                       <span>Reward Coin</span>
                     </dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-primary">
+                    <dd className="mt-0.5 font-mono font-semibold text-[#ffe399]">
                       +{quest.rewardCoin}
                     </dd>
                   </div>
 
-                  <div className="rounded-lg border border-border/80 bg-muted/40 px-2.5 py-2">
-                    <dt className="flex items-center gap-1 text-muted-foreground">
+                  <div className={cn(GM_SLATE_INSET_CLASS, "px-2.5 py-2")}>
+                    <dt className="flex items-center gap-1 text-[#dfd5bc]">
                       <SparklesIcon
                         aria-hidden="true"
-                        className="size-3 text-bloomus"
+                        className="size-3 text-[#7de696]"
                       />
                       <span>Reward EXP</span>
                     </dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-bloomus">
+                    <dd className="mt-0.5 font-mono font-semibold text-[#9af2ae]">
                       +{quest.rewardExp}
                     </dd>
                   </div>
                 </dl>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#dfd5bc]">
                   <span>
                     NPC:{" "}
-                    <strong className="text-foreground">
+                    <strong className="text-[#fff8ea]">
                       {GM_NPC_LABELS[
                         quest.giverNpcCode as keyof typeof GM_NPC_LABELS
                       ] ?? quest.giverNpcCode}
@@ -761,36 +969,40 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                     {quest.rewardTitle ? ` · Title: "${quest.rewardTitle}"` : ""}
                   </span>
 
-                  <div className="flex items-center gap-2">
-                    <Button
+                  <div className="flex items-center gap-1.5">
+                    <GmActionButton
                       type="button"
-                      variant="outline"
-                      size="sm"
+                      variant="blue"
+                      size="xs"
+                      icon={
+                        <PencilIcon aria-hidden="true" className="size-3" />
+                      }
                       onClick={() => {
                         setEditingQuest(quest);
                         setDialogOpen(true);
                       }}
                     >
-                      <PencilIcon aria-hidden="true" />
-                      <span>Edit</span>
-                    </Button>
+                      Edit
+                    </GmActionButton>
 
                     {quest.type === "SIDE" && (
-                      <Button
+                      <GmActionButton
                         type="button"
-                        variant="destructive"
-                        size="sm"
+                        variant="red"
+                        size="xs"
                         disabled={deletingId === quest.id}
+                        icon={
+                          <Trash2Icon aria-hidden="true" className="size-3" />
+                        }
                         onClick={() => handleDeleteSideQuest(quest)}
                       >
-                        <Trash2Icon aria-hidden="true" />
-                        <span>Delete</span>
-                      </Button>
+                        Delete
+                      </GmActionButton>
                     )}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </GamePanel>
           ))}
         </div>
       )}

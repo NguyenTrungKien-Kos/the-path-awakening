@@ -170,6 +170,11 @@ describe("GmCutsceneManager", () => {
     const editButtons = screen.getAllByRole("button", { name: /^Edit$/i });
     await user.click(editButtons[0]!);
 
+    const dialogPanel = document.querySelector(
+      "[data-slot='dialog-content'] [data-slot='game-panel']",
+    );
+    expect(dialogPanel).toHaveAttribute("data-variant", "banner");
+
     const fileInput = document.getElementById(
       "gm-slide-image-file",
     ) as HTMLInputElement | null;

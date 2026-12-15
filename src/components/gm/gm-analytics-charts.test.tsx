@@ -62,6 +62,12 @@ describe("GmAnalyticsCharts", () => {
     expect(screen.getByText("Deleted Saves: 3")).toBeInTheDocument();
     expect(screen.getByText("MQ7")).toBeInTheDocument();
     expect(screen.getByText("Lv.20+")).toBeInTheDocument();
+
+    const panels = document.querySelectorAll("[data-slot='game-panel']");
+    expect(panels).toHaveLength(3);
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute("data-variant", "special-paper");
+    }
   });
 
   it("handles empty datasets cleanly without NaN percentages", () => {

@@ -11,6 +11,7 @@ import {
   SkullIcon,
   UsersIcon,
 } from "lucide-react";
+import { GmActionButton } from "@/components/gm/gm-ui";
 import { cn } from "@/lib/utils";
 
 const GM_NAV_ITEMS = [
@@ -42,26 +43,40 @@ export function GmNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Game Master navigation" className="flex flex-wrap gap-2">
+    <nav aria-label="Game Master navigation" className="flex flex-wrap gap-1.5">
       {GM_NAV_ITEMS.map((item) => {
         const isActive = item.exact
           ? pathname === item.href
           : pathname.startsWith(item.href);
         const Icon = item.icon;
 
+        if (isActive) {
+          return (
+            <GmActionButton
+              key={item.href}
+              asChild
+              variant="blue"
+              size="xs"
+              pressed
+              className="ring-1 ring-[#ffe299]/80"
+            >
+              <Link href={item.href} aria-current="page">
+                <Icon aria-hidden="true" className="size-3.5" />
+                <span>{item.label}</span>
+              </Link>
+            </GmActionButton>
+          );
+        }
+
         return (
           <Link
             key={item.href}
             href={item.href}
-            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              isActive
-                ? "border-primary/60 bg-primary/15 text-primary"
-                : "border-border bg-card/70 text-muted-foreground hover:border-primary/35 hover:text-foreground",
+              "ts-cursor-pointer ts-text-shadow inline-flex min-h-7 items-center gap-1.5 rounded-md border-2 border-[#d4aa5d]/45 bg-[#26170f]/82 px-2.5 py-1 text-xs font-semibold text-[#f3e4c5] transition-colors hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
             )}
           >
-            <Icon aria-hidden="true" className="size-4" />
+            <Icon aria-hidden="true" className="size-3.5 text-[#f0d28b]" />
             <span>{item.label}</span>
           </Link>
         );

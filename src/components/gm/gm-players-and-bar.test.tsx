@@ -85,6 +85,12 @@ describe("DeletedSaveModal and GmIngameBar", () => {
     expect(screen.getByText("Equipped")).toBeInTheDocument();
     expect(screen.getByText("MQ7")).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
+
+    const modalPanel = document.querySelector("[data-slot='game-panel']");
+    expect(modalPanel).toHaveAttribute("data-variant", "banner");
+    expect(
+      document.querySelector("[data-slot='game-ribbon-title']"),
+    ).not.toBeNull();
   });
 
   it("teleports between maps, boosts Lv.15/20, and links to /gm in GmIngameBar", async () => {
