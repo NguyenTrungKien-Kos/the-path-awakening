@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpenIcon, HomeIcon, ShieldIcon, SwordsIcon } from "lucide-react";
+import { GmThemeToggle } from "@/components/gm/gm-theme";
 import {
   GM_HEADER_LINK_CLASS,
   GmActionButton,
 } from "@/components/gm/gm-ui";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { SiteHeaderShell } from "@/components/layout/site-header-shell";
 import {
   GameRibbonTitle,
   TINY_SWORDS_ICONS,
@@ -46,7 +48,7 @@ async function HeaderSessionActions() {
         >
           {isGameMaster ? "Game Master" : "Player"}
         </GameRibbonTitle>
-        <span className="ts-text-shadow max-w-36 truncate text-xs font-medium text-[#f4e6c7]">
+        <span className="ts-text-shadow max-w-36 truncate text-xs font-medium text-[#f4e6c7] group-data-[gm-theme=light]/header:text-[#3a230c] group-data-[gm-theme=light]/header:ts-text-shadow-light">
           {session.user.name || session.user.email}
         </span>
       </div>
@@ -75,23 +77,23 @@ async function HeaderSessionActions() {
 function HeaderSessionFallback() {
   return (
     <div className="flex items-center gap-2" aria-hidden="true">
-      <div className="h-9 w-24 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80" />
-      <div className="h-9 w-24 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80" />
+      <div className="h-9 w-24 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80 group-data-[gm-theme=light]/header:border-[#8b5e2b]/50 group-data-[gm-theme=light]/header:bg-[#e4cea1]/80" />
+      <div className="h-9 w-24 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80 group-data-[gm-theme=light]/header:border-[#8b5e2b]/50 group-data-[gm-theme=light]/header:bg-[#e4cea1]/80" />
     </div>
   );
 }
 
-/** Shared Tiny Swords timber-and-gold top navigation bar for public and authenticated pages. */
+/** Shared Tiny Swords top navigation bar; adapts to Light/Dark when mounted inside `/gm`. */
 export function SiteHeader() {
   return (
-    <header className="ts-cursor-default z-40 shrink-0 border-b-[3px] border-[#120b06] bg-[linear-gradient(180deg,#523626_0%,#332218_58%,#251810_100%)] shadow-[inset_0_1px_0_rgba(249,226,175,0.35),inset_0_-2px_0_rgba(143,98,55,0.5),0_8px_24px_rgba(0,0,0,0.72)]">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+    <SiteHeaderShell>
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <div className="flex items-center gap-4">
           <Link
             href="/"
-            className="ts-cursor-pointer ts-text-shadow flex items-center gap-2.5 rounded-md font-bold tracking-wide text-[#fff8ea] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
+            className="ts-cursor-pointer ts-text-shadow flex items-center gap-2.5 rounded-md font-bold tracking-wide text-[#fff8ea] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:ts-text-shadow-light group-data-[gm-theme=light]/header:hover:text-[#7c4c12]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[#d4a64c]/85 bg-[#1f140c] shadow-[inset_0_1px_0_rgba(255,248,234,0.22),0_2px_0_#0f0905]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[#d4a64c]/85 bg-[#1f140c] shadow-[inset_0_1px_0_rgba(255,248,234,0.22),0_2px_0_#0f0905] group-data-[gm-theme=light]/header:border-[#8b5e2b] group-data-[gm-theme=light]/header:bg-[#fff8e6] group-data-[gm-theme=light]/header:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_0_#8b5e2b]">
               <span
                 aria-hidden="true"
                 className="ts-pixelated inline-block size-5 bg-contain bg-center bg-no-repeat"
@@ -106,23 +108,30 @@ export function SiteHeader() {
             className="hidden items-center gap-2 sm:flex"
           >
             <Link href="/" className={GM_HEADER_LINK_CLASS}>
-              <HomeIcon aria-hidden="true" className="size-3.5 text-[#f0d28b]" />
+              <HomeIcon
+                aria-hidden="true"
+                className="size-3.5 text-[#f0d28b] group-data-[gm-theme=light]/header:text-[#7a4f1d]"
+              />
               <span>Home</span>
             </Link>
             <Link href="/codex" className={GM_HEADER_LINK_CLASS}>
               <BookOpenIcon
                 aria-hidden="true"
-                className="size-3.5 text-[#f0d28b]"
+                className="size-3.5 text-[#f0d28b] group-data-[gm-theme=light]/header:text-[#7a4f1d]"
               />
               <span>Codex</span>
             </Link>
           </nav>
         </div>
 
-        <Suspense fallback={<HeaderSessionFallback />}>
-          <HeaderSessionActions />
-        </Suspense>
+        <div className="flex flex-wrap items-center gap-2">
+          <GmThemeToggle />
+
+          <Suspense fallback={<HeaderSessionFallback />}>
+            <HeaderSessionActions />
+          </Suspense>
+        </div>
       </div>
-    </header>
+    </SiteHeaderShell>
   );
 }

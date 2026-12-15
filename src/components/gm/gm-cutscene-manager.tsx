@@ -21,7 +21,10 @@ import {
   updateGmCutsceneSlideAction,
 } from "@/app/actions/gm-cutscene-actions";
 import { CutsceneArtwork } from "@/components/game/cutscene-artwork";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
+  getGmThemeClasses,
+  GM_BANNER_MODAL_STYLE,
   GM_DIALOG_CONTENT_CLASS,
   GM_MODAL_ERROR_CLASS,
   GM_PARCHMENT_INPUT_CLASS,
@@ -236,10 +239,7 @@ function SlideEditorDialog({
           variant="banner"
           scale="sm"
           className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
-          style={{
-            borderImageWidth: "18px 22px 26px 24px",
-            borderWidth: "18px 22px 26px 24px",
-          }}
+          style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
             <GmModalHeader
@@ -501,6 +501,8 @@ function SlideEditorDialog({
 
 export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
   const router = useRouter();
+  const { isLight } = useGmTheme();
+  const t = getGmThemeClasses(isLight);
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingSlide, setEditingSlide] = React.useState<CutsceneSlide | null>(
     null,
@@ -599,16 +601,13 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
 
       {/* Top Toolbar */}
       <GamePanel
-        variant="wood-table"
+        variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "12px 12px 15px 12px",
-          borderWidth: "12px 12px 15px 12px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.toolbarStyle}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-          <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
+          <p className={t.metaMonoClass}>
             Total {slides.length} slide{slides.length === 1 ? "" : "s"} in
             playback order
           </p>
@@ -651,17 +650,19 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
           return (
             <GamePanel
               key={slide.id}
-              variant="special-paper"
+              variant={t.surfaceVariant}
               scale="sm"
-              className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-              style={{
-                borderImageWidth: "14px 16px 14px 16px",
-                borderWidth: "14px 16px 14px 16px",
-              }}
+              className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+              style={t.surfaceStyle}
             >
               <div className="grid gap-4 md:grid-cols-[260px_1fr]">
                 {/* Thumbnail Preview */}
-                <div className="aspect-video w-full overflow-hidden rounded-md border-2 border-[#d6b36a]/55 bg-[#070810] shadow-inner md:h-full">
+                <div
+                  className={cn(
+                    "aspect-video w-full overflow-hidden rounded-md border-2 bg-[#070810] shadow-inner md:h-full",
+                    isLight ? "border-[#8a6030]/75" : "border-[#d6b36a]/55",
+                  )}
+                >
                   <CutsceneArtwork slide={slide} />
                 </div>
 
@@ -680,16 +681,21 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                     </div>
                     <h3
                       data-slot="card-title"
-                      className="ts-text-shadow text-lg font-bold text-[#fff8ea]"
+                      className={cn("text-lg font-bold", t.headingTextClass)}
                     >
                       {slide.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-[#ece2cc]">
+                    <p className={cn("text-sm leading-relaxed", t.bodyTextClass)}>
                       {slide.narration}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#d6b36a]/30 pt-3">
+                  <div
+                    className={cn(
+                      "flex flex-wrap items-center justify-between gap-2 border-t pt-3",
+                      t.dividerClass,
+                    )}
+                  >
                     <div className="flex items-center gap-1.5">
                       <GmActionButton
                         type="button"

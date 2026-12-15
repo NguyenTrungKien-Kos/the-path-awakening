@@ -16,18 +16,15 @@ import {
 } from "lucide-react";
 import { updateGmMonsterAction } from "@/app/actions/gm-monster-actions";
 import type { MonsterCategory } from "@/generated/prisma/enums";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
+  getGmThemeClasses,
+  GM_BANNER_MODAL_STYLE,
   GM_DIALOG_CONTENT_CLASS,
   GM_MODAL_ERROR_CLASS,
   GM_PARCHMENT_INPUT_CLASS,
   GM_PARCHMENT_LABEL_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
-  GM_SLATE_INSET_CLASS,
-  GM_WOOD_INPUT_CLASS,
-  GM_WOOD_LABEL_CLASS,
-  GM_WOOD_SELECT_CONTENT_CLASS,
-  GM_WOOD_SELECT_ITEM_CLASS,
-  GM_WOOD_SELECT_TRIGGER_CLASS,
   GmActionButton,
   GmFeedbackBanner,
   GmModalHeader,
@@ -149,10 +146,7 @@ function MonsterEditorDialog({
           variant="banner"
           scale="sm"
           className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
-          style={{
-            borderImageWidth: "18px 22px 26px 24px",
-            borderWidth: "18px 22px 26px 24px",
-          }}
+          style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
             <GmModalHeader
@@ -347,6 +341,8 @@ export function GmMonstersManager({
   category,
 }: GmMonstersManagerProps) {
   const router = useRouter();
+  const { isLight } = useGmTheme();
+  const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
   if (q !== prevQ) {
@@ -381,13 +377,10 @@ export function GmMonstersManager({
       )}
 
       <GamePanel
-        variant="wood-table"
+        variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "12px 12px 15px 12px",
-          borderWidth: "12px 12px 15px 12px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.toolbarStyle}
       >
         <form
           action="/gm/monsters"
@@ -396,13 +389,16 @@ export function GmMonstersManager({
           className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
         >
           <div className="space-y-1.5">
-            <Label htmlFor="gm-monsters-search" className={GM_WOOD_LABEL_CLASS}>
+            <Label htmlFor="gm-monsters-search" className={t.labelClass}>
               Search Monster / Boss
             </Label>
             <div className="relative">
               <SearchIcon
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
+                className={cn(
+                  "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                  t.searchIconClass,
+                )}
               />
               <Input
                 id="gm-monsters-search"
@@ -412,16 +408,13 @@ export function GmMonstersManager({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Monster name, Boss, or Lore..."
-                className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
+                className={cn(t.inputClass, "pl-9")}
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label
-              htmlFor="gm-monsters-category"
-              className={GM_WOOD_LABEL_CLASS}
-            >
+            <Label htmlFor="gm-monsters-category" className={t.labelClass}>
               Category
             </Label>
             <Select
@@ -437,19 +430,19 @@ export function GmMonstersManager({
             >
               <SelectTrigger
                 id="gm-monsters-category"
-                className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                className={t.selectTriggerClass}
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
-                <SelectItem value="ALL" className={GM_WOOD_SELECT_ITEM_CLASS}>
+              <SelectContent className={t.selectContentClass}>
+                <SelectItem value="ALL" className={t.selectItemClass}>
                   All Categories
                 </SelectItem>
                 {MONSTER_CATEGORIES.map((cat) => (
                   <SelectItem
                     key={cat}
                     value={cat}
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
+                    className={t.selectItemClass}
                   >
                     {MONSTER_CATEGORY_LABELS[cat]}
                   </SelectItem>
@@ -475,15 +468,8 @@ export function GmMonstersManager({
       </GamePanel>
 
       {monsters.length === 0 ? (
-        <GamePanel
-          variant="special-paper"
-          scale="sm"
-          style={{
-            borderImageWidth: "14px 16px 14px 16px",
-            borderWidth: "14px 16px 14px 16px",
-          }}
-        >
-          <p className="py-10 text-center text-sm text-[#e6dec9]">
+        <GamePanel variant={t.surfaceVariant} scale="sm" style={t.surfaceStyle}>
+          <p className={cn("py-10 text-center text-sm", t.mutedTextClass)}>
             No creatures match the current filter.
           </p>
         </GamePanel>
@@ -497,21 +483,21 @@ export function GmMonstersManager({
             return (
               <GamePanel
                 key={monster.id}
-                variant="special-paper"
+                variant={t.surfaceVariant}
                 scale="sm"
                 className={cn(
-                  "flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]",
-                  monster.isBoss && "ring-2 ring-[#e27a7a]/70",
+                  "flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]",
+                  monster.isBoss &&
+                    (isLight
+                      ? "ring-2 ring-[#9e2c2c]/65"
+                      : "ring-2 ring-[#e27a7a]/70"),
                 )}
-                style={{
-                  borderImageWidth: "14px 16px 14px 16px",
-                  borderWidth: "14px 16px 14px 16px",
-                }}
+                style={t.surfaceStyle}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start gap-3">
                     <GameSlotFrame
-                      variant="wood-table"
+                      variant={t.slotVariant}
                       size="md"
                       className="size-16"
                     >
@@ -527,7 +513,12 @@ export function GmMonstersManager({
 
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="ts-text-shadow text-base font-bold text-[#fff8ea]">
+                        <h3
+                          className={cn(
+                            "text-base font-bold",
+                            t.headingTextClass,
+                          )}
+                        >
                           {monster.name}
                         </h3>
                         {monster.isBoss && <GmTag tone="red">BOSS</GmTag>}
@@ -540,10 +531,18 @@ export function GmMonstersManager({
                         <GmTag tone="gold" className="font-mono">
                           Lv.{monster.level}
                         </GmTag>
-                        <span className="inline-flex items-center gap-1 text-[#dfd5bc]">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1",
+                            t.mutedTextClass,
+                          )}
+                        >
                           <MapPinIcon
                             aria-hidden="true"
-                            className="size-3.5 text-[#f5cc66]"
+                            className={cn(
+                              "size-3.5",
+                              isLight ? "text-[#8a4f0a]" : "text-[#f5cc66]",
+                            )}
                           />
                           {formatMapDisplayName(monster.habitatMap)}
                         </span>
@@ -551,73 +550,125 @@ export function GmMonstersManager({
                     </div>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-[#ece2cc]">
+                  <p className={cn("text-xs leading-relaxed", t.bodyTextClass)}>
                     {monster.lore}
                   </p>
                 </div>
 
-                <div className="space-y-3 border-t border-[#d6b36a]/30 pt-3">
+                <div className={cn("space-y-3 border-t pt-3", t.dividerClass)}>
                   <dl className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">
-                    <div className={cn(GM_SLATE_INSET_CLASS, "px-2 py-1.5")}>
-                      <dt className="flex items-center gap-1 text-[#dfd5bc]">
+                    <div className={cn(t.insetClass, "px-2 py-1.5")}>
+                      <dt
+                        className={cn(
+                          "flex items-center gap-1",
+                          t.mutedTextClass,
+                        )}
+                      >
                         <HeartIcon
                           aria-hidden="true"
-                          className="size-3 text-[#ff9494]"
+                          className={cn(
+                            "size-3",
+                            isLight ? "text-[#962a2a]" : "text-[#ff9494]",
+                          )}
                         />
                         <span>HP</span>
                       </dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-[#fff8ea]">
+                      <dd
+                        className={cn(
+                          "mt-0.5 font-mono font-semibold",
+                          isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                        )}
+                      >
                         {monster.maxHp}
                       </dd>
                     </div>
 
-                    <div className={cn(GM_SLATE_INSET_CLASS, "px-2 py-1.5")}>
-                      <dt className="flex items-center gap-1 text-[#dfd5bc]">
+                    <div className={cn(t.insetClass, "px-2 py-1.5")}>
+                      <dt
+                        className={cn(
+                          "flex items-center gap-1",
+                          t.mutedTextClass,
+                        )}
+                      >
                         <SwordIcon
                           aria-hidden="true"
-                          className="size-3 text-[#ff9f70]"
+                          className={cn(
+                            "size-3",
+                            isLight ? "text-[#b5481a]" : "text-[#ff9f70]",
+                          )}
                         />
                         <span>ATK</span>
                       </dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-[#fff8ea]">
+                      <dd
+                        className={cn(
+                          "mt-0.5 font-mono font-semibold",
+                          isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                        )}
+                      >
                         {monster.atk}
                       </dd>
                     </div>
 
-                    <div className={cn(GM_SLATE_INSET_CLASS, "px-2 py-1.5")}>
-                      <dt className="flex items-center gap-1 text-[#dfd5bc]">
+                    <div className={cn(t.insetClass, "px-2 py-1.5")}>
+                      <dt
+                        className={cn(
+                          "flex items-center gap-1",
+                          t.mutedTextClass,
+                        )}
+                      >
                         <ShieldIcon
                           aria-hidden="true"
-                          className="size-3 text-[#7bd3f6]"
+                          className={cn(
+                            "size-3",
+                            isLight ? "text-[#1f5d8c]" : "text-[#7bd3f6]",
+                          )}
                         />
                         <span>DEF</span>
                       </dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-[#fff8ea]">
+                      <dd
+                        className={cn(
+                          "mt-0.5 font-mono font-semibold",
+                          isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                        )}
+                      >
                         {monster.def}
                       </dd>
                     </div>
 
-                    <div className={cn(GM_SLATE_INSET_CLASS, "px-2 py-1.5")}>
-                      <dt className="text-[#dfd5bc]">EXP</dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-[#9af2ae]">
+                    <div className={cn(t.insetClass, "px-2 py-1.5")}>
+                      <dt className={t.mutedTextClass}>EXP</dt>
+                      <dd
+                        className={cn(
+                          "mt-0.5 font-mono font-semibold",
+                          isLight ? "text-[#1e6b3f]" : "text-[#9af2ae]",
+                        )}
+                      >
                         +{monster.expReward}
                       </dd>
                     </div>
 
                     <div
                       className={cn(
-                        GM_SLATE_INSET_CLASS,
+                        t.insetClass,
                         "col-span-2 px-2 py-1.5 sm:col-span-1",
                       )}
                     >
-                      <dt className="flex items-center gap-1 text-[#dfd5bc]">
+                      <dt
+                        className={cn(
+                          "flex items-center gap-1",
+                          t.mutedTextClass,
+                        )}
+                      >
                         <CoinsIcon
                           aria-hidden="true"
-                          className="size-3 text-[#f5cc66]"
+                          className={cn(
+                            "size-3",
+                            isLight ? "text-[#8a4f0a]" : "text-[#f5cc66]",
+                          )}
                         />
                         <span>Coin</span>
                       </dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-[#ffe399]">
+                      <dd className={cn("mt-0.5 font-mono", t.accentTextClass)}>
                         {monster.coinMin}–{monster.coinMax}
                       </dd>
                     </div>

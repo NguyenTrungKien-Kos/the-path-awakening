@@ -18,7 +18,10 @@ import {
   updateGmItemAction,
 } from "@/app/actions/gm-item-actions";
 import type { ItemType } from "@/generated/prisma/enums";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
+  getGmThemeClasses,
+  GM_BANNER_MODAL_STYLE,
   GM_DIALOG_CONTENT_CLASS,
   GM_MODAL_ERROR_CLASS,
   GM_PARCHMENT_INPUT_CLASS,
@@ -28,14 +31,6 @@ import {
   GM_PARCHMENT_SELECT_ITEM_CLASS,
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
-  GM_TABLE_HEAD_CLASS,
-  GM_TABLE_ROW_CLASS,
-  GM_TABLE_WRAPPER_CLASS,
-  GM_WOOD_INPUT_CLASS,
-  GM_WOOD_LABEL_CLASS,
-  GM_WOOD_SELECT_CONTENT_CLASS,
-  GM_WOOD_SELECT_ITEM_CLASS,
-  GM_WOOD_SELECT_TRIGGER_CLASS,
   GmActionButton,
   GmFeedbackBanner,
   GmModalHeader,
@@ -224,10 +219,7 @@ function ItemEditorDialog({
           variant="banner"
           scale="sm"
           className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
-          style={{
-            borderImageWidth: "18px 22px 26px 24px",
-            borderWidth: "18px 22px 26px 24px",
-          }}
+          style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
             <GmModalHeader
@@ -605,6 +597,8 @@ export function GmItemsManager({
   totalCount,
 }: GmItemsManagerProps) {
   const router = useRouter();
+  const { isLight } = useGmTheme();
+  const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
   if (q !== prevQ) {
@@ -672,17 +666,14 @@ export function GmItemsManager({
 
       {/* Filter & Create bar */}
       <GamePanel
-        variant="wood-table"
+        variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "12px 12px 15px 12px",
-          borderWidth: "12px 12px 15px 12px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.toolbarStyle}
       >
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
+            <p className={t.metaMonoClass}>
               Total {totalCount} matching items (Page {page} / {totalPages})
             </p>
 
@@ -707,13 +698,16 @@ export function GmItemsManager({
             className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-search" className={GM_WOOD_LABEL_CLASS}>
+              <Label htmlFor="gm-items-search" className={t.labelClass}>
                 Search items
               </Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
+                  className={cn(
+                    "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                    t.searchIconClass,
+                  )}
                 />
                 <Input
                   id="gm-items-search"
@@ -723,13 +717,13 @@ export function GmItemsManager({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Name, slug, or Lore..."
-                  className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
+                  className={cn(t.inputClass, "pl-9")}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-type" className={GM_WOOD_LABEL_CLASS}>
+              <Label htmlFor="gm-items-type" className={t.labelClass}>
                 Item Type
               </Label>
               <Select
@@ -747,22 +741,19 @@ export function GmItemsManager({
               >
                 <SelectTrigger
                   id="gm-items-type"
-                  className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                  className={t.selectTriggerClass}
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
-                  <SelectItem
-                    value="ALL"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                <SelectContent className={t.selectContentClass}>
+                  <SelectItem value="ALL" className={t.selectItemClass}>
                     All Types
                   </SelectItem>
                   {ITEM_TYPES.map((itemType) => (
                     <SelectItem
                       key={itemType}
                       value={itemType}
-                      className={GM_WOOD_SELECT_ITEM_CLASS}
+                      className={t.selectItemClass}
                     >
                       {ITEM_TYPE_LABELS[itemType]}
                     </SelectItem>
@@ -772,7 +763,7 @@ export function GmItemsManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-items-shop" className={GM_WOOD_LABEL_CLASS}>
+              <Label htmlFor="gm-items-shop" className={t.labelClass}>
                 Shop
               </Label>
               <Select
@@ -790,27 +781,18 @@ export function GmItemsManager({
               >
                 <SelectTrigger
                   id="gm-items-shop"
-                  className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                  className={t.selectTriggerClass}
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
-                  <SelectItem
-                    value="ALL"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                <SelectContent className={t.selectContentClass}>
+                  <SelectItem value="ALL" className={t.selectItemClass}>
                     All
                   </SelectItem>
-                  <SelectItem
-                    value="SHOP"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                  <SelectItem value="SHOP" className={t.selectItemClass}>
                     In Shop
                   </SelectItem>
-                  <SelectItem
-                    value="NON_SHOP"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                  <SelectItem value="NON_SHOP" className={t.selectItemClass}>
                     Not in Shop
                   </SelectItem>
                 </SelectContent>
@@ -836,26 +818,23 @@ export function GmItemsManager({
 
       {/* Items Table */}
       <GamePanel
-        variant="special-paper"
+        variant={t.surfaceVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "14px 16px 14px 16px",
-          borderWidth: "14px 16px 14px 16px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.surfaceStyle}
       >
-        <div className={GM_TABLE_WRAPPER_CLASS}>
+        <div className={t.tableWrapperClass}>
           <Table>
             <TableHeader>
-              <TableRow className={GM_TABLE_HEAD_CLASS}>
-                <TableHead className="text-[#f9dea4]">Item</TableHead>
-                <TableHead className="text-[#f9dea4]">Type</TableHead>
-                <TableHead className="text-[#f9dea4]">
+              <TableRow className={t.tableHeadRowClass}>
+                <TableHead className={t.tableHeadCellClass}>Item</TableHead>
+                <TableHead className={t.tableHeadCellClass}>Type</TableHead>
+                <TableHead className={t.tableHeadCellClass}>
                   Price (Buy / Sell)
                 </TableHead>
-                <TableHead className="text-[#f9dea4]">Stats</TableHead>
-                <TableHead className="text-[#f9dea4]">Shop NPC</TableHead>
-                <TableHead className="text-right text-[#f9dea4]">
+                <TableHead className={t.tableHeadCellClass}>Stats</TableHead>
+                <TableHead className={t.tableHeadCellClass}>Shop NPC</TableHead>
+                <TableHead className={cn("text-right", t.tableHeadCellClass)}>
                   Actions
                 </TableHead>
               </TableRow>
@@ -864,10 +843,7 @@ export function GmItemsManager({
             <TableBody>
               {items.length === 0 ? (
                 <TableRow className="border-b-0 hover:bg-transparent">
-                  <TableCell
-                    colSpan={6}
-                    className="py-10 text-center text-sm text-[#e6dec9]"
-                  >
+                  <TableCell colSpan={6} className={t.emptyCellClass}>
                     No items match the current filter.
                   </TableCell>
                 </TableRow>
@@ -886,11 +862,11 @@ export function GmItemsManager({
                   }
 
                   return (
-                    <TableRow key={item.id} className={GM_TABLE_ROW_CLASS}>
+                    <TableRow key={item.id} className={t.tableRowClass}>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <GameSlotFrame
-                            variant="wood-table"
+                            variant={t.slotVariant}
                             size="sm"
                             className="size-11"
                           >
@@ -905,7 +881,12 @@ export function GmItemsManager({
                           </GameSlotFrame>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-semibold text-[#fff8ea]">
+                              <span
+                                className={cn(
+                                  "font-semibold",
+                                  isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                                )}
+                              >
                                 {item.name}
                               </span>
                               {item.isStoryProtected && (
@@ -921,7 +902,7 @@ export function GmItemsManager({
                                 </GmTag>
                               )}
                             </div>
-                            <p className="font-mono text-xs text-[#dfd5bc]">
+                            <p className={cn("font-mono text-xs", t.mutedTextClass)}>
                               {item.slug}
                             </p>
                           </div>
@@ -935,16 +916,16 @@ export function GmItemsManager({
                       </TableCell>
 
                       <TableCell className="font-mono text-xs">
-                        <span className="font-semibold text-[#ffe08a]">
+                        <span className={t.accentTextClass}>
                           {item.buyPrice}
                         </span>{" "}
                         /{" "}
-                        <span className="text-[#e0d6be]">
+                        <span className={t.mutedTextClass}>
                           {item.sellPrice} Coin
                         </span>
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs text-[#e3dac4]">
+                      <TableCell className={cn("font-mono text-xs", t.mutedTextClass)}>
                         {statParts.length > 0 ? statParts.join(" · ") : "—"}
                       </TableCell>
 

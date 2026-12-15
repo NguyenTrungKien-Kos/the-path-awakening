@@ -11,6 +11,7 @@ import {
   SkullIcon,
   UsersIcon,
 } from "lucide-react";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import { GmActionButton } from "@/components/gm/gm-ui";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,7 @@ const GM_NAV_ITEMS = [
 
 export function GmNav() {
   const pathname = usePathname();
+  const { isLight } = useGmTheme();
 
   return (
     <nav aria-label="Game Master navigation" className="flex flex-wrap gap-1.5">
@@ -73,10 +75,19 @@ export function GmNav() {
             key={item.href}
             href={item.href}
             className={cn(
-              "ts-cursor-pointer ts-text-shadow inline-flex min-h-7 items-center gap-1.5 rounded-md border-2 border-[#d4aa5d]/45 bg-[#26170f]/82 px-2.5 py-1 text-xs font-semibold text-[#f3e4c5] transition-colors hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
+              "ts-cursor-pointer inline-flex min-h-7 items-center gap-1.5 rounded-md border-2 px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
+              isLight
+                ? "border-[#8a6030]/55 bg-[#fff8e6]/85 text-[#3a230c] hover:border-[#5e3a16] hover:bg-[#f6e6c2] hover:text-[#241409]"
+                : "ts-text-shadow border-[#d4aa5d]/45 bg-[#26170f]/82 text-[#f3e4c5] hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea]",
             )}
           >
-            <Icon aria-hidden="true" className="size-3.5 text-[#f0d28b]" />
+            <Icon
+              aria-hidden="true"
+              className={cn(
+                "size-3.5",
+                isLight ? "text-[#7a4f1d]" : "text-[#f0d28b]",
+              )}
+            />
             <span>{item.label}</span>
           </Link>
         );
