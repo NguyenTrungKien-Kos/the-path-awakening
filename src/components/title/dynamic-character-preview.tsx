@@ -141,15 +141,8 @@ export function DynamicCharacterPreview({
   equippedWeaponSlug = null,
   className,
 }: DynamicCharacterPreviewProps) {
-  const armor = equippedArmorSlug ? ARMOR_PALETTES[equippedArmorSlug] : undefined;
-  const weapon = equippedWeaponSlug ? WEAPON_PALETTES[equippedWeaponSlug] : undefined;
   const auraColor =
     pathway !== "NONE" ? PATHWAY_AURA_COLORS[pathway] : undefined;
-
-  const pathwayBladeGlow =
-    equippedWeaponSlug === "pathway-blade" && auraColor
-      ? auraColor
-      : weapon?.edge;
 
   const ariaLabel = buildCharacterAriaLabel({
     isEmpty,
@@ -231,30 +224,6 @@ export function DynamicCharacterPreview({
           height={80}
           className="ts-pixelated relative z-10 h-[86%] w-[86%] object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
         />
-
-        {armor ? (
-          <span
-            data-testid="character-armor-layer"
-            aria-hidden="true"
-            className="absolute bottom-0.5 left-0.5 z-20 size-2.5 rounded-xs border border-black/70"
-            style={{ backgroundColor: armor.highlight }}
-          />
-        ) : (
-          <span
-            data-testid="character-unarmored-layer"
-            aria-hidden="true"
-            className="absolute bottom-0.5 left-0.5 z-20 size-2 rounded-xs border border-black/50 bg-[#a89882]"
-          />
-        )}
-
-        {weapon && (
-          <span
-            data-testid="character-weapon-layer"
-            aria-hidden="true"
-            className="absolute right-0.5 bottom-0.5 z-20 size-2.5 rounded-xs border border-black/70"
-            style={{ backgroundColor: pathwayBladeGlow }}
-          />
-        )}
       </div>
     </div>
   );
