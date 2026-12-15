@@ -16,7 +16,10 @@ import {
   deleteGmDialogueAction,
   updateGmDialogueAction,
 } from "@/app/actions/gm-dialogue-actions";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
+  getGmThemeClasses,
+  GM_BANNER_MODAL_STYLE,
   GM_DIALOG_CONTENT_CLASS,
   GM_MODAL_ERROR_CLASS,
   GM_PARCHMENT_INPUT_CLASS,
@@ -25,11 +28,6 @@ import {
   GM_PARCHMENT_SELECT_ITEM_CLASS,
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
-  GM_TABLE_HEAD_CLASS,
-  GM_TABLE_ROW_CLASS,
-  GM_TABLE_WRAPPER_CLASS,
-  GM_WOOD_INPUT_CLASS,
-  GM_WOOD_LABEL_CLASS,
   GmActionButton,
   GmFeedbackBanner,
   GmModalHeader,
@@ -178,10 +176,7 @@ function DialogueEditorDialog({
           variant="banner"
           scale="sm"
           className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
-          style={{
-            borderImageWidth: "18px 22px 26px 24px",
-            borderWidth: "18px 22px 26px 24px",
-          }}
+          style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
             <GmModalHeader
@@ -363,6 +358,8 @@ export function GmDialoguesManager({
   q,
 }: GmDialoguesManagerProps) {
   const router = useRouter();
+  const { isLight } = useGmTheme();
+  const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
   if (q !== prevQ) {
@@ -424,13 +421,10 @@ export function GmDialoguesManager({
       )}
 
       <GamePanel
-        variant="wood-table"
+        variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "12px 12px 15px 12px",
-          borderWidth: "12px 12px 15px 12px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.toolbarStyle}
       >
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -461,7 +455,12 @@ export function GmDialoguesManager({
                   <Link
                     key={code}
                     href={buildGmDialoguesHref({ npc: code, q: searchInput })}
-                    className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 items-center rounded-md border-2 border-[#d4aa5d]/45 bg-[#26170f]/82 px-2.5 py-1 text-xs font-semibold text-[#f3e4c5] transition-colors hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
+                    className={cn(
+                      "ts-cursor-pointer inline-flex min-h-7 items-center rounded-md border-2 px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
+                      isLight
+                        ? "border-[#8a6030]/60 bg-[#fff8e6]/88 text-[#3a230c] hover:border-[#5e3a16] hover:bg-[#f6e6c2] hover:text-[#241409]"
+                        : "ts-text-shadow border-[#d4aa5d]/45 bg-[#26170f]/82 text-[#f3e4c5] hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea]",
+                    )}
                   >
                     {label}
                   </Link>
@@ -492,16 +491,16 @@ export function GmDialoguesManager({
             {npc !== "ALL" && <input type="hidden" name="npc" value={npc} />}
 
             <div className="space-y-1.5">
-              <Label
-                htmlFor="gm-dialogues-search"
-                className={GM_WOOD_LABEL_CLASS}
-              >
+              <Label htmlFor="gm-dialogues-search" className={t.labelClass}>
                 Search by context or dialogue text
               </Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
+                  className={cn(
+                    "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                    t.searchIconClass,
+                  )}
                 />
                 <Input
                   id="gm-dialogues-search"
@@ -511,7 +510,7 @@ export function GmDialoguesManager({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="e.g. intro_greeting, mq1, Phantomite..."
-                  className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
+                  className={cn(t.inputClass, "pl-9")}
                 />
               </div>
             </div>
@@ -528,32 +527,29 @@ export function GmDialoguesManager({
                   </Link>
                 </GmActionButton>
               )}
-              <span className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
-                {dialogues.length} lines
-              </span>
+              <span className={t.metaMonoClass}>{dialogues.length} lines</span>
             </div>
           </form>
         </div>
       </GamePanel>
 
       <GamePanel
-        variant="special-paper"
+        variant={t.surfaceVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "14px 16px 14px 16px",
-          borderWidth: "14px 16px 14px 16px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.surfaceStyle}
       >
-        <div className={GM_TABLE_WRAPPER_CLASS}>
+        <div className={t.tableWrapperClass}>
           <Table>
             <TableHeader>
-              <TableRow className={GM_TABLE_HEAD_CLASS}>
-                <TableHead className="text-[#f9dea4]">NPC</TableHead>
-                <TableHead className="text-[#f9dea4]">Context</TableHead>
-                <TableHead className="text-[#f9dea4]">Step</TableHead>
-                <TableHead className="text-[#f9dea4]">Dialogue Text</TableHead>
-                <TableHead className="text-right text-[#f9dea4]">
+              <TableRow className={t.tableHeadRowClass}>
+                <TableHead className={t.tableHeadCellClass}>NPC</TableHead>
+                <TableHead className={t.tableHeadCellClass}>Context</TableHead>
+                <TableHead className={t.tableHeadCellClass}>Step</TableHead>
+                <TableHead className={t.tableHeadCellClass}>
+                  Dialogue Text
+                </TableHead>
+                <TableHead className={cn("text-right", t.tableHeadCellClass)}>
                   Actions
                 </TableHead>
               </TableRow>
@@ -562,22 +558,26 @@ export function GmDialoguesManager({
             <TableBody>
               {dialogues.length === 0 ? (
                 <TableRow className="border-b-0 hover:bg-transparent">
-                  <TableCell
-                    colSpan={5}
-                    className="py-10 text-center text-sm text-[#e6dec9]"
-                  >
+                  <TableCell colSpan={5} className={t.emptyCellClass}>
                     No dialogue lines match the current filter.
                   </TableCell>
                 </TableRow>
               ) : (
                 dialogues.map((row) => (
-                  <TableRow key={row.id} className={GM_TABLE_ROW_CLASS}>
+                  <TableRow key={row.id} className={t.tableRowClass}>
                     <TableCell>
                       <div className="space-y-0.5">
-                        <p className="font-semibold text-[#fff8ea]">
+                        <p
+                          className={cn(
+                            "font-semibold",
+                            isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                          )}
+                        >
                           {row.npcName}
                         </p>
-                        <p className="text-xs text-[#dfd5bc]">{row.speaker}</p>
+                        <p className={cn("text-xs", t.mutedTextClass)}>
+                          {row.speaker}
+                        </p>
                       </div>
                     </TableCell>
 
@@ -587,11 +587,16 @@ export function GmDialoguesManager({
                       </GmTag>
                     </TableCell>
 
-                    <TableCell className="font-mono text-xs font-semibold text-[#f9e7be]">
+                    <TableCell className={cn("font-mono", t.accentTextClass)}>
                       #{row.stepOrder}
                     </TableCell>
 
-                    <TableCell className="max-w-md whitespace-normal text-sm leading-relaxed text-[#f6ecd7]">
+                    <TableCell
+                      className={cn(
+                        "max-w-md whitespace-normal text-sm leading-relaxed",
+                        t.bodyTextClass,
+                      )}
+                    >
                       {row.text}
                     </TableCell>
 

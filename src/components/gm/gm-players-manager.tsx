@@ -15,15 +15,9 @@ import {
   DeletedSaveModal,
   type DeletedSaveLogEntry,
 } from "@/components/gm/deleted-save-modal";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
-  GM_TABLE_HEAD_CLASS,
-  GM_TABLE_ROW_CLASS,
-  GM_TABLE_WRAPPER_CLASS,
-  GM_WOOD_INPUT_CLASS,
-  GM_WOOD_LABEL_CLASS,
-  GM_WOOD_SELECT_CONTENT_CLASS,
-  GM_WOOD_SELECT_ITEM_CLASS,
-  GM_WOOD_SELECT_TRIGGER_CLASS,
+  getGmThemeClasses,
   GmActionButton,
   GmPaginationBar,
   GmTag,
@@ -111,6 +105,8 @@ export function GmPlayersManager({
   totalLogCount,
 }: GmPlayersManagerProps) {
   const router = useRouter();
+  const { isLight } = useGmTheme();
+  const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
   if (q !== prevQ) {
@@ -136,13 +132,10 @@ export function GmPlayersManager({
     <div className="space-y-6">
       {/* Search & Role Filter */}
       <GamePanel
-        variant="wood-table"
+        variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "12px 12px 15px 12px",
-          borderWidth: "12px 12px 15px 12px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.toolbarStyle}
       >
         <form
           action="/gm/players"
@@ -151,13 +144,16 @@ export function GmPlayersManager({
           className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
         >
           <div className="space-y-1.5">
-            <Label htmlFor="gm-players-search" className={GM_WOOD_LABEL_CLASS}>
+            <Label htmlFor="gm-players-search" className={t.labelClass}>
               Search player or character name
             </Label>
             <div className="relative">
               <SearchIcon
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
+                className={cn(
+                  "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                  t.searchIconClass,
+                )}
               />
               <Input
                 id="gm-players-search"
@@ -167,13 +163,13 @@ export function GmPlayersManager({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Email, account name, or character name..."
-                className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
+                className={cn(t.inputClass, "pl-9")}
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="gm-players-role" className={GM_WOOD_LABEL_CLASS}>
+            <Label htmlFor="gm-players-role" className={t.labelClass}>
               Role
             </Label>
             <Select
@@ -191,24 +187,18 @@ export function GmPlayersManager({
             >
               <SelectTrigger
                 id="gm-players-role"
-                className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                className={t.selectTriggerClass}
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
-                <SelectItem value="ALL" className={GM_WOOD_SELECT_ITEM_CLASS}>
+              <SelectContent className={t.selectContentClass}>
+                <SelectItem value="ALL" className={t.selectItemClass}>
                   All Roles
                 </SelectItem>
-                <SelectItem
-                  value="PLAYER"
-                  className={GM_WOOD_SELECT_ITEM_CLASS}
-                >
+                <SelectItem value="PLAYER" className={t.selectItemClass}>
                   Player
                 </SelectItem>
-                <SelectItem
-                  value="GAME_MASTER"
-                  className={GM_WOOD_SELECT_ITEM_CLASS}
-                >
+                <SelectItem value="GAME_MASTER" className={t.selectItemClass}>
                   Game Master
                 </SelectItem>
               </SelectContent>
@@ -244,30 +234,27 @@ export function GmPlayersManager({
             <UsersIcon aria-hidden="true" className="size-4" />
             <span>Accounts &amp; Save Slots Status</span>
           </GameRibbonTitle>
-          <p className="font-mono text-xs text-[#e9ddc3]">
+          <p className={t.metaMonoClass}>
             {totalPlayerCount} accounts (Page {page} / {totalPlayerPages})
           </p>
         </div>
 
         <GamePanel
-          variant="special-paper"
+          variant={t.surfaceVariant}
           scale="sm"
-          className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-          style={{
-            borderImageWidth: "14px 16px 14px 16px",
-            borderWidth: "14px 16px 14px 16px",
-          }}
+          className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+          style={t.surfaceStyle}
         >
-          <div className={GM_TABLE_WRAPPER_CLASS}>
+          <div className={t.tableWrapperClass}>
             <Table>
               <TableHeader>
-                <TableRow className={GM_TABLE_HEAD_CLASS}>
-                  <TableHead className="text-[#f9dea4]">Player</TableHead>
-                  <TableHead className="text-[#f9dea4]">Role</TableHead>
-                  <TableHead className="text-[#f9dea4]">
+                <TableRow className={t.tableHeadRowClass}>
+                  <TableHead className={t.tableHeadCellClass}>Player</TableHead>
+                  <TableHead className={t.tableHeadCellClass}>Role</TableHead>
+                  <TableHead className={t.tableHeadCellClass}>
                     Active Save Slots
                   </TableHead>
-                  <TableHead className="text-right text-[#f9dea4]">
+                  <TableHead className={cn("text-right", t.tableHeadCellClass)}>
                     Deleted
                   </TableHead>
                 </TableRow>
@@ -275,22 +262,24 @@ export function GmPlayersManager({
               <TableBody>
                 {players.length === 0 ? (
                   <TableRow className="border-b-0 hover:bg-transparent">
-                    <TableCell
-                      colSpan={4}
-                      className="py-10 text-center text-sm text-[#e6dec9]"
-                    >
+                    <TableCell colSpan={4} className={t.emptyCellClass}>
                       No matching accounts found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   players.map((player) => (
-                    <TableRow key={player.id} className={GM_TABLE_ROW_CLASS}>
+                    <TableRow key={player.id} className={t.tableRowClass}>
                       <TableCell>
                         <div className="space-y-0.5">
-                          <p className="font-semibold text-[#fff8ea]">
+                          <p
+                            className={cn(
+                              "font-semibold",
+                              isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                            )}
+                          >
                             {player.name || "(Unnamed)"}
                           </p>
-                          <p className="font-mono text-xs text-[#dfd5bc]">
+                          <p className={cn("font-mono text-xs", t.mutedTextClass)}>
                             {player.email}
                           </p>
                         </div>
@@ -310,7 +299,7 @@ export function GmPlayersManager({
 
                       <TableCell className="whitespace-normal">
                         {player.saveSlots.length === 0 ? (
-                          <span className="text-xs text-[#dfd5bc]">
+                          <span className={cn("text-xs", t.mutedTextClass)}>
                             No saves created yet
                           </span>
                         ) : (
@@ -337,7 +326,12 @@ export function GmPlayersManager({
                         )}
                       </TableCell>
 
-                      <TableCell className="text-right font-mono text-xs text-[#f9e7be]">
+                      <TableCell
+                        className={cn(
+                          "text-right font-mono text-xs",
+                          t.accentTextClass,
+                        )}
+                      >
                         {player.deletionCount} log
                       </TableCell>
                     </TableRow>
@@ -370,39 +364,40 @@ export function GmPlayersManager({
             <ArchiveIcon aria-hidden="true" className="size-4" />
             <span>Deleted Save Logs (SaveDeletionLog)</span>
           </GameRibbonTitle>
-          <p className="font-mono text-xs text-[#e9ddc3]">
+          <p className={t.metaMonoClass}>
             {totalLogCount} records (Page {logPage} / {totalLogPages})
           </p>
         </div>
 
         <GamePanel
-          variant="special-paper"
+          variant={t.surfaceVariant}
           scale="sm"
-          className="space-y-2.5 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-          style={{
-            borderImageWidth: "14px 16px 14px 16px",
-            borderWidth: "14px 16px 14px 16px",
-          }}
+          className="space-y-2.5 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+          style={t.surfaceStyle}
         >
-          <p className="text-xs font-medium text-[#e8dec6]">
+          <p className={cn("text-xs font-medium", t.mutedTextClass)}>
             Click &ldquo;View Snapshot&rdquo; to inspect full gear, Coin,
             Pathway, and quest progress before deletion.
           </p>
 
-          <div className={GM_TABLE_WRAPPER_CLASS}>
+          <div className={t.tableWrapperClass}>
             <Table>
               <TableHeader>
-                <TableRow className={GM_TABLE_HEAD_CLASS}>
-                  <TableHead className="text-[#f9dea4]">Character</TableHead>
-                  <TableHead className="text-[#f9dea4]">Account</TableHead>
-                  <TableHead className="text-[#f9dea4]">
+                <TableRow className={t.tableHeadRowClass}>
+                  <TableHead className={t.tableHeadCellClass}>
+                    Character
+                  </TableHead>
+                  <TableHead className={t.tableHeadCellClass}>Account</TableHead>
+                  <TableHead className={t.tableHeadCellClass}>
                     Slot &amp; Level
                   </TableHead>
-                  <TableHead className="text-[#f9dea4]">
+                  <TableHead className={t.tableHeadCellClass}>
                     Pathway &amp; Coin
                   </TableHead>
-                  <TableHead className="text-[#f9dea4]">Deleted At</TableHead>
-                  <TableHead className="text-right text-[#f9dea4]">
+                  <TableHead className={t.tableHeadCellClass}>
+                    Deleted At
+                  </TableHead>
+                  <TableHead className={cn("text-right", t.tableHeadCellClass)}>
                     Details
                   </TableHead>
                 </TableRow>
@@ -410,50 +405,63 @@ export function GmPlayersManager({
               <TableBody>
                 {deletionLogs.length === 0 ? (
                   <TableRow className="border-b-0 hover:bg-transparent">
-                    <TableCell
-                      colSpan={6}
-                      className="py-10 text-center text-sm text-[#e6dec9]"
-                    >
+                    <TableCell colSpan={6} className={t.emptyCellClass}>
                       No deleted save logs match the current filter.
                     </TableCell>
                   </TableRow>
                 ) : (
                   deletionLogs.map((log) => (
-                    <TableRow key={log.id} className={GM_TABLE_ROW_CLASS}>
+                    <TableRow key={log.id} className={t.tableRowClass}>
                       <TableCell>
                         <div className="space-y-0.5">
-                          <p className="font-semibold text-[#fff8ea]">
+                          <p
+                            className={cn(
+                              "font-semibold",
+                              isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                            )}
+                          >
                             {log.characterName || "(Unnamed)"}
                           </p>
                           {log.title && (
-                            <p className="text-xs text-[#ffe399]">{log.title}</p>
+                            <p className={cn("text-xs", t.accentTextClass)}>
+                              {log.title}
+                            </p>
                           )}
                         </div>
                       </TableCell>
 
                       <TableCell>
                         <div className="space-y-0.5">
-                          <p className="text-xs font-semibold text-[#fff8ea]">
+                          <p
+                            className={cn(
+                              "text-xs font-semibold",
+                              isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                            )}
+                          >
                             {log.ownerName}
                           </p>
-                          <p className="font-mono text-xs text-[#dfd5bc]">
+                          <p className={cn("font-mono text-xs", t.mutedTextClass)}>
                             {log.ownerEmail}
                           </p>
                         </div>
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs text-[#f6ecd7]">
+                      <TableCell
+                        className={cn("font-mono text-xs", t.bodyTextClass)}
+                      >
                         {formatSaveRomanLabel(log.slotNumber)} · Lv.{log.level}
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs text-[#f6ecd7]">
+                      <TableCell
+                        className={cn("font-mono text-xs", t.bodyTextClass)}
+                      >
                         {PATHWAY_SHORT_LABELS[log.pathway]} ·{" "}
-                        <span className="font-semibold text-[#ffe399]">
+                        <span className={t.accentTextClass}>
                           {log.coin} Coin
                         </span>
                       </TableCell>
 
-                      <TableCell className="text-xs text-[#e0d6be]">
+                      <TableCell className={cn("text-xs", t.mutedTextClass)}>
                         {new Date(log.deletedAt).toLocaleString("en-US")}
                       </TableCell>
 

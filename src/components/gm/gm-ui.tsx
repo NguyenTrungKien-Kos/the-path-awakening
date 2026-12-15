@@ -1,6 +1,9 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
   DialogClose,
   DialogDescription,
@@ -66,7 +69,7 @@ export function GmActionButton({
   );
 }
 
-/** Shared high-contrast styles for Method C (wood-table/special-paper outer, banner/regular-paper modals & KPIs). */
+/** Shared high-contrast surface tokens for Light (default) and Dark (Method C) GM themes. */
 export const GM_WOOD_INPUT_CLASS =
   "border-2 border-[#c8a156]/50 bg-[#23150e]/92 text-[#fff8ea] placeholder:text-[#d8c4a0]/75 focus-visible:border-[#f0c766] focus-visible:ring-2 focus-visible:ring-[#f0c766]/35 disabled:opacity-60";
 
@@ -114,8 +117,17 @@ export const GM_TABLE_HEAD_CLASS =
 export const GM_TABLE_ROW_CLASS =
   "border-b border-[#d6b36a]/22 text-[#f6ecd7] transition-colors hover:bg-[#fff8ea]/8";
 
+export const GM_LIGHT_TABLE_WRAPPER_CLASS =
+  "overflow-x-auto rounded-md border-2 border-[#8a6030]/45 bg-[#fff9eb]/88";
+
+export const GM_LIGHT_TABLE_HEAD_CLASS =
+  "border-b-2 border-[#8a6030]/55 bg-[#e4cea1] text-xs font-bold tracking-wide text-[#3a230c] uppercase";
+
+export const GM_LIGHT_TABLE_ROW_CLASS =
+  "border-b border-[#8a6030]/22 text-[#2d1b0e] transition-colors hover:bg-[#8a6030]/10";
+
 export const GM_HEADER_LINK_CLASS =
-  "ts-cursor-pointer ts-text-shadow inline-flex items-center gap-1.5 rounded-md border-2 border-[#7b522a]/85 bg-[#2b1c11]/90 px-3 py-1.5 text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#dfb055] hover:bg-[#3a2617] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none";
+  "ts-cursor-pointer ts-text-shadow inline-flex items-center gap-1.5 rounded-md border-2 border-[#7b522a]/85 bg-[#2b1c11]/90 px-3 py-1.5 text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#dfb055] hover:bg-[#3a2617] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:border-[#8b5e2b]/75 group-data-[gm-theme=light]/header:bg-[#fff8e6]/90 group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:ts-text-shadow-light group-data-[gm-theme=light]/header:hover:border-[#5e3a16] group-data-[gm-theme=light]/header:hover:bg-[#f6e6c2]";
 
 export const GM_MODAL_ERROR_CLASS =
   "rounded-lg border-2 border-[#9e2c2c]/70 bg-[#f7d4ce] px-3 py-2 text-sm font-medium text-[#691616]";
@@ -124,7 +136,79 @@ export const GM_DIALOG_CONTENT_CLASS =
   "max-h-[92vh] overflow-y-auto border-0 bg-transparent p-0 shadow-none";
 
 export const GM_SKELETON_PANEL_CLASS =
-  "animate-pulse rounded-lg border-2 border-[#8a6030]/50 bg-[#2a1f16]/75";
+  "animate-pulse rounded-lg border-2 border-[#8a6030]/40 bg-[#8a6030]/15";
+
+export const GM_REGULAR_PAPER_STYLE = {
+  borderImageWidth: "12px 14px 12px 14px",
+  borderWidth: "12px 14px 12px 14px",
+} as const;
+
+export const GM_WOOD_PANEL_STYLE = {
+  borderImageWidth: "12px 12px 15px 12px",
+  borderWidth: "12px 12px 15px 12px",
+} as const;
+
+export const GM_SPECIAL_PAPER_STYLE = {
+  borderImageWidth: "14px 16px 14px 16px",
+  borderWidth: "14px 16px 14px 16px",
+} as const;
+
+export const GM_BANNER_MODAL_STYLE = {
+  borderImageWidth: "18px 22px 26px 24px",
+  borderWidth: "18px 22px 26px 24px",
+} as const;
+
+/** Resolves all panel variants, form controls, and table classes for the active GM theme. */
+export function getGmThemeClasses(isLight: boolean) {
+  return {
+    toolbarVariant: isLight
+      ? ("regular-paper" as const)
+      : ("wood-table" as const),
+    toolbarStyle: isLight ? GM_REGULAR_PAPER_STYLE : GM_WOOD_PANEL_STYLE,
+    surfaceVariant: isLight
+      ? ("regular-paper" as const)
+      : ("special-paper" as const),
+    surfaceStyle: isLight ? GM_REGULAR_PAPER_STYLE : GM_SPECIAL_PAPER_STYLE,
+    slotVariant: isLight ? ("banner" as const) : ("wood-table" as const),
+    tagSurface: isLight ? ("light" as const) : ("dark" as const),
+    inputClass: isLight ? GM_PARCHMENT_INPUT_CLASS : GM_WOOD_INPUT_CLASS,
+    labelClass: isLight ? GM_PARCHMENT_LABEL_CLASS : GM_WOOD_LABEL_CLASS,
+    selectTriggerClass: isLight
+      ? GM_PARCHMENT_SELECT_TRIGGER_CLASS
+      : GM_WOOD_SELECT_TRIGGER_CLASS,
+    selectContentClass: isLight
+      ? GM_PARCHMENT_SELECT_CONTENT_CLASS
+      : GM_WOOD_SELECT_CONTENT_CLASS,
+    selectItemClass: isLight
+      ? GM_PARCHMENT_SELECT_ITEM_CLASS
+      : GM_WOOD_SELECT_ITEM_CLASS,
+    searchIconClass: isLight ? "text-[#7a5428]" : "text-[#f0d28b]",
+    insetClass: isLight ? GM_PARCHMENT_INSET_CLASS : GM_SLATE_INSET_CLASS,
+    tableWrapperClass: isLight
+      ? GM_LIGHT_TABLE_WRAPPER_CLASS
+      : GM_TABLE_WRAPPER_CLASS,
+    tableHeadRowClass: isLight
+      ? GM_LIGHT_TABLE_HEAD_CLASS
+      : GM_TABLE_HEAD_CLASS,
+    tableHeadCellClass: isLight ? "text-[#3a230c]" : "text-[#f9dea4]",
+    tableRowClass: isLight ? GM_LIGHT_TABLE_ROW_CLASS : GM_TABLE_ROW_CLASS,
+    headingTextClass: isLight
+      ? "text-[#241409]"
+      : "ts-text-shadow text-[#fff8ea]",
+    bodyTextClass: isLight ? "text-[#3a230c]" : "text-[#ece2cc]",
+    mutedTextClass: isLight ? "text-[#5c3d1c]" : "text-[#dfd5bc]",
+    accentTextClass: isLight
+      ? "font-semibold text-[#8a4f0a]"
+      : "font-semibold text-[#ffe399]",
+    metaMonoClass: isLight
+      ? "font-mono text-xs font-semibold text-[#4a3118]"
+      : "ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]",
+    dividerClass: isLight ? "border-[#8a6030]/35" : "border-[#d6b36a]/30",
+    emptyCellClass: isLight
+      ? "py-10 text-center text-sm text-[#5c3d1c]"
+      : "py-10 text-center text-sm text-[#e6dec9]",
+  };
+}
 
 export type GmTagTone = "gold" | "blue" | "green" | "red" | "purple" | "neutral";
 
@@ -146,10 +230,10 @@ const LIGHT_TAG_STYLES: Readonly<Record<GmTagTone, string>> = {
   neutral: "border-[#7d5e37]/60 bg-[#eadbc0] text-[#3a250d]",
 };
 
-/** High-contrast medieval pill tag that adapts to dark slate/wood or light parchment surfaces. */
+/** High-contrast medieval pill tag that adapts to Light parchment or Dark slate/wood surfaces. */
 export function GmTag({
   tone = "neutral",
-  surface = "dark",
+  surface,
   className,
   children,
   ...props
@@ -157,11 +241,16 @@ export function GmTag({
   tone?: GmTagTone;
   surface?: "dark" | "light";
 }) {
+  const { isLight } = useGmTheme();
+  const resolvedSurface = surface ?? (isLight ? "light" : "dark");
+
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-1 rounded border px-2 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap",
-        surface === "light" ? LIGHT_TAG_STYLES[tone] : DARK_TAG_STYLES[tone],
+        resolvedSurface === "light"
+          ? LIGHT_TAG_STYLES[tone]
+          : DARK_TAG_STYLES[tone],
         className,
       )}
       {...props}
@@ -171,7 +260,7 @@ export function GmTag({
   );
 }
 
-/** Shared status / alert banner styled for the warm dark GM console. */
+/** Shared status / alert banner styled for Light or Dark GM themes. */
 export function GmFeedbackBanner({
   kind,
   text,
@@ -179,14 +268,20 @@ export function GmFeedbackBanner({
   kind: "success" | "error";
   text: string;
 }) {
+  const { isLight } = useGmTheme();
+
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
       className={cn(
-        "ts-text-shadow rounded-lg border-2 px-4 py-2.5 text-sm font-medium",
-        kind === "error"
-          ? "border-[#e27a7a]/85 bg-[#4a1c1c]/92 text-[#ffdcdc]"
-          : "border-[#67c77c]/85 bg-[#193b21]/92 text-[#d5fbd8]",
+        "rounded-lg border-2 px-4 py-2.5 text-sm font-medium",
+        isLight
+          ? kind === "error"
+            ? "border-[#9e2c2c]/75 bg-[#f7d4ce] text-[#691616]"
+            : "border-[#256b38]/75 bg-[#d6eed9] text-[#154522]"
+          : kind === "error"
+            ? "ts-text-shadow border-[#e27a7a]/85 bg-[#4a1c1c]/92 text-[#ffdcdc]"
+            : "ts-text-shadow border-[#67c77c]/85 bg-[#193b21]/92 text-[#d5fbd8]",
       )}
     >
       {text}
@@ -194,7 +289,7 @@ export function GmFeedbackBanner({
   );
 }
 
-/** Consistent Tiny Swords ribbon heading + warm cream subtitle for `/gm` pages. */
+/** Consistent Tiny Swords ribbon heading + theme-aware subtitle for `/gm` pages. */
 export function GmPageHeader({
   ribbonColor,
   icon,
@@ -206,17 +301,31 @@ export function GmPageHeader({
   title: string;
   description: React.ReactNode;
 }) {
+  const { isLight } = useGmTheme();
+
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center gap-3">
-        <GameRibbonTitle color={ribbonColor} size="big" as="h1" className="gap-2">
+        <GameRibbonTitle
+          color={ribbonColor}
+          size="big"
+          as="h1"
+          className="gap-2"
+        >
           <span aria-hidden="true" className="inline-flex shrink-0 items-center">
             {icon}
           </span>
           <span>{title}</span>
         </GameRibbonTitle>
       </div>
-      <p className="max-w-3xl text-sm leading-relaxed text-[#e9ddc3]">
+      <p
+        className={cn(
+          "max-w-3xl text-sm leading-relaxed",
+          isLight
+            ? "text-[#4a3118] [&_code]:rounded [&_code]:bg-[#e4d0a3] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_code]:text-[#241409] [&_strong]:text-[#241409]"
+            : "text-[#e9ddc3] [&_code]:rounded [&_code]:bg-[#2b1d12] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_code]:text-[#ffe08a] [&_strong]:text-[#fff8ea]",
+        )}
+      >
         {description}
       </p>
     </div>
@@ -283,7 +392,7 @@ export function GmModalHeader({
   );
 }
 
-/** Shared Tiny Swords `wood-table` pagination bar preserving URL `<Link>` semantics. */
+/** Shared Tiny Swords pagination bar adapting to Light (`regular-paper`) and Dark (`wood-table`) modes. */
 export function GmPaginationBar({
   ariaLabel,
   page,
@@ -297,24 +406,35 @@ export function GmPaginationBar({
   pageNumbers: readonly number[];
   hrefForPage: (pageNumber: number) => string;
 }) {
+  const { isLight } = useGmTheme();
+
   if (totalPages <= 1) {
     return null;
   }
 
   return (
     <GamePanel
-      variant="wood-table"
+      variant={isLight ? "regular-paper" : "wood-table"}
       scale="sm"
-      style={{
-        borderImageWidth: "10px 12px 13px 12px",
-        borderWidth: "10px 12px 13px 12px",
-      }}
+      style={
+        isLight
+          ? GM_REGULAR_PAPER_STYLE
+          : {
+              borderImageWidth: "10px 12px 13px 12px",
+              borderWidth: "10px 12px 13px 12px",
+            }
+      }
     >
       <nav
         aria-label={ariaLabel}
         className="flex flex-wrap items-center justify-between gap-3 px-2 py-0.5"
       >
-        <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
+        <p
+          className={cn(
+            "font-mono text-xs font-semibold",
+            isLight ? "text-[#3a230c]" : "ts-text-shadow text-[#f9e7be]",
+          )}
+        >
           Page {page} / {totalPages}
         </p>
 
@@ -352,7 +472,12 @@ export function GmPaginationBar({
               <Link
                 key={pageNumber}
                 href={hrefForPage(pageNumber)}
-                className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 min-w-8 items-center justify-center rounded border-2 border-[#c8a156]/55 bg-[#28180f]/88 px-2 font-mono text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#f0c766] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
+                className={cn(
+                  "ts-cursor-pointer inline-flex min-h-7 min-w-8 items-center justify-center rounded border-2 px-2 font-mono text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
+                  isLight
+                    ? "border-[#8a6030]/65 bg-[#fff8e6]/90 text-[#2d1b0e] hover:border-[#5e3a16] hover:bg-[#f6e6c2]"
+                    : "ts-text-shadow border-[#c8a156]/55 bg-[#28180f]/88 text-[#f5e7ca] hover:border-[#f0c766] hover:text-[#fff8ea]",
+                )}
               >
                 {pageNumber}
               </Link>

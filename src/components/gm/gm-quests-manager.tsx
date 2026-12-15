@@ -20,7 +20,10 @@ import {
   updateGmQuestAction,
 } from "@/app/actions/gm-quest-actions";
 import type { QuestType } from "@/generated/prisma/enums";
+import { useGmTheme } from "@/components/gm/gm-theme";
 import {
+  getGmThemeClasses,
+  GM_BANNER_MODAL_STYLE,
   GM_DIALOG_CONTENT_CLASS,
   GM_MODAL_ERROR_CLASS,
   GM_PARCHMENT_INPUT_CLASS,
@@ -30,12 +33,6 @@ import {
   GM_PARCHMENT_SELECT_ITEM_CLASS,
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
-  GM_SLATE_INSET_CLASS,
-  GM_WOOD_INPUT_CLASS,
-  GM_WOOD_LABEL_CLASS,
-  GM_WOOD_SELECT_CONTENT_CLASS,
-  GM_WOOD_SELECT_ITEM_CLASS,
-  GM_WOOD_SELECT_TRIGGER_CLASS,
   GmActionButton,
   GmFeedbackBanner,
   GmModalHeader,
@@ -237,10 +234,7 @@ function QuestEditorDialog({
           variant="banner"
           scale="sm"
           className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
-          style={{
-            borderImageWidth: "18px 22px 26px 24px",
-            borderWidth: "18px 22px 26px 24px",
-          }}
+          style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
             <GmModalHeader
@@ -674,6 +668,8 @@ function QuestEditorDialog({
 
 export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
   const router = useRouter();
+  const { isLight } = useGmTheme();
+  const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
   if (q !== prevQ) {
@@ -743,19 +739,14 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       )}
 
       <GamePanel
-        variant="wood-table"
+        variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-        style={{
-          borderImageWidth: "12px 12px 15px 12px",
-          borderWidth: "12px 12px 15px 12px",
-        }}
+        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        style={t.toolbarStyle}
       >
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
-              Showing {quests.length} quests
-            </p>
+            <p className={t.metaMonoClass}>Showing {quests.length} quests</p>
 
             <GmActionButton
               type="button"
@@ -778,13 +769,16 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
             className="grid gap-3 md:grid-cols-[1fr_210px_auto] md:items-end"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quests-search" className={GM_WOOD_LABEL_CLASS}>
+              <Label htmlFor="gm-quests-search" className={t.labelClass}>
                 Search quests
               </Label>
               <div className="relative">
                 <SearchIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#f0d28b]"
+                  className={cn(
+                    "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                    t.searchIconClass,
+                  )}
                 />
                 <Input
                   id="gm-quests-search"
@@ -794,13 +788,13 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="MQ/SQ code, title, or description..."
-                  className={cn(GM_WOOD_INPUT_CLASS, "pl-9")}
+                  className={cn(t.inputClass, "pl-9")}
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="gm-quests-type" className={GM_WOOD_LABEL_CLASS}>
+              <Label htmlFor="gm-quests-type" className={t.labelClass}>
                 Quest Type
               </Label>
               <Select
@@ -816,27 +810,18 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
               >
                 <SelectTrigger
                   id="gm-quests-type"
-                  className={GM_WOOD_SELECT_TRIGGER_CLASS}
+                  className={t.selectTriggerClass}
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className={GM_WOOD_SELECT_CONTENT_CLASS}>
-                  <SelectItem
-                    value="ALL"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                <SelectContent className={t.selectContentClass}>
+                  <SelectItem value="ALL" className={t.selectItemClass}>
                     All (Main &amp; Side)
                   </SelectItem>
-                  <SelectItem
-                    value="MAIN"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                  <SelectItem value="MAIN" className={t.selectItemClass}>
                     Main Story (MAIN)
                   </SelectItem>
-                  <SelectItem
-                    value="SIDE"
-                    className={GM_WOOD_SELECT_ITEM_CLASS}
-                  >
+                  <SelectItem value="SIDE" className={t.selectItemClass}>
                     Side Quest (SIDE)
                   </SelectItem>
                 </SelectContent>
@@ -861,15 +846,8 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       </GamePanel>
 
       {quests.length === 0 ? (
-        <GamePanel
-          variant="special-paper"
-          scale="sm"
-          style={{
-            borderImageWidth: "14px 16px 14px 16px",
-            borderWidth: "14px 16px 14px 16px",
-          }}
-        >
-          <p className="py-10 text-center text-sm text-[#e6dec9]">
+        <GamePanel variant={t.surfaceVariant} scale="sm" style={t.surfaceStyle}>
+          <p className={cn("py-10 text-center text-sm", t.mutedTextClass)}>
             No quests match the current filter.
           </p>
         </GamePanel>
@@ -878,13 +856,10 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
           {quests.map((quest) => (
             <GamePanel
               key={quest.id}
-              variant="special-paper"
+              variant={t.surfaceVariant}
               scale="sm"
-              className="flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.48)]"
-              style={{
-                borderImageWidth: "14px 16px 14px 16px",
-                borderWidth: "14px 16px 14px 16px",
-              }}
+              className="flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+              style={t.surfaceStyle}
             >
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -911,57 +886,90 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   )}
                 </div>
 
-                <h3 className="ts-text-shadow text-base font-bold text-[#fff8ea]">
+                <h3 className={cn("text-base font-bold", t.headingTextClass)}>
                   {quest.title}
                 </h3>
-                <p className="text-sm font-medium text-[#f2e8d1]">
+                <p className={cn("text-sm font-medium", t.bodyTextClass)}>
                   {quest.summary}
                 </p>
-                <p className="text-xs leading-relaxed text-[#dfd6be]">
+                <p className={cn("text-xs leading-relaxed", t.mutedTextClass)}>
                   {quest.description}
                 </p>
               </div>
 
-              <div className="space-y-3 border-t border-[#d6b36a]/30 pt-3">
+              <div className={cn("space-y-3 border-t pt-3", t.dividerClass)}>
                 <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  <div className={cn(GM_SLATE_INSET_CLASS, "px-2.5 py-2")}>
-                    <dt className="text-[#dfd5bc]">Objective</dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-[#fff8ea]">
+                  <div className={cn(t.insetClass, "px-2.5 py-2")}>
+                    <dt className={t.mutedTextClass}>Objective</dt>
+                    <dd
+                      className={cn(
+                        "mt-0.5 font-mono font-semibold",
+                        isLight ? "text-[#241409]" : "text-[#fff8ea]",
+                      )}
+                    >
                       {quest.objectiveType} ×{quest.targetCount}
                     </dd>
                   </div>
 
-                  <div className={cn(GM_SLATE_INSET_CLASS, "px-2.5 py-2")}>
-                    <dt className="flex items-center gap-1 text-[#dfd5bc]">
+                  <div className={cn(t.insetClass, "px-2.5 py-2")}>
+                    <dt
+                      className={cn(
+                        "flex items-center gap-1",
+                        t.mutedTextClass,
+                      )}
+                    >
                       <CoinsIcon
                         aria-hidden="true"
-                        className="size-3 text-[#f5cc66]"
+                        className={cn(
+                          "size-3",
+                          isLight ? "text-[#8a4f0a]" : "text-[#f5cc66]",
+                        )}
                       />
                       <span>Reward Coin</span>
                     </dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-[#ffe399]">
+                    <dd className={cn("mt-0.5 font-mono", t.accentTextClass)}>
                       +{quest.rewardCoin}
                     </dd>
                   </div>
 
-                  <div className={cn(GM_SLATE_INSET_CLASS, "px-2.5 py-2")}>
-                    <dt className="flex items-center gap-1 text-[#dfd5bc]">
+                  <div className={cn(t.insetClass, "px-2.5 py-2")}>
+                    <dt
+                      className={cn(
+                        "flex items-center gap-1",
+                        t.mutedTextClass,
+                      )}
+                    >
                       <SparklesIcon
                         aria-hidden="true"
-                        className="size-3 text-[#7de696]"
+                        className={cn(
+                          "size-3",
+                          isLight ? "text-[#1e6b3f]" : "text-[#7de696]",
+                        )}
                       />
                       <span>Reward EXP</span>
                     </dt>
-                    <dd className="mt-0.5 font-mono font-semibold text-[#9af2ae]">
+                    <dd
+                      className={cn(
+                        "mt-0.5 font-mono font-semibold",
+                        isLight ? "text-[#1e6b3f]" : "text-[#9af2ae]",
+                      )}
+                    >
                       +{quest.rewardExp}
                     </dd>
                   </div>
                 </dl>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#dfd5bc]">
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 text-xs",
+                    t.mutedTextClass,
+                  )}
+                >
                   <span>
                     NPC:{" "}
-                    <strong className="text-[#fff8ea]">
+                    <strong
+                      className={isLight ? "text-[#241409]" : "text-[#fff8ea]"}
+                    >
                       {GM_NPC_LABELS[
                         quest.giverNpcCode as keyof typeof GM_NPC_LABELS
                       ] ?? quest.giverNpcCode}

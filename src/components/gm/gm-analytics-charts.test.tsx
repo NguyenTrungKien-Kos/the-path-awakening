@@ -4,6 +4,7 @@ import {
   GmAnalyticsCharts,
   type GmAnalyticsData,
 } from "@/components/gm/gm-analytics-charts";
+import { GmThemeProvider } from "@/components/gm/gm-theme";
 
 const SAMPLE_ANALYTICS: GmAnalyticsData = {
   pathwayDistribution: [
@@ -62,6 +63,20 @@ describe("GmAnalyticsCharts", () => {
     expect(screen.getByText("Deleted Saves: 3")).toBeInTheDocument();
     expect(screen.getByText("MQ7")).toBeInTheDocument();
     expect(screen.getByText("Lv.20+")).toBeInTheDocument();
+
+    const panels = document.querySelectorAll("[data-slot='game-panel']");
+    expect(panels).toHaveLength(3);
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute("data-variant", "regular-paper");
+    }
+  });
+
+  it("renders special-paper panels when GM Dark mode is active", () => {
+    render(
+      <GmThemeProvider initialTheme="dark">
+        <GmAnalyticsCharts data={SAMPLE_ANALYTICS} />
+      </GmThemeProvider>,
+    );
 
     const panels = document.querySelectorAll("[data-slot='game-panel']");
     expect(panels).toHaveLength(3);
