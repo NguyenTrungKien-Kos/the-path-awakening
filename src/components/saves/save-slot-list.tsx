@@ -16,8 +16,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -198,6 +196,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
       >
         <DialogContent
           showCloseButton={false}
+          aria-describedby={undefined}
           className="border-0 bg-transparent p-0 shadow-none sm:max-w-lg"
         >
           <GamePanel
@@ -207,6 +206,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
           >
             <div className="flex flex-col gap-4">
               <div className="flex items-start justify-between gap-2">
+                <DialogTitle className="sr-only">Delete Save Slot</DialogTitle>
                 <GameRibbonTitle color="red" size="small" as="div">
                   Delete Save Slot
                 </GameRibbonTitle>
@@ -222,27 +222,6 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
                   />
                 </DialogClose>
               </div>
-
-              <DialogHeader>
-                <DialogTitle className="font-pixel-fantasy text-base tracking-wide text-[#f6ecd7]">
-                  Delete{" "}
-                  {deleteTarget
-                    ? formatSaveRomanLabel(deleteTarget.slotNumber)
-                    : "Save Slot"}
-                  ?
-                </DialogTitle>
-                <DialogDescription className="text-sm leading-relaxed text-[#dfd4bf]">
-                  The save slot for{" "}
-                  <strong className="text-amber-200">
-                    {deleteTarget?.characterName.trim() || "(Unnamed)"}
-                  </strong>{" "}
-                  (Lv.{deleteTarget?.level ?? 1}) will be removed from your
-                  active list. All character logs, inventory, and quests will be
-                  safely archived in{" "}
-                  <strong className="text-amber-200">SaveDeletionLog</strong>{" "}
-                  for Game Master inspection.
-                </DialogDescription>
-              </DialogHeader>
 
               <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                 <GameButton
