@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenIcon, ShieldIcon, SwordsIcon } from "lucide-react";
+import { BookOpenIcon, SwordsIcon } from "lucide-react";
 import { GmThemeToggle } from "@/components/gm/gm-theme";
 import {
   GM_HEADER_LINK_CLASS,
@@ -9,12 +9,32 @@ import {
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { SiteHeaderShell } from "@/components/layout/site-header-shell";
 import {
-  GameRibbonTitle,
+  GameButton,
   TINY_SWORDS_ICONS,
 } from "@/components/ui/tiny-swords";
 import { getSession } from "@/lib/dal";
 
-async function HeaderSessionActions() {
+export type SiteHeaderExitMode = "sign-out" | "codex-exit";
+
+function CodexExitButton({ href, label }: { href: string; label: string }) {
+  return (
+    <GameButton asChild variant="red" size="small" shape="square">
+      <Link href={href} aria-label={label} title={label}>
+        <span
+          aria-hidden="true"
+          className="ts-pixelated inline-block size-5 shrink-0 bg-contain bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${TINY_SWORDS_ICONS.exit})` }}
+        />
+      </Link>
+    </GameButton>
+  );
+}
+
+export async function HeaderSessionActions({
+  exitMode = "sign-out",
+}: {
+  exitMode?: SiteHeaderExitMode;
+}) {
   let session: Awaited<ReturnType<typeof getSession>> = null;
   try {
     session = await getSession();
@@ -31,6 +51,9 @@ async function HeaderSessionActions() {
         <GmActionButton asChild variant="blue" size="sm">
           <Link href="/register">Register</Link>
         </GmActionButton>
+        {exitMode === "codex-exit" && (
+          <CodexExitButton href="/" label="Exit Codex" />
+        )}
       </div>
     );
   }
@@ -39,29 +62,6 @@ async function HeaderSessionActions() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="hidden items-center gap-2 sm:flex">
-        <GameRibbonTitle
-          color={isGameMaster ? "purple" : "black"}
-          size="tag"
-          as="span"
-          className="min-h-7 text-[11px]"
-        >
-          {isGameMaster ? "Game Master" : "Player"}
-        </GameRibbonTitle>
-        <span className="max-w-36 truncate text-xs font-medium text-[#f4e6c7] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] group-data-[gm-theme=light]/header:text-[#3a230c] group-data-[gm-theme=light]/header:[text-shadow:none]">
-          {session.user.name || session.user.email}
-        </span>
-      </div>
-
-      {isGameMaster && (
-        <GmActionButton asChild variant="blue" size="sm">
-          <Link href="/gm">
-            <ShieldIcon aria-hidden="true" className="size-3.5" />
-            <span>GM Console</span>
-          </Link>
-        </GmActionButton>
-      )}
-
       <GmActionButton asChild variant="blue" size="sm">
         <Link href="/saves">
           <SwordsIcon aria-hidden="true" className="size-3.5" />
@@ -69,7 +69,18 @@ async function HeaderSessionActions() {
         </Link>
       </GmActionButton>
 
-      <SignOutButton />
+      {exitMode === "codex-exit" ? (
+        <CodexExitButton
+          href={isGameMaster ? "/gm" : "/saves"}
+          label={
+            isGameMaster
+              ? "Exit Codex to GM Console"
+              : "Exit Codex to Save Slots"
+          }
+        />
+      ) : (
+        <SignOutButton />
+      )}
     </div>
   );
 }
@@ -84,7 +95,11 @@ function HeaderSessionFallback() {
 }
 
 /** Shared Tiny Swords top navigation bar; adapts to Light/Dark when mounted inside `/gm`. */
-export function SiteHeader() {
+export function SiteHeader({
+  exitMode = "sign-out",
+}: {
+  exitMode?: SiteHeaderExitMode;
+}) {
   return (
     <SiteHeaderShell>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
@@ -121,7 +136,7 @@ export function SiteHeader() {
           <GmThemeToggle />
 
           <Suspense fallback={<HeaderSessionFallback />}>
-            <HeaderSessionActions />
+            <HeaderSessionActions exitMode={exitMode} />
           </Suspense>
         </div>
       </div>

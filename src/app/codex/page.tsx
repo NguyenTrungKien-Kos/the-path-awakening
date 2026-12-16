@@ -95,7 +95,7 @@ export default function CodexPage({
 }) {
   return (
     <GameViewportStage>
-      <SiteHeader />
+      <SiteHeader exitMode="codex-exit" />
 
       <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top,#2a1c12_0%,#150e09_58%,#0b0805_100%)] px-4 py-6 sm:px-6">
         <div className="mx-auto w-full max-w-6xl">
