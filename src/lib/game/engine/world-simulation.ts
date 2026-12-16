@@ -38,6 +38,7 @@ import {
   tryCastPathwaySkill,
   tryDash,
 } from "@/lib/game/mechanics";
+import { MAP_IDS } from "@/lib/game/seed-catalog";
 
 export type FacingDirection = "down" | "up" | "left" | "right";
 
@@ -1051,6 +1052,10 @@ export function stepWorldSimulation(
         player.portalCooldown = PORTAL_COOLDOWN_SECONDS;
         state.projectiles = [];
         state.coins = [];
+        if (dest.targetMap.id === MAP_IDS.SHIVERING_CANDLE) {
+          player.hp = player.maxHp;
+          player.mana = player.maxMana;
+        }
         respawnMonstersForCurrentMap(state);
         mapChangedTo = dest.targetMap.id;
       }

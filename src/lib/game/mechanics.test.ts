@@ -11,6 +11,7 @@ import {
   getPathwaySkill,
   isNewRegionUnlocked,
   LEVEL_STAT_GROWTH,
+  PASSIVE_MANA_REGEN_PER_SECOND,
   PATHWAY_SKILLS,
   performBasicSwordAttack,
   regenerateMana,
@@ -101,7 +102,9 @@ describe("pure game mechanics", () => {
     expect(lowMana.nextMana).toBe(19);
   });
 
-  it("regenerates Mana passively over time and clamps to [0, maxMana]", () => {
+  it("regenerates Mana passively over time at 9/s (2x faster regen) and clamps to [0, maxMana]", () => {
+    expect(PASSIVE_MANA_REGEN_PER_SECOND).toBe(9);
+    expect(regenerateMana(10, 60, 4)).toBe(46);
     expect(regenerateMana(10, 60, 2, 5)).toBe(20);
     expect(regenerateMana(55, 60, 3, 5)).toBe(60);
     expect(regenerateMana(15, 60, 0, 5)).toBe(15);

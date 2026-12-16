@@ -448,4 +448,49 @@ describe("2D world simulation engine", () => {
     expect(sim.player.x).toBe(toTemple.landingX);
     expect(sim.player.y).toBe(toTemple.landingY);
   });
+
+  it("restores player HP and Mana to full whenever entering shivering_candle via portal, but not other maps", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        currentMap: "east_late_night",
+        hp: 34,
+        maxHp: 136,
+        mana: 12,
+        maxMana: 76,
+      }),
+    );
+
+    const toVillagePortal = world.mapsById.east_late_night.portals.find(
+      (p) => p.targetMap === "shivering_candle",
+    );
+    expect(toVillagePortal).toBeDefined();
+    if (!toVillagePortal) return;
+
+    sim.player.x = toVillagePortal.x;
+    sim.player.y = toVillagePortal.y;
+    const enterVillage = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+
+    expect(enterVillage.mapChangedTo).toBe("shivering_candle");
+    expect(sim.player.hp).toBe(136);
+    expect(sim.player.mana).toBe(76);
+
+    // Leaving village for a combat map with partial HP/Mana does not auto-heal
+    sim.player.hp = 80;
+    sim.player.mana = 20;
+    sim.player.portalCooldown = 0;
+    const toEastPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "east_late_night",
+    );
+    expect(toEastPortal).toBeDefined();
+    if (!toEastPortal) return;
+
+    sim.player.x = toEastPortal.x;
+    sim.player.y = toEastPortal.y;
+    const enterEast = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(enterEast.mapChangedTo).toBe("east_late_night");
+    expect(sim.player.hp).toBe(80);
+    expect(sim.player.mana).toBeLessThan(21);
+  });
 });

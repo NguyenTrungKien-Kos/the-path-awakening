@@ -50,6 +50,7 @@ import {
 } from "@/lib/game/engine/world-simulation";
 import { fetchWorldMaps } from "@/lib/game/maps/ldtk-loader";
 import type { ParsedGameMap, ParsedTile, ParsedWorldMaps } from "@/lib/game/maps/ldtk-types";
+import { MAP_IDS } from "@/lib/game/seed-catalog";
 import { formatMapDisplayName } from "@/lib/validations/save";
 
 const VIEWPORT_WIDTH = 640;
@@ -1135,6 +1136,17 @@ export function GameCanvas({
         }
         if (syncPatch.posY === undefined) {
           sim.player.y = nextMap.playerSpawn.y;
+        }
+        if (
+          syncPatch.currentMap === MAP_IDS.SHIVERING_CANDLE &&
+          sim.player.hp > 0
+        ) {
+          if (syncPatch.hp === undefined) {
+            sim.player.hp = sim.player.maxHp;
+          }
+          if (syncPatch.mana === undefined) {
+            sim.player.mana = sim.player.maxMana;
+          }
         }
         respawnMonstersForCurrentMap(sim);
         soundEngineRef.current?.startBgm(sim.currentMapId);

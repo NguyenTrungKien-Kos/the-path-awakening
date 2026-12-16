@@ -102,4 +102,38 @@ describe("GM in-game test actions", () => {
       currentMap: "ancient_temple",
     });
   });
+
+  it("restores HP and Mana to full when teleporting from another map into shivering_candle while alive", async () => {
+    requireOwnedSaveSlotMock.mockResolvedValueOnce({
+      id: "save-gm-1",
+      userId: "gm-1",
+      currentMap: "east_late_night",
+      hp: 40,
+      maxHp: 136,
+      mana: 15,
+      maxMana: 76,
+    });
+    saveSlotUpdateManyMock.mockResolvedValueOnce({ count: 1 });
+
+    const teleport = await gmTeleportMapAction({
+      saveSlotId: "save-gm-1",
+      targetMap: "shivering_candle",
+    });
+
+    expect(teleport).toEqual({
+      ok: true,
+      currentMap: "shivering_candle",
+    });
+    expect(saveSlotUpdateManyMock).toHaveBeenCalledWith({
+      where: {
+        id: "save-gm-1",
+        userId: "gm-1",
+      },
+      data: {
+        currentMap: "shivering_candle",
+        hp: 136,
+        mana: 76,
+      },
+    });
+  });
 });

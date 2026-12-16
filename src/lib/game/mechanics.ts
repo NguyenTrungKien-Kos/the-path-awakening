@@ -4,7 +4,7 @@ export const BASIC_ATTACK_MANA_COST = 0;
 export const BASIC_ATTACK_COOLDOWN_SECONDS = 0.28;
 export const DASH_MANA_COST = 12;
 export const DASH_COOLDOWN_SECONDS = 0.65;
-export const PASSIVE_MANA_REGEN_PER_SECOND = 4.5;
+export const PASSIVE_MANA_REGEN_PER_SECOND = 9;
 
 export const MQ7_MIN_LEVEL = 15;
 export const NEW_REGION_UNLOCK_LEVEL = 20;
