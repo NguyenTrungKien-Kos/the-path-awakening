@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireGameMaster, requireOwnedSaveSlot } from "@/lib/dal";
 import { LEVEL_STAT_GROWTH } from "@/lib/game/mechanics";
+import { MAP_IDS } from "@/lib/game/seed-catalog";
 import { prisma } from "@/lib/prisma";
 import {
   formatFirstGmValidationError,
@@ -116,6 +117,10 @@ export async function gmTeleportMapAction(
   }
 
   const saveSlot = await requireOwnedSaveSlot(parsed.data.saveSlotId, user.id);
+  const enteringVillage =
+    parsed.data.targetMap === MAP_IDS.SHIVERING_CANDLE &&
+    saveSlot.currentMap !== MAP_IDS.SHIVERING_CANDLE &&
+    saveSlot.hp > 0;
 
   const updated = await prisma.saveSlot.updateMany({
     where: {
@@ -124,6 +129,9 @@ export async function gmTeleportMapAction(
     },
     data: {
       currentMap: parsed.data.targetMap,
+      ...(enteringVillage
+        ? { hp: saveSlot.maxHp, mana: saveSlot.maxMana }
+        : {}),
     },
   });
 
