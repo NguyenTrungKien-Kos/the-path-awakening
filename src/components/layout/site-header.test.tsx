@@ -46,7 +46,7 @@ describe("SiteHeader", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("hides GM Console button and Game Master ribbon/label for GAME_MASTER in sign-out mode", async () => {
+  it("hides GM Console button, Save Slots button, and Game Master ribbon/label for GAME_MASTER in sign-out mode", async () => {
     mockGetSession.mockResolvedValue({
       user: {
         id: "gm-1",
@@ -62,17 +62,17 @@ describe("SiteHeader", () => {
     expect(
       screen.queryByRole("link", { name: /^GM Console$/i }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Save Slots/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Game Master/i)).not.toBeInTheDocument();
 
-    expect(
-      screen.getByRole("link", { name: /Save Slots/i }),
-    ).toHaveAttribute("href", "/saves");
     expect(
       screen.getByRole("button", { name: "Sign out of account" }),
     ).toBeInTheDocument();
   });
 
-  it("renders X exit link to /gm for GAME_MASTER in codex-exit mode without GM Console button or ribbon", async () => {
+  it("renders X exit link to /gm for GAME_MASTER in codex-exit mode without GM Console, Save Slots, or ribbon", async () => {
     mockGetSession.mockResolvedValue({
       user: {
         id: "gm-1",
@@ -87,6 +87,9 @@ describe("SiteHeader", () => {
 
     expect(
       screen.queryByRole("link", { name: /^GM Console$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Save Slots$/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Game Master/i)).not.toBeInTheDocument();
     expect(

@@ -48,44 +48,49 @@ export function GmConsoleBanner({ managerLabel }: { managerLabel: string }) {
               }
         }
       >
-        <div className="flex flex-col gap-2.5 px-1.5 py-0.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <GameRibbonTitle
-                color="purple"
-                size="tag"
-                as="span"
-                className="min-h-7 gap-1.5 text-[11px] uppercase"
+        <div className="flex flex-col gap-2 px-1.5 py-0.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GameRibbonTitle
+              color="purple"
+              size="tag"
+              as="span"
+              className="min-h-7 gap-1.5 text-[11px] uppercase"
+            >
+              <ShieldIcon aria-hidden="true" className="size-3.5" />
+              <span>Game Master Console</span>
+            </GameRibbonTitle>
+            <span
+              className={cn(
+                "text-xs",
+                isLight
+                  ? "text-[#4a3118]"
+                  : "ts-text-shadow text-[#f2e2c0]",
+              )}
+            >
+              Managing as{" "}
+              <strong
+                className={isLight ? "text-[#241409]" : "text-[#fff8ea]"}
               >
-                <ShieldIcon aria-hidden="true" className="size-3.5" />
-                <span>Game Master Console</span>
-              </GameRibbonTitle>
-              <span
-                className={cn(
-                  "text-xs",
-                  isLight
-                    ? "text-[#4a3118]"
-                    : "ts-text-shadow text-[#f2e2c0]",
-                )}
-              >
-                Managing as{" "}
-                <strong
-                  className={isLight ? "text-[#241409]" : "text-[#fff8ea]"}
-                >
-                  {managerLabel}
-                </strong>
-              </span>
-            </div>
+                {managerLabel}
+              </strong>
+            </span>
+          </div>
 
-            <GmActionButton asChild variant="blue" size="sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <GmNav />
+
+            <GmActionButton
+              asChild
+              variant="blue"
+              size="sm"
+              className="ml-auto shrink-0"
+            >
               <Link href="/saves">
                 <SwordsIcon aria-hidden="true" className="size-3.5" />
                 <span>Open Save Slots to Test Game</span>
               </Link>
             </GmActionButton>
           </div>
-
-          <GmNav />
         </div>
       </GamePanel>
     </div>
