@@ -8,7 +8,17 @@ describe("proxy route protection", () => {
   });
 
   it("redirects unauthenticated requests to /login with callbackUrl", () => {
-    const paths = ["/saves", "/play/slot-1", "/gm/items?page=2"];
+    const paths = [
+      "/saves",
+      "/play/slot-1",
+      "/gm",
+      "/gm/cutscene",
+      "/gm/dialogues",
+      "/gm/items?page=2",
+      "/gm/monsters",
+      "/gm/players",
+      "/gm/quests",
+    ];
 
     for (const path of paths) {
       const request = new NextRequest(`http://localhost:3000${path}`);

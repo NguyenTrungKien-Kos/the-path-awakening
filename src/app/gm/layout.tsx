@@ -5,17 +5,21 @@ import { GM_SKELETON_PANEL_CLASS } from "@/components/gm/gm-ui";
 import { SiteHeader } from "@/components/layout/site-header";
 import { requireGameMaster } from "@/lib/dal";
 
-async function GmShellGuard({ children }: { children: React.ReactNode }) {
+export async function GmShellGuard({ children }: { children: React.ReactNode }) {
   const gmUser = await requireGameMaster({ redirectTo: "/saves" });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <GmConsoleBanner managerLabel={gmUser.name || gmUser.email} />
+    <>
+      <SiteHeader />
 
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 sm:px-6">
-        <div className="mx-auto w-full max-w-6xl">{children}</div>
-      </main>
-    </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <GmConsoleBanner managerLabel={gmUser.name || gmUser.email} />
+
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 sm:px-6">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        </main>
+      </div>
+    </>
   );
 }
 
@@ -35,8 +39,6 @@ export default function GmLayout({ children }: LayoutProps<"/gm">) {
   return (
     <GmThemeProvider>
       <GmThemeViewport>
-        <SiteHeader />
-
         <Suspense fallback={<GmLayoutSkeleton />}>
           <GmShellGuard>{children}</GmShellGuard>
         </Suspense>
