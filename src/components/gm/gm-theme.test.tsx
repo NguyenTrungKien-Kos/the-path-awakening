@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GmNav } from "@/components/gm/gm-nav";
+import { GmConsoleBanner } from "@/components/gm/gm-shell";
 import {
   GM_THEME_STORAGE_KEY,
   GmThemeProvider,
@@ -97,5 +98,23 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(GM_HEADER_LINK_CLASS).toContain(
       "group-data-[gm-theme=light]/header:[text-shadow:none]",
     );
+  });
+
+  it("renders Open Save Slots to Test Game on the same row as GmNav inside GmConsoleBanner", () => {
+    render(
+      <GmThemeProvider>
+        <GmConsoleBanner managerLabel="Game Master" />
+      </GmThemeProvider>,
+    );
+
+    const nav = screen.getByRole("navigation", {
+      name: "Game Master navigation",
+    });
+    const saveSlotsLink = screen.getByRole("link", {
+      name: /Open Save Slots to Test Game/i,
+    });
+
+    expect(saveSlotsLink).toHaveAttribute("href", "/saves");
+    expect(nav.parentElement).toContainElement(saveSlotsLink);
   });
 });

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenIcon, SwordsIcon } from "lucide-react";
+import { BookOpenIcon } from "lucide-react";
 import { GmThemeToggle } from "@/components/gm/gm-theme";
 import {
   GM_HEADER_LINK_CLASS,
@@ -62,13 +62,6 @@ export async function HeaderSessionActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <GmActionButton asChild variant="blue" size="sm">
-        <Link href="/saves">
-          <SwordsIcon aria-hidden="true" className="size-3.5" />
-          <span>Save Slots</span>
-        </Link>
-      </GmActionButton>
-
       {exitMode === "codex-exit" ? (
         <CodexExitButton
           href={isGameMaster ? "/gm" : "/saves"}
