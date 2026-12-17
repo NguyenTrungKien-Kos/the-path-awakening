@@ -109,22 +109,28 @@ export const GM_SLATE_INSET_CLASS =
   "rounded-lg border border-[#d6b36a]/35 bg-[#22282d]/72 text-[#f6ecd7]";
 
 export const GM_TABLE_WRAPPER_CLASS =
-  "overflow-x-auto rounded-md border border-[#d6b36a]/35 bg-[#272e34]/82";
+  "overflow-x-auto rounded-md border border-[#d6b36a]/35 bg-[#272e34]/82 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-header]]:bg-transparent [&_[data-slot=table]]:text-[#f6ecd7]";
 
 export const GM_TABLE_HEAD_CLASS =
-  "border-b-2 border-[#c8a156]/55 bg-[#1b2024]/90 text-xs font-semibold tracking-wide text-[#f9dea4] uppercase";
+  "border-b-2 border-[#c8a156]/55 bg-[#1b2024]/90 text-xs font-semibold tracking-wide text-[#f9dea4] uppercase hover:bg-[#1b2024]/90";
 
 export const GM_TABLE_ROW_CLASS =
   "border-b border-[#d6b36a]/22 text-[#f6ecd7] transition-colors hover:bg-[#fff8ea]/8";
 
 export const GM_LIGHT_TABLE_WRAPPER_CLASS =
-  "overflow-x-auto rounded-md border-2 border-[#8a6030]/45 bg-[#fff9eb]/88";
+  "overflow-x-auto rounded-md border-2 border-[#8a6030]/55 bg-[#fbf2dc] [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-header]]:bg-transparent [&_[data-slot=table]]:text-[#2d1b0e]";
 
 export const GM_LIGHT_TABLE_HEAD_CLASS =
-  "border-b-2 border-[#8a6030]/55 bg-[#e4cea1] text-xs font-bold tracking-wide text-[#3a230c] uppercase";
+  "border-b-2 border-[#8a6030]/55 bg-[#ebd7ab] text-xs font-bold tracking-wide text-[#3a230c] uppercase hover:bg-[#ebd7ab]";
 
 export const GM_LIGHT_TABLE_ROW_CLASS =
-  "border-b border-[#8a6030]/22 text-[#2d1b0e] transition-colors hover:bg-[#8a6030]/10";
+  "border-b border-[#8a6030]/22 bg-[#fff9eb] text-[#2d1b0e] transition-colors odd:bg-[#fcf3df] hover:bg-[#f2e2bf]";
+
+export const GM_WOOD_BOARD_LINK_CLASS =
+  "ts-cursor-pointer inline-flex items-center gap-1.5 rounded-md border-2 border-[#b5874c] bg-[repeating-linear-gradient(0deg,rgba(255,220,165,0.04)_0px,rgba(255,220,165,0.04)_1px,transparent_1px,transparent_4px),linear-gradient(180deg,#6b4426_0%,#4f301a_52%,#3d2413_100%)] px-3 py-1.5 text-xs font-semibold text-[#fff8ea] shadow-[0_0_0_1px_#1b1109,0_2px_0_#1b1109,inset_0_1px_0_rgba(255,232,184,0.32),inset_0_-2px_0_rgba(24,13,6,0.55)] [text-shadow:0_1px_0_rgba(16,12,22,0.9)] transition-colors hover:border-[#e6bd6b] hover:bg-[repeating-linear-gradient(0deg,rgba(255,220,165,0.06)_0px,rgba(255,220,165,0.06)_1px,transparent_1px,transparent_4px),linear-gradient(180deg,#7c502e_0%,#5c3920_52%,#462a16_100%)] hover:text-[#fffdf7] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none";
+
+export const GM_WOOD_BOARD_ACTIVE_CLASS =
+  "translate-y-[1px] border-[#f3c866] bg-[repeating-linear-gradient(0deg,rgba(255,230,170,0.08)_0px,rgba(255,230,170,0.08)_1px,transparent_1px,transparent_4px),linear-gradient(180deg,#8c5a2e_0%,#6c421f_52%,#533015_100%)] text-[#fffdf7] shadow-[0_0_0_1px_#1b1109,0_1px_0_#1b1109,inset_0_1px_0_rgba(255,240,196,0.5),inset_0_-2px_0_rgba(24,13,6,0.55)] ring-2 ring-[#ffe399]/80 hover:border-[#f8d77f]";
 
 export const GM_HEADER_LINK_CLASS =
   "ts-cursor-pointer [text-shadow:0_2px_0_rgba(16,12,22,0.85)] inline-flex items-center gap-1.5 rounded-md border-2 border-[#7b522a]/85 bg-[#2b1c11]/90 px-3 py-1.5 text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#dfb055] hover:bg-[#3a2617] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:border-[#8b5e2b]/75 group-data-[gm-theme=light]/header:bg-[#fff8e6]/90 group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:[text-shadow:none] group-data-[gm-theme=light]/header:hover:border-[#5e3a16] group-data-[gm-theme=light]/header:hover:bg-[#f6e6c2]";
@@ -320,7 +326,7 @@ export function GmPageHeader({
       </div>
       <p
         className={cn(
-          "max-w-3xl text-sm leading-relaxed",
+          "max-w-none text-sm leading-relaxed",
           isLight
             ? "text-[#4a3118] [&_code]:rounded [&_code]:bg-[#e4d0a3] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_code]:text-[#241409] [&_strong]:text-[#241409]"
             : "text-[#e9ddc3] [&_code]:rounded [&_code]:bg-[#2b1d12] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_code]:text-[#ffe08a] [&_strong]:text-[#fff8ea]",

@@ -36,6 +36,12 @@ export interface GmAnalyticsData {
 const DONUT_RADIUS = 68;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 
+const PATHWAY_CHART_COLORS = {
+  flamus: "#ff8552",
+  aquamus: "#4cc9f0",
+  bloomus: "#4ade80",
+} as const;
+
 function computePercent(value: number, total: number): number {
   if (total <= 0) {
     return 0;
@@ -305,16 +311,10 @@ function QuestCompletionFunnelChart({
             const percent = computePercent(quest.completedCount, activeSaveCount);
             const barColor =
               quest.code === "MQ7"
-                ? isLight
-                  ? "#238644"
-                  : "#4ade80"
+                ? PATHWAY_CHART_COLORS.bloomus
                 : quest.code === "MQ5" || quest.code === "MQ6"
-                  ? isLight
-                    ? "#1c7aa8"
-                    : "#4cc9f0"
-                  : isLight
-                    ? "#c47c14"
-                    : "#f0b94b";
+                  ? PATHWAY_CHART_COLORS.aquamus
+                  : PATHWAY_CHART_COLORS.flamus;
 
             return (
               <g key={quest.code}>
@@ -488,16 +488,10 @@ function LevelAndSaveStatusChart({
             const y = chartBaseY - barHeight;
             const fill =
               index >= 4
-                ? isLight
-                  ? "#238644"
-                  : "#4ade80"
+                ? PATHWAY_CHART_COLORS.bloomus
                 : index === 3
-                  ? isLight
-                    ? "#c47c14"
-                    : "#f0b94b"
-                  : isLight
-                    ? "#1c7aa8"
-                    : "#4cc9f0";
+                  ? PATHWAY_CHART_COLORS.flamus
+                  : PATHWAY_CHART_COLORS.aquamus;
 
             return (
               <g key={bucket.bucket}>
@@ -567,13 +561,13 @@ function LevelAndSaveStatusChart({
             {
               label: "Active",
               count: activeSaveCount,
-              color: isLight ? "#1c7aa8" : "#4cc9f0",
+              color: PATHWAY_CHART_COLORS.aquamus,
               y: 62,
             },
             {
               label: "Deleted (Log)",
               count: deletedSaveCount,
-              color: isLight ? "#a63030" : "#ff8f8f",
+              color: isLight ? "#ff7070" : "#ff8f8f",
               y: 126,
             },
           ].map((row) => {
