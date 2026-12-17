@@ -30,9 +30,7 @@ vi.mock("@/components/gm/gm-shell", () => ({
   GmThemeViewport: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="gm-viewport">{children}</div>
   ),
-  GmConsoleBanner: ({ managerLabel }: { managerLabel: string }) => (
-    <div data-testid="gm-banner">{managerLabel}</div>
-  ),
+  GmConsoleBanner: () => <div data-testid="gm-banner">GmConsoleBanner</div>,
 }));
 
 import GmLayout, { GmShellGuard } from "@/app/gm/layout";
@@ -80,7 +78,7 @@ describe("GmLayout & GmShellGuard authorization", () => {
     render(element);
 
     expect(screen.getByTestId("gm-site-header")).toBeInTheDocument();
-    expect(screen.getByTestId("gm-banner")).toHaveTextContent("Game Master");
+    expect(screen.getByTestId("gm-banner")).toBeInTheDocument();
     expect(screen.getByTestId("gm-secret")).toHaveTextContent("GM Workspace");
   });
 

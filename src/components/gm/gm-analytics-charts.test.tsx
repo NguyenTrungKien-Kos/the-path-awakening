@@ -69,6 +69,27 @@ describe("GmAnalyticsCharts", () => {
     for (const panel of panels) {
       expect(panel).toHaveAttribute("data-variant", "regular-paper");
     }
+
+    const funnelSvg = screen.getByRole("img", {
+      name: /Completion funnel chart for the 7 main quests MQ1 through MQ7/i,
+    });
+    const funnelFills = Array.from(funnelSvg.querySelectorAll("rect")).map(
+      (rect) => rect.getAttribute("fill"),
+    );
+    expect(funnelFills).toContain("#ff8552");
+    expect(funnelFills).toContain("#4cc9f0");
+    expect(funnelFills).toContain("#4ade80");
+
+    const levelSvg = screen.getByRole("img", {
+      name: /Character level distribution and active vs deleted save counts/i,
+    });
+    const levelFills = Array.from(levelSvg.querySelectorAll("rect")).map(
+      (rect) => rect.getAttribute("fill"),
+    );
+    expect(levelFills).toContain("#4cc9f0");
+    expect(levelFills).toContain("#ff8552");
+    expect(levelFills).toContain("#4ade80");
+    expect(levelFills).toContain("#ff7070");
   });
 
   it("renders special-paper panels when GM Dark mode is active", () => {

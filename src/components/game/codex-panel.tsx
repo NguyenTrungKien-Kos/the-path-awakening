@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { GameButton, GameRibbonTitle } from "@/components/ui/tiny-swords";
+import { GameButton } from "@/components/ui/tiny-swords";
 import {
   queryLocalCodexEntries,
   type LocalCodexQueryParams,
@@ -70,10 +70,13 @@ function CodexPanelBody({
           <DialogHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <DialogTitle asChild>
-                <GameRibbonTitle color="purple" size="small" as="h2">
-                  <BookOpenIcon aria-hidden="true" className="mr-1.5 size-4" />
+                <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl">
+                  <BookOpenIcon
+                    aria-hidden="true"
+                    className="size-5 text-amber-300"
+                  />
                   <span>World Codex</span>
-                </GameRibbonTitle>
+                </h2>
               </DialogTitle>
 
               <DialogClose asChild>

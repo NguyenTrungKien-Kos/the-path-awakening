@@ -185,6 +185,11 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(screen.queryByText(/Showing /i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("heading", { name: "World Codex" })
+        .closest("[data-slot='game-ribbon-title']"),
+    ).toBeNull();
   });
 
   it("QuestPanel separates Main Quests above and accepted Side Quests below", () => {

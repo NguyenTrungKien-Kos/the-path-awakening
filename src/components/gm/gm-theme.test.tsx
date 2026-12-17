@@ -9,7 +9,13 @@ import {
   GmThemeToggle,
   useGmTheme,
 } from "@/components/gm/gm-theme";
-import { GM_HEADER_LINK_CLASS } from "@/components/gm/gm-ui";
+import {
+  GM_HEADER_LINK_CLASS,
+  GM_LIGHT_TABLE_HEAD_CLASS,
+  GM_LIGHT_TABLE_ROW_CLASS,
+  GM_LIGHT_TABLE_WRAPPER_CLASS,
+  GmPageHeader,
+} from "@/components/gm/gm-ui";
 import { SiteHeaderShell } from "@/components/layout/site-header-shell";
 
 vi.mock("next/navigation", () => ({
@@ -100,21 +106,66 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     );
   });
 
-  it("renders Open Save Slots to Test Game on the same row as GmNav inside GmConsoleBanner", () => {
+  it("removes Game Master Console ribbon and Managing as label, and renders wood-board GmNav tabs with Save Slots link", () => {
     render(
       <GmThemeProvider>
-        <GmConsoleBanner managerLabel="Game Master" />
+        <GmConsoleBanner />
       </GmThemeProvider>,
     );
+
+    expect(screen.queryByText(/Game Master Console/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Managing as/i)).not.toBeInTheDocument();
 
     const nav = screen.getByRole("navigation", {
       name: "Game Master navigation",
     });
+    const navLinks = nav.querySelectorAll("a");
+    expect(navLinks).toHaveLength(7);
+    for (const link of navLinks) {
+      if (link.getAttribute("aria-current") === "page") {
+        expect(link.className).toContain("text-[#fffdf7]");
+        expect(link.className).toContain("border-[#f3c866]");
+      } else {
+        expect(link.className).toContain("text-[#fff8ea]");
+        expect(link.className).toContain("border-[#b5874c]");
+      }
+    }
+    expect(
+      screen.getByRole("link", { name: "Overview" }),
+    ).toHaveAttribute("aria-current", "page");
+
     const saveSlotsLink = screen.getByRole("link", {
       name: /Open Save Slots to Test Game/i,
     });
 
     expect(saveSlotsLink).toHaveAttribute("href", "/saves");
     expect(nav.parentElement).toContainElement(saveSlotsLink);
+  });
+
+  it("uses bright parchment table overrides and full-width page descriptions in GM Light mode", () => {
+    expect(GM_LIGHT_TABLE_WRAPPER_CLASS).toContain("bg-[#fbf2dc]");
+    expect(GM_LIGHT_TABLE_WRAPPER_CLASS).toContain(
+      "[&_[data-slot=table-container]]:bg-transparent",
+    );
+    expect(GM_LIGHT_TABLE_WRAPPER_CLASS).toContain(
+      "[&_[data-slot=table-header]]:bg-transparent",
+    );
+    expect(GM_LIGHT_TABLE_HEAD_CLASS).toContain("bg-[#ebd7ab]");
+    expect(GM_LIGHT_TABLE_ROW_CLASS).toContain("bg-[#fff9eb]");
+
+    render(
+      <GmThemeProvider>
+        <GmPageHeader
+          ribbonColor="purple"
+          icon={<span />}
+          title="Game Master Control Center"
+          description="Monitor Pathway distribution directly from PostgreSQL."
+        />
+      </GmThemeProvider>,
+    );
+
+    const desc = screen.getByText(/directly from PostgreSQL/i);
+    expect(desc.className).toContain("max-w-none");
+    expect(desc.className).not.toContain("max-w-3xl");
   });
 });

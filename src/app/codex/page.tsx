@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenIcon, SwordsIcon } from "lucide-react";
+import { SwordsIcon } from "lucide-react";
 import { CodexBoard } from "@/components/codex/codex-board";
 import { GmActionButton } from "@/components/gm/gm-ui";
 import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { SiteHeader } from "@/components/layout/site-header";
-import { GamePanel, GameRibbonTitle } from "@/components/ui/tiny-swords";
+import { GamePanel } from "@/components/ui/tiny-swords";
 import { queryCodexEntries } from "@/lib/queries/codex-queries";
 import {
   parseCodexSearchParams,
@@ -23,10 +23,6 @@ function CodexPageHeader() {
   return (
     <div className="flex flex-col gap-4 border-b border-[#d4aa5d]/30 pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="space-y-2">
-        <GameRibbonTitle color="purple" size="tag" as="span">
-          <BookOpenIcon aria-hidden="true" className="mr-1.5 size-3.5" />
-          <span>Codex · Shivering Candle</span>
-        </GameRibbonTitle>
         <h1 className="text-2xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-3xl">
           World Encyclopedia (Codex)
         </h1>
