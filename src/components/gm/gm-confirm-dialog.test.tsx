@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GmDialoguesManager } from "@/components/gm/gm-dialogues-manager";
 import { GmItemsManager, type GmItemRow } from "@/components/gm/gm-items-manager";
+import { GmMonstersManager } from "@/components/gm/gm-monsters-manager";
 import {
   GmQuestsManager,
   type GmQuestRow,
@@ -38,6 +39,10 @@ vi.mock("@/app/actions/gm-dialogue-actions", () => ({
   createGmDialogueAction: vi.fn(),
   updateGmDialogueAction: vi.fn(),
   deleteGmDialogueAction: (...args: unknown[]) => deleteGmDialogueMock(...args),
+}));
+
+vi.mock("@/app/actions/gm-monster-actions", () => ({
+  updateGmMonsterAction: vi.fn(),
 }));
 
 const SAMPLE_ITEMS: GmItemRow[] = [
@@ -323,6 +328,8 @@ describe("GM Toolbar alignment and action button rows", () => {
     expect(form).not.toBeNull();
     expect(form).toContainElement(createBtn);
     expect(filterBtn.parentElement).toBe(createBtn.parentElement);
+    expect(createBtn.className).toContain("w-full");
+    expect(createBtn.className).toContain("sm:w-auto");
 
     const typeSelect = screen.getByRole("combobox", { name: /Quest Type/i });
     expect(typeSelect.className).toContain("data-[size=default]:h-9");
@@ -455,5 +462,45 @@ describe("GM Toolbar alignment and action button rows", () => {
       dialoguesTable?.querySelectorAll("tbody td[data-label]") ?? [],
     ).map((cell) => cell.getAttribute("data-label"));
     expect(dialogueLabels).toEqual(["Context", "Step", "Dialogue"]);
+  });
+
+  it("renders GmMonstersManager 5-stat grid as 2 columns on mobile and 5 columns on sm+", () => {
+    render(
+      <GmMonstersManager
+        monsters={[
+          {
+            id: "mon-1",
+            slug: "green-slime",
+            name: "Green Slime",
+            category: "SLIME",
+            lore: "A viscous slime lurking near Shivering Candle.",
+            spriteKey: "monster-green-slime",
+            habitatMap: "east_late_night",
+            level: 3,
+            maxHp: 60,
+            atk: 9,
+            def: 3,
+            speed: 80,
+            expReward: 25,
+            coinMin: 5,
+            coinMax: 10,
+            isBoss: false,
+          },
+        ]}
+        q=""
+        category="ALL"
+      />,
+    );
+
+    const statsList = document.querySelector("dl");
+    expect(statsList).not.toBeNull();
+    expect(statsList?.className).toContain("grid-cols-2");
+    expect(statsList?.className).toContain("sm:grid-cols-5");
+    expect(statsList?.className).not.toContain("grid-cols-3");
+
+    const coinLabel = screen.getByText("Coin");
+    const coinCell = coinLabel.closest("div");
+    expect(coinCell?.className).toContain("col-span-2");
+    expect(coinCell?.className).toContain("sm:col-span-1");
   });
 });

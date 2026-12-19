@@ -247,4 +247,55 @@ describe("GmCutsceneManager", () => {
     expect(clickSpy).toHaveBeenCalledTimes(2);
     clickSpy.mockRestore();
   });
+
+  it("shows touch-friendly upload copy on touch devices and enlarges Up/Down/Edit/Delete touch targets", async () => {
+    const user = userEvent.setup();
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(pointer: coarse)",
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      render(<GmCutsceneManager slides={SAMPLE_SLIDES} />);
+
+      const upBtn = screen.getByRole("button", { name: "Move Slide #1 up" });
+      const downBtn = screen.getByRole("button", {
+        name: "Move Slide #1 down",
+      });
+      const editButtons = screen.getAllByRole("button", { name: /^Edit$/i });
+      const deleteButtons = screen.getAllByRole("button", {
+        name: /^Delete$/i,
+      });
+
+      expect(upBtn.className).toContain("max-md:min-h-9");
+      expect(downBtn.className).toContain("max-md:min-h-9");
+      expect(editButtons[0]?.className).toContain("max-md:min-h-9");
+      expect(deleteButtons[0]?.className).toContain("max-md:min-h-9");
+
+      await user.click(screen.getByRole("button", { name: /Add Slide/i }));
+      expect(
+        screen.getByText("Tap to browse or upload an image"),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Drag & drop an image here/i),
+      ).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
 });
