@@ -1,22 +1,122 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ANCIENT_TEMPLE_DARKNESS_ALPHA,
+  CAMERA_ZOOM,
+  clearVirtualInputState,
+  clientPointToWorldPoint,
+  computeCameraViewport,
+  consumeSimulationInput,
+  createEmptyVirtualInput,
+  drawInteractKeyPrompt,
   drawQuestArrow,
   EAST_LATE_NIGHT_DARKNESS_ALPHA,
+  GameCanvas,
   getMapDarknessConfig,
+  isWorldPointNearInteractTarget,
   QUEST_ARROW_ICON_PATH,
   resolveInteractPromptAnchor,
   SHIVERING_CANDLE_DARKNESS_ALPHA,
   SOUTH_LATE_NIGHT_DARKNESS_ALPHA,
+  VIEWPORT_HEIGHT,
+  VIEWPORT_WIDTH,
+  type VirtualInputState,
   WEST_LATE_NIGHT_DARKNESS_ALPHA,
 } from "@/components/game/game-canvas";
 import {
   buildQuestObjectKey,
   type InteractableQuestSummary,
 } from "@/lib/game/engine/interaction-handler";
+import type { InitialSimulationPlayer } from "@/lib/game/engine/world-simulation";
 import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+
+const playSfxMock = vi.fn();
+const startBgmMock = vi.fn();
+const disposeSoundMock = vi.fn();
+const stepSimulationSpy = vi.fn();
+
+vi.mock("@/lib/game/maps/ldtk-loader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/game/maps/ldtk-loader")>();
+  return {
+    ...actual,
+    fetchWorldMaps: vi.fn(async () => {
+      const filePath = path.resolve(
+        process.cwd(),
+        "public/assets/maps/world.ldtk.json",
+      );
+      return actual.parseLdtkWorld(
+        JSON.parse(fs.readFileSync(filePath, "utf8")) as unknown,
+      );
+    }),
+  };
+});
+
+vi.mock("@/lib/game/assets/sprite-loader", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/game/assets/sprite-loader")>();
+  return {
+    ...actual,
+    createSpriteLoader: () => ({
+      loadSprite: vi.fn(async () => null),
+      preloadAll: vi.fn(async () => undefined),
+      getDrawable: vi.fn(() => null),
+      drawSprite: vi.fn(),
+      clearCache: vi.fn(),
+    }),
+  };
+});
+
+vi.mock("@/lib/game/assets/animated-sprites", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/game/assets/animated-sprites")>();
+  return {
+    ...actual,
+    createAnimatedSpriteRenderer: () => ({
+      preloadAll: vi.fn(async () => undefined),
+      drawAnimatedPlayer: vi.fn(() => true),
+      drawAnimatedMonster: vi.fn(() => true),
+      drawMonsterDeathEffect: vi.fn(() => true),
+      drawBossExplosion: vi.fn(() => true),
+    }),
+  };
+});
+
+vi.mock("@/lib/game/audio/sound-engine", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/game/audio/sound-engine")>();
+  return {
+    ...actual,
+    createSoundEngine: () => ({
+      playSfx: playSfxMock,
+      startBgm: startBgmMock,
+      stopBgm: vi.fn(),
+      isMuted: () => false,
+      setMuted: vi.fn(),
+      toggleMute: () => false,
+      getBgmVolume: () => 0.35,
+      setBgmVolume: vi.fn(),
+      getCurrentBgmMapId: () => "shivering_candle",
+      isBgmPlaying: () => true,
+      dispose: disposeSoundMock,
+    }),
+  };
+});
+
+vi.mock("@/lib/game/engine/world-simulation", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/game/engine/world-simulation")>();
+  return {
+    ...actual,
+    stepWorldSimulation: (
+      ...args: Parameters<typeof actual.stepWorldSimulation>
+    ) => {
+      stepSimulationSpy(...args);
+      return actual.stepWorldSimulation(...args);
+    },
+  };
+});
 
 function loadWorld() {
   const filePath = path.resolve(
@@ -250,5 +350,398 @@ describe("resolveInteractPromptAnchor", () => {
 
     drawQuestArrow(mockCtx, 100, 50, 0);
     expect(mockCtx.fill).toHaveBeenCalled();
+  });
+
+  it("renders a TAP hint next to [E] in drawInteractKeyPrompt only when isTouchMode is true", () => {
+    const fillText = vi.fn();
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      fillRect: vi.fn(),
+      fillText,
+      fillStyle: "",
+      font: "",
+      textAlign: "left" as CanvasTextAlign,
+      textBaseline: "alphabetic" as CanvasTextBaseline,
+    } as unknown as CanvasRenderingContext2D;
+
+    drawInteractKeyPrompt(mockCtx, 80, 40, 0, false);
+    expect(fillText).toHaveBeenCalledTimes(1);
+    expect(fillText.mock.calls[0]?.[0]).toBe("E");
+
+    fillText.mockClear();
+    drawInteractKeyPrompt(mockCtx, 80, 40, 0, true);
+    expect(fillText).toHaveBeenCalledTimes(2);
+    expect(fillText.mock.calls.map((c) => c[0])).toEqual(["E", "TAP"]);
+  });
+
+  it("merges keyboard and VirtualInputState, resets *Pressed flags, and clears on clearVirtualInputState", () => {
+    const keysHeld = new Set(["KeyW"]);
+    const pendingAction = {
+      dashPressed: false,
+      attackPressed: true,
+      skillPressed: false,
+    };
+    const virtualInput = createEmptyVirtualInput();
+    virtualInput.right = true;
+    virtualInput.dashPressed = true;
+    virtualInput.skillPressed = true;
+
+    const merged = consumeSimulationInput(keysHeld, pendingAction, virtualInput);
+    expect(merged).toEqual({
+      up: true,
+      down: false,
+      left: false,
+      right: true,
+      dashPressed: true,
+      attackPressed: true,
+      skillPressed: true,
+    });
+
+    // Edge-triggered *Pressed flags are cleared on both refs, while held directions remain
+    expect(pendingAction).toEqual({
+      dashPressed: false,
+      attackPressed: false,
+      skillPressed: false,
+    });
+    expect(virtualInput).toEqual({
+      up: false,
+      down: false,
+      left: false,
+      right: true,
+      dashPressed: false,
+      attackPressed: false,
+      skillPressed: false,
+    });
+
+    clearVirtualInputState(virtualInput);
+    expect(virtualInput).toEqual(createEmptyVirtualInput());
+  });
+
+  it("converts canvas client taps to world coordinates and matches active nearby interactables", () => {
+    const world = loadWorld();
+    const village = world.mapsById.shivering_candle;
+    const elder = village.npcs.find((n) => n.npcCode === "elder")!;
+    const player = { x: elder.x, y: elder.y + 12, width: 14, height: 14 };
+    const { camX, camY } = computeCameraViewport(village, player);
+
+    const rect = { left: 100, top: 50, width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT };
+    const elderScreenX = rect.left + (elder.x + 8 - Math.floor(camX)) * CAMERA_ZOOM;
+    const elderScreenY = rect.top + (elder.y - Math.floor(camY)) * CAMERA_ZOOM;
+
+    const worldPt = clientPointToWorldPoint(
+      elderScreenX,
+      elderScreenY,
+      rect,
+      camX,
+      camY,
+    );
+    expect(worldPt).not.toBeNull();
+
+    const elderTarget = {
+      kind: "npc" as const,
+      npcCode: "elder",
+      displayName: elder.displayName,
+      distancePx: 10,
+    };
+
+    expect(
+      isWorldPointNearInteractTarget(
+        worldPt!.x,
+        worldPt!.y,
+        village,
+        elderTarget,
+        "NONE",
+      ),
+    ).toBe(true);
+
+    // Tap on floating [E]/TAP prompt above Elder also hits
+    const promptAnchor = resolveInteractPromptAnchor(village, elderTarget, "NONE")!;
+    expect(
+      isWorldPointNearInteractTarget(
+        promptAnchor.x + 16,
+        promptAnchor.y,
+        village,
+        elderTarget,
+        "NONE",
+      ),
+    ).toBe(true);
+
+    // Tap far away on the map does not trigger interaction
+    expect(
+      isWorldPointNearInteractTarget(
+        elder.x + 180,
+        elder.y + 120,
+        village,
+        elderTarget,
+        "NONE",
+      ),
+    ).toBe(false);
+  });
+});
+
+function createMockCanvas2dContext(): CanvasRenderingContext2D {
+  return {
+    save: vi.fn(),
+    restore: vi.fn(),
+    scale: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    arc: vi.fn(),
+    ellipse: vi.fn(),
+    closePath: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    setLineDash: vi.fn(),
+    drawImage: vi.fn(),
+    fillText: vi.fn(),
+    measureText: vi.fn(() => ({ width: 32 })),
+    imageSmoothingEnabled: true,
+    filter: "none",
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    globalAlpha: 1,
+    font: "",
+    textAlign: "left",
+    textBaseline: "alphabetic",
+  } as unknown as CanvasRenderingContext2D;
+}
+
+describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
+  let rafCallbacks: Array<{ id: number; cb: FrameRequestCallback }> = [];
+  let nextRafId = 1;
+  let mockCtx: CanvasRenderingContext2D;
+  let originalImage: typeof globalThis.Image;
+
+  beforeEach(() => {
+    rafCallbacks = [];
+    nextRafId = 1;
+    mockCtx = createMockCanvas2dContext();
+    playSfxMock.mockReset();
+    startBgmMock.mockReset();
+    disposeSoundMock.mockReset();
+    stepSimulationSpy.mockReset();
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => mockCtx,
+    );
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafCallbacks.push({ id, cb });
+      return id;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      rafCallbacks = rafCallbacks.filter((entry) => entry.id !== id);
+    });
+
+    originalImage = globalThis.Image;
+    class MockImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = MockImage as unknown as typeof Image;
+  });
+
+  afterEach(() => {
+    globalThis.Image = originalImage;
+    vi.restoreAllMocks();
+  });
+
+  function flushAnimationFrame(now = 16) {
+    const current = rafCallbacks.shift();
+    if (current) {
+      current.cb(now);
+    }
+  }
+
+  function makePlayer(overrides: Partial<InitialSimulationPlayer> = {}): InitialSimulationPlayer {
+    const world = loadWorld();
+    const elder = world.mapsById.shivering_candle.npcs.find(
+      (n) => n.npcCode === "elder",
+    )!;
+    return {
+      characterName: "Kien",
+      pathway: "NONE",
+      level: 1,
+      exp: 0,
+      hp: 100,
+      maxHp: 100,
+      mana: 60,
+      maxMana: 60,
+      baseAtk: 10,
+      baseDef: 5,
+      coin: 0,
+      isWorldPurified: false,
+      currentMap: "shivering_candle",
+      posX: elder.x,
+      posY: elder.y + 12,
+      ...overrides,
+    };
+  }
+
+  it("applies touch-game-control on <canvas>, merges virtualInputRef with keyboard, and resets on pause", async () => {
+    const virtualInputRef: { current: VirtualInputState | null } = {
+      current: createEmptyVirtualInput(),
+    };
+    const initialPlayer = makePlayer();
+
+    const { rerender } = render(
+      <GameCanvas
+        initialPlayer={initialPlayer}
+        hideBuiltInHud
+        virtualInputRef={virtualInputRef}
+        isTouchMode
+      />,
+    );
+
+    const canvas = await waitFor(() => {
+      const el = screen.getByLabelText(
+        "2D Shivering Candle Map Viewport",
+      ) as HTMLCanvasElement;
+      expect(el.className).toContain("touch-game-control");
+      expect(el.className).not.toContain("hidden");
+      return el;
+    });
+    expect(canvas).toBeTruthy();
+
+    // Hold keyboard W + set virtual right + attackPressed
+    fireEvent.keyDown(window, { code: "KeyW" });
+    virtualInputRef.current!.right = true;
+    virtualInputRef.current!.attackPressed = true;
+
+    act(() => {
+      flushAnimationFrame(100);
+    });
+
+    expect(stepSimulationSpy).toHaveBeenCalledTimes(1);
+    expect(stepSimulationSpy.mock.calls[0]?.[1]).toEqual({
+      up: true,
+      down: false,
+      left: false,
+      right: true,
+      dashPressed: false,
+      attackPressed: true,
+      skillPressed: false,
+    });
+    // One-shot attackPressed cleared after step; held right remains true
+    expect(virtualInputRef.current!.attackPressed).toBe(false);
+    expect(virtualInputRef.current!.right).toBe(true);
+
+    // isTouchMode renders TAP hint alongside E
+    const fillTextMock = mockCtx.fillText as unknown as ReturnType<typeof vi.fn>;
+    expect(fillTextMock.mock.calls.map((c) => c[0])).toContain("TAP");
+
+    // Pausing clears both keyboard held keys and virtualInputRef.current
+    rerender(
+      <GameCanvas
+        initialPlayer={initialPlayer}
+        hideBuiltInHud
+        paused
+        virtualInputRef={virtualInputRef}
+        isTouchMode
+      />,
+    );
+
+    expect(virtualInputRef.current).toEqual(createEmptyVirtualInput());
+
+    // Next frame while paused does not advance simulation
+    virtualInputRef.current!.left = true;
+    act(() => {
+      flushAnimationFrame(116);
+    });
+    expect(stepSimulationSpy).toHaveBeenCalledTimes(1);
+    expect(virtualInputRef.current).toEqual(createEmptyVirtualInput());
+  });
+
+  it("supports tap-to-interact on nearby active target and ignores far or paused taps", async () => {
+    const world = loadWorld();
+    const village = world.mapsById.shivering_candle;
+    const elder = village.npcs.find((n) => n.npcCode === "elder")!;
+    const initialPlayer = makePlayer({ posX: elder.x, posY: elder.y + 12 });
+    const onInteractTarget = vi.fn();
+
+    const { rerender } = render(
+      <GameCanvas
+        initialPlayer={initialPlayer}
+        hideBuiltInHud
+        onInteractTarget={onInteractTarget}
+        isTouchMode
+      />,
+    );
+
+    const canvas = await waitFor(() => {
+      const el = screen.getByLabelText(
+        "2D Shivering Candle Map Viewport",
+      ) as HTMLCanvasElement;
+      expect(el.className).not.toContain("hidden");
+      return el;
+    });
+
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 0,
+      width: VIEWPORT_WIDTH,
+      height: VIEWPORT_HEIGHT,
+      right: VIEWPORT_WIDTH,
+      bottom: VIEWPORT_HEIGHT,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Advance one frame so nearbyTargetRef detects the Elder
+    act(() => {
+      flushAnimationFrame(100);
+    });
+
+    const { camX, camY } = computeCameraViewport(village, {
+      x: elder.x,
+      y: elder.y + 12,
+      width: 14,
+      height: 14,
+    });
+    const tapClientX = (elder.x + 8 - Math.floor(camX)) * CAMERA_ZOOM;
+    const tapClientY = (elder.y - Math.floor(camY)) * CAMERA_ZOOM;
+
+    // Tap far away first -> no interaction
+    fireEvent.click(canvas, { clientX: 600, clientY: 340 });
+    expect(onInteractTarget).not.toHaveBeenCalled();
+
+    // Tap on the Elder -> plays dialogue SFX & triggers onInteractTarget
+    fireEvent.click(canvas, { clientX: tapClientX, clientY: tapClientY });
+    expect(playSfxMock).toHaveBeenCalledWith("dialogue");
+    expect(onInteractTarget).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "npc",
+        npcCode: "elder",
+      }),
+    );
+
+    // When paused, tapping the Elder must do nothing
+    onInteractTarget.mockClear();
+    playSfxMock.mockClear();
+    rerender(
+      <GameCanvas
+        initialPlayer={initialPlayer}
+        hideBuiltInHud
+        paused
+        onInteractTarget={onInteractTarget}
+        isTouchMode
+      />,
+    );
+    fireEvent.click(canvas, { clientX: tapClientX, clientY: tapClientY });
+    expect(onInteractTarget).not.toHaveBeenCalled();
+    expect(playSfxMock).not.toHaveBeenCalled();
   });
 });
