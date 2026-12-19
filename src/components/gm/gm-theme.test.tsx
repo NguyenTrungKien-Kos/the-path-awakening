@@ -10,11 +10,16 @@ import {
   useGmTheme,
 } from "@/components/gm/gm-theme";
 import {
+  getGmThemeClasses,
   GM_HEADER_LINK_CLASS,
   GM_LIGHT_TABLE_HEAD_CLASS,
   GM_LIGHT_TABLE_ROW_CLASS,
   GM_LIGHT_TABLE_WRAPPER_CLASS,
+  GM_WOOD_INPUT_CLASS,
+  GM_WOOD_LABEL_CLASS,
+  GM_WOOD_PANEL_STYLE,
   GmPageHeader,
+  GmPaginationBar,
 } from "@/components/gm/gm-ui";
 import { SiteHeaderShell } from "@/components/layout/site-header-shell";
 
@@ -167,5 +172,41 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     const desc = screen.getByText(/directly from PostgreSQL/i);
     expect(desc.className).toContain("max-w-none");
     expect(desc.className).not.toContain("max-w-3xl");
+  });
+
+  it("renders wood-table panels in GM Light mode for console banner, toolbars, and pagination", () => {
+    const lightClasses = getGmThemeClasses(true);
+    expect(lightClasses.toolbarVariant).toBe("wood-table");
+    expect(lightClasses.toolbarStyle).toEqual(GM_WOOD_PANEL_STYLE);
+    expect(lightClasses.inputClass).toBe(GM_WOOD_INPUT_CLASS);
+    expect(lightClasses.labelClass).toBe(GM_WOOD_LABEL_CLASS);
+    expect(lightClasses.toolbarMetaMonoClass).toContain("text-[#f9e7be]");
+    expect(lightClasses.surfaceVariant).toBe("regular-paper");
+    expect(lightClasses.metaMonoClass).toContain("text-[#4a3118]");
+
+    render(
+      <GmThemeProvider initialTheme="light">
+        <GmConsoleBanner />
+        <GmPaginationBar
+          ariaLabel="GM test pagination"
+          page={1}
+          totalPages={3}
+          pageNumbers={[1, 2, 3]}
+          hrefForPage={(p) => `/gm/items?page=${p}`}
+        />
+      </GmThemeProvider>,
+    );
+
+    const panels = document.querySelectorAll("[data-slot='game-panel']");
+    expect(panels).toHaveLength(2);
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute("data-variant", "wood-table");
+    }
+
+    const pageSummary = screen.getByText("Page 1 / 3");
+    expect(pageSummary.className).toContain("text-[#f9e7be]");
+
+    const pageTwoLink = screen.getByRole("link", { name: "2" });
+    expect(pageTwoLink.className).toContain("text-[#f5e7ca]");
   });
 });

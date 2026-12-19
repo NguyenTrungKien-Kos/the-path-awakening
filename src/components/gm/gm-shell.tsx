@@ -5,7 +5,7 @@ import Link from "next/link";
 import { SwordsIcon } from "lucide-react";
 import { GmNav } from "@/components/gm/gm-nav";
 import { useGmTheme } from "@/components/gm/gm-theme";
-import { GM_REGULAR_PAPER_STYLE, GmActionButton } from "@/components/gm/gm-ui";
+import { GmActionButton } from "@/components/gm/gm-ui";
 import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { GamePanel } from "@/components/ui/tiny-swords";
 import { cn } from "@/lib/utils";
@@ -29,24 +29,18 @@ export function GmThemeViewport({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Top Game Master console bar + navigation tabs adapting to Light/Dark GM mode. */
+/** Top Game Master console bar + navigation tabs rendered on a wooden board in both Light and Dark modes. */
 export function GmConsoleBanner() {
-  const { isLight } = useGmTheme();
-
   return (
     <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-3 pb-2 sm:px-6">
       <GamePanel
-        variant={isLight ? "regular-paper" : "wood-table"}
+        variant="wood-table"
         scale="sm"
         className="w-full drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
-        style={
-          isLight
-            ? GM_REGULAR_PAPER_STYLE
-            : {
-                borderImageWidth: "10px 12px 14px 12px",
-                borderWidth: "10px 12px 14px 12px",
-              }
-        }
+        style={{
+          borderImageWidth: "10px 12px 14px 12px",
+          borderWidth: "10px 12px 14px 12px",
+        }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 py-0.5">
           <GmNav />

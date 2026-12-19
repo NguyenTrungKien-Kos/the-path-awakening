@@ -604,7 +604,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
         style={t.toolbarStyle}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-          <p className={t.metaMonoClass}>
+          <p className={t.toolbarMetaMonoClass}>
             Total {slides.length} slide{slides.length === 1 ? "" : "s"} in
             playback order
           </p>

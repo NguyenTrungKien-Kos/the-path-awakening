@@ -748,7 +748,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       >
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className={t.metaMonoClass}>Showing {quests.length} quests</p>
+            <p className={t.toolbarMetaMonoClass}>Showing {quests.length} quests</p>
 
             <GmActionButton
               type="button"

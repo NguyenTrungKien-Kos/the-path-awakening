@@ -682,7 +682,7 @@ export function GmItemsManager({
       >
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className={t.metaMonoClass}>
+            <p className={t.toolbarMetaMonoClass}>
               Total {totalCount} matching items (Page {page} / {totalPages})
             </p>
 
