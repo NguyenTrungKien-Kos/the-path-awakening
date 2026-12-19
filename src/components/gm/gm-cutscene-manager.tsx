@@ -40,6 +40,7 @@ import {
   GmModalHeader,
   GmTag,
 } from "@/components/gm/gm-ui";
+import { useIsTouchDevice } from "@/components/layout/use-landscape-enforcement";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,6 +135,7 @@ function SlideEditorDialog({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const isTouchDevice = useIsTouchDevice();
 
   const processImageFile = (file: File) => {
     setError(null);
@@ -384,10 +386,14 @@ function SlideEditorDialog({
                           : "border-[#8a6030]/65 bg-[#fff8e6]/80 hover:border-[#1f568d]/75",
                       )}
                     >
-                      <span className="truncate text-xs text-[#4f3416]">
+                      <span className="min-w-0 flex-1 text-xs text-[#4f3416] sm:truncate">
                         {form.uploadedFileName && form.externalImagePath
-                          ? "Drop another image to replace, or click Change Image"
-                          : "Drag & drop an image here, or click to browse..."}
+                          ? isTouchDevice
+                            ? "Tap to replace image, or tap Change Image"
+                            : "Drop another image to replace, or click Change Image"
+                          : isTouchDevice
+                            ? "Tap to browse or upload an image"
+                            : "Drag & drop an image here, or click to browse..."}
                       </span>
                       <GmActionButton
                         type="button"
@@ -698,6 +704,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         type="button"
                         variant="blue"
                         size="xs"
+                        className="max-md:min-h-9 max-md:px-2.5"
                         disabled={isFirst || isBusy || isResetting}
                         aria-label={`Move Slide #${slide.stepNumber} up`}
                         icon={
@@ -711,6 +718,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         type="button"
                         variant="blue"
                         size="xs"
+                        className="max-md:min-h-9 max-md:px-2.5"
                         disabled={isLast || isBusy || isResetting}
                         aria-label={`Move Slide #${slide.stepNumber} down`}
                         icon={
@@ -730,6 +738,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         type="button"
                         variant="blue"
                         size="xs"
+                        className="max-md:min-h-9 max-md:px-2.5"
                         disabled={isBusy || isResetting}
                         icon={
                           <PencilIcon aria-hidden="true" className="size-3" />
@@ -746,6 +755,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         type="button"
                         variant="red"
                         size="xs"
+                        className="max-md:min-h-9 max-md:px-2.5"
                         disabled={slides.length <= 1 || isBusy || isResetting}
                         title={
                           slides.length <= 1

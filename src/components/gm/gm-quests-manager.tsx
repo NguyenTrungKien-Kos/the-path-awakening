@@ -755,9 +755,9 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
             action="/gm/quests"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
+            className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
           >
-            <div className="flex flex-col gap-1.5">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="gm-quests-search" className={t.labelClass}>
                 Search quests
               </Label>
@@ -782,7 +782,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="gm-quests-type" className={t.labelClass}>
                 Quest Type
               </Label>
@@ -838,7 +838,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                 type="button"
                 variant="blue"
                 size="sm"
-                className="h-9"
+                className="h-9 w-full sm:w-auto"
                 icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
                 onClick={() => {
                   setEditingQuest(null);

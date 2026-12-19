@@ -566,7 +566,7 @@ export function GmMonstersManager({
                 </div>
 
                 <div className={cn("space-y-3 border-t pt-3", t.dividerClass)}>
-                  <dl className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">
+                  <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
                     <div className={cn(t.insetClass, "px-2 py-1.5")}>
                       <dt
                         className={cn(
