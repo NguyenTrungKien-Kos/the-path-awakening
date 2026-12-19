@@ -12,13 +12,13 @@ export interface TitleAuthScreenProps {
  */
 export function TitleAuthScreen({ mode = "login" }: TitleAuthScreenProps) {
   return (
-    <TitleScreenBackdrop>
-      <div className="flex flex-1 flex-col justify-between px-6 pt-6 pb-6 sm:px-12 sm:pt-8 lg:px-16">
+    <TitleScreenBackdrop allowPortraitScroll>
+      <div className="flex flex-1 flex-col justify-between gap-4 px-4 pt-5 pb-8 sm:gap-0 sm:px-12 sm:pt-8 sm:pb-6 lg:px-16">
         <div className="pt-1 sm:pt-2">
           <AncientTitleLogo />
         </div>
 
-        <div className="flex flex-1 items-center justify-center">
+        <div className="flex flex-1 items-center justify-center py-2 sm:py-0">
           <AuthForm key={mode} mode={mode} />
         </div>
       </div>

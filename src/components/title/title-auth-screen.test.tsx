@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TitleAuthScreen } from "@/components/title/title-auth-screen";
+import { TitleScreenBackdrop } from "@/components/title/title-screen-backdrop";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -32,5 +33,29 @@ describe("TitleAuthScreen", () => {
     const scrollWrapper = form?.closest('[data-slot="game-panel"]')?.parentElement;
     expect(scrollWrapper).toHaveClass("items-center", "justify-center");
     expect(scrollWrapper).not.toHaveClass("sm:justify-start");
+
+    const stage = screen.getByTestId("game-viewport-stage");
+    const stageClasses = stage.className.split(/\s+/);
+    expect(stageClasses).toContain("min-h-dvh");
+    expect(stageClasses).toContain("md:overflow-hidden");
+    expect(stageClasses).not.toContain("overflow-hidden");
+    expect(stageClasses).toContain("md:w-[min(100vw,calc(100dvh*16/9))]");
+    expect(stageClasses).toContain("md:h-[min(100dvh,calc(100vw*9/16))]");
+    expect(screen.getAllByRole("button", { name: "LOGIN" })).toHaveLength(1);
+  });
+
+  it("keeps TitleScreenBackdrop locked to 16:9 GameViewportStage by default", () => {
+    render(
+      <TitleScreenBackdrop>
+        <div>Save Slots</div>
+      </TitleScreenBackdrop>,
+    );
+
+    const stage = screen.getByTestId("game-viewport-stage");
+    const stageClasses = stage.className.split(/\s+/);
+    expect(stage).toHaveAttribute("data-aspect-ratio", "16:9");
+    expect(stageClasses).toContain("overflow-hidden");
+    expect(stageClasses).toContain("w-[min(100vw,calc(100dvh*16/9))]");
+    expect(stageClasses).toContain("h-[min(100dvh,calc(100vw*9/16))]");
   });
 });
