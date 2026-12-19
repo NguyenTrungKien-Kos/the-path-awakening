@@ -60,7 +60,7 @@ function CodexPanelBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="max-h-[92vh] overflow-y-auto border-0 bg-transparent p-0 shadow-none sm:max-w-5xl"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-5xl"
     >
       <CodexBoard
         result={result}

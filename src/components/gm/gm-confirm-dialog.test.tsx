@@ -109,6 +109,18 @@ describe("Tiny Swords GM Confirm Dialog", () => {
       />,
     );
 
+    const dialogClasses = screen.getByRole("dialog").className.split(/\s+/);
+    expect(dialogClasses).toEqual(
+      expect.arrayContaining([
+        "max-h-[90dvh]",
+        "w-[calc(100vw-1rem)]",
+        "overflow-y-auto",
+        "overscroll-contain",
+        "sm:max-w-md",
+      ]),
+    );
+    expect(dialogClasses).not.toContain("max-h-[92vh]");
+
     const dialogPanel = document.querySelector(
       "[data-slot='dialog-content'] [data-slot='game-panel']",
     );
