@@ -225,6 +225,64 @@ describe("DeletedSaveModal and GmIngameBar", () => {
     }
   });
 
+  it("defaults to collapsed on tall touch devices and expanded on desktop fine-pointer viewports", () => {
+    const originalMatchMedia = window.matchMedia;
+    let isCoarse = true;
+
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(pointer: coarse)" && isCoarse,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      const { unmount } = render(
+        <GmIngameBar
+          saveSlotId="save-gm-tablet"
+          currentMapId="shivering_candle"
+          currentLevel={5}
+          embedded={true}
+          onTeleported={vi.fn()}
+          onLevelAdjusted={vi.fn()}
+        />,
+      );
+
+      expect(
+        screen.queryByText("Teleport Across 5 Regions"),
+      ).not.toBeInTheDocument();
+      unmount();
+
+      isCoarse = false;
+      render(
+        <GmIngameBar
+          saveSlotId="save-gm-desktop"
+          currentMapId="shivering_candle"
+          currentLevel={5}
+          embedded={true}
+          onTeleported={vi.fn()}
+          onLevelAdjusted={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText("Teleport Across 5 Regions")).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
+
   it("transforms Accounts and Deleted Save Logs tables into single-DOM responsive cards on < md", () => {
     render(
       <GmPlayersManager

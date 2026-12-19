@@ -237,6 +237,28 @@ describe("MobileTouchControls", () => {
 
     expect(onInteract).toHaveBeenCalledTimes(1);
     expect(onInteract).toHaveBeenCalledWith(elderTarget);
+
+    const herbTarget: NearbyInteractionTarget = {
+      kind: "quest-object",
+      objectKey: "east_late_night:forest-herb:100:100",
+      objectCode: "forest-herb",
+      questCode: "MQ2",
+      label: "Forest Herb",
+      mapId: "east_late_night",
+      distancePx: 8,
+    };
+    rerender(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={herbTarget}
+        pathway="AQUAMUS"
+        mana={50}
+        onInteract={onInteract}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Interact with Forest Herb (E)" }),
+    ).toBeInTheDocument();
   });
 
   it("dims Skill and Dash when pathway is NONE or mana is insufficient", () => {
@@ -337,6 +359,54 @@ describe("MobileTouchControls", () => {
     // visible={false} (e.g. paused / portrait-blocked / dead) hides and clears input
     fireEvent.pointerDown(joystick, {
       pointerId: 3,
+      clientX: 112,
+      clientY: 256,
+    });
+    expect(virtualInputRef.current?.left).toBe(true);
+
+    // visibilitychange to hidden also clears virtual input & active capture
+    const originalVisibilityDescriptor = Object.getOwnPropertyDescriptor(
+      document,
+      "visibilityState",
+    );
+    try {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "hidden",
+      });
+      fireEvent(document, new Event("visibilitychange"));
+      expect(virtualInputRef.current).toEqual(createEmptyVirtualInput());
+    } finally {
+      if (originalVisibilityDescriptor) {
+        Object.defineProperty(
+          document,
+          "visibilityState",
+          originalVisibilityDescriptor,
+        );
+      } else {
+        delete (document as { visibilityState?: DocumentVisibilityState })
+          .visibilityState;
+      }
+    }
+
+    // lostpointercapture clears joystick movement
+    fireEvent.pointerDown(joystick, {
+      pointerId: 4,
+      clientX: 156,
+      clientY: 300,
+    });
+    expect(virtualInputRef.current?.down).toBe(true);
+    fireEvent(
+      joystick,
+      Object.assign(new Event("lostpointercapture", { bubbles: true }), {
+        pointerId: 4,
+      }),
+    );
+    expect(virtualInputRef.current?.down).toBe(false);
+
+    // visible={false} (e.g. paused / portrait-blocked / dead) hides and clears input
+    fireEvent.pointerDown(joystick, {
+      pointerId: 5,
       clientX: 112,
       clientY: 256,
     });
