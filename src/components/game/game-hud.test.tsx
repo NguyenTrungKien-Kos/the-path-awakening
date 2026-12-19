@@ -45,7 +45,12 @@ describe("GameHud", () => {
     const statusPanel = screen
       .getByTestId("hud-stat-bars")
       .closest("[data-slot='game-panel']");
-    expect(statusPanel).toHaveClass("w-72", "sm:w-84");
+    expect(statusPanel).toHaveClass(
+      "w-72",
+      "sm:w-84",
+      "ts-hud-compact",
+      "[@media(max-height:500px)]:w-52",
+    );
     expect(statusPanel).not.toHaveClass("sm:min-w-88");
 
     const hpBar = screen.getByRole("progressbar", { name: "HP Bar" });
@@ -70,6 +75,7 @@ describe("GameHud", () => {
     expect(questBtn).toHaveAttribute("data-slot", "game-button");
     expect(questBtn).toHaveAttribute("data-size", "small");
     expect(questBtn).toHaveAttribute("data-variant", "blue");
+    expect(questBtn).toHaveClass("[@media(max-height:500px)]:size-9");
 
     const muteBtn = screen.getByRole("button", { name: "Mute game audio" });
     expect(muteBtn).toHaveAttribute("data-variant", "blue");
@@ -83,9 +89,12 @@ describe("GameHud", () => {
       "red",
     );
 
-    const mapRibbon = screen
-      .getByText("Shivering Candle")
-      .closest("[data-slot='game-ribbon-title']");
+    const mapNameSpan = screen.getByText("Shivering Candle");
+    expect(mapNameSpan).toHaveClass(
+      "[@media(max-height:500px)]:max-w-28",
+      "[@media(max-height:500px)]:truncate",
+    );
+    const mapRibbon = mapNameSpan.closest("[data-slot='game-ribbon-title']");
     expect(mapRibbon).not.toBeNull();
     expect(
       Boolean(
@@ -321,5 +330,114 @@ describe("GameHud", () => {
       target: { value: "85" },
     });
     expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.85);
+  });
+
+  it("collapses volume controls into a toggleable popover on short landscape viewports and renders Touch Controls toggle", () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(max-height: 500px)",
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      const onToggleTouchControls = vi.fn();
+      const { rerender } = render(
+        <GameHud
+          characterName="Kael"
+          pathway="FLAMUS"
+          level={5}
+          hp={100}
+          maxHp={100}
+          mana={60}
+          maxMana={60}
+          coin={10}
+          currentMapId="shivering_candle"
+          isMuted={false}
+          bgmVolume={0.5}
+          showTouchControlsToggle={true}
+          touchControlsEnabled={true}
+          onToggleTouchControls={onToggleTouchControls}
+          onOpenQuest={vi.fn()}
+          onOpenInventory={vi.fn()}
+          onOpenMap={vi.fn()}
+          onOpenCodex={vi.fn()}
+          onToggleMute={vi.fn()}
+        />,
+      );
+
+      // Volume controls hidden by default on short landscape (<= 500px height)
+      expect(
+        screen.queryByRole("group", { name: "Music volume controls" }),
+      ).not.toBeInTheDocument();
+
+      const volumeToggleBtn = screen.getByRole("button", {
+        name: "Toggle music volume controls",
+      });
+      expect(volumeToggleBtn).toHaveAttribute("aria-expanded", "false");
+
+      fireEvent.click(volumeToggleBtn);
+      expect(volumeToggleBtn).toHaveAttribute("aria-expanded", "true");
+      expect(
+        screen.getByRole("group", { name: "Music volume controls" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(volumeToggleBtn);
+      expect(
+        screen.queryByRole("group", { name: "Music volume controls" }),
+      ).not.toBeInTheDocument();
+
+      // Touch controls toggle button
+      const hideTouchBtn = screen.getByRole("button", {
+        name: "Hide touch controls",
+      });
+      expect(hideTouchBtn).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(hideTouchBtn);
+      expect(onToggleTouchControls).toHaveBeenCalledTimes(1);
+
+      rerender(
+        <GameHud
+          characterName="Kael"
+          pathway="FLAMUS"
+          level={5}
+          hp={100}
+          maxHp={100}
+          mana={60}
+          maxMana={60}
+          coin={10}
+          currentMapId="shivering_candle"
+          isMuted={false}
+          bgmVolume={0.5}
+          showTouchControlsToggle={true}
+          touchControlsEnabled={false}
+          onToggleTouchControls={onToggleTouchControls}
+          onOpenQuest={vi.fn()}
+          onOpenInventory={vi.fn()}
+          onOpenMap={vi.fn()}
+          onOpenCodex={vi.fn()}
+          onToggleMute={vi.fn()}
+        />,
+      );
+
+      const showTouchBtn = screen.getByRole("button", {
+        name: "Show touch controls",
+      });
+      expect(showTouchBtn).toHaveAttribute("aria-pressed", "false");
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

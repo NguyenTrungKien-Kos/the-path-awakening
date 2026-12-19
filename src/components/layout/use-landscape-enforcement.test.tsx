@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  useIsShortLandscape,
   useIsTouchDevice,
   useLandscapeEnforcement,
 } from "@/components/layout/use-landscape-enforcement";
@@ -73,11 +74,13 @@ function setViewportSize(innerWidth: number, innerHeight: number) {
 function HookProbe() {
   const isPortraitBlocked = useLandscapeEnforcement();
   const isTouch = useIsTouchDevice();
+  const isShortLandscape = useIsShortLandscape();
 
   return (
     <div>
       <span data-testid="portrait-blocked">{String(isPortraitBlocked)}</span>
       <span data-testid="touch-device">{String(isTouch)}</span>
+      <span data-testid="short-landscape">{String(isShortLandscape)}</span>
     </div>
   );
 }
@@ -256,5 +259,24 @@ describe("useLandscapeEnforcement & useIsTouchDevice", () => {
 
     unmount();
     expect(legacyListeners.size).toBe(0);
+  });
+
+  it("tracks useIsShortLandscape reactivity across height <= 500px", () => {
+    const controller = createMatchMediaController({
+      "(max-height: 500px)": false,
+    });
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: controller.matchMediaMock,
+    });
+
+    render(<HookProbe />);
+    expect(screen.getByTestId("short-landscape")).toHaveTextContent("false");
+
+    act(() => {
+      controller.setMatches({ "(max-height: 500px)": true });
+    });
+    expect(screen.getByTestId("short-landscape")).toHaveTextContent("true");
   });
 });
