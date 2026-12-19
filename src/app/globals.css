@@ -300,6 +300,13 @@
   }
 }
 
+@media (max-height: 500px) {
+  .ts-hud-compact {
+    border-width: 9px !important;
+    border-image-width: 9px !important;
+  }
+}
+
 .touch-game-control {
   touch-action: none;
   -webkit-user-select: none;

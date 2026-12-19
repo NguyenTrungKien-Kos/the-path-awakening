@@ -14,6 +14,7 @@ const LANDSCAPE_MEDIA_QUERIES = [
 ] as const;
 
 const TOUCH_MEDIA_QUERIES = ["(pointer: coarse)"] as const;
+const SHORT_LANDSCAPE_MEDIA_QUERIES = ["(max-height: 500px)"] as const;
 
 function getServerSnapshot(): boolean {
   return false;
@@ -83,12 +84,27 @@ function subscribeTouchDevice(onStoreChange: () => void): () => void {
   return subscribeMediaAndWindow(TOUCH_MEDIA_QUERIES, onStoreChange);
 }
 
+function subscribeShortLandscape(onStoreChange: () => void): () => void {
+  return subscribeMediaAndWindow(SHORT_LANDSCAPE_MEDIA_QUERIES, onStoreChange);
+}
+
 function getLandscapeEnforcementSnapshot(): boolean {
   return shouldBlockPortrait();
 }
 
 function getTouchDeviceSnapshot(): boolean {
   return isTouchGameDevice();
+}
+
+function getShortLandscapeSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  try {
+    return window.matchMedia("(max-height: 500px)").matches;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -112,6 +128,18 @@ export function useIsTouchDevice(): boolean {
   return useSyncExternalStore(
     subscribeTouchDevice,
     getTouchDeviceSnapshot,
+    getServerSnapshot,
+  );
+}
+
+/**
+ * Returns `true` when the viewport height is at or below 500px (mobile landscape).
+ * Returns `false` on the server to prevent hydration mismatches.
+ */
+export function useIsShortLandscape(): boolean {
+  return useSyncExternalStore(
+    subscribeShortLandscape,
+    getShortLandscapeSnapshot,
     getServerSnapshot,
   );
 }

@@ -325,7 +325,19 @@ export function GameShell({
     React.useState<NearbyInteractionTarget | null>(null);
   const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
   const isTouchDevice = useIsTouchDevice();
-  const touchControlsEnabled = isTouchDevice;
+  const [touchControlsOverride, setTouchControlsOverride] = React.useState<
+    boolean | null
+  >(null);
+  const touchControlsEnabled = touchControlsOverride ?? isTouchDevice;
+  const handleToggleTouchControls = React.useCallback(() => {
+    setTouchControlsOverride((prev) => {
+      const next = !(prev ?? isTouchDevice);
+      if (!next) {
+        clearVirtualInputState(virtualInputRef.current);
+      }
+      return next;
+    });
+  }, [isTouchDevice]);
 
   const questsRef = React.useRef(quests);
   React.useEffect(() => {
@@ -1506,6 +1518,9 @@ export function GameShell({
           onChangeBgmVolume={handleChangeBgmVolume}
           onBeforeExit={handleExitToSaves}
           isExiting={isExiting}
+          showTouchControlsToggle={isTouchDevice}
+          touchControlsEnabled={touchControlsEnabled}
+          onToggleTouchControls={handleToggleTouchControls}
         />
       </div>
 

@@ -972,6 +972,19 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       expect(
         screen.getByRole("group", { name: "Mobile touch controls" }),
       ).toBeInTheDocument();
+
+      // Toggling Touch Controls off hides MobileTouchControls and updates GameCanvas isTouchMode
+      fireEvent.click(screen.getByRole("button", { name: "Hide touch controls" }));
+      expect(
+        screen.queryByRole("group", { name: "Mobile touch controls" }),
+      ).toBeNull();
+      expect(latestCanvasProps?.isTouchMode).toBe(false);
+
+      fireEvent.click(screen.getByRole("button", { name: "Show touch controls" }));
+      expect(
+        screen.getByRole("group", { name: "Mobile touch controls" }),
+      ).toBeInTheDocument();
+      expect(latestCanvasProps?.isTouchMode).toBe(true);
     } finally {
       Object.defineProperty(window, "matchMedia", {
         configurable: true,
