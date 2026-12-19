@@ -14,13 +14,16 @@ import {
 } from "@/components/gm/gm-theme";
 import {
   getGmThemeClasses,
+  GM_DIALOG_CONTENT_CLASS,
   GM_HEADER_LINK_CLASS,
   GM_LIGHT_TABLE_HEAD_CLASS,
   GM_LIGHT_TABLE_ROW_CLASS,
   GM_LIGHT_TABLE_WRAPPER_CLASS,
+  GM_MOBILE_FRAME_CLASS,
   GM_WOOD_INPUT_CLASS,
   GM_WOOD_LABEL_CLASS,
   GM_WOOD_PANEL_STYLE,
+  GmActionButton,
   GmPageHeader,
   GmPaginationBar,
 } from "@/components/gm/gm-ui";
@@ -386,5 +389,51 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     } finally {
       HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
     }
+  });
+
+  it("applies mobile frame, dialog scroll bounds, xs touch target height, and responsive pagination layout", () => {
+    const dialogClasses = GM_DIALOG_CONTENT_CLASS.split(/\s+/);
+    expect(dialogClasses).toEqual(
+      expect.arrayContaining([
+        "w-[calc(100vw-1rem)]",
+        "max-h-[90dvh]",
+        "overflow-y-auto",
+        "overscroll-contain",
+      ]),
+    );
+    expect(GM_MOBILE_FRAME_CLASS).toBe("ts-mobile-frame");
+
+    render(
+      <GmThemeProvider>
+        <GmActionButton type="button" size="xs">
+          Tiny Action
+        </GmActionButton>
+        <GmPaginationBar
+          ariaLabel="Mobile pagination check"
+          page={2}
+          totalPages={5}
+          pageNumbers={[1, 2, 3, 4, 5]}
+          hrefForPage={(p) => `/gm/items?page=${p}`}
+        />
+      </GmThemeProvider>,
+    );
+
+    const xsBtn = screen.getByRole("button", { name: "Tiny Action" });
+    expect(xsBtn.className).toContain("max-md:min-h-8");
+
+    const paginationPanel = document.querySelector("[data-slot='game-panel']");
+    expect(paginationPanel).toHaveClass("ts-mobile-frame");
+
+    const nav = screen.getByRole("navigation", {
+      name: "Mobile pagination check",
+    });
+    expect(nav.className).toContain("flex-col");
+    expect(nav.className).toContain("sm:flex-row");
+
+    const prevLink = screen.getByRole("link", { name: /Prev/i });
+    expect(prevLink.className).toContain("max-md:min-h-8");
+
+    const inactivePageLink = screen.getByRole("link", { name: "1" });
+    expect(inactivePageLink.className).toContain("max-md:min-h-8");
   });
 });

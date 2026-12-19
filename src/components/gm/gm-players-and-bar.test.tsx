@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GmIngameBar } from "@/components/game/gm-ingame-bar";
 import { DeletedSaveModal } from "@/components/gm/deleted-save-modal";
+import { GM_BANNER_MODAL_STYLE } from "@/components/gm/gm-ui";
 
 const gmSetTestLevelActionMock = vi.fn();
 const gmTeleportMapActionMock = vi.fn();
@@ -86,8 +87,17 @@ describe("DeletedSaveModal and GmIngameBar", () => {
     expect(screen.getByText("MQ7")).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
 
-    const modalPanel = document.querySelector("[data-slot='game-panel']");
+    const modalPanel = document.querySelector<HTMLElement>(
+      "[data-slot='game-panel']",
+    );
     expect(modalPanel).toHaveAttribute("data-variant", "banner");
+    expect(modalPanel).toHaveClass("ts-mobile-frame");
+    expect(modalPanel?.style.borderImageWidth).toBe(
+      GM_BANNER_MODAL_STYLE.borderImageWidth,
+    );
+    expect(modalPanel?.style.borderWidth).toBe(
+      GM_BANNER_MODAL_STYLE.borderWidth,
+    );
     expect(
       document.querySelector("[data-slot='game-ribbon-title']"),
     ).not.toBeNull();

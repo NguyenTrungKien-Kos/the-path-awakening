@@ -239,7 +239,7 @@ function SlideEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -600,7 +600,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
       <GamePanel
         variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
@@ -649,7 +649,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
               key={slide.id}
               variant={t.surfaceVariant}
               scale="sm"
-              className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+              className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
               style={t.surfaceStyle}
             >
               <div className="grid gap-4 md:grid-cols-[260px_1fr]">

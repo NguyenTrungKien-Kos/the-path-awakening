@@ -3,7 +3,9 @@
 import { ArchiveIcon, PackageIcon, ScrollTextIcon } from "lucide-react";
 import type { PathwayType } from "@/generated/prisma/enums";
 import {
+  GM_BANNER_MODAL_STYLE,
   GM_DIALOG_CONTENT_CLASS,
+  GM_MOBILE_FRAME_CLASS,
   GM_PARCHMENT_INSET_CLASS,
   GmModalHeader,
   GmTag,
@@ -77,11 +79,11 @@ export function DeletedSaveModal({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
-          style={{
-            borderImageWidth: "18px 22px 26px 24px",
-            borderWidth: "18px 22px 26px 24px",
-          }}
+          className={cn(
+            GM_MOBILE_FRAME_CLASS,
+            "w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]",
+          )}
+          style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
             <GmModalHeader

@@ -125,6 +125,7 @@ describe("Tiny Swords GM Confirm Dialog", () => {
       "[data-slot='dialog-content'] [data-slot='game-panel']",
     );
     expect(dialogPanel).toHaveAttribute("data-variant", "banner");
+    expect(dialogPanel).toHaveClass("ts-mobile-frame");
     expect(
       document.querySelector("[data-slot='game-ribbon-title']"),
     ).toHaveTextContent("Delete Item");
