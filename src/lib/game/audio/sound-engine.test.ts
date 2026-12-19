@@ -10,6 +10,7 @@ import {
   MAP_BGM_TRACKS,
   SLASH_SOUND_KEYS,
   type SoundEffectKey,
+  unlockWebAudio,
 } from "@/lib/game/audio/sound-engine";
 import { MAP_IDS } from "@/lib/game/seed-catalog";
 
@@ -392,5 +393,289 @@ describe("jsfxr sound engine", () => {
       "/assets/audio/dash-3.wav",
       "/assets/audio/dash-4.wav",
     ]);
+  });
+
+  it("unlocks suspended AudioContext synchronously via unlock() and unlockWebAudio()", () => {
+    const resumeMock = vi.fn(function (this: { state: string }) {
+      this.state = "running";
+      return Promise.resolve();
+    });
+    const closeMock = vi.fn(() => Promise.resolve());
+    let createdCount = 0;
+
+    class MockAudioContext {
+      state = "suspended";
+      currentTime = 0;
+      sampleRate = 44100;
+      destination = {};
+      resume = resumeMock;
+      close = closeMock;
+    }
+
+    vi.stubGlobal("AudioContext", function () {
+      createdCount += 1;
+      return new MockAudioContext();
+    });
+
+    // Gesture unlock before SoundEngine creation (e.g. GAME START / SKIP)
+    const unlocked = unlockWebAudio();
+    expect(unlocked).not.toBeNull();
+    expect(createdCount).toBe(1);
+    expect(resumeMock).toHaveBeenCalledTimes(1);
+
+    // SoundEngine adopts unlocked context and unlock() resumes if re-suspended (even while muted)
+    const engine = createSoundEngine(true);
+    (unlocked as unknown as { state: string }).state = "suspended";
+    engine.unlock();
+    expect(resumeMock).toHaveBeenCalledTimes(2);
+
+    engine.dispose();
+    expect(closeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes BGM through AudioBufferSourceNode + GainNode with per-map buffer caching", async () => {
+    const createdSources: Array<{
+      buffer: unknown;
+      loop: boolean;
+      connect: ReturnType<typeof vi.fn>;
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+    const gainNodes: Array<{
+      gain: { value: number };
+      connect: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    const decodeAudioDataMock = vi.fn(async () => ({
+      duration: 10,
+    }));
+
+    class MockWebAudioContext {
+      state = "running";
+      currentTime = 0;
+      sampleRate = 44100;
+      destination = { kind: "destination" };
+      resume = vi.fn(() => Promise.resolve());
+      suspend = vi.fn(() => {
+        this.state = "suspended";
+        return Promise.resolve();
+      });
+      close = vi.fn(() => Promise.resolve());
+      decodeAudioData = decodeAudioDataMock;
+      createGain = vi.fn(() => {
+        const node = {
+          gain: { value: 1 },
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        gainNodes.push(node);
+        return node;
+      });
+      createBufferSource = vi.fn(() => {
+        const src = {
+          buffer: null as unknown,
+          loop: false,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        createdSources.push(src);
+        return src;
+      });
+    }
+
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    }));
+
+    vi.stubGlobal("AudioContext", MockWebAudioContext);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const engine = createSoundEngine(false, 0.45);
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+
+    await vi.waitFor(() => {
+      expect(createdSources).toHaveLength(1);
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/assets/audio/village-bgm.mp3");
+    expect(decodeAudioDataMock).toHaveBeenCalledTimes(1);
+    expect(createdSources[0]?.loop).toBe(true);
+    expect(createdSources[0]?.start).toHaveBeenCalledWith(0);
+    expect(gainNodes[0]?.gain.value).toBe(0.45);
+
+    // Volume updates GainNode directly (works on iOS Safari)
+    engine.setBgmVolume(0.75);
+    expect(gainNodes[0]?.gain.value).toBe(0.75);
+
+    // Mute stops source and zeros gain; unmute restarts synchronously from cache
+    engine.setMuted(true);
+    expect(createdSources[0]?.stop).toHaveBeenCalledTimes(1);
+    expect(gainNodes[0]?.gain.value).toBe(0);
+
+    engine.setMuted(false);
+    expect(createdSources).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(gainNodes[0]?.gain.value).toBe(0.75);
+
+    // Switch to East forest then back to Shivering Candle -> Village buffer served from cache
+    engine.startBgm(MAP_IDS.EAST_LATE_NIGHT);
+    await vi.waitFor(() => {
+      expect(createdSources).toHaveLength(3);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    expect(createdSources).toHaveLength(4);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    engine.dispose();
+  });
+
+  it("falls back to HTMLAudioElement if Web Audio fetch/decode fails", async () => {
+    const htmlInstances: Array<{
+      src: string;
+      loop: boolean;
+      volume: number;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockHtmlAudio {
+      src: string;
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+      play = vi.fn(() => {
+        this.paused = false;
+        return Promise.resolve();
+      });
+      pause = vi.fn(() => {
+        this.paused = true;
+      });
+      constructor(src: string) {
+        this.src = src;
+        htmlInstances.push(this);
+      }
+    }
+
+    class FailingDecodeContext {
+      state = "running";
+      destination = {};
+      resume = vi.fn(() => Promise.resolve());
+      close = vi.fn(() => Promise.resolve());
+      createGain = vi.fn(() => ({
+        gain: { value: 1 },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }));
+      createBufferSource = vi.fn();
+      decodeAudioData = vi.fn(async () => {
+        throw new Error("Unsupported codec");
+      });
+    }
+
+    vi.stubGlobal("Audio", MockHtmlAudio);
+    vi.stubGlobal("AudioContext", FailingDecodeContext);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(4),
+      })),
+    );
+
+    const engine = createSoundEngine(false, 0.6);
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+
+    await vi.waitFor(() => {
+      expect(htmlInstances).toHaveLength(1);
+    });
+    expect(htmlInstances[0]?.src).toBe("/assets/audio/village-bgm.mp3");
+    expect(htmlInstances[0]?.volume).toBe(0.6);
+    expect(htmlInstances[0]?.play).toHaveBeenCalledTimes(1);
+
+    engine.dispose();
+  });
+
+  it("safely pauses and resumes audio on document visibilitychange without resuming when muted", () => {
+    const htmlInstances: Array<{
+      paused: boolean;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockVisibilityAudio {
+      src: string;
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+      play = vi.fn(() => {
+        this.paused = false;
+        return Promise.resolve();
+      });
+      pause = vi.fn(() => {
+        this.paused = true;
+      });
+      constructor(src: string) {
+        this.src = src;
+        htmlInstances.push(this);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockVisibilityAudio);
+
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      document,
+      "visibilityState",
+    );
+    let visibilityState: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => visibilityState,
+    });
+
+    try {
+      const engine = createSoundEngine(false, 0.5);
+      engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+      const track = htmlInstances[0]!;
+      expect(track.paused).toBe(false);
+
+      // Tab hidden -> pauses BGM
+      visibilityState = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(track.pause).toHaveBeenCalledTimes(1);
+      expect(track.paused).toBe(true);
+
+      // Tab visible -> resumes BGM
+      visibilityState = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(track.play).toHaveBeenCalledTimes(2);
+      expect(track.paused).toBe(false);
+
+      // Hide, mute while hidden, then show -> must NOT resume while muted
+      visibilityState = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+      engine.setMuted(true);
+      visibilityState = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(track.play).toHaveBeenCalledTimes(2);
+
+      engine.dispose();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(document, "visibilityState", originalDescriptor);
+      } else {
+        delete (document as { visibilityState?: DocumentVisibilityState })
+          .visibilityState;
+      }
+    }
   });
 });

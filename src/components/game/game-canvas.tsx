@@ -1525,6 +1525,7 @@ export function GameCanvas({
       }
 
       if (!soundEngine.isMuted()) {
+        soundEngine.unlock();
         soundEngine.startBgm(
           simulationRef.current?.currentMapId ?? initialMapRef.current,
         );
@@ -1547,6 +1548,7 @@ export function GameCanvas({
     };
 
     const handlePointerDown = () => {
+      soundEngine.unlock();
       if (!soundEngine.isMuted()) {
         soundEngine.startBgm(
           simulationRef.current?.currentMapId ?? initialMapRef.current,
@@ -1713,6 +1715,7 @@ export function GameCanvas({
   };
 
   const handleCanvasClick = (event: ReactMouseEvent<HTMLCanvasElement>) => {
+    soundEngineRef.current?.unlock();
     if (pausedRef.current) return;
     const target = nearbyTargetRef.current;
     const sim = simulationRef.current;

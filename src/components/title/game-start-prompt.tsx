@@ -9,6 +9,7 @@ import {
   GameSlotFrame,
   resolveTinySwordsAvatar,
 } from "@/components/ui/tiny-swords";
+import { unlockWebAudio } from "@/lib/game/audio/sound-engine";
 
 export interface GameStartPromptProps {
   slotLabel: string;
@@ -89,7 +90,10 @@ export function GameStartPrompt({
             type="button"
             variant="blue"
             size="big"
-            onClick={onStart}
+            onClick={() => {
+              unlockWebAudio();
+              onStart();
+            }}
             disabled={isStarting}
             autoFocus
             className="group font-pixel-fantasy w-full text-lg font-bold tracking-[0.14em] uppercase sm:text-2xl [@media(max-height:500px)]:min-h-9 [@media(max-height:500px)]:text-base"

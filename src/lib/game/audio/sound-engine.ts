@@ -220,6 +220,7 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
 const BGM_ARPEGGIO_HZ = [146.83, 174.61, 220.0, 261.63, 233.08, 220.0, 174.61, 164.81] as const;
 
 export interface SoundEngine {
+  unlock: () => void;
   playSfx: (key: SoundEffectKey) => void;
   startBgm: (mapId?: string) => void;
   stopBgm: () => void;
@@ -233,6 +234,8 @@ export interface SoundEngine {
   dispose: () => void;
 }
 
+let sharedUnlockedAudioContext: AudioContext | null = null;
+
 function getAudioContextConstructor(): typeof AudioContext | null {
   if (typeof window === "undefined") return null;
   const win = window as Window & {
@@ -240,6 +243,33 @@ function getAudioContextConstructor(): typeof AudioContext | null {
     webkitAudioContext?: typeof AudioContext;
   };
   return win.AudioContext ?? win.webkitAudioContext ?? null;
+}
+
+/**
+ * Synchronously creates and resumes a Web Audio `AudioContext` inside a user gesture
+ * (such as `GAME START`, `SKIP`, canvas tap, or touch controls) for iOS Safari & Android.
+ */
+export function unlockWebAudio(): AudioContext | null {
+  const Ctor = getAudioContextConstructor();
+  if (!Ctor) return null;
+
+  if (!sharedUnlockedAudioContext || sharedUnlockedAudioContext.state === "closed") {
+    sharedUnlockedAudioContext = new Ctor();
+  }
+  if (
+    sharedUnlockedAudioContext.state === "suspended" &&
+    typeof sharedUnlockedAudioContext.resume === "function"
+  ) {
+    try {
+      const result = sharedUnlockedAudioContext.resume();
+      if (result && typeof result.catch === "function") {
+        void result.catch(() => {});
+      }
+    } catch {
+      // Ignore resume failures outside user gestures.
+    }
+  }
+  return sharedUnlockedAudioContext;
 }
 
 function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
@@ -283,21 +313,56 @@ export function createSoundEngine(
   let ctx: AudioContext | null = null;
   let bgmTimer: ReturnType<typeof setInterval> | null = null;
   let bgmAudioEl: HTMLAudioElement | null = null;
+  let bgmGainNode: GainNode | null = null;
+  let bgmBufferSource: AudioBufferSourceNode | null = null;
+  const bgmBufferCache = new Map<string, AudioBuffer>();
+  let bgmRequestToken = 0;
   let bgmStep = 0;
   let bgmActive = false;
   let currentBgmMapId: string | null = null;
+  let pausedByVisibility = false;
+  let disposed = false;
 
-  function ensureContext(): AudioContext | null {
-    if (muted) return null;
-    if (!ctx) {
-      const Ctor = getAudioContextConstructor();
-      if (!Ctor) return null;
-      ctx = new Ctor();
+  function ensureContext(allowWhenMuted = false): AudioContext | null {
+    if (disposed || (muted && !allowWhenMuted)) return null;
+    if (!ctx || ctx.state === "closed") {
+      if (
+        sharedUnlockedAudioContext &&
+        sharedUnlockedAudioContext.state !== "closed"
+      ) {
+        ctx = sharedUnlockedAudioContext;
+      } else {
+        const Ctor = getAudioContextConstructor();
+        if (!Ctor) return null;
+        ctx = new Ctor();
+        sharedUnlockedAudioContext = ctx;
+      }
     }
-    if (ctx.state === "suspended") {
-      void ctx.resume();
+    if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+      try {
+        const resumeResult = ctx.resume();
+        if (resumeResult && typeof resumeResult.catch === "function") {
+          void resumeResult.catch(() => {});
+        }
+      } catch {
+        // Ignore resume rejections outside gesture context.
+      }
     }
     return ctx;
+  }
+
+  function unlock(): void {
+    const audioCtx = ensureContext(true);
+    if (audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+      try {
+        const resumeResult = audioCtx.resume();
+        if (resumeResult && typeof resumeResult.catch === "function") {
+          void resumeResult.catch(() => {});
+        }
+      } catch {
+        // Ignore resume rejections.
+      }
+    }
   }
 
   function playTone(audioCtx: AudioContext, params: JsfxrToneParams): void {
@@ -414,15 +479,121 @@ export function createSoundEngine(
     return null;
   }
 
+  function stopWebAudioBgmSource(): void {
+    if (bgmBufferSource) {
+      try {
+        bgmBufferSource.stop();
+      } catch {
+        // Ignore stop errors if source already ended.
+      }
+      try {
+        bgmBufferSource.disconnect();
+      } catch {
+        // Ignore disconnect errors.
+      }
+      bgmBufferSource = null;
+    }
+  }
+
+  function canUseWebAudioBgm(audioCtx: AudioContext | null): audioCtx is AudioContext {
+    return Boolean(
+      audioCtx &&
+        typeof fetch === "function" &&
+        typeof audioCtx.decodeAudioData === "function" &&
+        typeof audioCtx.createGain === "function" &&
+        typeof audioCtx.createBufferSource === "function",
+    );
+  }
+
+  function startHtmlAudioBgm(externalPath: string): void {
+    if (typeof Audio === "undefined") return;
+    bgmAudioEl = new Audio(externalPath);
+    bgmAudioEl.loop = true;
+    bgmAudioEl.currentTime = 0;
+    bgmAudioEl.volume = bgmVolume;
+    safePlayAudio(bgmAudioEl);
+  }
+
+  function playWebAudioBgmBuffer(
+    audioCtx: AudioContext,
+    buffer: AudioBuffer,
+  ): void {
+    stopWebAudioBgmSource();
+    if (!bgmGainNode) {
+      bgmGainNode = audioCtx.createGain();
+      bgmGainNode.connect(audioCtx.destination);
+    }
+    bgmGainNode.gain.value = muted ? 0 : bgmVolume;
+
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(bgmGainNode);
+    source.start(0);
+    bgmBufferSource = source;
+  }
+
+  async function loadAndPlayWebAudioBgm(
+    audioCtx: AudioContext,
+    trackMapId: string,
+    externalPath: string,
+    token: number,
+  ): Promise<void> {
+    try {
+      const response = await fetch(externalPath);
+      if (!response.ok) {
+        throw new Error(`Audio fetch failed (${response.status})`);
+      }
+      const rawBuffer = await response.arrayBuffer();
+      const decoded = await audioCtx.decodeAudioData(rawBuffer);
+      bgmBufferCache.set(trackMapId, decoded);
+
+      if (
+        disposed ||
+        token !== bgmRequestToken ||
+        !bgmActive ||
+        currentBgmMapId !== trackMapId
+      ) {
+        return;
+      }
+
+      if (!muted) {
+        playWebAudioBgmBuffer(audioCtx, decoded);
+      }
+    } catch {
+      if (
+        disposed ||
+        token !== bgmRequestToken ||
+        !bgmActive ||
+        currentBgmMapId !== trackMapId ||
+        muted
+      ) {
+        return;
+      }
+      startHtmlAudioBgm(externalPath);
+    }
+  }
+
   function beginActiveTrack(): void {
     const externalPath = resolveBgmExternalPath(currentBgmMapId);
-    if (externalPath && typeof Audio !== "undefined") {
-      bgmAudioEl = new Audio(externalPath);
-      bgmAudioEl.loop = true;
-      bgmAudioEl.currentTime = 0;
-      bgmAudioEl.volume = bgmVolume;
-      safePlayAudio(bgmAudioEl);
-      return;
+    if (externalPath) {
+      const audioCtx = ensureContext();
+      const trackMapId = currentBgmMapId ?? "default";
+      if (canUseWebAudioBgm(audioCtx)) {
+        const cachedBuffer = bgmBufferCache.get(trackMapId);
+        if (cachedBuffer) {
+          playWebAudioBgmBuffer(audioCtx, cachedBuffer);
+          return;
+        }
+        const token = ++bgmRequestToken;
+        void loadAndPlayWebAudioBgm(audioCtx, trackMapId, externalPath, token);
+        return;
+      }
+
+      if (typeof Audio !== "undefined") {
+        startHtmlAudioBgm(externalPath);
+        return;
+      }
     }
 
     tickBgmNote();
@@ -435,7 +606,12 @@ export function createSoundEngine(
       if (!muted) {
         if (bgmAudioEl && bgmAudioEl.paused) {
           safePlayAudio(bgmAudioEl);
-        } else if (!bgmAudioEl && !bgmTimer) {
+        } else if (
+          !bgmAudioEl &&
+          !bgmBufferSource &&
+          !bgmTimer &&
+          !pausedByVisibility
+        ) {
           beginActiveTrack();
         }
       }
@@ -453,10 +629,12 @@ export function createSoundEngine(
   function stopBgm(): void {
     bgmActive = false;
     currentBgmMapId = null;
+    bgmRequestToken += 1;
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
     }
+    stopWebAudioBgmSource();
     if (bgmAudioEl) {
       bgmAudioEl.pause();
       bgmAudioEl.currentTime = 0;
@@ -467,18 +645,26 @@ export function createSoundEngine(
   function setMuted(nextMuted: boolean): void {
     muted = nextMuted;
     if (muted) {
+      bgmRequestToken += 1;
       if (bgmTimer) {
         clearInterval(bgmTimer);
         bgmTimer = null;
       }
+      if (bgmGainNode) {
+        bgmGainNode.gain.value = 0;
+      }
+      stopWebAudioBgmSource();
       if (bgmAudioEl) {
         bgmAudioEl.pause();
       }
-    } else if (bgmActive) {
+    } else if (bgmActive && !pausedByVisibility) {
+      if (bgmGainNode) {
+        bgmGainNode.gain.value = bgmVolume;
+      }
       if (bgmAudioEl) {
         bgmAudioEl.volume = bgmVolume;
         safePlayAudio(bgmAudioEl);
-      } else if (!bgmTimer) {
+      } else if (!bgmBufferSource && !bgmTimer) {
         beginActiveTrack();
       }
     }
@@ -486,6 +672,9 @@ export function createSoundEngine(
 
   function setBgmVolume(volume: number): void {
     bgmVolume = clampVolume(volume);
+    if (bgmGainNode) {
+      bgmGainNode.gain.value = muted ? 0 : bgmVolume;
+    }
     if (bgmAudioEl) {
       bgmAudioEl.volume = bgmVolume;
     }
@@ -496,15 +685,100 @@ export function createSoundEngine(
     return muted;
   }
 
-  function dispose(): void {
-    stopBgm();
-    if (ctx && typeof ctx.close === "function") {
-      void ctx.close();
-      ctx = null;
+  const handleVisibilityChange = () => {
+    if (typeof document === "undefined") return;
+    if (document.visibilityState === "hidden") {
+      pausedByVisibility = true;
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+      if (bgmAudioEl && !bgmAudioEl.paused) {
+        bgmAudioEl.pause();
+      }
+      if (ctx && ctx.state === "running" && typeof ctx.suspend === "function") {
+        try {
+          const suspendResult = ctx.suspend();
+          if (suspendResult && typeof suspendResult.catch === "function") {
+            void suspendResult.catch(() => {});
+          }
+        } catch {
+          // Ignore suspend errors.
+        }
+      }
+      return;
     }
+
+    if (!pausedByVisibility) return;
+    pausedByVisibility = false;
+
+    if (muted) return;
+
+    if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+      try {
+        const resumeResult = ctx.resume();
+        if (resumeResult && typeof resumeResult.catch === "function") {
+          void resumeResult.catch(() => {});
+        }
+      } catch {
+        // Ignore resume errors.
+      }
+    }
+
+    if (bgmActive) {
+      if (bgmAudioEl && bgmAudioEl.paused) {
+        bgmAudioEl.volume = bgmVolume;
+        safePlayAudio(bgmAudioEl);
+      } else if (!bgmAudioEl && !bgmBufferSource && !bgmTimer) {
+        beginActiveTrack();
+      }
+    }
+  };
+
+  if (
+    typeof document !== "undefined" &&
+    typeof document.addEventListener === "function"
+  ) {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+  }
+
+  function dispose(): void {
+    disposed = true;
+    pausedByVisibility = false;
+    if (
+      typeof document !== "undefined" &&
+      typeof document.removeEventListener === "function"
+    ) {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    }
+    stopBgm();
+    if (bgmGainNode) {
+      try {
+        bgmGainNode.disconnect();
+      } catch {
+        // Ignore disconnect errors.
+      }
+      bgmGainNode = null;
+    }
+    bgmBufferCache.clear();
+    if (ctx && typeof ctx.close === "function") {
+      try {
+        const closeResult = ctx.close();
+        if (closeResult && typeof closeResult.catch === "function") {
+          void closeResult.catch(() => {});
+        }
+      } catch {
+        // Ignore close errors.
+      }
+    }
+    if (ctx && ctx === sharedUnlockedAudioContext) {
+      sharedUnlockedAudioContext = null;
+    }
+    ctx = null;
   }
 
   return {
+    unlock,
     playSfx,
     startBgm,
     stopBgm,
