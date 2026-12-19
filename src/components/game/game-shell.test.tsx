@@ -957,6 +957,14 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       ).toBeNull();
       expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
 
+      // Play time must not accumulate while LandscapeGate blocks portrait mode
+      saveCheckpointActionMock.mockClear();
+      await act(async () => {
+        vi.advanceTimersByTime(10000);
+        await Promise.resolve();
+      });
+      expect(saveCheckpointActionMock).not.toHaveBeenCalled();
+
       // Rotate back to landscape -> unblocks & restores touch controls
       isPortrait = false;
       act(() => {
@@ -994,6 +1002,23 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       ).toBeInTheDocument();
       expect(latestCanvasProps?.isTouchMode).toBe(true);
       expect(gmBarWrapper).toHaveClass("left-1/2", "-translate-x-1/2", "items-center");
+
+      // After unblocking, advancing 4s in landscape + clicking Exit flushes only ~4s (not the 10s spent blocked in portrait)
+      await act(async () => {
+        vi.advanceTimersByTime(4000);
+        latestCanvasProps?.onExpEarned?.(10);
+        await Promise.resolve();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("link", { name: "Exit to Save Slots" }));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(saveCheckpointActionMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          playTimeDeltaSeconds: 4,
+        }),
+      );
     } finally {
       Object.defineProperty(window, "matchMedia", {
         configurable: true,

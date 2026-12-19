@@ -390,6 +390,45 @@ describe("orientation utilities", () => {
       expect(exitFullscreen).toHaveBeenCalledTimes(1);
     });
 
+    it("locks landscape when requestFullscreen fails or is unavailable but orientation.lock succeeds", async () => {
+      Object.defineProperty(document, "fullscreenElement", {
+        configurable: true,
+        get: () => null,
+      });
+
+      const requestFullscreen = vi.fn(async () => {
+        throw new Error("Fullscreen rejected");
+      });
+      const exitFullscreen = vi.fn(async () => {});
+      const lock = vi.fn(async () => {});
+      const unlock = vi.fn(() => {});
+
+      Object.defineProperty(document.documentElement, "requestFullscreen", {
+        configurable: true,
+        writable: true,
+        value: requestFullscreen,
+      });
+      Object.defineProperty(document, "exitFullscreen", {
+        configurable: true,
+        writable: true,
+        value: exitFullscreen,
+      });
+      Object.defineProperty(screen, "orientation", {
+        configurable: true,
+        value: { lock, unlock },
+      });
+
+      await expect(tryLockLandscape()).resolves.toEqual({
+        locked: true,
+        fullscreen: false,
+      });
+      expect(lock).toHaveBeenCalledWith("landscape");
+
+      await tryUnlockOrientation();
+      expect(unlock).toHaveBeenCalledTimes(1);
+      expect(exitFullscreen).not.toHaveBeenCalled();
+    });
+
     it("resolves safely when fullscreen and orientation APIs do not exist (e.g. iOS Safari)", async () => {
       Object.defineProperty(document, "fullscreenElement", {
         configurable: true,
