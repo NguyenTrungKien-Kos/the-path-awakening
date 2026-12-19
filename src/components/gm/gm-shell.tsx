@@ -29,14 +29,14 @@ export function GmThemeViewport({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Top Game Master console bar + navigation tabs rendered on a wooden board in both Light and Dark modes. */
+/** Top Game Master console bar + navigation tabs floating over scrollable GM content in both Light and Dark modes. */
 export function GmConsoleBanner() {
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="pointer-events-none sticky top-3 z-30 mx-auto w-full max-w-6xl">
       <GamePanel
         variant="wood-table"
         scale="sm"
-        className="w-full drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+        className="pointer-events-auto w-full drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
         style={{
           borderImageWidth: "10px 12px 14px 12px",
           borderWidth: "10px 12px 14px 12px",
