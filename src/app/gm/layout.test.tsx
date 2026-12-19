@@ -100,12 +100,15 @@ describe("GmLayout & GmShellGuard authorization", () => {
     const banner = screen.getByTestId("gm-banner");
     const secret = screen.getByTestId("gm-secret");
 
-    expect(main).toContainElement(banner);
+    expect(main).not.toContainElement(banner);
     expect(main).toContainElement(secret);
+    expect(banner.parentElement?.className).toContain("shrink-0");
+    expect(banner.parentElement?.className).toContain("z-30");
     expect(main.className).toContain("overflow-y-auto");
+    expect(main.className).toContain("overscroll-y-contain");
     expect(main.className).toContain("px-3");
     expect(main.className).toContain("sm:px-6");
-    expect(main.className).toContain("pt-0");
+    expect(main.className).toContain("pt-4");
     expect(main.className).not.toContain("pt-3");
     expect(secret).toHaveTextContent("GM Workspace");
   });
