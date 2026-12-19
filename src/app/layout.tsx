@@ -40,9 +40,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${agmenaFallback.variable} ${geistMono.variable} dark min-h-dvh w-full overflow-x-hidden overflow-y-auto antialiased`}
+      className={`${agmenaFallback.variable} ${geistMono.variable} dark min-h-dvh w-full overflow-x-clip antialiased`}
     >
-      <body className="flex min-h-dvh w-full flex-col overflow-x-hidden overflow-y-auto bg-background font-sans text-foreground selection:bg-primary/30 selection:text-foreground">
+      <body className="flex min-h-dvh w-full flex-col overflow-x-clip bg-background font-sans text-foreground selection:bg-primary/30 selection:text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

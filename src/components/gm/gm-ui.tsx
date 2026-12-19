@@ -342,7 +342,7 @@ export function GmPageHeader({
           color={ribbonColor}
           size="big"
           as="h1"
-          className="gap-2"
+          className="max-w-full gap-1.5 max-sm:min-h-[46px] max-sm:text-xs max-sm:tracking-wide sm:gap-2"
         >
           <span aria-hidden="true" className="inline-flex shrink-0 items-center">
             {icon}
