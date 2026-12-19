@@ -2,10 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  XIcon,
+} from "lucide-react";
 import { useGmTheme } from "@/components/gm/gm-theme";
 import {
+  Dialog,
   DialogClose,
+  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -15,6 +22,7 @@ import {
   GamePanel,
   GameRibbonTitle,
   type GameButtonProps,
+  type GameButtonVariant,
   type GameRibbonColor,
 } from "@/components/ui/tiny-swords";
 import { cn } from "@/lib/utils";
@@ -345,12 +353,14 @@ export function GmModalHeader({
   title,
   description,
   extra,
+  closeDisabled = false,
 }: {
   ribbonColor?: GameRibbonColor;
   icon?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
   extra?: React.ReactNode;
+  closeDisabled?: boolean;
 }) {
   return (
     <DialogHeader className="space-y-2">
@@ -384,6 +394,7 @@ export function GmModalHeader({
             variant="red"
             size="tiny"
             shape="square"
+            disabled={closeDisabled}
             aria-label="Close dialog"
             icon={<XIcon aria-hidden="true" className="size-3.5" />}
           />
@@ -395,6 +406,107 @@ export function GmModalHeader({
         </DialogDescription>
       ) : null}
     </DialogHeader>
+  );
+}
+
+export interface GmConfirmDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: React.ReactNode;
+  details?: React.ReactNode;
+  confirmLabel?: string;
+  pendingLabel?: string;
+  cancelLabel?: string;
+  ribbonColor?: GameRibbonColor;
+  confirmVariant?: GameButtonVariant;
+  icon?: React.ReactNode;
+  isPending?: boolean;
+  onConfirm: () => void | Promise<void>;
+}
+
+/**
+ * Tiny Swords parchment confirmation dialog replacing native `window.confirm`
+ * across Game Master management screens.
+ */
+export function GmConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  details,
+  confirmLabel = "Confirm",
+  pendingLabel = "Processing...",
+  cancelLabel = "Cancel",
+  ribbonColor = "red",
+  confirmVariant = "red",
+  icon,
+  isPending = false,
+  onConfirm,
+}: GmConfirmDialogProps) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && isPending) {
+          return;
+        }
+        onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        className={cn(GM_DIALOG_CONTENT_CLASS, "sm:max-w-md")}
+      >
+        <GamePanel
+          variant="banner"
+          scale="sm"
+          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          style={GM_BANNER_MODAL_STYLE}
+        >
+          <div className="space-y-4">
+            <GmModalHeader
+              ribbonColor={ribbonColor}
+              icon={
+                icon ?? (
+                  <AlertTriangleIcon aria-hidden="true" className="size-4" />
+                )
+              }
+              title={title}
+              description={description}
+              closeDisabled={isPending}
+            />
+
+            {details ? (
+              <div className={cn(GM_PARCHMENT_INSET_CLASS, "p-3 text-xs")}>
+                {details}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t-2 border-[#8a6030]/35 pt-3">
+              <GmActionButton
+                type="button"
+                variant="blue"
+                size="sm"
+                disabled={isPending}
+                onClick={() => onOpenChange(false)}
+              >
+                {cancelLabel}
+              </GmActionButton>
+              <GmActionButton
+                type="button"
+                variant={confirmVariant}
+                size="sm"
+                disabled={isPending}
+                onClick={onConfirm}
+              >
+                {isPending ? pendingLabel : confirmLabel}
+              </GmActionButton>
+            </div>
+          </div>
+        </GamePanel>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -34,6 +34,7 @@ import {
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
   GmActionButton,
+  GmConfirmDialog,
   GmFeedbackBanner,
   GmModalHeader,
   GmTag,
@@ -686,6 +687,8 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
     text: string;
   } | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [confirmDeleteQuest, setConfirmDeleteQuest] =
+    React.useState<GmQuestRow | null>(null);
 
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -697,7 +700,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
     router.refresh();
   };
 
-  const handleDeleteSideQuest = async (quest: GmQuestRow) => {
+  const handleRequestDeleteSideQuest = (quest: GmQuestRow) => {
     if (quest.type !== "SIDE") {
       setFeedback({
         kind: "error",
@@ -705,20 +708,18 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       });
       return;
     }
+    setConfirmDeleteQuest(quest);
+  };
 
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(
-        `Confirm deleting side quest ${quest.code} — "${quest.title}"?`,
-      )
-    ) {
+  const handleConfirmDeleteSideQuest = async () => {
+    if (!confirmDeleteQuest) {
       return;
     }
-
-    setDeletingId(quest.id);
+    const targetQuest = confirmDeleteQuest;
+    setDeletingId(targetQuest.id);
     setFeedback(null);
     try {
-      const res = await deleteSideQuestAction({ id: quest.id });
+      const res = await deleteSideQuestAction({ id: targetQuest.id });
       if (!res.ok) {
         setFeedback({ kind: "error", text: res.error });
         return;
@@ -727,6 +728,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       router.refresh();
     } finally {
       setDeletingId(null);
+      setConfirmDeleteQuest(null);
     }
   };
 
@@ -1002,7 +1004,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                         icon={
                           <Trash2Icon aria-hidden="true" className="size-3" />
                         }
-                        onClick={() => handleDeleteSideQuest(quest)}
+                        onClick={() => handleRequestDeleteSideQuest(quest)}
                       >
                         Delete
                       </GmActionButton>
@@ -1021,6 +1023,51 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
         editingQuest={editingQuest}
         onOpenChange={setDialogOpen}
         onSaved={handleSaved}
+      />
+
+      <GmConfirmDialog
+        open={Boolean(confirmDeleteQuest)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && deletingId === null) {
+            setConfirmDeleteQuest(null);
+          }
+        }}
+        title="Delete Side Quest"
+        ribbonColor="red"
+        icon={<Trash2Icon aria-hidden="true" className="size-4" />}
+        description={
+          confirmDeleteQuest ? (
+            <>
+              Confirm deleting side quest{" "}
+              <strong className="font-mono text-[#2d1b0e]">
+                {confirmDeleteQuest.code}
+              </strong>{" "}
+              &mdash; &ldquo;{confirmDeleteQuest.title}&rdquo;?
+            </>
+          ) : null
+        }
+        details={
+          confirmDeleteQuest ? (
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <GmTag surface="light" tone="blue" className="font-mono">
+                  {confirmDeleteQuest.code}
+                </GmTag>
+                <span className="font-bold text-[#241409]">
+                  {confirmDeleteQuest.title}
+                </span>
+              </div>
+              <p className="font-medium text-[#691616]">
+                This side quest will be permanently removed. This action cannot
+                be undone.
+              </p>
+            </div>
+          ) : null
+        }
+        confirmLabel="Delete Quest"
+        pendingLabel="Deleting..."
+        isPending={deletingId !== null}
+        onConfirm={handleConfirmDeleteSideQuest}
       />
     </div>
   );

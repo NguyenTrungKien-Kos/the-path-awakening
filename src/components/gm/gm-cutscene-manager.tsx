@@ -35,6 +35,7 @@ import {
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
   GmActionButton,
+  GmConfirmDialog,
   GmFeedbackBanner,
   GmModalHeader,
   GmTag,
@@ -509,6 +510,9 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
   );
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [isResetting, setIsResetting] = React.useState(false);
+  const [confirmAction, setConfirmAction] = React.useState<
+    { kind: "delete"; slide: CutsceneSlide } | { kind: "reset" } | null
+  >(null);
   const [feedback, setFeedback] = React.useState<{
     kind: "success" | "error";
     text: string;
@@ -535,7 +539,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
     }
   };
 
-  const handleDelete = async (slide: CutsceneSlide) => {
+  const handleRequestDelete = (slide: CutsceneSlide) => {
     if (slides.length <= 1) {
       setFeedback({
         kind: "error",
@@ -543,38 +547,30 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
       });
       return;
     }
+    setConfirmAction({ kind: "delete", slide });
+  };
 
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(
-        `Confirm deleting Slide #${slide.stepNumber}: "${slide.title}"?`,
-      )
-    ) {
+  const handleConfirmAction = async () => {
+    if (!confirmAction) {
       return;
     }
 
-    setBusyId(slide.id);
-    setFeedback(null);
-    try {
-      const res = await deleteGmCutsceneSlideAction({ id: slide.id });
-      if (!res.ok) {
-        setFeedback({ kind: "error", text: res.error });
-        return;
+    if (confirmAction.kind === "delete") {
+      const targetSlide = confirmAction.slide;
+      setBusyId(targetSlide.id);
+      setFeedback(null);
+      try {
+        const res = await deleteGmCutsceneSlideAction({ id: targetSlide.id });
+        if (!res.ok) {
+          setFeedback({ kind: "error", text: res.error });
+          return;
+        }
+        setFeedback({ kind: "success", text: res.message });
+        router.refresh();
+      } finally {
+        setBusyId(null);
+        setConfirmAction(null);
       }
-      setFeedback({ kind: "success", text: res.message });
-      router.refresh();
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleResetDefaults = async () => {
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(
-        "Restore the original 6 Intro Cutscene slides? Custom slides and uploaded images will be replaced.",
-      )
-    ) {
       return;
     }
 
@@ -590,6 +586,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
       router.refresh();
     } finally {
       setIsResetting(false);
+      setConfirmAction(null);
     }
   };
 
@@ -619,7 +616,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
               size="sm"
               disabled={isResetting || busyId !== null}
               icon={<RotateCcwIcon aria-hidden="true" className="size-3.5" />}
-              onClick={handleResetDefaults}
+              onClick={() => setConfirmAction({ kind: "reset" })}
             >
               {isResetting ? "Restoring..." : "Restore Defaults"}
             </GmActionButton>
@@ -758,7 +755,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         icon={
                           <Trash2Icon aria-hidden="true" className="size-3" />
                         }
-                        onClick={() => handleDelete(slide)}
+                        onClick={() => handleRequestDelete(slide)}
                       >
                         Delete
                       </GmActionButton>
@@ -777,6 +774,67 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
         editingSlide={editingSlide}
         onOpenChange={setDialogOpen}
         onSaved={handleSaved}
+      />
+
+      <GmConfirmDialog
+        open={Boolean(confirmAction)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && busyId === null && !isResetting) {
+            setConfirmAction(null);
+          }
+        }}
+        title={
+          confirmAction?.kind === "reset"
+            ? "Restore Default Slides"
+            : "Delete Cutscene Slide"
+        }
+        ribbonColor="red"
+        icon={
+          confirmAction?.kind === "reset" ? (
+            <RotateCcwIcon aria-hidden="true" className="size-4" />
+          ) : (
+            <Trash2Icon aria-hidden="true" className="size-4" />
+          )
+        }
+        description={
+          confirmAction?.kind === "delete" ? (
+            <>
+              Confirm deleting{" "}
+              <strong className="font-mono text-[#2d1b0e]">
+                Slide #{confirmAction.slide.stepNumber}
+              </strong>
+              : &ldquo;{confirmAction.slide.title}&rdquo;?
+            </>
+          ) : confirmAction?.kind === "reset" ? (
+            "Restore the original 6 Intro Cutscene slides? Custom slides and uploaded images will be replaced."
+          ) : null
+        }
+        details={
+          confirmAction?.kind === "delete" ? (
+            <div className="space-y-1">
+              <p className="line-clamp-2 text-[#3a230c]">
+                {confirmAction.slide.narration}
+              </p>
+              <p className="font-medium text-[#691616]">
+                This slide will be permanently removed. This action cannot be
+                undone.
+              </p>
+            </div>
+          ) : confirmAction?.kind === "reset" ? (
+            <p className="font-medium text-[#691616]">
+              All custom slides and uploaded artwork will be overwritten with
+              the 6 default prologue slides.
+            </p>
+          ) : null
+        }
+        confirmLabel={
+          confirmAction?.kind === "reset" ? "Restore Defaults" : "Delete Slide"
+        }
+        pendingLabel={
+          confirmAction?.kind === "reset" ? "Restoring..." : "Deleting..."
+        }
+        isPending={busyId !== null || isResetting}
+        onConfirm={handleConfirmAction}
       />
     </div>
   );

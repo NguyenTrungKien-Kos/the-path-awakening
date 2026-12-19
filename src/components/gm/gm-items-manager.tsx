@@ -32,6 +32,7 @@ import {
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
   GmActionButton,
+  GmConfirmDialog,
   GmFeedbackBanner,
   GmModalHeader,
   GmPaginationBar,
@@ -613,6 +614,8 @@ export function GmItemsManager({
     text: string;
   } | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] =
+    React.useState<GmItemRow | null>(null);
 
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -624,7 +627,7 @@ export function GmItemsManager({
     router.refresh();
   };
 
-  const handleDelete = async (item: GmItemRow) => {
+  const handleRequestDelete = (item: GmItemRow) => {
     if (item.isStoryProtected) {
       setFeedback({
         kind: "error",
@@ -632,18 +635,18 @@ export function GmItemsManager({
       });
       return;
     }
+    setConfirmDeleteItem(item);
+  };
 
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(`Confirm deleting item "${item.name}" (${item.slug})?`)
-    ) {
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteItem) {
       return;
     }
-
-    setDeletingId(item.id);
+    const targetItem = confirmDeleteItem;
+    setDeletingId(targetItem.id);
     setFeedback(null);
     try {
-      const res = await deleteGmItemAction({ id: item.id });
+      const res = await deleteGmItemAction({ id: targetItem.id });
       if (!res.ok) {
         setFeedback({ kind: "error", text: res.error });
         return;
@@ -652,8 +655,14 @@ export function GmItemsManager({
       router.refresh();
     } finally {
       setDeletingId(null);
+      setConfirmDeleteItem(null);
     }
   };
+
+  const confirmDeleteSpriteKey: SpriteKey =
+    confirmDeleteItem && isValidSpriteKey(confirmDeleteItem.iconKey)
+      ? confirmDeleteItem.iconKey
+      : "item-rusty-sword";
 
   const hasFilters = q.trim().length > 0 || type !== "ALL" || shop !== "ALL";
   const pageNumbers = buildPaginationWindow(page, totalPages);
@@ -973,7 +982,7 @@ export function GmItemsManager({
                             icon={
                               <Trash2Icon aria-hidden="true" className="size-3" />
                             }
-                            onClick={() => handleDelete(item)}
+                            onClick={() => handleRequestDelete(item)}
                           >
                             Delete
                           </GmActionButton>
@@ -1005,6 +1014,67 @@ export function GmItemsManager({
         editingItem={editingItem}
         onOpenChange={setDialogOpen}
         onSaved={handleSaved}
+      />
+
+      <GmConfirmDialog
+        open={Boolean(confirmDeleteItem)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && deletingId === null) {
+            setConfirmDeleteItem(null);
+          }
+        }}
+        title="Delete Item"
+        ribbonColor="red"
+        icon={<Trash2Icon aria-hidden="true" className="size-4" />}
+        description={
+          confirmDeleteItem ? (
+            <>
+              Confirm deleting item{" "}
+              <strong className="text-[#2d1b0e]">
+                &ldquo;{confirmDeleteItem.name}&rdquo;
+              </strong>{" "}
+              (<span className="font-mono">{confirmDeleteItem.slug}</span>)?
+            </>
+          ) : null
+        }
+        details={
+          confirmDeleteItem ? (
+            <div className="flex items-center gap-3">
+              <GameSlotFrame
+                variant="banner"
+                size="sm"
+                className="size-11 shrink-0"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getSpriteSrc(confirmDeleteSpriteKey)}
+                  alt={confirmDeleteItem.name}
+                  width={28}
+                  height={28}
+                  className="pixel-art size-7 object-contain"
+                />
+              </GameSlotFrame>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-[#241409]">
+                    {confirmDeleteItem.name}
+                  </span>
+                  <GmTag surface="light" tone="neutral">
+                    {ITEM_TYPE_LABELS[confirmDeleteItem.type]}
+                  </GmTag>
+                </div>
+                <p className="font-medium text-[#691616]">
+                  This item will be permanently removed. This action cannot be
+                  undone.
+                </p>
+              </div>
+            </div>
+          ) : null
+        }
+        confirmLabel="Delete Item"
+        pendingLabel="Deleting..."
+        isPending={deletingId !== null}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

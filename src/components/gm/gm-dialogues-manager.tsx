@@ -29,6 +29,7 @@ import {
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
   GmActionButton,
+  GmConfirmDialog,
   GmFeedbackBanner,
   GmModalHeader,
   GmTag,
@@ -376,6 +377,8 @@ export function GmDialoguesManager({
     text: string;
   } | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [confirmDeleteRow, setConfirmDeleteRow] =
+    React.useState<GmDialogueRow | null>(null);
 
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -387,20 +390,15 @@ export function GmDialoguesManager({
     router.refresh();
   };
 
-  const handleDelete = async (row: GmDialogueRow) => {
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(
-        `Confirm deleting dialogue #${row.stepOrder} (${row.contextKey}) for ${row.npcName}?`,
-      )
-    ) {
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteRow) {
       return;
     }
-
-    setDeletingId(row.id);
+    const targetRow = confirmDeleteRow;
+    setDeletingId(targetRow.id);
     setFeedback(null);
     try {
-      const res = await deleteGmDialogueAction({ id: row.id });
+      const res = await deleteGmDialogueAction({ id: targetRow.id });
       if (!res.ok) {
         setFeedback({ kind: "error", text: res.error });
         return;
@@ -409,6 +407,7 @@ export function GmDialoguesManager({
       router.refresh();
     } finally {
       setDeletingId(null);
+      setConfirmDeleteRow(null);
     }
   };
 
@@ -625,7 +624,7 @@ export function GmDialoguesManager({
                           icon={
                             <Trash2Icon aria-hidden="true" className="size-3" />
                           }
-                          onClick={() => handleDelete(row)}
+                          onClick={() => setConfirmDeleteRow(row)}
                         >
                           Delete
                         </GmActionButton>
@@ -646,6 +645,51 @@ export function GmDialoguesManager({
         activeNpcFilter={npc}
         onOpenChange={setDialogOpen}
         onSaved={handleSaved}
+      />
+
+      <GmConfirmDialog
+        open={Boolean(confirmDeleteRow)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && deletingId === null) {
+            setConfirmDeleteRow(null);
+          }
+        }}
+        title="Delete Dialogue"
+        ribbonColor="red"
+        icon={<Trash2Icon aria-hidden="true" className="size-4" />}
+        description={
+          confirmDeleteRow ? (
+            <>
+              Confirm deleting dialogue{" "}
+              <strong className="font-mono text-[#2d1b0e]">
+                #{confirmDeleteRow.stepOrder}
+              </strong>{" "}
+              (<span className="font-mono">{confirmDeleteRow.contextKey}</span>)
+              for{" "}
+              <strong className="text-[#2d1b0e]">
+                {confirmDeleteRow.npcName}
+              </strong>
+              ?
+            </>
+          ) : null
+        }
+        details={
+          confirmDeleteRow ? (
+            <div className="space-y-1.5">
+              <p className="line-clamp-3 text-[#3a230c] italic">
+                &ldquo;{confirmDeleteRow.text}&rdquo;
+              </p>
+              <p className="font-medium text-[#691616]">
+                This dialogue step will be permanently removed. This action
+                cannot be undone.
+              </p>
+            </div>
+          ) : null
+        }
+        confirmLabel="Delete Dialogue"
+        pendingLabel="Deleting..."
+        isPending={deletingId !== null}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
