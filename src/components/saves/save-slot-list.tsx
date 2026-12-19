@@ -133,25 +133,30 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-4 pb-6 sm:px-8">
+    <div className="flex flex-1 flex-col items-center justify-center px-4 pb-6 sm:px-8 [@media(max-height:500px)]:px-1 [@media(max-height:500px)]:pb-1">
       {userRole === "GAME_MASTER" && (
         <GamePanel
           variant="special-paper"
           scale="sm"
-          className="mb-4 drop-shadow-[0_10px_20px_rgba(0,0,0,0.7)]"
+          className="mb-4 drop-shadow-[0_10px_20px_rgba(0,0,0,0.7)] [@media(max-height:500px)]:mb-1.5"
         >
-          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#f6ecd7]">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#f6ecd7] [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:py-0">
             <ShieldIcon
               aria-hidden="true"
-              className="size-4 shrink-0 text-phantomite"
+              className="size-4 shrink-0 text-phantomite [@media(max-height:500px)]:size-3.5"
             />
-            <span>Signed in as Game Master (Save Slots test mode).</span>
+            <span className="[@media(max-height:500px)]:hidden">
+              Signed in as Game Master (Save Slots test mode).
+            </span>
+            <span className="hidden [@media(max-height:500px)]:inline">
+              GM Test Mode
+            </span>
             <GameButton
               type="button"
               variant="blue"
               size="big"
               onClick={() => router.push("/gm")}
-              className="min-h-8 text-xs tracking-wide uppercase"
+              className="min-h-8 text-xs tracking-wide uppercase [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-0"
             >
               GM Console
             </GameButton>
@@ -162,7 +167,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
       {errorMessage && (
         <div
           role="alert"
-          className="mb-4 rounded-lg border border-destructive/60 bg-black/80 px-4 py-2 text-xs text-destructive"
+          className="mb-4 rounded-lg border border-destructive/60 bg-black/80 px-4 py-2 text-xs text-destructive [@media(max-height:500px)]:mb-1.5 [@media(max-height:500px)]:py-1"
         >
           {errorMessage}
         </div>
@@ -170,7 +175,7 @@ export function SaveSlotList({ slots, userRole }: SaveSlotListProps) {
 
       <div
         aria-label="Choose 1 of 5 Save Slots"
-        className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 md:gap-5"
+        className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 md:gap-5 [@media(max-height:500px)]:grid-cols-5 [@media(max-height:500px)]:gap-2"
       >
         {SAVE_SLOT_NUMBERS.map((slotNumber) => (
           <SaveScrollButton

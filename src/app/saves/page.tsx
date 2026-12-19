@@ -89,12 +89,12 @@ function SaveSlotsSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-2 items-center gap-4 px-4 sm:grid-cols-3 md:grid-cols-5 md:gap-5"
+      className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-2 items-center gap-4 px-4 sm:grid-cols-3 md:grid-cols-5 md:gap-5 [@media(max-height:500px)]:grid-cols-5 [@media(max-height:500px)]:gap-2"
     >
       {[1, 2, 3, 4, 5].map((index) => (
         <div
           key={index}
-          className="h-56 animate-pulse rounded-md border-2 border-[#1b1109] bg-[#d9be7f]/35"
+          className="h-56 animate-pulse rounded-md border-2 border-[#1b1109] bg-[#d9be7f]/35 [@media(max-height:500px)]:h-36"
         />
       ))}
     </div>
@@ -105,8 +105,8 @@ export default function SavesPage() {
   return (
     <LandscapeGate>
       <TitleScreenBackdrop topActions={<SignOutButton />}>
-        <div className="flex flex-1 flex-col justify-between px-4 pt-2 pb-4 sm:px-8">
-          <div className="pt-1 sm:pt-3">
+        <div className="flex flex-1 flex-col justify-between px-4 pt-2 pb-4 sm:px-8 [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:pt-0.5 [@media(max-height:500px)]:pb-1.5">
+          <div className="pt-1 sm:pt-3 [@media(max-height:500px)]:pt-0">
             <AncientTitleLogo />
           </div>
 

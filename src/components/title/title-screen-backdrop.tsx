@@ -51,7 +51,7 @@ export function TitleScreenBackdrop({
       />
 
       {topActions && (
-        <div className="relative z-20 flex shrink-0 items-center justify-end gap-2 px-4 pt-3 sm:px-6">
+        <div className="relative z-20 flex shrink-0 items-center justify-end gap-2 px-4 pt-3 sm:px-6 [@media(max-height:500px)]:pt-1.5">
           {topActions}
         </div>
       )}

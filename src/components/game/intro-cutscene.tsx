@@ -94,7 +94,7 @@ export function IntroCutscene({
   }
 
   return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#070810] p-4 sm:p-6">
+    <div className="relative h-full w-full overflow-hidden bg-[#070810]">
       <div className="absolute inset-0">
         <CutsceneArtwork slide={finalSlide} />
         <div
@@ -103,84 +103,89 @@ export function IntroCutscene({
         />
       </div>
 
-      <GamePanel
-        variant="banner"
-        scale="md"
-        className="relative z-10 w-full max-w-lg drop-shadow-[0_22px_40px_rgba(0,0,0,0.85)]"
+      <div
+        data-testid="intro-naming-scroll-container"
+        className="relative z-10 flex h-full w-full items-start justify-center overflow-y-auto overscroll-contain p-4 sm:items-center sm:p-6 [@media(max-height:500px)]:items-start [@media(max-height:500px)]:p-3"
       >
-        <form
-          id="intro-character-name-form"
-          onSubmit={handleConfirmName}
-          className="relative z-10 space-y-4 px-1 py-1 sm:px-2"
-          noValidate
+        <GamePanel
+          variant="banner"
+          scale="md"
+          className="my-auto w-full max-w-lg drop-shadow-[0_22px_40px_rgba(0,0,0,0.85)]"
         >
-          <div className="flex items-center justify-start gap-2 border-b border-[#6e4a1e]/35 pb-2">
-            <GameRibbonTitle color="yellow" size="small" as="span">
-              {formatSaveRomanLabel(slotNumber)}
-            </GameRibbonTitle>
-          </div>
+          <form
+            id="intro-character-name-form"
+            onSubmit={handleConfirmName}
+            className="relative z-10 space-y-4 px-1 py-1 sm:px-2 [@media(max-height:500px)]:space-y-2.5"
+            noValidate
+          >
+            <div className="flex items-center justify-start gap-2 border-b border-[#6e4a1e]/35 pb-2 [@media(max-height:500px)]:pb-1">
+              <GameRibbonTitle color="yellow" size="small" as="span">
+                {formatSaveRomanLabel(slotNumber)}
+              </GameRibbonTitle>
+            </div>
 
-          <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-wide text-[#221409] sm:text-2xl">
-              Inscribe Your Name
-            </h2>
-            <p className="text-sm text-[#4f3416]">
-              Choose your adventurer name. This name is permanent and cannot be
-              changed later
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="character-name-input"
-              className="block text-sm font-bold text-[#221409]"
-            >
-              Character Name
-            </label>
-            <input
-              id="character-name-input"
-              name="characterName"
-              type="text"
-              value={characterName}
-              onChange={(event) => setCharacterName(event.target.value)}
-              placeholder="e.g. Kael, Lyra, Warden..."
-              maxLength={24}
-              autoFocus
-              aria-invalid={Boolean(errorMessage)}
-              aria-describedby={
-                errorMessage ? "character-name-error" : "character-name-hint"
-              }
-              className="w-full border-2 border-[#1b1109] bg-[#fbf1d3] px-3 py-2 text-base font-medium text-[#1b1109] placeholder:text-[#7e5e38] focus:outline-none focus:ring-2 focus:ring-[#8f5b1e]"
-            />
-            <p id="character-name-hint" className="text-xs text-[#5c3d1c]">
-              2 to 24 characters (letters, numbers, spaces, hyphens, or
-              underscores).
-            </p>
-            {errorMessage && (
-              <p
-                id="character-name-error"
-                role="alert"
-                className="text-xs font-bold text-[#8f1d1d]"
-              >
-                {errorMessage}
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold tracking-wide text-[#221409] sm:text-2xl [@media(max-height:500px)]:text-lg">
+                Inscribe Your Name
+              </h2>
+              <p className="text-sm text-[#4f3416] [@media(max-height:500px)]:text-xs">
+                Choose your adventurer name. This name is permanent and cannot be
+                changed later
               </p>
-            )}
-          </div>
+            </div>
 
-          <div className="flex justify-end pt-1">
-            <GameButton
-              type="submit"
-              variant="blue"
-              size="big"
-              disabled={isSubmitting}
-              icon={<SparklesIcon aria-hidden="true" className="size-4" />}
-              className="text-sm font-bold tracking-[0.08em] uppercase"
-            >
-              {isSubmitting ? "Entering World..." : "Confirm & Enter Game"}
-            </GameButton>
-          </div>
-        </form>
-      </GamePanel>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="character-name-input"
+                className="block text-sm font-bold text-[#221409]"
+              >
+                Character Name
+              </label>
+              <input
+                id="character-name-input"
+                name="characterName"
+                type="text"
+                value={characterName}
+                onChange={(event) => setCharacterName(event.target.value)}
+                placeholder="e.g. Kael, Lyra, Warden..."
+                maxLength={24}
+                autoFocus
+                aria-invalid={Boolean(errorMessage)}
+                aria-describedby={
+                  errorMessage ? "character-name-error" : "character-name-hint"
+                }
+                className="w-full border-2 border-[#1b1109] bg-[#fbf1d3] px-3 py-2 text-base font-medium text-[#1b1109] placeholder:text-[#7e5e38] focus:outline-none focus:ring-2 focus:ring-[#8f5b1e]"
+              />
+              <p id="character-name-hint" className="text-xs text-[#5c3d1c]">
+                2 to 24 characters (letters, numbers, spaces, hyphens, or
+                underscores).
+              </p>
+              {errorMessage && (
+                <p
+                  id="character-name-error"
+                  role="alert"
+                  className="text-xs font-bold text-[#8f1d1d]"
+                >
+                  {errorMessage}
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-1 [@media(max-height:500px)]:pt-0">
+              <GameButton
+                type="submit"
+                variant="blue"
+                size="big"
+                disabled={isSubmitting}
+                icon={<SparklesIcon aria-hidden="true" className="size-4" />}
+                className="text-sm font-bold tracking-[0.08em] uppercase [@media(max-height:500px)]:min-h-10"
+              >
+                {isSubmitting ? "Entering World..." : "Confirm & Enter Game"}
+              </GameButton>
+            </div>
+          </form>
+        </GamePanel>
+      </div>
     </div>
   );
 }
