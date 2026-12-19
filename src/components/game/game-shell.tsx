@@ -1589,9 +1589,16 @@ export function GameShell({
         />
       )}
 
-      {/* Bottom-Right GM Overlay */}
+      {/* GM In-Game Overlay (Bottom-Center when touch controls are active, Bottom-Right on desktop) */}
       {isGameMaster && (
-        <div className="pointer-events-none absolute right-3 bottom-2.5 z-20 flex flex-col items-end gap-2">
+        <div
+          data-testid="gm-ingame-bar-wrapper"
+          className={
+            touchControlsEnabled
+              ? "pointer-events-none absolute bottom-[max(0.625rem,env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2"
+              : "pointer-events-none absolute right-3 bottom-2.5 z-20 flex flex-col items-end gap-2"
+          }
+        >
           <div className="pointer-events-auto">
             <GmIngameBar
               embedded={true}

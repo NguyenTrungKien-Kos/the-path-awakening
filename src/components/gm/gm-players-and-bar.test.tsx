@@ -149,4 +149,61 @@ describe("DeletedSaveModal and GmIngameBar", () => {
       );
     });
   });
+
+  it("defaults to collapsed on touch or short landscape viewports and bounds expanded height", async () => {
+    const user = userEvent.setup();
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(pointer: coarse)" || query === "(max-height: 500px)",
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      render(
+        <GmIngameBar
+          saveSlotId="save-gm-touch"
+          currentMapId="shivering_candle"
+          currentLevel={5}
+          embedded={true}
+          onTeleported={vi.fn()}
+          onLevelAdjusted={vi.fn()}
+        />,
+      );
+
+      expect(
+        screen.queryByText("Teleport Across 5 Regions"),
+      ).not.toBeInTheDocument();
+
+      const expandBtn = screen.getByRole("button", {
+        name: "Expand GM Test toolbar",
+      });
+      await user.click(expandBtn);
+
+      expect(screen.getByText("Teleport Across 5 Regions")).toBeInTheDocument();
+      const aside = screen.getByRole("complementary", {
+        name: "Game Master Test Toolbar",
+      });
+      expect(aside).toHaveClass(
+        "max-w-[calc(100vw-2rem)]",
+        "max-h-[65dvh]",
+        "overflow-y-auto",
+      );
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
 });
