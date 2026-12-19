@@ -97,7 +97,7 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
         </div>
 
         {!isLocked && (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/25 pt-1.5 text-xs">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/25 pt-1.5 text-xs [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:pt-1">
             <div className="flex flex-wrap items-center gap-3 font-mono text-[#5a3b1a]">
               <span>
                 Progress:{" "}
@@ -175,9 +175,9 @@ export function QuestPanel({
         <GamePanel
           variant="banner"
           scale="md"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
         >
-          <div className="space-y-4">
+          <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
             <DialogHeader>
               <div className="flex items-start justify-between gap-2">
                 <DialogTitle asChild>
@@ -197,15 +197,15 @@ export function QuestPanel({
                   />
                 </DialogClose>
               </div>
-              <DialogDescription className="text-sm text-[#4f3416]">
+              <DialogDescription className="text-sm text-[#4f3416] [@media(max-height:500px)]:text-xs">
                 Track the Shivering Candle main storyline in the upper section and
                 accepted side quests below.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="max-h-[65vh] space-y-5 overflow-y-auto pr-1">
+            <div className="max-h-[65vh] space-y-5 overflow-y-auto pr-1 [@media(max-height:500px)]:max-h-[52dvh] [@media(max-height:500px)]:space-y-3">
               {/* Upper half: Main Quests */}
-              <section aria-labelledby="main-quests-heading" className="space-y-2.5">
+              <section aria-labelledby="main-quests-heading" className="space-y-2.5 [@media(max-height:500px)]:space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <GameRibbonTitle
                     id="main-quests-heading"
@@ -253,7 +253,7 @@ export function QuestPanel({
               {/* Lower half: Accepted Side Quests */}
               <section
                 aria-labelledby="side-quests-heading"
-                className="space-y-2.5 border-t border-[#6e4a1e]/30 pt-4"
+                className="space-y-2.5 border-t border-[#6e4a1e]/30 pt-4 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:pt-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <GameRibbonTitle

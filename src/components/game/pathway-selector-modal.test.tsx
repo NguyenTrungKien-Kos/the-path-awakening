@@ -36,6 +36,14 @@ describe("PathwaySelectorModal", () => {
     });
     expect(confirmBtn).toBeDisabled();
 
+    const radiogroup = screen.getByRole("radiogroup", {
+      name: "Choose a Pathway Spark emblem",
+    });
+    expect(radiogroup).toHaveClass(
+      "grid-cols-3",
+      "[@media(max-height:500px)]:gap-2",
+    );
+
     const flamusRadio = screen.getByRole("radio", { name: /Flamus/i });
     const aquamusRadio = screen.getByRole("radio", { name: /Aquamus/i });
     const bloomusRadio = screen.getByRole("radio", { name: /Bloomus/i });

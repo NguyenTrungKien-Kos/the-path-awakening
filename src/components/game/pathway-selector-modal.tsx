@@ -140,14 +140,14 @@ function PathwaySelectorBody({
       <GamePanel
         variant="wood-table"
         scale="md"
-        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+        className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        <div className="space-y-4">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
           <DialogHeader>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <SparklesIcon aria-hidden="true" className="size-5 text-amber-300" />
-                <DialogTitle className="font-pixel-fantasy text-xl text-[#fff8ea]">
+                <DialogTitle className="font-pixel-fantasy text-xl text-[#fff8ea] [@media(max-height:500px)]:text-lg">
                   Awaken Your Pathway Spark
                 </DialogTitle>
               </div>
@@ -164,7 +164,7 @@ function PathwaySelectorBody({
                 </DialogClose>
               )}
             </div>
-            <DialogDescription className="text-sm text-[#e5d5b5]">
+            <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:text-xs">
               Choose 1 of the 3 ancient elemental sparks. This choice is permanent and
               unlocks your [K] skill and first main quest.
             </DialogDescription>
@@ -173,7 +173,7 @@ function PathwaySelectorBody({
           <div
             role="radiogroup"
             aria-label="Choose a Pathway Spark emblem"
-            className="grid gap-3 sm:grid-cols-3"
+            className="grid grid-cols-3 gap-3 [@media(max-height:500px)]:gap-2"
           >
             {PATHWAY_ORDER.map((pathway) => {
               const meta = PATHWAY_SPARK_INFO[pathway];
@@ -197,7 +197,7 @@ function PathwaySelectorBody({
                     variant="special-paper"
                     scale="sm"
                     className={cn(
-                      "flex h-full w-full flex-col items-center gap-2.5 transition-all",
+                      "flex h-full w-full flex-col items-center gap-2.5 transition-all [@media(max-height:500px)]:gap-1",
                       isSelected
                         ? "ring-2 ring-amber-300 brightness-110"
                         : "opacity-90 hover:opacity-100 hover:brightness-105",
@@ -207,6 +207,7 @@ function PathwaySelectorBody({
                       variant="wood-table"
                       size="md"
                       selected={isSelected}
+                      className="[@media(max-height:500px)]:size-10 [@media(max-height:500px)]:p-1"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -214,7 +215,7 @@ function PathwaySelectorBody({
                         alt={`${meta.title} emblem`}
                         width={44}
                         height={44}
-                        className="pixel-art size-11 object-contain"
+                        className="pixel-art size-11 object-contain [@media(max-height:500px)]:size-7"
                       />
                     </GameSlotFrame>
 
@@ -222,16 +223,18 @@ function PathwaySelectorBody({
                       color={meta.ribbonColor}
                       size="small"
                       as="div"
-                      className="w-full"
+                      className="w-full [@media(max-height:500px)]:text-xs"
                     >
                       <PathwayEmblemIcon
                         pathway={pathway}
-                        className="mr-1 size-4 shrink-0"
+                        className="mr-1 size-4 shrink-0 [@media(max-height:500px)]:size-3.5"
                       />
                       <span>{meta.title}</span>
                     </GameRibbonTitle>
 
-                    <p className="text-xs text-[#d9ceb8]">{meta.subtitle}</p>
+                    <p className="text-xs text-[#d9ceb8] [@media(max-height:500px)]:text-[10px] [@media(max-height:500px)]:leading-tight">
+                      {meta.subtitle}
+                    </p>
                     <GameRibbonTitle
                       color={meta.ribbonColor}
                       size="tag"
@@ -249,9 +252,9 @@ function PathwaySelectorBody({
           <section aria-live="polite">
             <GamePanel variant="regular-paper" scale="sm" className="w-full">
               {selectedMeta && selectedSkill ? (
-                <div className="space-y-3 text-[#221409]">
+                <div className="space-y-3 text-[#221409] [@media(max-height:500px)]:space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-bold text-[#221409]">
+                    <h3 className="text-base font-bold text-[#221409] [@media(max-height:500px)]:text-sm">
                       {selectedMeta.title} — {selectedSkill.name}
                     </h3>
                     <GameRibbonTitle color="black" size="tag" as="span">
@@ -259,30 +262,30 @@ function PathwaySelectorBody({
                     </GameRibbonTitle>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-[#3a2310]">
+                  <p className="text-sm leading-relaxed text-[#3a2310] [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-snug">
                     {selectedMeta.lore}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                  <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 [@media(max-height:500px)]:grid-cols-4 [@media(max-height:500px)]:gap-1.5">
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1">
                       <span className="block text-[#6e4a1e]">Skill</span>
                       <span className="font-bold text-[#221409]">
                         {selectedSkill.name}
                       </span>
                     </div>
-                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1">
                       <span className="block text-[#6e4a1e]">Damage</span>
                       <span className="font-bold text-[#221409]">
                         {selectedSkill.damageMultiplier}x ATK
                       </span>
                     </div>
-                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1">
                       <span className="block text-[#6e4a1e]">Cooldown</span>
                       <span className="font-bold text-[#221409]">
                         {selectedSkill.cooldownSeconds}s
                       </span>
                     </div>
-                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2">
+                    <div className="rounded border border-[#6e4a1e]/40 bg-[#f8ebc8]/70 px-3 py-2 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1">
                       <span className="block text-[#6e4a1e]">Effect</span>
                       <span className="font-bold text-[#221409]">
                         {selectedMeta.effectSummary}
@@ -308,7 +311,7 @@ function PathwaySelectorBody({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/20 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/20 pt-3 [@media(max-height:500px)]:pt-2">
             {onClose && (
               <GameButton
                 type="button"

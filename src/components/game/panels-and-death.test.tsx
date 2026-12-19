@@ -185,6 +185,9 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(screen.queryByText(/Showing /i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "World Codex" }),
+    ).toHaveClass("[@media(max-height:500px)]:text-lg");
     const dialogClasses = screen.getByRole("dialog").className.split(/\s+/);
     expect(dialogClasses).toEqual(
       expect.arrayContaining([
@@ -223,6 +226,9 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Main Quests").closest(".overflow-y-auto"),
+    ).toHaveClass("[@media(max-height:500px)]:max-h-[52dvh]");
   });
 
   it("DeathOverlay renders 'You Have Fallen' and revives via Come Back button", async () => {
@@ -257,6 +263,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
 
     const comeBackBtn = screen.getByRole("button", { name: /Come Back/i });
     expect(comeBackBtn).toHaveAttribute("data-variant", "red");
+    expect(screen.getByRole("alertdialog")).toHaveClass("overflow-y-auto");
 
     await act(async () => {
       fireEvent.click(comeBackBtn);
@@ -289,6 +296,9 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     ).toHaveAttribute("data-variant", "wood-table");
 
     fireEvent.click(screen.getByRole("button", { name: /Ancient Temple/i }));
+    expect(
+      screen.getByRole("button", { name: /Ancient Temple/i }),
+    ).toHaveClass("[@media(max-height:500px)]:min-h-16");
     expect(
       screen.getByText(/final boss Warlordz Lv\.20/i),
     ).toBeInTheDocument();

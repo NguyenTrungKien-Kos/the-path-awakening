@@ -56,6 +56,11 @@ describe("VnDialogueModal", () => {
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
+    const textBox = screen
+      .getByText("Welcome to Shivering Candle, child.")
+      .closest("[data-slot='game-panel']");
+    expect(textBox).toHaveClass("min-h-28", "[@media(max-height:500px)]:min-h-20");
+
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
 
     expect(screen.getByText("2 / 2")).toBeInTheDocument();

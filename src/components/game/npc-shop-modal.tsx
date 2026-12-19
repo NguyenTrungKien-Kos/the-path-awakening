@@ -171,9 +171,9 @@ function NpcShopBody({
       <GamePanel
         variant="wood-table"
         scale="md"
-        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+        className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        <div className="space-y-4">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-2.5">
           <DialogHeader>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
@@ -231,7 +231,7 @@ function NpcShopBody({
               </p>
             </GamePanel>
           ) : (
-            <ul className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+            <ul className="max-h-[48dvh] space-y-2.5 overflow-y-auto pr-1 [@media(max-height:500px)]:space-y-2">
               {items.map((item) => {
                 const quantity = getQuantity(item.slug);
                 const totalCost = item.buyPrice * quantity;
@@ -304,8 +304,8 @@ function NpcShopBody({
                               aria-label={`Decrease quantity for ${item.name}`}
                               disabled={quantity <= 1 || Boolean(pendingSlug)}
                               onClick={() => adjustQuantity(item.slug, -1)}
-                              icon={<MinusIcon aria-hidden="true" className="size-3" />}
-                              className="h-6 w-6"
+                              icon={<MinusIcon aria-hidden="true" className="size-3.5" />}
+                              className="h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                             />
                             <span
                               aria-label={`Quantity for ${item.name}`}
@@ -321,8 +321,8 @@ function NpcShopBody({
                               aria-label={`Increase quantity for ${item.name}`}
                               disabled={quantity >= 99 || Boolean(pendingSlug)}
                               onClick={() => adjustQuantity(item.slug, 1)}
-                              icon={<PlusIcon aria-hidden="true" className="size-3" />}
-                              className="h-6 w-6"
+                              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
+                              className="h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                             />
                           </div>
 

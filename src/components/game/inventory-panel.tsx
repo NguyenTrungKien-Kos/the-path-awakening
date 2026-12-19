@@ -243,9 +243,9 @@ function InventoryPanelBody({
       <GamePanel
         variant="wood-table"
         scale="md"
-        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+        className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        <div className="space-y-4">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
           <DialogHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <DialogTitle asChild>
@@ -276,7 +276,7 @@ function InventoryPanelBody({
                 </DialogClose>
               </div>
             </div>
-            <DialogDescription className="text-sm text-[#e5d5b5]">
+            <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:text-xs">
               Click an item slot in the bag grid to enlarge its sprite, read its
               Lore, and equip or consume it.
             </DialogDescription>
@@ -295,9 +295,9 @@ function InventoryPanelBody({
             </p>
           )}
 
-          <div className="grid gap-4 md:grid-cols-[1.15fr_0.85fr]">
+          <div className="grid gap-4 sm:grid-cols-[1.1fr_0.9fr] [@media(max-height:500px)]:gap-2.5">
             {/* Left: WoodTable_Slots Equipment + Bag Grid */}
-            <div className="space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5">
+            <div className="space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:p-2">
               {/* Equipped Gear Slots */}
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
@@ -403,14 +403,14 @@ function InventoryPanelBody({
               </div>
 
               {/* WoodTable_Slots Bag Grid */}
-              <div className="space-y-2">
+              <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
                 <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
                   Bag Grid ({items.length}/{BAG_GRID_SLOTS})
                 </p>
                 <div
                   role="grid"
                   aria-label="Inventory grid"
-                  className="grid grid-cols-4 gap-2 sm:grid-cols-5"
+                  className="grid grid-cols-4 gap-2 sm:grid-cols-5 [@media(max-height:500px)]:gap-1.5"
                 >
                   {bagSlots.map((slotItem, index) => {
                     if (!slotItem) {
@@ -420,7 +420,7 @@ function InventoryPanelBody({
                           variant="wood-table"
                           size="md"
                           aria-hidden="true"
-                          className="w-full opacity-55"
+                          className="w-full opacity-55 [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:p-1"
                         />
                       );
                     }
@@ -444,7 +444,7 @@ function InventoryPanelBody({
                           setSelectedId(slotItem.saveInventoryId);
                           setStatusMessage(null);
                         }}
-                        className="w-full"
+                        className="w-full [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:p-1"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -452,7 +452,7 @@ function InventoryPanelBody({
                           alt={slotItem.name}
                           width={36}
                           height={36}
-                          className="pixel-art size-9 object-contain"
+                          className="pixel-art size-9 object-contain [@media(max-height:500px)]:size-7"
                         />
                         {slotItem.isEquipped && (
                           <span
@@ -477,12 +477,12 @@ function InventoryPanelBody({
                 className="flex h-full flex-col justify-between"
               >
                 {selectedItem ? (
-                  <div className="space-y-4">
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200/15 bg-black/25 p-4">
+                  <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+                    <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200/15 bg-black/25 p-4 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2.5 [@media(max-height:500px)]:p-2">
                       <GameSlotFrame
                         variant="banner"
                         size="lg"
-                        className="size-24"
+                        className="size-24 [@media(max-height:500px)]:size-16"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -492,7 +492,7 @@ function InventoryPanelBody({
                           alt={`Enlarged ${selectedItem.name}`}
                           width={72}
                           height={72}
-                          className="pixel-art size-18 object-contain"
+                          className="pixel-art size-18 object-contain [@media(max-height:500px)]:size-12"
                         />
                       </GameSlotFrame>
                       <div className="space-y-1.5 text-center">
@@ -540,20 +540,20 @@ function InventoryPanelBody({
                       <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
                         Lore
                       </p>
-                      <p className="text-sm leading-relaxed text-[#f6ecd7]">
+                      <p className="text-sm leading-relaxed text-[#f6ecd7] [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-snug">
                         {selectedItem.lore}
                       </p>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
                       <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
                         Detailed Stats
                       </p>
-                      <dl className="grid grid-cols-2 gap-2 text-xs">
+                      <dl className="grid grid-cols-2 gap-2 text-xs [@media(max-height:500px)]:gap-1.5">
                         {formatDetailedStats(selectedItem).map((stat) => (
                           <div
                             key={stat.label}
-                            className="rounded border border-amber-200/15 bg-black/30 px-2.5 py-2"
+                            className="rounded border border-amber-200/15 bg-black/30 px-2.5 py-2 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-1"
                           >
                             <dt className="text-[#d9ceb8]">{stat.label}</dt>
                             <dd className="font-mono font-semibold text-amber-300">
@@ -565,7 +565,7 @@ function InventoryPanelBody({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center">
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center [@media(max-height:500px)]:py-4">
                     <GameSlotFrame variant="wood-table" size="md">
                       <BackpackIcon
                         aria-hidden="true"
@@ -583,7 +583,7 @@ function InventoryPanelBody({
                   (selectedItem.type === "WEAPON" ||
                     selectedItem.type === "ARMOR" ||
                     selectedItem.type === "POTION") && (
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3 [@media(max-height:500px)]:mt-2 [@media(max-height:500px)]:pt-2">
                       {(selectedItem.type === "WEAPON" ||
                         selectedItem.type === "ARMOR") && (
                         <GameButton

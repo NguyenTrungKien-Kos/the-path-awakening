@@ -70,16 +70,19 @@ export function DeathOverlay({
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="death-overlay-title"
-      className="ts-cursor-default fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 px-4 backdrop-blur-xs backdrop-grayscale"
+      className="ts-cursor-default fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-black/80 px-4 py-4 backdrop-blur-xs backdrop-grayscale"
     >
       <GamePanel
         variant="special-paper"
         scale="md"
-        className="w-full max-w-md text-center drop-shadow-[0_24px_48px_rgba(0,0,0,0.95)]"
+        className="ts-mobile-frame w-full max-w-md text-center drop-shadow-[0_24px_48px_rgba(0,0,0,0.95)]"
       >
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex size-14 items-center justify-center rounded-full border-2 border-red-400/50 bg-red-950/60">
-            <SkullIcon aria-hidden="true" className="size-7 text-red-400" />
+        <div className="flex flex-col items-center gap-4 [@media(max-height:500px)]:gap-2.5">
+          <div className="flex size-14 items-center justify-center rounded-full border-2 border-red-400/50 bg-red-950/60 [@media(max-height:500px)]:size-11">
+            <SkullIcon
+              aria-hidden="true"
+              className="size-7 text-red-400 [@media(max-height:500px)]:size-5"
+            />
           </div>
 
           <GameRibbonTitle
