@@ -4,7 +4,6 @@ import Link from "next/link";
 import { SwordsIcon } from "lucide-react";
 import { CodexBoard } from "@/components/codex/codex-board";
 import { GmActionButton } from "@/components/gm/gm-ui";
-import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GamePanel } from "@/components/ui/tiny-swords";
 import { queryCodexEntries } from "@/lib/queries/codex-queries";
@@ -90,16 +89,16 @@ export default function CodexPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <GameViewportStage>
+    <div className="flex min-h-dvh w-full flex-col bg-[#0b0805] text-foreground lg:h-dvh lg:overflow-hidden">
       <SiteHeader exitMode="codex-exit" />
 
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top,#2a1c12_0%,#150e09_58%,#0b0805_100%)] px-4 py-6 sm:px-6">
+      <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top,#2a1c12_0%,#150e09_58%,#0b0805_100%)] px-3 py-4 sm:px-6 sm:py-6">
         <div className="mx-auto w-full max-w-6xl">
           <Suspense fallback={<CodexSkeleton />}>
             <CodexContent searchParams={searchParams} />
           </Suspense>
         </div>
       </main>
-    </GameViewportStage>
+    </div>
   );
 }

@@ -22,7 +22,7 @@ export async function GmShellGuard({ children }: { children: React.ReactNode }) 
       <GmThemeViewport>
         <SiteHeader />
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-0 pb-6 sm:px-6">
+        <main className="min-h-0 flex-1 overflow-y-auto px-3 pt-0 pb-6 sm:px-6">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
             <GmConsoleBanner />
             {children}
@@ -37,7 +37,7 @@ function GmLayoutSkeleton() {
   return (
     <GmThemeViewport>
       <div
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6"
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-3 py-6 sm:px-6"
         aria-busy="true"
       >
         <div className={`h-24 ${GM_SKELETON_PANEL_CLASS}`} />

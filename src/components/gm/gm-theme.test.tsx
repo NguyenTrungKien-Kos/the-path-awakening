@@ -158,8 +158,8 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(nav.parentElement).toContainElement(saveSlotsLink);
 
     const panel = document.querySelector("[data-slot='game-panel']");
-    expect(panel?.parentElement?.className).toContain("sticky");
-    expect(panel?.parentElement?.className).toContain("top-0");
+    expect(panel?.parentElement?.className).toContain("md:sticky");
+    expect(panel?.parentElement?.className).toContain("md:top-0");
     expect(panel?.parentElement?.className).toContain("z-30");
     expect(panel?.parentElement?.className).not.toContain("pb-2");
     expect(panel?.parentElement?.className).not.toContain("shrink-0");
@@ -311,7 +311,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     container.remove();
   });
 
-  it("unlocks orientation on GmThemeViewport mount and tries landscape lock when clicking Open Save Slots", async () => {
+  it("unlocks orientation on GmThemeViewport mount, renders responsive non-16:9 viewport, and tries landscape lock when clicking Open Save Slots", async () => {
     const user = userEvent.setup();
     const unlockSpy = vi
       .spyOn(orientationModule, "tryUnlockOrientation")
@@ -320,7 +320,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
       .spyOn(orientationModule, "tryLockLandscape")
       .mockResolvedValue({ locked: false, fullscreen: false });
 
-    render(
+    const { container } = render(
       <GmThemeProvider>
         <GmThemeViewport>
           <GmConsoleBanner />
@@ -329,6 +329,17 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     );
 
     expect(unlockSpy).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByTestId("game-viewport-stage"),
+    ).not.toBeInTheDocument();
+
+    const viewport = container.querySelector("[data-gm-theme='light']");
+    expect(viewport).toBeInTheDocument();
+    expect(viewport?.className).toContain("min-h-dvh");
+    expect(viewport?.className).toContain("w-full");
+    expect(viewport?.className).toContain("lg:h-dvh");
+    expect(viewport?.className).toContain("lg:w-screen");
+    expect(viewport?.className).toContain("lg:overflow-hidden");
 
     const saveSlotsLink = screen.getByRole("link", {
       name: /^Open Save Slots$/i,

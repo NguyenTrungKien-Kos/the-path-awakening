@@ -6,7 +6,6 @@ import { SwordsIcon } from "lucide-react";
 import { GmNav } from "@/components/gm/gm-nav";
 import { useGmTheme } from "@/components/gm/gm-theme";
 import { GmActionButton } from "@/components/gm/gm-ui";
-import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { GamePanel } from "@/components/ui/tiny-swords";
 import {
   tryLockLandscape,
@@ -23,24 +22,24 @@ export function GmThemeViewport({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <GameViewportStage
+    <div
       data-gm-theme={theme}
       className={cn(
-        "ts-cursor-default transition-colors",
+        "ts-cursor-default relative flex min-h-dvh w-full flex-col transition-colors lg:h-dvh lg:w-screen lg:overflow-hidden",
         isLight
           ? "bg-[radial-gradient(ellipse_at_top,rgba(255,248,225,0.96),rgba(232,208,158,0.92)_58%,rgba(199,169,112,0.95)_100%)] text-[#2d1b0e]"
           : "bg-[radial-gradient(ellipse_at_top,rgba(148,96,46,0.28),transparent_58%),linear-gradient(180deg,#1a120d_0%,#110c09_60%,#0b0806_100%)] text-[#fff8ea]",
       )}
     >
       {children}
-    </GameViewportStage>
+    </div>
   );
 }
 
 /** Top Game Master console bar + navigation tabs floating over scrollable GM content in both Light and Dark modes. */
 export function GmConsoleBanner() {
   return (
-    <div className="pointer-events-none sticky top-0 z-30 mx-auto w-full max-w-6xl">
+    <div className="pointer-events-none z-30 mx-auto w-full max-w-6xl md:sticky md:top-0">
       <GamePanel
         variant="wood-table"
         scale="sm"
