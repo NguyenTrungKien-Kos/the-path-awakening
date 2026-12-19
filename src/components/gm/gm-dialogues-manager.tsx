@@ -427,49 +427,14 @@ export function GmDialoguesManager({
       >
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <nav aria-label="Filter by NPC" className="flex flex-wrap gap-1.5">
-              {(["ALL", ...GM_NPC_CODES] as const).map((code) => {
-                const isActive = npc === code;
-                const label = code === "ALL" ? "All NPCs" : GM_NPC_LABELS[code];
-                if (isActive) {
-                  return (
-                    <GmActionButton
-                      key={code}
-                      asChild
-                      variant="blue"
-                      size="xs"
-                      pressed
-                      className="ring-1 ring-[#ffe299]/80"
-                    >
-                      <Link
-                        href={buildGmDialoguesHref({ npc: code, q: searchInput })}
-                        aria-current="page"
-                      >
-                        {label}
-                      </Link>
-                    </GmActionButton>
-                  );
-                }
-                return (
-                  <Link
-                    key={code}
-                    href={buildGmDialoguesHref({ npc: code, q: searchInput })}
-                    className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 items-center rounded-md border-2 border-[#d4aa5d]/45 bg-[#26170f]/82 px-2.5 py-1 text-xs font-semibold text-[#f3e4c5] transition-colors hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <span className={t.toolbarMetaMonoClass}>{dialogues.length} lines</span>
+            <p className={t.toolbarMetaMonoClass}>{dialogues.length} lines</p>
           </div>
 
           <form
             action="/gm/dialogues"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end"
+            className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
           >
             {npc !== "ALL" && <input type="hidden" name="npc" value={npc} />}
 
@@ -495,6 +460,49 @@ export function GmDialoguesManager({
                   placeholder="e.g. intro_greeting, mq1, Phantomite..."
                   className={cn(t.inputClass, "h-9 pl-9")}
                 />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="gm-dialogues-npc" className={t.labelClass}>
+                Characters
+              </Label>
+              <div>
+                <Select
+                  value={npc}
+                  onValueChange={(nextNpc) =>
+                    router.push(
+                      buildGmDialoguesHref({
+                        npc: nextNpc as "ALL" | GmNpcCode,
+                        q: searchInput,
+                      }),
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    id="gm-dialogues-npc"
+                    className={cn(
+                      t.selectTriggerClass,
+                      "data-[size=default]:h-9",
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className={t.selectContentClass}>
+                    <SelectItem value="ALL" className={t.selectItemClass}>
+                      All Characters
+                    </SelectItem>
+                    {GM_NPC_CODES.map((code) => (
+                      <SelectItem
+                        key={code}
+                        value={code}
+                        className={t.selectItemClass}
+                      >
+                        {GM_NPC_LABELS[code]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
