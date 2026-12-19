@@ -130,4 +130,32 @@ describe("GmAnalyticsCharts", () => {
     expect(screen.getAllByText("0 Save (0%)")).toHaveLength(3);
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
+
+  it("splits LevelAndSaveStatusChart into two stacked-to-side-by-side SVGs and enlarges QuestCompletionFunnelChart SVG text", () => {
+    render(<GmAnalyticsCharts data={SAMPLE_ANALYTICS} />);
+
+    const funnelSvg = screen.getByRole("img", {
+      name: /Completion funnel chart for the 7 main quests MQ1 through MQ7/i,
+    });
+    expect(funnelSvg).toHaveAttribute("viewBox", "0 0 480 245");
+    const funnelTexts = Array.from(funnelSvg.querySelectorAll("text"));
+    expect(funnelTexts.length).toBeGreaterThan(0);
+    for (const node of funnelTexts) {
+      expect(node).toHaveAttribute("font-size", "14");
+    }
+
+    const levelStatusWrapper = screen.getByRole("img", {
+      name: /Character level distribution and active vs deleted save counts/i,
+    });
+    expect(levelStatusWrapper.tagName).toBe("DIV");
+    expect(levelStatusWrapper.className).toContain("grid-cols-1");
+    expect(levelStatusWrapper.className).toContain("lg:grid-cols-[1.55fr_1fr]");
+
+    const innerSvgs = levelStatusWrapper.querySelectorAll("svg");
+    expect(innerSvgs).toHaveLength(2);
+    expect(innerSvgs[0]).toHaveAttribute("aria-hidden", "true");
+    expect(innerSvgs[0]).toHaveAttribute("viewBox", "0 0 430 220");
+    expect(innerSvgs[1]).toHaveAttribute("aria-hidden", "true");
+    expect(innerSvgs[1]).toHaveAttribute("viewBox", "0 0 260 180");
+  });
 });
