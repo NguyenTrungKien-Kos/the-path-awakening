@@ -62,4 +62,33 @@ describe("CodexFilterBar", () => {
     const resetLink = screen.getByRole("link", { name: /Clear Filters/i });
     expect(resetLink).toHaveAttribute("href", "/codex?tab=items");
   });
+
+  it("stacks filter fields cleanly and avoids overflowing Monsters / Items tabs on 360px mobile", () => {
+    const { container } = render(
+      <CodexFilterBar
+        tab="monsters"
+        q="Slime"
+        category="SLIME"
+        tabCounts={{ monsters: 7, items: 16 }}
+      />,
+    );
+
+    const bannerPanel = container.querySelector("[data-slot='game-panel']");
+    expect(bannerPanel).toHaveClass("ts-mobile-frame");
+
+    const tabNav = screen.getByRole("navigation", {
+      name: "Select Codex category",
+    });
+    expect(tabNav.className).toContain("grid-cols-2");
+    expect(tabNav.className).toContain("sm:inline-flex");
+
+    const monstersTab = screen.getByRole("link", { name: /^Monsters\b/i });
+    const itemsTab = screen.getByRole("link", { name: /^Items\b/i });
+    expect(monstersTab.className).toContain("min-w-0");
+    expect(itemsTab.className).toContain("min-w-0");
+
+    const form = container.querySelector("form");
+    expect(form?.className).toContain("grid-cols-1");
+    expect(form?.className).toContain("md:grid-cols-[1fr_220px_auto]");
+  });
 });

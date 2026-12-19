@@ -164,7 +164,7 @@ function CodexFilterBarView({
 
   const tabButtonClass = (isActive: boolean) =>
     cn(
-      "ts-cursor-pointer inline-flex items-center gap-2 rounded-md border-2 px-3 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-[#1f568d] focus-visible:outline-none sm:text-sm",
+      "ts-cursor-pointer inline-flex min-w-0 items-center justify-center gap-1.5 rounded-md border-2 px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#1f568d] focus-visible:outline-none sm:gap-2 sm:px-3 sm:text-sm",
       isActive
         ? "border-[#5e3a16] bg-[#fff8e6] text-[#221409] shadow-[0_2px_0_rgba(94,58,22,0.35)]"
         : "border-[#8a6030]/45 bg-[#dfc89a]/75 text-[#4a2f14] hover:border-[#6e4a1e] hover:bg-[#f2e2be] hover:text-[#221409]",
@@ -181,13 +181,13 @@ function CodexFilterBarView({
     );
 
   return (
-    <GamePanel variant="banner" scale="sm" className="w-full">
+    <GamePanel variant="banner" scale="sm" className="ts-mobile-frame w-full">
       <section aria-label="Codex search and filters" className="space-y-4">
         {/* Tab navigation synced via URL searchParams or local state */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#6e4a1e]/30 pb-3">
           <nav
             aria-label="Select Codex category"
-            className="inline-flex flex-wrap gap-2"
+            className="grid w-full grid-cols-2 gap-2 sm:inline-flex sm:w-auto sm:flex-wrap"
           >
             {mode === "url" ? (
               <>
@@ -300,14 +300,14 @@ function CodexFilterBarView({
           action={mode === "url" ? "/codex" : undefined}
           method={mode === "url" ? "get" : undefined}
           onSubmit={handleSubmit}
-          className="grid gap-3 md:grid-cols-[1fr_220px_auto] md:items-end"
+          className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_auto] md:items-end"
         >
           <input type="hidden" name="tab" value={tab} />
           {category !== "ALL" && (
             <input type="hidden" name="category" value={category} />
           )}
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="codex-search" className={GM_PARCHMENT_LABEL_CLASS}>
               Search by name or Lore
             </Label>
@@ -333,7 +333,7 @@ function CodexFilterBarView({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="codex-category"
               className={GM_PARCHMENT_LABEL_CLASS}
@@ -377,7 +377,7 @@ function CodexFilterBarView({
               type="submit"
               variant="blue"
               size="sm"
-              className="h-10 min-h-10"
+              className="h-10 min-h-10 flex-1 justify-center sm:flex-none"
               disabled={isPending}
             >
               <SearchIcon aria-hidden="true" className="size-3.5" />
@@ -386,7 +386,12 @@ function CodexFilterBarView({
 
             {hasActiveFilter &&
               (mode === "url" ? (
-                <GmActionButton asChild variant="red" size="sm" className="h-10 min-h-10">
+                <GmActionButton
+                  asChild
+                  variant="red"
+                  size="sm"
+                  className="h-10 min-h-10 flex-1 justify-center sm:flex-none"
+                >
                   <Link href={buildCodexHref({ tab })} onClick={handleReset}>
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Clear Filters</span>
@@ -397,7 +402,7 @@ function CodexFilterBarView({
                   type="button"
                   variant="red"
                   size="sm"
-                  className="h-10 min-h-10"
+                  className="h-10 min-h-10 flex-1 justify-center sm:flex-none"
                   onClick={handleReset}
                 >
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
