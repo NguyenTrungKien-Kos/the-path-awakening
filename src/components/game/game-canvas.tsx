@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type MouseEvent as ReactMouseEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowLeftIcon,
   CoinsIcon,
@@ -53,9 +61,94 @@ import type { ParsedGameMap, ParsedTile, ParsedWorldMaps } from "@/lib/game/maps
 import { MAP_IDS } from "@/lib/game/seed-catalog";
 import { formatMapDisplayName } from "@/lib/validations/save";
 
-const VIEWPORT_WIDTH = 640;
-const VIEWPORT_HEIGHT = 360;
-const CAMERA_ZOOM = 2;
+export const VIEWPORT_WIDTH = 640;
+export const VIEWPORT_HEIGHT = 360;
+export const CAMERA_ZOOM = 2;
+
+const PROMPT_TAP_RADIUS_WORLD_PX = 26;
+const ENTITY_TAP_MARGIN_WORLD_PX = 16;
+
+export interface VirtualInputState {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+  dashPressed: boolean;
+  attackPressed: boolean;
+  skillPressed: boolean;
+}
+
+export interface PendingActionState {
+  dashPressed: boolean;
+  attackPressed: boolean;
+  skillPressed: boolean;
+}
+
+/** Creates an idle VirtualInputState with every directional and action flag cleared. */
+export function createEmptyVirtualInput(): VirtualInputState {
+  return {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    dashPressed: false,
+    attackPressed: false,
+    skillPressed: false,
+  };
+}
+
+/** Resets every directional and edge-triggered action flag on a VirtualInputState ref value. */
+export function clearVirtualInputState(
+  virtualInput: VirtualInputState | null | undefined,
+): void {
+  if (!virtualInput) return;
+  virtualInput.up = false;
+  virtualInput.down = false;
+  virtualInput.left = false;
+  virtualInput.right = false;
+  virtualInput.dashPressed = false;
+  virtualInput.attackPressed = false;
+  virtualInput.skillPressed = false;
+}
+
+/** Clears edge-triggered keyboard action flags in place. */
+export function clearPendingActions(pendingAction: PendingActionState): void {
+  pendingAction.dashPressed = false;
+  pendingAction.attackPressed = false;
+  pendingAction.skillPressed = false;
+}
+
+/**
+ * Merges keyboard state and touch VirtualInputState for one simulation frame,
+ * then consumes and clears edge-triggered `*Pressed` flags on both inputs.
+ */
+export function consumeSimulationInput(
+  keysHeld: ReadonlySet<string>,
+  pendingAction: PendingActionState,
+  virtualInput?: VirtualInputState | null,
+): SimulationInput {
+  const input: SimulationInput = {
+    up: keysHeld.has("KeyW") || keysHeld.has("ArrowUp") || Boolean(virtualInput?.up),
+    down:
+      keysHeld.has("KeyS") || keysHeld.has("ArrowDown") || Boolean(virtualInput?.down),
+    left:
+      keysHeld.has("KeyA") || keysHeld.has("ArrowLeft") || Boolean(virtualInput?.left),
+    right:
+      keysHeld.has("KeyD") || keysHeld.has("ArrowRight") || Boolean(virtualInput?.right),
+    dashPressed: pendingAction.dashPressed || Boolean(virtualInput?.dashPressed),
+    attackPressed: pendingAction.attackPressed || Boolean(virtualInput?.attackPressed),
+    skillPressed: pendingAction.skillPressed || Boolean(virtualInput?.skillPressed),
+  };
+
+  clearPendingActions(pendingAction);
+  if (virtualInput) {
+    virtualInput.dashPressed = false;
+    virtualInput.attackPressed = false;
+    virtualInput.skillPressed = false;
+  }
+
+  return input;
+}
 
 export interface ActiveBossSnapshot {
   slug: string;
@@ -115,6 +208,8 @@ export interface GameCanvasProps {
   collectedObjectKeys?: readonly string[];
   hideBuiltInHud?: boolean;
   paused?: boolean;
+  virtualInputRef?: RefObject<VirtualInputState | null>;
+  isTouchMode?: boolean;
   externalMuted?: boolean;
   externalBgmVolume?: number;
   syncPatch?: GameCanvasSyncPatch;
@@ -500,11 +595,125 @@ export function resolveInteractPromptAnchor(
   };
 }
 
-function drawInteractKeyPrompt(
+/** Computes the world-space camera origin and visible world dimensions for the active map. */
+export function computeCameraViewport(
+  map: ParsedGameMap,
+  player: { x: number; y: number; width: number; height: number },
+): { camX: number; camY: number; worldViewW: number; worldViewH: number } {
+  const worldViewW = VIEWPORT_WIDTH / CAMERA_ZOOM;
+  const worldViewH = VIEWPORT_HEIGHT / CAMERA_ZOOM;
+
+  const targetCamX = player.x + player.width / 2 - worldViewW / 2;
+  const targetCamY = player.y + player.height / 2 - worldViewH / 2;
+
+  const maxCamX = Math.max(0, map.widthPx - worldViewW);
+  const maxCamY = Math.max(0, map.heightPx - worldViewH);
+
+  const camX =
+    map.widthPx <= worldViewW
+      ? -(worldViewW - map.widthPx) / 2
+      : Math.max(0, Math.min(maxCamX, targetCamX));
+  const camY =
+    map.heightPx <= worldViewH
+      ? -(worldViewH - map.heightPx) / 2
+      : Math.max(0, Math.min(maxCamY, targetCamY));
+
+  return { camX, camY, worldViewW, worldViewH };
+}
+
+/** Converts client viewport coordinates on the canvas into world-space pixel coordinates. */
+export function clientPointToWorldPoint(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRect, "left" | "top" | "width" | "height">,
+  camX: number,
+  camY: number,
+): { x: number; y: number } | null {
+  if (rect.width <= 0 || rect.height <= 0) {
+    return null;
+  }
+  const canvasX = ((clientX - rect.left) / rect.width) * VIEWPORT_WIDTH;
+  const canvasY = ((clientY - rect.top) / rect.height) * VIEWPORT_HEIGHT;
+  return {
+    x: canvasX / CAMERA_ZOOM + Math.floor(camX),
+    y: canvasY / CAMERA_ZOOM + Math.floor(camY),
+  };
+}
+
+/**
+ * Returns whether a world-space tap falls on the active nearby interactable entity
+ * or its floating `[E]` / `TAP` prompt.
+ */
+export function isWorldPointNearInteractTarget(
+  worldX: number,
+  worldY: number,
+  map: ParsedGameMap,
+  target: NearbyInteractionTarget,
+  pathway: PathwayType,
+  quests: readonly InteractableQuestSummary[] = [],
+  playerLevel = 1,
+  playerCenterX?: number,
+): boolean {
+  const promptAnchor = resolveInteractPromptAnchor(
+    map,
+    target,
+    pathway,
+    quests,
+    playerLevel,
+    playerCenterX,
+  );
+  if (
+    promptAnchor &&
+    Math.hypot(worldX - promptAnchor.x, worldY - promptAnchor.y) <=
+      PROMPT_TAP_RADIUS_WORLD_PX
+  ) {
+    return true;
+  }
+
+  if (target.kind === "npc") {
+    const npc = map.npcs.find((entry) => entry.npcCode === target.npcCode);
+    if (!npc) return false;
+    return (
+      worldX >= npc.x - 14 &&
+      worldX <= npc.x + 30 &&
+      worldY >= npc.y - 36 &&
+      worldY <= npc.y + 24
+    );
+  }
+
+  if (target.kind === "quest-object") {
+    const obj = map.questObjects.find(
+      (entry) =>
+        buildQuestObjectKey(map.id, entry.objectCode, entry.x, entry.y) ===
+        target.objectKey,
+    );
+    if (!obj) return false;
+    return (
+      worldX >= obj.x - ENTITY_TAP_MARGIN_WORLD_PX &&
+      worldX <= obj.x + obj.width + ENTITY_TAP_MARGIN_WORLD_PX &&
+      worldY >= obj.y - ENTITY_TAP_MARGIN_WORLD_PX &&
+      worldY <= obj.y + obj.height + ENTITY_TAP_MARGIN_WORLD_PX
+    );
+  }
+
+  const torch = map.eternalTorches.find(
+    (entry) => entry.torchId === target.torchId,
+  );
+  if (!torch) return false;
+  return (
+    worldX >= torch.x - 14 &&
+    worldX <= torch.x + 30 &&
+    worldY >= torch.y - ENTITY_TAP_MARGIN_WORLD_PX &&
+    worldY <= torch.y + 26
+  );
+}
+
+export function drawInteractKeyPrompt(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   elapsedTime: number,
+  isTouchMode = false,
 ): void {
   const bob = Math.sin(elapsedTime * 5) * 1.5;
   const cx = Math.floor(x);
@@ -526,6 +735,21 @@ function drawInteractKeyPrompt(
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#fef3c7";
   ctx.fillText("E", cx, cy + 0.5);
+
+  if (isTouchMode) {
+    const badgeWidth = 18;
+    const badgeLeft = left + boxSize + 2;
+    ctx.fillStyle = "#0b0c14";
+    ctx.fillRect(badgeLeft - 1, top - 1, badgeWidth + 2, boxSize + 2);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(badgeLeft, top, badgeWidth, boxSize);
+    ctx.fillStyle = "#1c120b";
+    ctx.fillRect(badgeLeft + 1, top + 1, badgeWidth - 2, boxSize - 2);
+
+    ctx.font = "bold 6px monospace";
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("TAP", badgeLeft + badgeWidth / 2, cy + 0.5);
+  }
   ctx.restore();
 }
 
@@ -539,6 +763,7 @@ function renderWorldFrame(
   showCanvasBossBar = true,
   nearbyTarget: NearbyInteractionTarget | null = null,
   quests: readonly InteractableQuestSummary[] = [],
+  isTouchMode = false,
 ): void {
   const map: ParsedGameMap | undefined = sim.world.mapsById[sim.currentMapId];
   if (!map) return;
@@ -553,23 +778,10 @@ function renderWorldFrame(
   ctx.fillStyle = map.bgColor;
   ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
-  const worldViewW = VIEWPORT_WIDTH / CAMERA_ZOOM;
-  const worldViewH = VIEWPORT_HEIGHT / CAMERA_ZOOM;
-
-  const targetCamX = sim.player.x + sim.player.width / 2 - worldViewW / 2;
-  const targetCamY = sim.player.y + sim.player.height / 2 - worldViewH / 2;
-
-  const maxCamX = Math.max(0, map.widthPx - worldViewW);
-  const maxCamY = Math.max(0, map.heightPx - worldViewH);
-
-  const camX =
-    map.widthPx <= worldViewW
-      ? -(worldViewW - map.widthPx) / 2
-      : Math.max(0, Math.min(maxCamX, targetCamX));
-  const camY =
-    map.heightPx <= worldViewH
-      ? -(worldViewH - map.heightPx) / 2
-      : Math.max(0, Math.min(maxCamY, targetCamY));
+  const { camX, camY, worldViewW, worldViewH } = computeCameraViewport(
+    map,
+    sim.player,
+  );
 
   ctx.save();
   ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
@@ -915,7 +1127,13 @@ function renderWorldFrame(
       sim.player.x + sim.player.width / 2,
     );
     if (promptAnchor) {
-      drawInteractKeyPrompt(ctx, promptAnchor.x, promptAnchor.y, sim.elapsedTime);
+      drawInteractKeyPrompt(
+        ctx,
+        promptAnchor.x,
+        promptAnchor.y,
+        sim.elapsedTime,
+        isTouchMode,
+      );
     }
   }
 
@@ -988,6 +1206,8 @@ export function GameCanvas({
   collectedObjectKeys = [],
   hideBuiltInHud = false,
   paused = false,
+  virtualInputRef,
+  isTouchMode = false,
   externalMuted,
   externalBgmVolume,
   syncPatch,
@@ -1027,16 +1247,44 @@ export function GameCanvas({
   const initialBgmVolumeRef = useRef(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
   const initialMapRef = useRef(initialPlayer.currentMap);
   const hideBuiltInHudRef = useRef(hideBuiltInHud);
+  const externalVirtualInputRef = useRef(virtualInputRef);
+  const isTouchModeRef = useRef(isTouchMode);
   useEffect(() => {
     hideBuiltInHudRef.current = hideBuiltInHud;
   }, [hideBuiltInHud]);
 
   useEffect(() => {
+    externalVirtualInputRef.current = virtualInputRef;
+  }, [virtualInputRef]);
+
+  useEffect(() => {
+    isTouchModeRef.current = isTouchMode;
+  }, [isTouchMode]);
+
+  useEffect(() => {
     pausedRef.current = paused;
     if (paused) {
       keysHeldRef.current.clear();
+      clearPendingActions(pendingActionRef.current);
+      clearVirtualInputState(virtualInputRef?.current);
     }
-  }, [paused]);
+  }, [paused, virtualInputRef]);
+
+  const triggerTargetInteraction = useCallback((target: NearbyInteractionTarget) => {
+    soundEngineRef.current?.playSfx("dialogue");
+    onInteractTargetRef.current?.(target);
+    if (target.kind === "npc") {
+      onInteractNpcRef.current?.({
+        npcCode: target.npcCode,
+        displayName: target.displayName,
+      });
+    }
+  }, []);
+
+  const triggerTargetInteractionRef = useRef(triggerTargetInteraction);
+  useEffect(() => {
+    triggerTargetInteractionRef.current = triggerTargetInteraction;
+  }, [triggerTargetInteraction]);
 
   useLayoutEffect(() => {
     questsRef.current = quests;
@@ -1289,15 +1537,7 @@ export function GameCanvas({
         if (code === "KeyJ") pendingActionRef.current.attackPressed = true;
         if (code === "KeyK") pendingActionRef.current.skillPressed = true;
         if (code === "KeyE" && nearbyTargetRef.current) {
-          soundEngine.playSfx("dialogue");
-          const target = nearbyTargetRef.current;
-          onInteractTargetRef.current?.(target);
-          if (target.kind === "npc") {
-            onInteractNpcRef.current?.({
-              npcCode: target.npcCode,
-              displayName: target.displayName,
-            });
-          }
+          triggerTargetInteractionRef.current(nearbyTargetRef.current);
         }
       }
     };
@@ -1348,20 +1588,11 @@ export function GameCanvas({
           lastTimestamp = now;
 
           if (!pausedRef.current) {
-            const held = keysHeldRef.current;
-            const input: SimulationInput = {
-              up: held.has("KeyW") || held.has("ArrowUp"),
-              down: held.has("KeyS") || held.has("ArrowDown"),
-              left: held.has("KeyA") || held.has("ArrowLeft"),
-              right: held.has("KeyD") || held.has("ArrowRight"),
-              dashPressed: pendingActionRef.current.dashPressed,
-              attackPressed: pendingActionRef.current.attackPressed,
-              skillPressed: pendingActionRef.current.skillPressed,
-            };
-
-            pendingActionRef.current.dashPressed = false;
-            pendingActionRef.current.attackPressed = false;
-            pendingActionRef.current.skillPressed = false;
+            const input = consumeSimulationInput(
+              keysHeldRef.current,
+              pendingActionRef.current,
+              externalVirtualInputRef.current?.current,
+            );
 
             const stepResult = stepWorldSimulation(sim, input, dt);
             if (stepResult.mapChangedTo) {
@@ -1377,9 +1608,9 @@ export function GameCanvas({
               onMonstersDefeatedRef.current?.(stepResult.defeatedMonsters);
             }
           } else {
-            pendingActionRef.current.dashPressed = false;
-            pendingActionRef.current.attackPressed = false;
-            pendingActionRef.current.skillPressed = false;
+            keysHeldRef.current.clear();
+            clearPendingActions(pendingActionRef.current);
+            clearVirtualInputState(externalVirtualInputRef.current?.current);
           }
 
           const currentMap = sim.world.mapsById[sim.currentMapId];
@@ -1424,6 +1655,7 @@ export function GameCanvas({
               !hideBuiltInHudRef.current,
               nearbyTargetRef.current,
               questsRef.current,
+              isTouchModeRef.current,
             );
           }
 
@@ -1477,6 +1709,42 @@ export function GameCanvas({
       engine.startBgm(
         simulationRef.current?.currentMapId ?? initialMapRef.current,
       );
+    }
+  };
+
+  const handleCanvasClick = (event: ReactMouseEvent<HTMLCanvasElement>) => {
+    if (pausedRef.current) return;
+    const target = nearbyTargetRef.current;
+    const sim = simulationRef.current;
+    const canvas = canvasRef.current;
+    if (!target || !sim || !canvas || sim.player.hp <= 0) return;
+
+    const map = sim.world.mapsById[sim.currentMapId];
+    if (!map) return;
+
+    const { camX, camY } = computeCameraViewport(map, sim.player);
+    const worldPoint = clientPointToWorldPoint(
+      event.clientX,
+      event.clientY,
+      canvas.getBoundingClientRect(),
+      camX,
+      camY,
+    );
+    if (!worldPoint) return;
+
+    if (
+      isWorldPointNearInteractTarget(
+        worldPoint.x,
+        worldPoint.y,
+        map,
+        target,
+        sim.player.pathway,
+        questsRef.current,
+        sim.player.level,
+        sim.player.x + sim.player.width / 2,
+      )
+    ) {
+      triggerTargetInteraction(target);
     }
   };
 
@@ -1599,7 +1867,8 @@ export function GameCanvas({
           height={VIEWPORT_HEIGHT}
           tabIndex={0}
           aria-label="2D Shivering Candle Map Viewport"
-          className={`pixel-art block focus:outline-none ${
+          onClick={handleCanvasClick}
+          className={`pixel-art touch-game-control block focus:outline-none ${
             hideBuiltInHud ? "h-full w-full" : "mx-auto h-auto w-full max-w-[960px]"
           } ${isLoading ? "hidden" : ""} ${hud.hp <= 0 ? "grayscale" : ""}`}
         />
