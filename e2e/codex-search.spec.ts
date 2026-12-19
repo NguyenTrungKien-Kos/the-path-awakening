@@ -38,7 +38,7 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
     await page.getByRole("option", { name: "Potion" }).click();
 
     await expect(page).toHaveURL(/\/codex\?tab=items&category=POTION/);
-    await expect(page.getByText("HP Potion")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "HP Potion" })).toBeVisible();
     await expect(page.getByText("Rusty Sword")).toHaveCount(0);
   });
 
@@ -47,17 +47,20 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
   }) => {
     await page.goto("/codex?tab=items");
 
+    const paginationNav = page.getByRole("navigation", {
+      name: "Codex pagination",
+    });
     await expect(
       page.getByRole("list", { name: "Codex item list" }).getByRole("button"),
     ).toHaveCount(6);
-    await expect(page.getByText(/^Page 1 \//)).toBeVisible();
+    await expect(paginationNav.getByText(/^Page 1 \//)).toBeVisible();
 
     await page.getByRole("link", { name: "Page 2" }).click();
     await expect(page).toHaveURL(/\/codex\?tab=items&page=2/);
-    await expect(page.getByText(/^Page 2 \//)).toBeVisible();
+    await expect(paginationNav.getByText(/^Page 2 \//)).toBeVisible();
 
     await page.reload();
     await expect(page).toHaveURL(/\/codex\?tab=items&page=2/);
-    await expect(page.getByText(/^Page 2 \//)).toBeVisible();
+    await expect(paginationNav.getByText(/^Page 2 \//)).toBeVisible();
   });
 });
