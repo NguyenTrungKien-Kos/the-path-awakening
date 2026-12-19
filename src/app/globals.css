@@ -338,3 +338,21 @@
   right: max(0.75rem, env(safe-area-inset-right, 0px));
   bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
+
+@keyframes landscape-rotate-hint {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  55%,
+  80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-landscape-hint {
+  animation: landscape-rotate-hint 2.6s ease-in-out infinite;
+}
