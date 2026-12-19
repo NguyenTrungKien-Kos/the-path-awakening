@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -51,9 +52,20 @@ const GM_NAV_ITEMS = [
 
 export function GmNav() {
   const pathname = usePathname();
+  const activeLinkRef = React.useRef<HTMLAnchorElement | null>(null);
+
+  React.useEffect(() => {
+    const activeEl = activeLinkRef.current;
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ inline: "center", block: "nearest" });
+    }
+  }, [pathname]);
 
   return (
-    <nav aria-label="Game Master navigation" className="flex flex-wrap gap-2">
+    <nav
+      aria-label="Game Master navigation"
+      className="no-scrollbar flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 md:w-auto md:flex-wrap md:gap-2 md:overflow-visible md:pb-0"
+    >
       {GM_NAV_ITEMS.map((item) => {
         const isActive = item.exact
           ? pathname === item.href
@@ -63,11 +75,12 @@ export function GmNav() {
         return (
           <Link
             key={item.href}
+            ref={isActive ? activeLinkRef : undefined}
             href={item.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
               GM_WOOD_BOARD_LINK_CLASS,
-              "min-h-7 px-2.5 py-1",
+              "min-h-9 shrink-0 whitespace-nowrap px-2.5 py-1 md:min-h-7",
               isActive && GM_WOOD_BOARD_ACTIVE_CLASS,
             )}
           >

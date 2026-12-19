@@ -49,14 +49,14 @@ export function GmConsoleBanner() {
           borderWidth: "10px 12px 14px 12px",
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 py-0.5">
+        <div className="flex flex-col gap-2 px-1 py-0.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:px-1.5">
           <GmNav />
 
           <GmActionButton
             asChild
             variant="blue"
             size="sm"
-            className="ml-auto shrink-0"
+            className="w-full shrink-0 justify-center md:ml-auto md:w-auto"
           >
             <Link
               href="/saves"

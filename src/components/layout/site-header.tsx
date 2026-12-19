@@ -79,9 +79,9 @@ export async function HeaderSessionActions({
 
 function HeaderSessionFallback() {
   return (
-    <div className="flex items-center gap-2" aria-hidden="true">
-      <div className="h-9 w-24 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80 group-data-[gm-theme=light]/header:border-[#8b5e2b]/50 group-data-[gm-theme=light]/header:bg-[#e4cea1]/80" />
-      <div className="h-9 w-24 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80 group-data-[gm-theme=light]/header:border-[#8b5e2b]/50 group-data-[gm-theme=light]/header:bg-[#e4cea1]/80" />
+    <div className="flex items-center gap-1.5 sm:gap-2" aria-hidden="true">
+      <div className="h-8 w-16 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80 sm:h-9 sm:w-24 group-data-[gm-theme=light]/header:border-[#8b5e2b]/50 group-data-[gm-theme=light]/header:bg-[#e4cea1]/80" />
+      <div className="h-8 w-16 animate-pulse rounded-md border-2 border-[#7b522a]/50 bg-[#26180f]/80 sm:h-9 sm:w-24 group-data-[gm-theme=light]/header:border-[#8b5e2b]/50 group-data-[gm-theme=light]/header:bg-[#e4cea1]/80" />
     </div>
   );
 }
@@ -94,24 +94,26 @@ export function SiteHeader({
 }) {
   return (
     <SiteHeaderShell>
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
-        <div className="flex items-center gap-4">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-2">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Link
             href="/"
-            className="ts-cursor-pointer flex items-center gap-2.5 rounded-md font-bold tracking-wide text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:[text-shadow:none] group-data-[gm-theme=light]/header:hover:text-[#7c4c12]"
+            className="ts-cursor-pointer flex min-w-0 items-center gap-2 rounded-md font-bold tracking-wide text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none sm:gap-2.5 group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:[text-shadow:none] group-data-[gm-theme=light]/header:hover:text-[#7c4c12]"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[#d4a64c]/85 bg-[#1f140c] shadow-[inset_0_1px_0_rgba(255,248,234,0.22),0_2px_0_#0f0905] group-data-[gm-theme=light]/header:border-[#8b5e2b] group-data-[gm-theme=light]/header:bg-[#fff8e6] group-data-[gm-theme=light]/header:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_0_#8b5e2b]">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border-2 border-[#d4a64c]/85 bg-[#1f140c] shadow-[inset_0_1px_0_rgba(255,248,234,0.22),0_2px_0_#0f0905] sm:size-9 group-data-[gm-theme=light]/header:border-[#8b5e2b] group-data-[gm-theme=light]/header:bg-[#fff8e6] group-data-[gm-theme=light]/header:shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_2px_0_#8b5e2b]">
               <span
                 aria-hidden="true"
-                className="ts-pixelated inline-block size-5 bg-contain bg-center bg-no-repeat"
+                className="ts-pixelated inline-block size-4 bg-contain bg-center bg-no-repeat sm:size-5"
                 style={{ backgroundImage: `url(${TINY_SWORDS_ICONS.sword})` }}
               />
             </span>
-            <span className="text-sm sm:text-base">The Path Awakening</span>
+            <span className="max-w-[140px] truncate text-sm sm:max-w-none sm:text-base">
+              The Path Awakening
+            </span>
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
           <GmThemeToggle />
 
           <Suspense fallback={<HeaderSessionFallback />}>
