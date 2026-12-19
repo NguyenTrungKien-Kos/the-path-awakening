@@ -318,22 +318,63 @@ describe("GM Toolbar alignment and action button rows", () => {
     );
   });
 
-  it("places Add Dialogue Line on the same row as Search in GmDialoguesManager", () => {
+  it("places Characters dropdown and Add Dialogue Line on the same row as Search in GmDialoguesManager without NPC nav buttons", async () => {
+    const user = userEvent.setup();
     render(<GmDialoguesManager dialogues={[]} npc="ALL" q="" />);
+
+    expect(
+      screen.queryByRole("navigation", { name: /Filter by NPC/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^All NPCs$/i }),
+    ).not.toBeInTheDocument();
 
     const searchBtn = screen.getByRole("button", { name: /^Search$/i });
     const addBtn = screen.getByRole("button", { name: /Add Dialogue Line/i });
     const searchInput = screen.getByLabelText(
       /Search by context or dialogue text/i,
     );
+    const charactersSelect = screen.getByRole("combobox", {
+      name: /^Characters$/i,
+    });
     const form = searchBtn.closest("form");
 
     expect(form).not.toBeNull();
     expect(form).toContainElement(searchInput);
+    expect(form).toContainElement(charactersSelect);
     expect(form).toContainElement(addBtn);
     expect(searchBtn.parentElement).toBe(addBtn.parentElement);
     expect(searchInput.className).toContain("h-9");
+    expect(charactersSelect.className).toContain("data-[size=default]:h-9");
+    expect(charactersSelect.parentElement?.parentElement?.className).toContain(
+      "flex-col gap-1.5",
+    );
+    expect(charactersSelect).toHaveTextContent("All Characters");
     expect(searchBtn.className).toContain("h-9");
     expect(addBtn.className).toContain("h-9");
+
+    await user.type(searchInput, "forge");
+    await user.click(charactersSelect);
+
+    expect(
+      screen.getByRole("option", { name: /^All Characters$/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: /^Village Elder$/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^Luna$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: /^Healer Bloomer$/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: /^Guard Gareth$/i }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("option", { name: /^Blacksmith Orin$/i }),
+    );
+    expect(routerPushMock).toHaveBeenCalledWith(
+      "/gm/dialogues?npc=orin&q=forge",
+    );
   });
 });
