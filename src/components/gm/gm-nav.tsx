@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3Icon,
+  BookOpenIcon,
   FilmIcon,
   MessageSquareTextIcon,
   PackageIcon,
@@ -38,6 +39,12 @@ const GM_NAV_ITEMS = [
     href: "/gm/players",
     label: "Players & Logs",
     icon: UsersIcon,
+    exact: false,
+  },
+  {
+    href: "/codex",
+    label: "Codex",
+    icon: BookOpenIcon,
     exact: false,
   },
 ] as const;
