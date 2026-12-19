@@ -103,6 +103,8 @@ describe("GmLayout & GmShellGuard authorization", () => {
     expect(main).toContainElement(banner);
     expect(main).toContainElement(secret);
     expect(main.className).toContain("overflow-y-auto");
+    expect(main.className).toContain("px-3");
+    expect(main.className).toContain("sm:px-6");
     expect(main.className).toContain("pt-0");
     expect(main.className).not.toContain("pt-3");
     expect(secret).toHaveTextContent("GM Workspace");
