@@ -151,6 +151,10 @@ describe("GmThemeProvider & GmThemeToggle", () => {
       screen.queryByRole("link", { name: /Open Save Slots to Test Game/i }),
     ).not.toBeInTheDocument();
     expect(nav.parentElement).toContainElement(saveSlotsLink);
+
+    const panel = document.querySelector("[data-slot='game-panel']");
+    expect(panel?.parentElement?.className).not.toContain("pb-2");
+    expect(panel?.parentElement?.className).not.toContain("shrink-0");
   });
 
   it("uses bright parchment table overrides and full-width page descriptions in GM Light mode", () => {

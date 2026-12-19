@@ -32,7 +32,7 @@ export function GmThemeViewport({ children }: { children: React.ReactNode }) {
 /** Top Game Master console bar + navigation tabs rendered on a wooden board in both Light and Dark modes. */
 export function GmConsoleBanner() {
   return (
-    <div className="mx-auto w-full max-w-6xl shrink-0 px-4 pt-3 pb-2 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl">
       <GamePanel
         variant="wood-table"
         scale="sm"

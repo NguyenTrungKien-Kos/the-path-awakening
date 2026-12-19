@@ -12,13 +12,12 @@ export async function GmShellGuard({ children }: { children: React.ReactNode }) 
     <>
       <SiteHeader />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <GmConsoleBanner />
-
-        <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 sm:px-6">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
-        </main>
-      </div>
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+          <GmConsoleBanner />
+          {children}
+        </div>
+      </main>
     </>
   );
 }
