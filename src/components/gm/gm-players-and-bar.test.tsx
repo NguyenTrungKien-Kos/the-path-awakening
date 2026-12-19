@@ -3,7 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GmIngameBar } from "@/components/game/gm-ingame-bar";
 import { DeletedSaveModal } from "@/components/gm/deleted-save-modal";
+import { GmPlayersManager } from "@/components/gm/gm-players-manager";
 import { GM_BANNER_MODAL_STYLE } from "@/components/gm/gm-ui";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
 
 const gmSetTestLevelActionMock = vi.fn();
 const gmTeleportMapActionMock = vi.fn();
@@ -215,5 +223,88 @@ describe("DeletedSaveModal and GmIngameBar", () => {
         value: originalMatchMedia,
       });
     }
+  });
+
+  it("transforms Accounts and Deleted Save Logs tables into single-DOM responsive cards on < md", () => {
+    render(
+      <GmPlayersManager
+        players={[
+          {
+            id: "user-1",
+            name: "Player One",
+            email: "player@pathawakening.demo",
+            role: "PLAYER",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            deletionCount: 1,
+            saveSlots: [
+              {
+                id: "save-1",
+                slotNumber: 1,
+                characterName: "Aldric",
+                pathway: "AQUAMUS",
+                level: 10,
+                coin: 250,
+                currentMap: "shivering_candle",
+                isWorldPurified: false,
+              },
+            ],
+          },
+        ]}
+        deletionLogs={[
+          {
+            id: "log-1",
+            slotNumber: 2,
+            characterName: "Kael",
+            pathway: "FLAMUS",
+            level: 16,
+            coin: 420,
+            title: "Guardian of Shivering Candle",
+            deletedAt: "2026-12-04T03:00:00.000Z",
+            ownerName: "Player One",
+            ownerEmail: "player@pathawakening.demo",
+            snapshotJson: {},
+          },
+        ]}
+        q=""
+        role="ALL"
+        page={1}
+        totalPlayerPages={1}
+        totalPlayerCount={1}
+        logPage={1}
+        totalLogPages={1}
+        totalLogCount={1}
+      />,
+    );
+
+    expect(screen.getAllByText("Aldric", { exact: false })).toHaveLength(1);
+    expect(screen.getAllByText("Kael")).toHaveLength(1);
+
+    const tables = document.querySelectorAll("table");
+    expect(tables).toHaveLength(2);
+    for (const table of tables) {
+      expect(table.className).toContain("block");
+      expect(table.className).toContain("md:table");
+      expect(table.querySelector("thead")?.className).toContain(
+        "hidden md:table-header-group",
+      );
+      expect(table.querySelector("tbody")?.className).toContain(
+        "md:table-row-group",
+      );
+    }
+
+    const accountLabels = Array.from(
+      tables[0].querySelectorAll("tbody td[data-label]"),
+    ).map((cell) => cell.getAttribute("data-label"));
+    expect(accountLabels).toEqual(["Role", "Active Save Slots", "Deleted"]);
+
+    const logLabels = Array.from(
+      tables[1].querySelectorAll("tbody td[data-label]"),
+    ).map((cell) => cell.getAttribute("data-label"));
+    expect(logLabels).toEqual([
+      "Account",
+      "Slot & Level",
+      "Pathway & Coin",
+      "Deleted At",
+    ]);
   });
 });

@@ -134,6 +134,28 @@ export const GM_LIGHT_TABLE_HEAD_CLASS =
 export const GM_LIGHT_TABLE_ROW_CLASS =
   "border-b border-[#8a6030]/22 bg-[#fff9eb] text-[#2d1b0e] transition-colors odd:bg-[#fcf3df] hover:bg-[#f2e2bf]";
 
+export const GM_RESPONSIVE_TABLE_CLASS = "block md:table";
+
+export const GM_RESPONSIVE_TABLE_HEAD_CLASS = "hidden md:table-header-group";
+
+export const GM_RESPONSIVE_TABLE_BODY_CLASS =
+  "grid gap-3 p-2 md:table-row-group md:p-0 max-md:[&_tr:last-child]:border";
+
+export const GM_RESPONSIVE_TABLE_ROW_CLASS =
+  "flex flex-col gap-2 rounded-lg border p-3 md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0";
+
+export const GM_RESPONSIVE_TABLE_CELL_CLASS =
+  "flex items-start justify-between gap-3 p-0 text-right whitespace-normal before:shrink-0 before:text-left before:text-[11px] before:font-semibold before:tracking-wide before:uppercase before:opacity-75 before:content-[attr(data-label)] md:table-cell md:p-3 md:text-left md:whitespace-nowrap md:before:content-none";
+
+export const GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS =
+  "block w-full border-b p-0 pb-2 text-left whitespace-normal md:table-cell md:w-auto md:border-b-0 md:p-3 md:whitespace-nowrap";
+
+export const GM_RESPONSIVE_TABLE_STACK_CELL_CLASS =
+  "flex flex-col items-stretch gap-1.5 p-0 text-left whitespace-normal before:text-[11px] before:font-semibold before:tracking-wide before:uppercase before:opacity-75 before:content-[attr(data-label)] md:table-cell md:p-3 md:before:content-none";
+
+export const GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS =
+  "flex items-center justify-end gap-2 border-t p-0 pt-2.5 whitespace-normal md:table-cell md:border-t-0 md:p-3 md:text-right md:whitespace-nowrap";
+
 export const GM_WOOD_BOARD_LINK_CLASS =
   "ts-cursor-pointer inline-flex items-center gap-1.5 rounded-md border-2 border-[#b5874c] bg-[repeating-linear-gradient(0deg,rgba(255,220,165,0.04)_0px,rgba(255,220,165,0.04)_1px,transparent_1px,transparent_4px),linear-gradient(180deg,#6b4426_0%,#4f301a_52%,#3d2413_100%)] px-3 py-1.5 text-xs font-semibold text-[#fff8ea] shadow-[0_0_0_1px_#1b1109,0_2px_0_#1b1109,inset_0_1px_0_rgba(255,232,184,0.32),inset_0_-2px_0_rgba(24,13,6,0.55)] [text-shadow:0_1px_0_rgba(16,12,22,0.9)] transition-colors hover:border-[#e6bd6b] hover:bg-[repeating-linear-gradient(0deg,rgba(255,220,165,0.06)_0px,rgba(255,220,165,0.06)_1px,transparent_1px,transparent_4px),linear-gradient(180deg,#7c502e_0%,#5c3920_52%,#462a16_100%)] hover:text-[#fffdf7] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none";
 

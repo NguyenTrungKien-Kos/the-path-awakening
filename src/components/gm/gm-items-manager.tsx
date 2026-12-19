@@ -31,6 +31,13 @@ import {
   GM_PARCHMENT_SELECT_ITEM_CLASS,
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
+  GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_BODY_CLASS,
+  GM_RESPONSIVE_TABLE_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_CLASS,
+  GM_RESPONSIVE_TABLE_HEAD_CLASS,
+  GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_ROW_CLASS,
   GmActionButton,
   GmConfirmDialog,
   GmFeedbackBanner,
@@ -843,8 +850,8 @@ export function GmItemsManager({
         style={t.surfaceStyle}
       >
         <div className={t.tableWrapperClass}>
-          <Table>
-            <TableHeader>
+          <Table className={GM_RESPONSIVE_TABLE_CLASS}>
+            <TableHeader className={GM_RESPONSIVE_TABLE_HEAD_CLASS}>
               <TableRow className={t.tableHeadRowClass}>
                 <TableHead className={t.tableHeadCellClass}>Item</TableHead>
                 <TableHead className={t.tableHeadCellClass}>Type</TableHead>
@@ -859,10 +866,13 @@ export function GmItemsManager({
               </TableRow>
             </TableHeader>
 
-            <TableBody>
+            <TableBody className={GM_RESPONSIVE_TABLE_BODY_CLASS}>
               {items.length === 0 ? (
-                <TableRow className="border-b-0 hover:bg-transparent">
-                  <TableCell colSpan={6} className={t.emptyCellClass}>
+                <TableRow className="block border-b-0 hover:bg-transparent md:table-row">
+                  <TableCell
+                    colSpan={6}
+                    className={cn("block w-full md:table-cell", t.emptyCellClass)}
+                  >
                     No items match the current filter.
                   </TableCell>
                 </TableRow>
@@ -881,8 +891,16 @@ export function GmItemsManager({
                   }
 
                   return (
-                    <TableRow key={item.id} className={t.tableRowClass}>
-                      <TableCell>
+                    <TableRow
+                      key={item.id}
+                      className={cn(t.tableRowClass, GM_RESPONSIVE_TABLE_ROW_CLASS)}
+                    >
+                      <TableCell
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+                          t.dividerClass,
+                        )}
+                      >
                         <div className="flex items-center gap-3">
                           <GameSlotFrame
                             variant={t.slotVariant}
@@ -928,27 +946,48 @@ export function GmItemsManager({
                         </div>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell
+                        data-label="Type"
+                        className={GM_RESPONSIVE_TABLE_CELL_CLASS}
+                      >
                         <GmTag tone="neutral">
                           {ITEM_TYPE_LABELS[item.type]}
                         </GmTag>
                       </TableCell>
 
-                      <TableCell className="font-mono text-xs">
-                        <span className={t.accentTextClass}>
-                          {item.buyPrice}
-                        </span>{" "}
-                        /{" "}
-                        <span className={t.mutedTextClass}>
-                          {item.sellPrice} Coin
+                      <TableCell
+                        data-label="Price"
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_CELL_CLASS,
+                          "font-mono text-xs",
+                        )}
+                      >
+                        <span>
+                          <span className={t.accentTextClass}>
+                            {item.buyPrice}
+                          </span>{" "}
+                          /{" "}
+                          <span className={t.mutedTextClass}>
+                            {item.sellPrice} Coin
+                          </span>
                         </span>
                       </TableCell>
 
-                      <TableCell className={cn("font-mono text-xs", t.mutedTextClass)}>
+                      <TableCell
+                        data-label="Stats"
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_CELL_CLASS,
+                          "font-mono text-xs",
+                          t.mutedTextClass,
+                        )}
+                      >
                         {statParts.length > 0 ? statParts.join(" · ") : "—"}
                       </TableCell>
 
-                      <TableCell className="text-xs">
+                      <TableCell
+                        data-label="Shop NPC"
+                        className={cn(GM_RESPONSIVE_TABLE_CELL_CLASS, "text-xs")}
+                      >
                         {item.isShopAvailable && item.shopNpcCode ? (
                           <GmTag tone="green">
                             {GM_NPC_LABELS[
@@ -960,7 +999,12 @@ export function GmItemsManager({
                         )}
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS,
+                          t.dividerClass,
+                        )}
+                      >
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <GmActionButton
                             type="button"

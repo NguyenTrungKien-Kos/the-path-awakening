@@ -18,6 +18,14 @@ import {
 import { useGmTheme } from "@/components/gm/gm-theme";
 import {
   getGmThemeClasses,
+  GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_BODY_CLASS,
+  GM_RESPONSIVE_TABLE_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_CLASS,
+  GM_RESPONSIVE_TABLE_HEAD_CLASS,
+  GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_ROW_CLASS,
+  GM_RESPONSIVE_TABLE_STACK_CELL_CLASS,
   GmActionButton,
   GmPaginationBar,
   GmTag,
@@ -251,8 +259,8 @@ export function GmPlayersManager({
           style={t.surfaceStyle}
         >
           <div className={t.tableWrapperClass}>
-            <Table>
-              <TableHeader>
+            <Table className={GM_RESPONSIVE_TABLE_CLASS}>
+              <TableHeader className={GM_RESPONSIVE_TABLE_HEAD_CLASS}>
                 <TableRow className={t.tableHeadRowClass}>
                   <TableHead className={t.tableHeadCellClass}>Player</TableHead>
                   <TableHead className={t.tableHeadCellClass}>Role</TableHead>
@@ -264,17 +272,28 @@ export function GmPlayersManager({
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className={GM_RESPONSIVE_TABLE_BODY_CLASS}>
                 {players.length === 0 ? (
-                  <TableRow className="border-b-0 hover:bg-transparent">
-                    <TableCell colSpan={4} className={t.emptyCellClass}>
+                  <TableRow className="block border-b-0 hover:bg-transparent md:table-row">
+                    <TableCell
+                      colSpan={4}
+                      className={cn("block w-full md:table-cell", t.emptyCellClass)}
+                    >
                       No matching accounts found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   players.map((player) => (
-                    <TableRow key={player.id} className={t.tableRowClass}>
-                      <TableCell>
+                    <TableRow
+                      key={player.id}
+                      className={cn(t.tableRowClass, GM_RESPONSIVE_TABLE_ROW_CLASS)}
+                    >
+                      <TableCell
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+                          t.dividerClass,
+                        )}
+                      >
                         <div className="space-y-0.5">
                           <p
                             className={cn(
@@ -284,13 +303,21 @@ export function GmPlayersManager({
                           >
                             {player.name || "(Unnamed)"}
                           </p>
-                          <p className={cn("font-mono text-xs", t.mutedTextClass)}>
+                          <p
+                            className={cn(
+                              "font-mono text-xs break-all",
+                              t.mutedTextClass,
+                            )}
+                          >
                             {player.email}
                           </p>
                         </div>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell
+                        data-label="Role"
+                        className={GM_RESPONSIVE_TABLE_CELL_CLASS}
+                      >
                         <GmTag
                           tone={
                             player.role === "GAME_MASTER" ? "purple" : "neutral"
@@ -302,7 +329,13 @@ export function GmPlayersManager({
                         </GmTag>
                       </TableCell>
 
-                      <TableCell className="whitespace-normal">
+                      <TableCell
+                        data-label="Active Save Slots"
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_STACK_CELL_CLASS,
+                          "md:whitespace-normal",
+                        )}
+                      >
                         {player.saveSlots.length === 0 ? (
                           <span className={cn("text-xs", t.mutedTextClass)}>
                             No saves created yet
@@ -332,8 +365,10 @@ export function GmPlayersManager({
                       </TableCell>
 
                       <TableCell
+                        data-label="Deleted"
                         className={cn(
-                          "text-right font-mono text-xs",
+                          GM_RESPONSIVE_TABLE_CELL_CLASS,
+                          "font-mono text-xs md:text-right",
                           t.accentTextClass,
                         )}
                       >
@@ -386,8 +421,8 @@ export function GmPlayersManager({
           </p>
 
           <div className={t.tableWrapperClass}>
-            <Table>
-              <TableHeader>
+            <Table className={GM_RESPONSIVE_TABLE_CLASS}>
+              <TableHeader className={GM_RESPONSIVE_TABLE_HEAD_CLASS}>
                 <TableRow className={t.tableHeadRowClass}>
                   <TableHead className={t.tableHeadCellClass}>
                     Character
@@ -407,17 +442,28 @@ export function GmPlayersManager({
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className={GM_RESPONSIVE_TABLE_BODY_CLASS}>
                 {deletionLogs.length === 0 ? (
-                  <TableRow className="border-b-0 hover:bg-transparent">
-                    <TableCell colSpan={6} className={t.emptyCellClass}>
+                  <TableRow className="block border-b-0 hover:bg-transparent md:table-row">
+                    <TableCell
+                      colSpan={6}
+                      className={cn("block w-full md:table-cell", t.emptyCellClass)}
+                    >
                       No deleted save logs match the current filter.
                     </TableCell>
                   </TableRow>
                 ) : (
                   deletionLogs.map((log) => (
-                    <TableRow key={log.id} className={t.tableRowClass}>
-                      <TableCell>
+                    <TableRow
+                      key={log.id}
+                      className={cn(t.tableRowClass, GM_RESPONSIVE_TABLE_ROW_CLASS)}
+                    >
+                      <TableCell
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+                          t.dividerClass,
+                        )}
+                      >
                         <div className="space-y-0.5">
                           <p
                             className={cn(
@@ -435,8 +481,11 @@ export function GmPlayersManager({
                         </div>
                       </TableCell>
 
-                      <TableCell>
-                        <div className="space-y-0.5">
+                      <TableCell
+                        data-label="Account"
+                        className={GM_RESPONSIVE_TABLE_CELL_CLASS}
+                      >
+                        <div className="min-w-0 space-y-0.5">
                           <p
                             className={cn(
                               "text-xs font-semibold",
@@ -445,32 +494,61 @@ export function GmPlayersManager({
                           >
                             {log.ownerName}
                           </p>
-                          <p className={cn("font-mono text-xs", t.mutedTextClass)}>
+                          <p
+                            className={cn(
+                              "font-mono text-xs break-all",
+                              t.mutedTextClass,
+                            )}
+                          >
                             {log.ownerEmail}
                           </p>
                         </div>
                       </TableCell>
 
                       <TableCell
-                        className={cn("font-mono text-xs", t.bodyTextClass)}
+                        data-label="Slot & Level"
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_CELL_CLASS,
+                          "font-mono text-xs",
+                          t.bodyTextClass,
+                        )}
                       >
                         {formatSaveRomanLabel(log.slotNumber)} · Lv.{log.level}
                       </TableCell>
 
                       <TableCell
-                        className={cn("font-mono text-xs", t.bodyTextClass)}
+                        data-label="Pathway & Coin"
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_CELL_CLASS,
+                          "font-mono text-xs",
+                          t.bodyTextClass,
+                        )}
                       >
-                        {PATHWAY_SHORT_LABELS[log.pathway]} ·{" "}
-                        <span className={t.accentTextClass}>
-                          {log.coin} Coin
+                        <span>
+                          {PATHWAY_SHORT_LABELS[log.pathway]} ·{" "}
+                          <span className={t.accentTextClass}>
+                            {log.coin} Coin
+                          </span>
                         </span>
                       </TableCell>
 
-                      <TableCell className={cn("text-xs", t.mutedTextClass)}>
+                      <TableCell
+                        data-label="Deleted At"
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_CELL_CLASS,
+                          "text-xs",
+                          t.mutedTextClass,
+                        )}
+                      >
                         {new Date(log.deletedAt).toLocaleString("en-US")}
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell
+                        className={cn(
+                          GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS,
+                          t.dividerClass,
+                        )}
+                      >
                         <GmActionButton
                           type="button"
                           variant="blue"
