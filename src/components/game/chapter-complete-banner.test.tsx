@@ -38,6 +38,9 @@ describe("ChapterCompleteBanner", () => {
     expect(
       screen.getByRole("link", { name: /Open Codex/i }),
     ).toHaveAttribute("href", "/codex");
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveClass("ts-mobile-frame");
 
     fireEvent.click(
       screen.getByRole("button", { name: /Continue Exploring Shivering Candle/i }),

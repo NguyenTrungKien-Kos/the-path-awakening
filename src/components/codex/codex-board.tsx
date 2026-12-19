@@ -56,16 +56,20 @@ function MonsterDetailCard({ monster }: { monster: CodexMonsterRecord }) {
       scale="sm"
       className="flex h-full flex-col justify-between"
     >
-      <div className="space-y-4">
-        <div className="flex items-center gap-4 rounded-lg border border-amber-200/15 bg-black/30 p-3.5">
-          <GameSlotFrame variant="wood-table" size="lg" className="size-20">
+      <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+        <div className="flex items-center gap-4 rounded-lg border border-amber-200/15 bg-black/30 p-3.5 [@media(max-height:500px)]:gap-2.5 [@media(max-height:500px)]:p-2">
+          <GameSlotFrame
+            variant="wood-table"
+            size="lg"
+            className="size-20 [@media(max-height:500px)]:size-14"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={getSpriteSrc(spriteKey)}
               alt={`Illustration of ${monster.name}`}
               width={64}
               height={64}
-              className="pixel-art size-16 object-contain"
+              className="pixel-art size-16 object-contain [@media(max-height:500px)]:size-11"
             />
           </GameSlotFrame>
 
@@ -211,16 +215,20 @@ function ItemDetailCard({ item }: { item: CodexItemRecord }) {
       scale="sm"
       className="flex h-full flex-col justify-between"
     >
-      <div className="space-y-4">
-        <div className="flex items-center gap-4 rounded-lg border border-amber-200/15 bg-black/30 p-3.5">
-          <GameSlotFrame variant="wood-table" size="lg" className="size-20">
+      <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+        <div className="flex items-center gap-4 rounded-lg border border-amber-200/15 bg-black/30 p-3.5 [@media(max-height:500px)]:gap-2.5 [@media(max-height:500px)]:p-2">
+          <GameSlotFrame
+            variant="wood-table"
+            size="lg"
+            className="size-20 [@media(max-height:500px)]:size-14"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={getSpriteSrc(spriteKey)}
               alt={`Illustration of ${item.name}`}
               width={56}
               height={56}
-              className="pixel-art size-14 object-contain"
+              className="pixel-art size-14 object-contain [@media(max-height:500px)]:size-10"
             />
           </GameSlotFrame>
 
@@ -515,9 +523,9 @@ export function CodexBoard({
     <GamePanel
       variant="wood-table"
       scale="md"
-      className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.85)]"
+      className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.85)]"
     >
-      <div className="space-y-4">
+      <div className="space-y-4 [@media(max-height:500px)]:space-y-2.5">
         {header}
 
         <CodexFilterBar
@@ -592,7 +600,7 @@ export function CodexBoard({
             </div>
           </GamePanel>
         ) : (
-          <div className="grid gap-4 md:grid-cols-[0.95fr_1.05fr]">
+          <div className="grid gap-4 md:grid-cols-[0.95fr_1.05fr] [@media(max-height:500px)]:gap-2.5">
             {/* Left: Paginated Monster / Item list */}
             <ul
               aria-label={

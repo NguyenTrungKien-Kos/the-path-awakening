@@ -155,9 +155,9 @@ function VnDialogueContent({
       <GamePanel
         variant="banner"
         scale="md"
-        className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.88)]"
+        className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.88)]"
       >
-        <div className="space-y-4">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-2.5">
           <DialogHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +191,7 @@ function VnDialogueContent({
             scale="sm"
             onClick={isTyping ? handleRevealAll : undefined}
             aria-live="polite"
-            className="flex min-h-28 w-full flex-col justify-between text-sm leading-relaxed font-medium text-[#221409] sm:text-base"
+            className="flex min-h-28 w-full flex-col justify-between text-sm leading-relaxed font-medium text-[#221409] sm:text-base [@media(max-height:500px)]:min-h-20 [@media(max-height:500px)]:text-sm"
           >
             <p>
               {displayedText}
@@ -204,7 +204,7 @@ function VnDialogueContent({
             </p>
           </GamePanel>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/30 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/30 pt-3 [@media(max-height:500px)]:pt-2">
             <div className="flex flex-wrap items-center gap-2">
               {hasShop && onOpenShop && (
                 <GameButton

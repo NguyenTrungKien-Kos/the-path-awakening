@@ -57,9 +57,9 @@ export function ChapterCompleteBanner({
         <GamePanel
           variant="banner"
           scale="md"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.92)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.92)]"
         >
-          <div className="space-y-4">
+          <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
             <DialogHeader>
               <div className="flex items-start justify-between gap-2">
                 <GameRibbonTitle color="yellow" size="small" as="div">
@@ -77,22 +77,22 @@ export function ChapterCompleteBanner({
                   />
                 </DialogClose>
               </div>
-              <DialogTitle className="flex items-center gap-2 pt-2 text-2xl font-bold text-[#221409]">
+              <DialogTitle className="flex items-center gap-2 pt-2 text-2xl font-bold text-[#221409] [@media(max-height:500px)]:pt-1 [@media(max-height:500px)]:text-lg">
                 <CrownIcon
                   aria-hidden="true"
-                  className="size-6 shrink-0 text-[#9b5b10]"
+                  className="size-6 shrink-0 text-[#9b5b10] [@media(max-height:500px)]:size-5"
                 />
                 <span>Congratulations, {characterName}!</span>
               </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed text-[#4f3416]">
+              <DialogDescription className="text-sm leading-relaxed text-[#4f3416] [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-snug">
                 You have completed all 7 main quests in Shivering Candle and
                 awakened your strength at Level {level}.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4">
+            <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
               <GamePanel variant="regular-paper" scale="sm" className="w-full">
-                <div className="space-y-2">
+                <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <FlameIcon
                       aria-hidden="true"
@@ -114,7 +114,7 @@ export function ChapterCompleteBanner({
                 </div>
               </GamePanel>
 
-              <dl className="grid grid-cols-3 gap-2 rounded-lg border border-[#6e4a1e]/35 bg-[#f8ebc8]/70 p-3 text-center">
+              <dl className="grid grid-cols-3 gap-2 rounded-lg border border-[#6e4a1e]/35 bg-[#f8ebc8]/70 p-3 text-center [@media(max-height:500px)]:p-2">
                 <div>
                   <dt className="text-[11px] font-semibold text-[#5a3b1a] uppercase">
                     Pathway
@@ -141,7 +141,7 @@ export function ChapterCompleteBanner({
                 </div>
               </dl>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#6e4a1e]/30 pt-3">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#6e4a1e]/30 pt-3 [@media(max-height:500px)]:pt-2">
                 <GameButton
                   asChild
                   variant="red"

@@ -70,7 +70,7 @@ function CodexPanelBody({
           <DialogHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <DialogTitle asChild>
-                <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl">
+                <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl [@media(max-height:500px)]:text-lg">
                   <BookOpenIcon
                     aria-hidden="true"
                     className="size-5 text-amber-300"

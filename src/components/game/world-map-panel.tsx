@@ -87,7 +87,7 @@ function UnchartedRegionCell({ label }: { label: string }) {
   return (
     <div
       aria-label={`${label} — Unexplored`}
-      className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/5 bg-[#050508] p-3 text-center text-[#c5c9da]/45"
+      className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/5 bg-[#050508] p-3 text-center text-[#c5c9da]/45 [@media(max-height:500px)]:min-h-16 [@media(max-height:500px)]:gap-0.5 [@media(max-height:500px)]:p-2"
     >
       <LockIcon aria-hidden="true" className="size-4 opacity-50" />
       <span className="text-[11px] font-medium tracking-wide uppercase">
@@ -117,7 +117,7 @@ function ExploredRegionTile({
       onClick={onSelect}
       aria-pressed={isSelected}
       className={cn(
-        "ts-cursor-pointer relative flex min-h-24 flex-col items-start justify-between rounded-xl border p-3 text-left transition-all focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none",
+        "ts-cursor-pointer relative flex min-h-24 flex-col items-start justify-between rounded-xl border p-3 text-left transition-all focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none [@media(max-height:500px)]:min-h-16 [@media(max-height:500px)]:p-2",
         region.accentClass,
         isSelected ? "ring-2 ring-amber-300 brightness-110" : "hover:brightness-110",
       )}
@@ -198,9 +198,9 @@ export function WorldMapPanel({
         <GamePanel
           variant="wood-table"
           scale="md"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
         >
-          <div className="space-y-4">
+          <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
             <DialogHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <DialogTitle asChild>
@@ -225,7 +225,7 @@ export function WorldMapPanel({
                   </DialogClose>
                 </div>
               </div>
-              <DialogDescription className="text-sm text-[#e5d5b5]">
+              <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:text-xs">
                 Shivering Candle sits at the heart of the explored frontier. Lands
                 beyond its borders remain shrouded in uncharted night.
               </DialogDescription>
@@ -234,9 +234,9 @@ export function WorldMapPanel({
             {/* Outer Darkened World Frame */}
             <div
               aria-label="Map of the 5 explored regions and unexplored territories"
-              className="rounded-xl border border-amber-200/20 bg-[#05050a] p-3 shadow-inner"
+              className="rounded-xl border border-amber-200/20 bg-[#05050a] p-3 shadow-inner [@media(max-height:500px)]:p-2"
             >
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4 [@media(max-height:500px)]:gap-1.5">
                 <UnchartedRegionCell label="Northwest" />
                 <UnchartedRegionCell label="North Late-Night" />
                 <UnchartedRegionCell label="Far North" />
@@ -293,7 +293,7 @@ export function WorldMapPanel({
                   {activeRegion.dangerLevel}
                 </GameRibbonTitle>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#4f3416]">
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4f3416] [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-snug">
                 {activeRegion.description}
               </p>
             </GamePanel>

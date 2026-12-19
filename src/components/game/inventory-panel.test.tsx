@@ -127,6 +127,10 @@ describe("InventoryPanel", () => {
     });
     expect(longswordSlot).toHaveAttribute("data-slot", "game-slot-frame");
     expect(longswordSlot).toHaveAttribute("data-variant", "wood-table");
+    expect(longswordSlot).toHaveClass("[@media(max-height:500px)]:h-10");
+
+    const gridLayout = screen.getByRole("grid", { name: "Inventory grid" }).closest(".grid.gap-4");
+    expect(gridLayout).toHaveClass("sm:grid-cols-[1.1fr_0.9fr]");
 
     // Adjacent inspector panel starts empty
     expect(
@@ -137,6 +141,11 @@ describe("InventoryPanel", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Select Iron Longsword" }),
     );
+    expect(
+      screen
+        .getByAltText("Enlarged Iron Longsword")
+        .closest("[data-slot='game-slot-frame']"),
+    ).toHaveClass("size-24", "[@media(max-height:500px)]:size-16");
     expect(
       screen.getByAltText("Enlarged Iron Longsword"),
     ).toBeInTheDocument();

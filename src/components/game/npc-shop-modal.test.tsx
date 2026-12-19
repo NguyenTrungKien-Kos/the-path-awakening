@@ -82,9 +82,27 @@ describe("NpcShopModal", () => {
     expect(screen.queryByRole("button", { name: "Leave Shop" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Increase quantity for HP Potion" }),
+    const incBtn = screen.getByRole("button", {
+      name: "Increase quantity for HP Potion",
+    });
+    const decBtn = screen.getByRole("button", {
+      name: "Decrease quantity for HP Potion",
+    });
+    expect(incBtn).toHaveClass(
+      "h-9",
+      "w-9",
+      "[@media(pointer:coarse)]:h-10",
+      "[@media(pointer:coarse)]:w-10",
     );
+    expect(decBtn).toHaveClass(
+      "h-9",
+      "w-9",
+      "[@media(pointer:coarse)]:h-10",
+      "[@media(pointer:coarse)]:w-10",
+    );
+    expect(incBtn.closest("ul")).toHaveClass("max-h-[48dvh]");
+
+    fireEvent.click(incBtn);
     expect(screen.getByRole("button", { name: "Buy (30)" })).toBeEnabled();
 
     fireEvent.click(
