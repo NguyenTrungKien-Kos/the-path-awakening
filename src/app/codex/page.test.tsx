@@ -28,14 +28,15 @@ describe("CodexPage responsive shell", () => {
     expect(header).toHaveAttribute("data-exit-mode", "codex-exit");
 
     const shell = container.firstElementChild;
-    expect(shell?.className).toContain("min-h-dvh");
+    expect(shell?.className).toContain("h-dvh");
     expect(shell?.className).toContain("w-full");
     expect(shell?.className).toContain("flex-col");
-    expect(shell?.className).toContain("lg:h-dvh");
-    expect(shell?.className).toContain("lg:overflow-hidden");
+    expect(shell?.className).toContain("overflow-hidden");
+    expect(shell?.className).not.toContain("min-h-dvh");
 
     const main = screen.getByRole("main");
     expect(main.className).toContain("overflow-y-auto");
+    expect(main.className).toContain("overscroll-y-contain");
     expect(main.className).toContain("px-3");
     expect(main.className).toContain("sm:px-6");
   });
