@@ -143,7 +143,7 @@ export function GmPlayersManager({
           onSubmit={handleFilterSubmit}
           className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
         >
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="gm-players-search" className={t.labelClass}>
               Search player or character name
             </Label>
@@ -163,54 +163,59 @@ export function GmPlayersManager({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Email, account name, or character name..."
-                className={cn(t.inputClass, "pl-9")}
+                className={cn(t.inputClass, "h-9 pl-9")}
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="gm-players-role" className={t.labelClass}>
               Role
             </Label>
-            <Select
-              value={role}
-              onValueChange={(nextRole) =>
-                router.push(
-                  buildGmPlayersHref({
-                    q: searchInput,
-                    role: nextRole as GmRoleFilter,
-                    page: 1,
-                    logPage: 1,
-                  }),
-                )
-              }
-            >
-              <SelectTrigger
-                id="gm-players-role"
-                className={t.selectTriggerClass}
+            <div>
+              <Select
+                value={role}
+                onValueChange={(nextRole) =>
+                  router.push(
+                    buildGmPlayersHref({
+                      q: searchInput,
+                      role: nextRole as GmRoleFilter,
+                      page: 1,
+                      logPage: 1,
+                    }),
+                  )
+                }
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className={t.selectContentClass}>
-                <SelectItem value="ALL" className={t.selectItemClass}>
-                  All Roles
-                </SelectItem>
-                <SelectItem value="PLAYER" className={t.selectItemClass}>
-                  Player
-                </SelectItem>
-                <SelectItem value="GAME_MASTER" className={t.selectItemClass}>
-                  Game Master
-                </SelectItem>
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  id="gm-players-role"
+                  className={cn(
+                    t.selectTriggerClass,
+                    "data-[size=default]:h-9",
+                  )}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className={t.selectContentClass}>
+                  <SelectItem value="ALL" className={t.selectItemClass}>
+                    All Roles
+                  </SelectItem>
+                  <SelectItem value="PLAYER" className={t.selectItemClass}>
+                    Player
+                  </SelectItem>
+                  <SelectItem value="GAME_MASTER" className={t.selectItemClass}>
+                    Game Master
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <GmActionButton type="submit" variant="blue" size="sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
               Search
             </GmActionButton>
             {hasFilters && (
-              <GmActionButton asChild variant="red" size="sm">
+              <GmActionButton asChild variant="red" size="sm" className="h-9">
                 <Link href="/gm/players">
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                   <span>Reset</span>

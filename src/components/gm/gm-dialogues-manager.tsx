@@ -462,18 +462,7 @@ export function GmDialoguesManager({
               })}
             </nav>
 
-            <GmActionButton
-              type="button"
-              variant="blue"
-              size="sm"
-              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
-              onClick={() => {
-                setEditingRow(null);
-                setDialogOpen(true);
-              }}
-            >
-              Add Dialogue Line
-            </GmActionButton>
+            <span className={t.toolbarMetaMonoClass}>{dialogues.length} lines</span>
           </div>
 
           <form
@@ -484,7 +473,7 @@ export function GmDialoguesManager({
           >
             {npc !== "ALL" && <input type="hidden" name="npc" value={npc} />}
 
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="gm-dialogues-search" className={t.labelClass}>
                 Search by context or dialogue text
               </Label>
@@ -504,24 +493,36 @@ export function GmDialoguesManager({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="e.g. intro_greeting, mq1, Phantomite..."
-                  className={cn(t.inputClass, "pl-9")}
+                  className={cn(t.inputClass, "h-9 pl-9")}
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <GmActionButton type="submit" variant="blue" size="sm">
+              <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
                 Search
               </GmActionButton>
               {hasFilters && (
-                <GmActionButton asChild variant="red" size="sm">
+                <GmActionButton asChild variant="red" size="sm" className="h-9">
                   <Link href="/gm/dialogues">
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
                   </Link>
                 </GmActionButton>
               )}
-              <span className={t.toolbarMetaMonoClass}>{dialogues.length} lines</span>
+              <GmActionButton
+                type="button"
+                variant="blue"
+                size="sm"
+                className="h-9"
+                icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
+                onClick={() => {
+                  setEditingRow(null);
+                  setDialogOpen(true);
+                }}
+              >
+                Add Dialogue Line
+              </GmActionButton>
             </div>
           </form>
         </div>
