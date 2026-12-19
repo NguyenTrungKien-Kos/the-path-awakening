@@ -46,7 +46,7 @@ const COMPACT_BUTTON_STYLE: Readonly<
 };
 
 const COMPACT_BUTTON_CLASS: Readonly<Record<"xs" | "sm" | "md", string>> = {
-  xs: "min-h-7 gap-1 px-1.5 text-[11px] leading-none",
+  xs: "min-h-7 max-md:min-h-8 gap-1 px-1.5 text-[11px] leading-none",
   sm: "min-h-9 gap-1.5 px-2 text-xs leading-tight",
   md: "min-h-10 gap-2 px-3 text-sm leading-tight",
 };
@@ -146,8 +146,10 @@ export const GM_HEADER_LINK_CLASS =
 export const GM_MODAL_ERROR_CLASS =
   "rounded-lg border-2 border-[#9e2c2c]/70 bg-[#f7d4ce] px-3 py-2 text-sm font-medium text-[#691616]";
 
+export const GM_MOBILE_FRAME_CLASS = "ts-mobile-frame";
+
 export const GM_DIALOG_CONTENT_CLASS =
-  "border-0 bg-transparent p-0 shadow-none";
+  "w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 shadow-none";
 
 export const GM_SKELETON_PANEL_CLASS =
   "animate-pulse rounded-lg border-2 border-[#8a6030]/40 bg-[#8a6030]/15";
@@ -455,7 +457,10 @@ export function GmConfirmDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className={cn(
+            GM_MOBILE_FRAME_CLASS,
+            "w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]",
+          )}
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -526,6 +531,7 @@ export function GmPaginationBar({
     <GamePanel
       variant="wood-table"
       scale="sm"
+      className={GM_MOBILE_FRAME_CLASS}
       style={{
         borderImageWidth: "10px 12px 13px 12px",
         borderWidth: "10px 12px 13px 12px",
@@ -533,13 +539,13 @@ export function GmPaginationBar({
     >
       <nav
         aria-label={ariaLabel}
-        className="flex flex-wrap items-center justify-between gap-3 px-2 py-0.5"
+        className="flex flex-col items-center justify-between gap-2 px-1 py-0.5 sm:flex-row sm:flex-wrap sm:gap-3 sm:px-2"
       >
         <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
           Page {page} / {totalPages}
         </p>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1 sm:justify-end sm:gap-1.5">
           {page > 1 ? (
             <GmActionButton asChild variant="blue" size="xs">
               <Link href={hrefForPage(page - 1)}>
@@ -573,7 +579,7 @@ export function GmPaginationBar({
               <Link
                 key={pageNumber}
                 href={hrefForPage(pageNumber)}
-                className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 min-w-8 items-center justify-center rounded border-2 border-[#c8a156]/55 bg-[#28180f]/88 px-2 font-mono text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#f0c766] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
+                className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 max-md:min-h-8 min-w-8 items-center justify-center rounded border-2 border-[#c8a156]/55 bg-[#28180f]/88 px-2 font-mono text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#f0c766] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
               >
                 {pageNumber}
               </Link>

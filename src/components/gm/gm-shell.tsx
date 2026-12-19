@@ -43,7 +43,7 @@ export function GmConsoleBanner() {
       <GamePanel
         variant="wood-table"
         scale="sm"
-        className="pointer-events-auto w-full drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+        className="ts-mobile-frame pointer-events-auto w-full drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
         style={{
           borderImageWidth: "10px 12px 14px 12px",
           borderWidth: "10px 12px 14px 12px",

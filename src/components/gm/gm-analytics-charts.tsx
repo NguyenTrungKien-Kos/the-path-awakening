@@ -88,7 +88,7 @@ function PathwayDistributionChart({
     <GamePanel
       variant={t.surfaceVariant}
       scale="sm"
-      className="flex h-full flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+      className="ts-mobile-frame flex h-full flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
       style={t.surfaceStyle}
     >
       <div className="space-y-1">
@@ -266,7 +266,7 @@ function QuestCompletionFunnelChart({
     <GamePanel
       variant={t.surfaceVariant}
       scale="sm"
-      className="flex h-full flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+      className="ts-mobile-frame flex h-full flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
       style={t.surfaceStyle}
     >
       <div className="space-y-1">
@@ -415,7 +415,7 @@ function LevelAndSaveStatusChart({
     <GamePanel
       variant={t.surfaceVariant}
       scale="sm"
-      className="flex flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)] lg:col-span-2"
+      className="ts-mobile-frame flex flex-col gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)] lg:col-span-2"
       style={t.surfaceStyle}
     >
       <div className="space-y-1">

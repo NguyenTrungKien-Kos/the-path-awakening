@@ -234,7 +234,7 @@ function QuestEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -743,7 +743,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       <GamePanel
         variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
         <div className="flex flex-col gap-3.5 px-1">
@@ -853,7 +853,12 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
       </GamePanel>
 
       {quests.length === 0 ? (
-        <GamePanel variant={t.surfaceVariant} scale="sm" style={t.surfaceStyle}>
+        <GamePanel
+          variant={t.surfaceVariant}
+          scale="sm"
+          className="ts-mobile-frame"
+          style={t.surfaceStyle}
+        >
           <p className={cn("py-10 text-center text-sm", t.mutedTextClass)}>
             No quests match the current filter.
           </p>
@@ -865,7 +870,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
               key={quest.id}
               variant={t.surfaceVariant}
               scale="sm"
-              className="flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+              className="ts-mobile-frame flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
               style={t.surfaceStyle}
             >
               <div className="space-y-2">

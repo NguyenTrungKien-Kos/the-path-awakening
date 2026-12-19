@@ -134,7 +134,7 @@ export function GmPlayersManager({
       <GamePanel
         variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
         <form
@@ -247,7 +247,7 @@ export function GmPlayersManager({
         <GamePanel
           variant={t.surfaceVariant}
           scale="sm"
-          className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+          className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
           style={t.surfaceStyle}
         >
           <div className={t.tableWrapperClass}>
@@ -377,7 +377,7 @@ export function GmPlayersManager({
         <GamePanel
           variant={t.surfaceVariant}
           scale="sm"
-          className="space-y-2.5 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+          className="ts-mobile-frame space-y-2.5 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
           style={t.surfaceStyle}
         >
           <p className={cn("text-xs font-medium", t.mutedTextClass)}>

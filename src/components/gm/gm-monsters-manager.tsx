@@ -145,7 +145,7 @@ function MonsterEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -379,7 +379,7 @@ export function GmMonstersManager({
       <GamePanel
         variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
         <form
@@ -473,7 +473,12 @@ export function GmMonstersManager({
       </GamePanel>
 
       {monsters.length === 0 ? (
-        <GamePanel variant={t.surfaceVariant} scale="sm" style={t.surfaceStyle}>
+        <GamePanel
+          variant={t.surfaceVariant}
+          scale="sm"
+          className="ts-mobile-frame"
+          style={t.surfaceStyle}
+        >
           <p className={cn("py-10 text-center text-sm", t.mutedTextClass)}>
             No creatures match the current filter.
           </p>
@@ -491,7 +496,7 @@ export function GmMonstersManager({
                 variant={t.surfaceVariant}
                 scale="sm"
                 className={cn(
-                  "flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]",
+                  "ts-mobile-frame flex h-full flex-col justify-between gap-3 drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]",
                   monster.isBoss &&
                     (isLight
                       ? "ring-2 ring-[#9e2c2c]/65"

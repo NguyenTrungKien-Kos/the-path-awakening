@@ -219,7 +219,7 @@ function ItemEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -677,7 +677,7 @@ export function GmItemsManager({
       <GamePanel
         variant={t.toolbarVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
         <div className="flex flex-col gap-3.5 px-1">
@@ -839,7 +839,7 @@ export function GmItemsManager({
       <GamePanel
         variant={t.surfaceVariant}
         scale="sm"
-        className="drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
+        className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.surfaceStyle}
       >
         <div className={t.tableWrapperClass}>

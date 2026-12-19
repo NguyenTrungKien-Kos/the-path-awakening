@@ -211,7 +211,7 @@ async function GmDashboardContent() {
                 key={kpi.label}
                 variant="regular-paper"
                 scale="sm"
-                className="flex h-full flex-col justify-between drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)]"
+                className="ts-mobile-frame flex h-full flex-col justify-between drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)]"
                 style={{
                   borderImageWidth: "12px 14px 12px 14px",
                   borderWidth: "12px 14px 12px 14px",
