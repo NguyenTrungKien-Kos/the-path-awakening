@@ -154,7 +154,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
 
     const panel = document.querySelector("[data-slot='game-panel']");
     expect(panel?.parentElement?.className).toContain("sticky");
-    expect(panel?.parentElement?.className).toContain("top-3");
+    expect(panel?.parentElement?.className).toContain("top-0");
     expect(panel?.parentElement?.className).toContain("z-30");
     expect(panel?.parentElement?.className).not.toContain("pb-2");
     expect(panel?.parentElement?.className).not.toContain("shrink-0");
