@@ -35,7 +35,7 @@ test("registers a new Player, starts Save I, completes Intro Cutscene, and enter
     await expect(page.getByText(`${slide} / 6`)).toBeVisible();
     const continueButton = page.getByRole("button", { name: /CONTINUE/i });
     if (await continueButton.isDisabled()) {
-      await page.keyboard.press("Space");
+      await page.locator('[aria-live="polite"]').click();
     }
     await expect(continueButton).toBeEnabled();
     await continueButton.click();

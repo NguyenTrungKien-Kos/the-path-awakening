@@ -29,11 +29,11 @@
 | :--- | :--- | :--- |
 | Framework | **Next.js `16.4.6`** (App Router, `src/proxy.ts`), **React `19.3.0`**, **TypeScript `^5`** | Server Components, Server Actions, Routing |
 | Styling & UI | **Tailwind CSS `4.3.3`**, **shadcn/ui** (`radix-ui ^1.8.1`), **Lucide React `^1.84.0`** | Giao diện Dark Fantasy WCAG AA & Tiny Swords UI |
-| Database & ORM | **PostgreSQL (Neon)**, **Prisma ORM `^7.10.1`**, `@prisma/adapter-pg` | 8 model nghiệp vụ (2 quan hệ n–n) + 4 bảng Auth |
+| Database & ORM | **PostgreSQL (Neon)**, **Prisma ORM `^7.10.1`**, `@prisma/adapter-pg` | 9 model nghiệp vụ (2 quan hệ n–n) + 4 bảng Auth |
 | Xác thực & Phân quyền | **Better Auth `~1.7.0`** | Email/Password + GitHub OAuth, RBAC `PLAYER`/`GAME_MASTER` |
 | Validation | **Zod `^4.6.7`** (`z.email()`, `z.flattenError()`) | Validate Server Actions & URL `searchParams` |
 | Game Engine | **HTML5 `<canvas>` 2D**, **LDtk JSON parser**, **Web Audio API (`jsfxr`)** | Mô phỏng chiến đấu, AI quái/Boss, đọc map 5 khu vực |
-| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 49 file test (217 unit/component tests) + 4 spec E2E |
+| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 64 file test (349 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
 
 ---
 
@@ -69,10 +69,10 @@ Yêu cầu môi trường: **Node.js 24** và kết nối tới PostgreSQL (Neon
 npm run lint
 npm run typecheck
 
-# Chạy toàn bộ Unit Test & Component Test (49 files / 217 tests)
+# Chạy toàn bộ Unit Test & Component Test (64 files / 349 tests)
 npx vitest run
 
-# Chạy bộ E2E Playwright (7 kịch bản trên 4 file spec)
+# Chạy bộ E2E Playwright (12 kịch bản trên 5 file spec: Desktop, Mobile Portrait & Mobile Landscape)
 npx playwright test
 
 # Build production
@@ -84,12 +84,12 @@ npm run build
 ## Checklist tính năng theo đề bài (PHY10615)
 
 - ✅ **Next.js 16 App Router + TypeScript + Tailwind CSS v4 + shadcn/ui** (`src/proxy.ts` thay cho `middleware.ts`)
-- ✅ **Prisma ORM 7 + PostgreSQL (Neon):** 8 model nghiệp vụ (`SaveSlot`, `SaveDeletionLog`, `Item`, `SaveInventory`, `Quest`, `SaveQuest`, `Monster`, `NpcDialogue`) với 2 quan hệ n–n (`SaveInventory`, `SaveQuest`)
+- ✅ **Prisma ORM 7 + PostgreSQL (Neon):** 9 model nghiệp vụ (`SaveSlot`, `SaveDeletionLog`, `Item`, `SaveInventory`, `Quest`, `SaveQuest`, `Monster`, `NpcDialogue`, `CutsceneSlide`) với 2 quan hệ n–n (`SaveInventory`, `SaveQuest`)
 - ✅ **Better Auth 1.7 + RBAC phía server:** 2 vai trò `PLAYER` và `GAME_MASTER`, kiểm tra tập trung qua `requireUser()`, `requireGameMaster()`, `requireOwnedSaveSlot()` trong `src/lib/dal.ts`
-- ✅ **CRUD cho ≥ 2 thực thể chính + Zod 4:** Quản lý `SaveSlot` (kèm `SaveDeletionLog`), và hệ thống GM CRUD cho `Item`, `Quest`, `NpcDialogue`, `Monster`
+- ✅ **CRUD cho ≥ 2 thực thể chính + Zod 4:** Quản lý `SaveSlot` (kèm `SaveDeletionLog`), và hệ thống GM CRUD cho `Item`, `Quest`, `NpcDialogue`, `Monster`, `CutsceneSlide`
 - ✅ **Tìm kiếm / Lọc / Phân trang qua URL `searchParams`:** Trang công khai `/codex` và các trang quản trị `/gm/*`
 - ✅ **Trực quan hóa dữ liệu:** 3 biểu đồ SVG có nhãn Accessibility tại `/gm` (phân bố 3 Pathway, phễu hoàn thành `MQ1`→`MQ7`, phân bố cấp độ & trạng thái Save)
-- ✅ **Kiểm thử & CI:** 217 unit/component tests (`Vitest`), 7 test E2E (`Playwright`), workflow `.github/workflows/ci.yml` trên `main`
+- ✅ **Kiểm thử & CI:** 349 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main`
 - ✅ **Tài liệu quy trình:** `AGENTS.md`, `AI_LOG.md`, `.github/pull_request_template.md`, `docs/ASSET_REPLACEMENT_GUIDE.md`
 
 ---
