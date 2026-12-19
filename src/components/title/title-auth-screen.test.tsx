@@ -31,8 +31,24 @@ describe("TitleAuthScreen", () => {
 
     const form = screen.getByRole("button", { name: "LOGIN" }).closest("form");
     const scrollWrapper = form?.closest('[data-slot="game-panel"]')?.parentElement;
-    expect(scrollWrapper).toHaveClass("items-center", "justify-center");
+    expect(scrollWrapper).toHaveClass(
+      "items-center",
+      "justify-center",
+      "sm:flex-1",
+      "[@media(max-height:500px)]:flex-none",
+    );
+    expect(scrollWrapper).not.toHaveClass("flex-1");
     expect(scrollWrapper).not.toHaveClass("sm:justify-start");
+
+    const layoutContainer = scrollWrapper?.parentElement;
+    expect(layoutContainer).toHaveClass(
+      "justify-center",
+      "gap-4",
+      "sm:justify-between",
+      "sm:gap-0",
+      "[@media(max-height:500px)]:justify-center",
+      "[@media(max-height:500px)]:gap-2",
+    );
 
     const stage = screen.getByTestId("game-viewport-stage");
     const stageClasses = stage.className.split(/\s+/);
