@@ -454,12 +454,7 @@ export function GmDialoguesManager({
                   <Link
                     key={code}
                     href={buildGmDialoguesHref({ npc: code, q: searchInput })}
-                    className={cn(
-                      "ts-cursor-pointer inline-flex min-h-7 items-center rounded-md border-2 px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
-                      isLight
-                        ? "border-[#8a6030]/60 bg-[#fff8e6]/88 text-[#3a230c] hover:border-[#5e3a16] hover:bg-[#f6e6c2] hover:text-[#241409]"
-                        : "ts-text-shadow border-[#d4aa5d]/45 bg-[#26170f]/82 text-[#f3e4c5] hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea]",
-                    )}
+                    className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 items-center rounded-md border-2 border-[#d4aa5d]/45 bg-[#26170f]/82 px-2.5 py-1 text-xs font-semibold text-[#f3e4c5] transition-colors hover:border-[#f0c766] hover:bg-[#3a2417] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
                   >
                     {label}
                   </Link>
@@ -526,7 +521,7 @@ export function GmDialoguesManager({
                   </Link>
                 </GmActionButton>
               )}
-              <span className={t.metaMonoClass}>{dialogues.length} lines</span>
+              <span className={t.toolbarMetaMonoClass}>{dialogues.length} lines</span>
             </div>
           </form>
         </div>

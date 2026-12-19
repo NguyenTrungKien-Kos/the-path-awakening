@@ -175,28 +175,22 @@ export const GM_BANNER_MODAL_STYLE = {
 /** Resolves all panel variants, form controls, and table classes for the active GM theme. */
 export function getGmThemeClasses(isLight: boolean) {
   return {
-    toolbarVariant: isLight
-      ? ("regular-paper" as const)
-      : ("wood-table" as const),
-    toolbarStyle: isLight ? GM_REGULAR_PAPER_STYLE : GM_WOOD_PANEL_STYLE,
+    toolbarVariant: "wood-table" as const,
+    toolbarStyle: GM_WOOD_PANEL_STYLE,
     surfaceVariant: isLight
       ? ("regular-paper" as const)
       : ("special-paper" as const),
     surfaceStyle: isLight ? GM_REGULAR_PAPER_STYLE : GM_SPECIAL_PAPER_STYLE,
     slotVariant: isLight ? ("banner" as const) : ("wood-table" as const),
     tagSurface: isLight ? ("light" as const) : ("dark" as const),
-    inputClass: isLight ? GM_PARCHMENT_INPUT_CLASS : GM_WOOD_INPUT_CLASS,
-    labelClass: isLight ? GM_PARCHMENT_LABEL_CLASS : GM_WOOD_LABEL_CLASS,
-    selectTriggerClass: isLight
-      ? GM_PARCHMENT_SELECT_TRIGGER_CLASS
-      : GM_WOOD_SELECT_TRIGGER_CLASS,
-    selectContentClass: isLight
-      ? GM_PARCHMENT_SELECT_CONTENT_CLASS
-      : GM_WOOD_SELECT_CONTENT_CLASS,
-    selectItemClass: isLight
-      ? GM_PARCHMENT_SELECT_ITEM_CLASS
-      : GM_WOOD_SELECT_ITEM_CLASS,
-    searchIconClass: isLight ? "text-[#7a5428]" : "text-[#f0d28b]",
+    inputClass: GM_WOOD_INPUT_CLASS,
+    labelClass: GM_WOOD_LABEL_CLASS,
+    selectTriggerClass: GM_WOOD_SELECT_TRIGGER_CLASS,
+    selectContentClass: GM_WOOD_SELECT_CONTENT_CLASS,
+    selectItemClass: GM_WOOD_SELECT_ITEM_CLASS,
+    searchIconClass: "text-[#f0d28b]",
+    toolbarMetaMonoClass:
+      "ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]",
     insetClass: isLight ? GM_PARCHMENT_INSET_CLASS : GM_SLATE_INSET_CLASS,
     tableWrapperClass: isLight
       ? GM_LIGHT_TABLE_WRAPPER_CLASS
@@ -510,7 +504,7 @@ export function GmConfirmDialog({
   );
 }
 
-/** Shared Tiny Swords pagination bar adapting to Light (`regular-paper`) and Dark (`wood-table`) modes. */
+/** Shared Tiny Swords pagination bar rendered on a wooden board in both Light and Dark modes. */
 export function GmPaginationBar({
   ariaLabel,
   page,
@@ -524,35 +518,24 @@ export function GmPaginationBar({
   pageNumbers: readonly number[];
   hrefForPage: (pageNumber: number) => string;
 }) {
-  const { isLight } = useGmTheme();
-
   if (totalPages <= 1) {
     return null;
   }
 
   return (
     <GamePanel
-      variant={isLight ? "regular-paper" : "wood-table"}
+      variant="wood-table"
       scale="sm"
-      style={
-        isLight
-          ? GM_REGULAR_PAPER_STYLE
-          : {
-              borderImageWidth: "10px 12px 13px 12px",
-              borderWidth: "10px 12px 13px 12px",
-            }
-      }
+      style={{
+        borderImageWidth: "10px 12px 13px 12px",
+        borderWidth: "10px 12px 13px 12px",
+      }}
     >
       <nav
         aria-label={ariaLabel}
         className="flex flex-wrap items-center justify-between gap-3 px-2 py-0.5"
       >
-        <p
-          className={cn(
-            "font-mono text-xs font-semibold",
-            isLight ? "text-[#3a230c]" : "ts-text-shadow text-[#f9e7be]",
-          )}
-        >
+        <p className="ts-text-shadow font-mono text-xs font-semibold text-[#f9e7be]">
           Page {page} / {totalPages}
         </p>
 
@@ -590,12 +573,7 @@ export function GmPaginationBar({
               <Link
                 key={pageNumber}
                 href={hrefForPage(pageNumber)}
-                className={cn(
-                  "ts-cursor-pointer inline-flex min-h-7 min-w-8 items-center justify-center rounded border-2 px-2 font-mono text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none",
-                  isLight
-                    ? "border-[#8a6030]/65 bg-[#fff8e6]/90 text-[#2d1b0e] hover:border-[#5e3a16] hover:bg-[#f6e6c2]"
-                    : "ts-text-shadow border-[#c8a156]/55 bg-[#28180f]/88 text-[#f5e7ca] hover:border-[#f0c766] hover:text-[#fff8ea]",
-                )}
+                className="ts-cursor-pointer ts-text-shadow inline-flex min-h-7 min-w-8 items-center justify-center rounded border-2 border-[#c8a156]/55 bg-[#28180f]/88 px-2 font-mono text-xs font-semibold text-[#f5e7ca] transition-colors hover:border-[#f0c766] hover:text-[#fff8ea] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none"
               >
                 {pageNumber}
               </Link>
