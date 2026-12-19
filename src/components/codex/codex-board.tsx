@@ -54,7 +54,7 @@ function MonsterDetailCard({ monster }: { monster: CodexMonsterRecord }) {
     <GamePanel
       variant="special-paper"
       scale="sm"
-      className="flex h-full flex-col justify-between"
+      className="ts-mobile-frame flex h-full flex-col justify-between"
     >
       <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
         <div className="flex items-center gap-4 rounded-lg border border-amber-200/15 bg-black/30 p-3.5 [@media(max-height:500px)]:gap-2.5 [@media(max-height:500px)]:p-2">
@@ -213,7 +213,7 @@ function ItemDetailCard({ item }: { item: CodexItemRecord }) {
     <GamePanel
       variant="special-paper"
       scale="sm"
-      className="flex h-full flex-col justify-between"
+      className="ts-mobile-frame flex h-full flex-col justify-between"
     >
       <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
         <div className="flex items-center gap-4 rounded-lg border border-amber-200/15 bg-black/30 p-3.5 [@media(max-height:500px)]:gap-2.5 [@media(max-height:500px)]:p-2">
@@ -344,16 +344,16 @@ function CodexPaginationBar({
   };
 
   return (
-    <GamePanel variant="banner" scale="sm" className="w-full">
+    <GamePanel variant="banner" scale="sm" className="ts-mobile-frame w-full">
       <nav
         aria-label="Codex pagination"
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-col items-center justify-between gap-2 sm:flex-row sm:flex-wrap sm:gap-3"
       >
         <p className="font-mono text-xs font-semibold text-[#4f3416]">
           Page {result.page} / {result.totalPages}
         </p>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1 sm:justify-end sm:gap-1.5">
           {result.page > 1 ? (
             mode === "url" ? (
               <GmActionButton asChild variant="blue" size="xs">
@@ -504,6 +504,21 @@ export function CodexBoard({
   header,
 }: CodexBoardProps) {
   const [selectedSlug, setSelectedSlug] = React.useState<string | null>(null);
+  const detailAsideRef = React.useRef<HTMLElement | null>(null);
+
+  const handleSelectEntry = (slug: string) => {
+    setSelectedSlug(slug);
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 767.98px)").matches
+    ) {
+      const target = detailAsideRef.current;
+      if (target && typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  };
 
   const selectedMonster =
     result.tab === "monsters"
@@ -618,7 +633,7 @@ export function CodexBoard({
                         <button
                           type="button"
                           aria-pressed={isSelected}
-                          onClick={() => setSelectedSlug(monster.slug)}
+                          onClick={() => handleSelectEntry(monster.slug)}
                           className="ts-cursor-pointer w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                         >
                           <GamePanel
@@ -684,7 +699,7 @@ export function CodexBoard({
                         <button
                           type="button"
                           aria-pressed={isSelected}
-                          onClick={() => setSelectedSlug(item.slug)}
+                          onClick={() => handleSelectEntry(item.slug)}
                           className="ts-cursor-pointer w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                         >
                           <GamePanel
@@ -749,11 +764,21 @@ export function CodexBoard({
 
             {/* Right: Selected entry Lore & Stats inside SpecialPaper */}
             {result.tab === "monsters" && selectedMonster ? (
-              <aside aria-label="Monster details" aria-live="polite">
+              <aside
+                ref={detailAsideRef}
+                aria-label="Monster details"
+                aria-live="polite"
+                className="scroll-mt-4"
+              >
                 <MonsterDetailCard monster={selectedMonster} />
               </aside>
             ) : result.tab === "items" && selectedItem ? (
-              <aside aria-label="Item details" aria-live="polite">
+              <aside
+                ref={detailAsideRef}
+                aria-label="Item details"
+                aria-live="polite"
+                className="scroll-mt-4"
+              >
                 <ItemDetailCard item={selectedItem} />
               </aside>
             ) : null}

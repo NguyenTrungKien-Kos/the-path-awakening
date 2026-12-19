@@ -107,4 +107,55 @@ describe("CodexBoard", () => {
       page: 1,
     });
   });
+
+  it("smooth-scrolls to the detail <aside> on mobile (< md) when selecting an entry, without scrolling on desktop", () => {
+    const originalMatchMedia = window.matchMedia;
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoViewSpy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoViewSpy;
+
+    let isMobileViewport = true;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(max-width: 767.98px)" ? isMobileViewport : false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      render(<CodexBoard result={MONSTERS_RESULT} mode="url" />);
+
+      const aside = screen.getByRole("complementary", {
+        name: "Monster details",
+      });
+      expect(aside.className).toContain("scroll-mt-4");
+
+      fireEvent.click(screen.getByRole("button", { name: /Warlordz/i }));
+      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1);
+      expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+        behavior: "smooth",
+        block: "start",
+      });
+
+      scrollIntoViewSpy.mockClear();
+      isMobileViewport = false;
+      fireEvent.click(screen.getByRole("button", { name: /Spider/i }));
+      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
 });
