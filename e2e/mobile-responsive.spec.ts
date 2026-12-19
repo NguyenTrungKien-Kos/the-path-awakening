@@ -284,10 +284,20 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
       await expect(modal).toHaveCount(0);
     }
 
-    // Ensure player is in Shivering Candle, walk to Healer Bloomer, and open/close Shop modal
+    // Force a map transition into Shivering Candle so the player always resets to PlayerSpawn (432, 368),
+    // even when reusing a previously saved slot whose autosave stood elsewhere in Shivering Candle.
     await gmBarWrapper
       .getByRole("button", { name: "Expand GM Test toolbar" })
       .click();
+    if (await hudHeader.getByText("Shivering Candle").isVisible()) {
+      await gmBarWrapper
+        .getByRole("button", { name: "East Late-Night Woods" })
+        .click();
+      await expect(gmBarWrapper.getByRole("status")).toContainText(
+        "East Late-Night Woods",
+        { timeout: 10_000 },
+      );
+    }
     await gmBarWrapper
       .getByRole("button", { name: "Shivering Candle" })
       .click();
@@ -298,17 +308,40 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     await gmBarWrapper
       .getByRole("button", { name: "Collapse GM Test toolbar" })
       .click();
-
-    await page.keyboard.down("ArrowDown");
-    await page.waitForTimeout(1_050);
-    await page.keyboard.up("ArrowDown");
-    await page.keyboard.down("ArrowLeft");
-    await page.waitForTimeout(650);
-    await page.keyboard.up("ArrowLeft");
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    });
 
     const interactBtn = touchControls.getByRole("button", {
       name: /Interact with Healer Bloomer \(E\)/i,
     });
+
+    // Walk south on the open stone road to Healer Bloomer's Y (480px vs 368px spawn),
+    // stopping X travel around her column (368px) before adjusting Y/X so any FPS jitter still finds her.
+    await page.keyboard.down("ArrowDown");
+    await page.waitForTimeout(1_500);
+    await page.keyboard.up("ArrowDown");
+
+    const walkUntilInteract = async (key: string, maxSteps: number) => {
+      await page.keyboard.down(key);
+      try {
+        for (let step = 0; step < maxSteps; step++) {
+          if (await interactBtn.isVisible()) {
+            return true;
+          }
+          await page.waitForTimeout(150);
+        }
+        return await interactBtn.isVisible();
+      } finally {
+        await page.keyboard.up(key);
+      }
+    };
+
+    if (!(await walkUntilInteract("ArrowLeft", 7))) {
+      if (!(await walkUntilInteract("ArrowDown", 10))) {
+        await walkUntilInteract("ArrowLeft", 8);
+      }
+    }
     await expectWithinViewport(interactBtn, viewport);
     await interactBtn.click();
 
@@ -356,6 +389,15 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     await expect(gmBarWrapper.getByRole("status")).toContainText("Lv.20", {
       timeout: 10_000,
     });
+    if (await hudHeader.getByText("Ancient Temple").isVisible()) {
+      await gmBarWrapper
+        .getByRole("button", { name: "Shivering Candle" })
+        .click();
+      await expect(gmBarWrapper.getByRole("status")).toContainText(
+        "Shivering Candle",
+        { timeout: 10_000 },
+      );
+    }
     await gmBarWrapper.getByRole("button", { name: "Ancient Temple" }).click();
     await expect(gmBarWrapper.getByRole("status")).toContainText(
       "Ancient Temple",
@@ -369,8 +411,9 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     });
 
     await page.waitForTimeout(300);
+    // Walk ~34px south from PlayerSpawn (1440, 272) into y ≈ 306 inside the unobstructed y=304..335 corridor.
     await page.keyboard.down("ArrowDown");
-    await page.waitForTimeout(410);
+    await page.waitForTimeout(440);
     await page.keyboard.up("ArrowDown");
 
     const bossBarRegion = page.getByRole("region", {
@@ -383,6 +426,9 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
           if (await bossBarRegion.isVisible()) {
             return true;
           }
+          if (step % 2 === 0) {
+            await page.keyboard.press("KeyJ");
+          }
           if (step % 3 === 0) {
             await page.keyboard.press("Space");
           }
@@ -394,19 +440,23 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
       }
     };
 
-    if (!(await walkLeftUntilBoss(46))) {
-      await page.keyboard.down("ArrowUp");
+    if (!(await walkLeftUntilBoss(95))) {
+      // If monster knockback trapped the player in the col 34 alcove behind the col 35..36 rock:
+      // drop to row 384 floor, step right cleanly past x=592 into col 37..39 (592..640), climb into y=304..335, then dash west.
+      await page.keyboard.down("ArrowDown");
+      await page.waitForTimeout(500);
+      await page.keyboard.up("ArrowDown");
+      await page.keyboard.down("ArrowRight");
       await page.waitForTimeout(900);
+      await page.keyboard.up("ArrowRight");
+      await page.keyboard.down("ArrowUp");
+      await page.waitForTimeout(950);
       await page.keyboard.up("ArrowUp");
-      if (!(await walkLeftUntilBoss(46))) {
-        // Step right cleanly past any 32px pillar before dropping into y = 304..320 corridor
-        await page.keyboard.down("ArrowRight");
+      if (!(await walkLeftUntilBoss(65))) {
+        await page.keyboard.down("ArrowUp");
         await page.waitForTimeout(500);
-        await page.keyboard.up("ArrowRight");
-        await page.keyboard.down("ArrowDown");
-        await page.waitForTimeout(680);
-        await page.keyboard.up("ArrowDown");
-        await walkLeftUntilBoss(100);
+        await page.keyboard.up("ArrowUp");
+        await walkLeftUntilBoss(45);
       }
     }
     await expect(bossBarRegion).toBeVisible({ timeout: 5_000 });
