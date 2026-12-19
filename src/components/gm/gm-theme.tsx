@@ -2,13 +2,17 @@
 
 import * as React from "react";
 import { MoonIcon, SunIcon } from "lucide-react";
+import {
+  DEFAULT_GM_THEME,
+  GM_THEME_STORAGE_KEY,
+  parseGmTheme,
+  type GmTheme,
+} from "@/components/gm/gm-theme-shared";
 import { cn } from "@/lib/utils";
 
-export type GmTheme = "light" | "dark";
+export { DEFAULT_GM_THEME, GM_THEME_STORAGE_KEY, type GmTheme };
 
-export const GM_THEME_STORAGE_KEY = "tpa-gm-theme";
-export const DEFAULT_GM_THEME: GmTheme = "light";
-
+const GM_THEME_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const gmThemeListeners = new Set<() => void>();
 
 function notifyGmThemeListeners() {
@@ -28,6 +32,8 @@ function subscribeGmTheme(listener: () => void) {
 
   const handleStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === GM_THEME_STORAGE_KEY) {
+      const nextTheme = readGmThemeStorage() ?? DEFAULT_GM_THEME;
+      writeGmThemeCookie(nextTheme);
       listener();
     }
   };
@@ -39,31 +45,54 @@ function subscribeGmTheme(listener: () => void) {
   };
 }
 
-function getGmThemeSnapshot(): GmTheme {
+function readGmThemeCookie(): GmTheme | null {
+  if (typeof document === "undefined") {
+    return null;
+  }
+  const cookies = document.cookie ? document.cookie.split(";") : [];
+  for (const entry of cookies) {
+    const trimmed = entry.trim();
+    if (trimmed.startsWith(`${GM_THEME_STORAGE_KEY}=`)) {
+      const value = trimmed.slice(GM_THEME_STORAGE_KEY.length + 1);
+      return parseGmTheme(decodeURIComponent(value));
+    }
+  }
+  return null;
+}
+
+function readGmThemeStorage(): GmTheme | null {
   if (typeof window === "undefined") {
-    return DEFAULT_GM_THEME;
+    return null;
   }
   try {
-    return window.localStorage.getItem(GM_THEME_STORAGE_KEY) === "dark"
-      ? "dark"
-      : "light";
+    const raw = window.localStorage.getItem(GM_THEME_STORAGE_KEY);
+    return raw === null ? null : parseGmTheme(raw);
   } catch {
-    return DEFAULT_GM_THEME;
+    return null;
   }
 }
 
-function getGmThemeServerSnapshot(): GmTheme {
-  return DEFAULT_GM_THEME;
+function writeGmThemeStorage(nextTheme: GmTheme) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.setItem(GM_THEME_STORAGE_KEY, nextTheme);
+  } catch {
+    // Ignore storage quota / private-browsing errors.
+  }
+}
+
+function writeGmThemeCookie(nextTheme: GmTheme) {
+  if (typeof document === "undefined") {
+    return;
+  }
+  document.cookie = `${GM_THEME_STORAGE_KEY}=${encodeURIComponent(nextTheme)}; Path=/; Max-Age=${GM_THEME_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
 }
 
 function persistGmTheme(nextTheme: GmTheme) {
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(GM_THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // Ignore storage quota / private-browsing errors.
-    }
-  }
+  writeGmThemeStorage(nextTheme);
+  writeGmThemeCookie(nextTheme);
   notifyGmThemeListeners();
 }
 
@@ -78,24 +107,53 @@ const GmThemeContext = React.createContext<GmThemeContextValue | null>(null);
 
 /**
  * Scoped Light/Dark theme provider exclusively for `/gm` pages.
- * Defaults to `"light"` on first entry and persists choice under `tpa-gm-theme`
- * without affecting player gameplay or public routes.
+ * Hydrates cleanly from `serverTheme` (cookie-backed) so SSR and client match,
+ * then syncs `tpa-gm-theme` across cookie and `localStorage` without affecting public routes.
  */
 export function GmThemeProvider({
   initialTheme,
+  serverTheme,
   children,
 }: {
   initialTheme?: GmTheme;
+  serverTheme?: GmTheme;
   children: React.ReactNode;
 }) {
+  const getSnapshot = React.useCallback((): GmTheme => {
+    if (serverTheme !== undefined) {
+      return readGmThemeCookie() ?? serverTheme;
+    }
+    return readGmThemeCookie() ?? readGmThemeStorage() ?? DEFAULT_GM_THEME;
+  }, [serverTheme]);
+
+  const getServerSnapshot = React.useCallback((): GmTheme => {
+    return serverTheme ?? DEFAULT_GM_THEME;
+  }, [serverTheme]);
+
   const storedTheme = React.useSyncExternalStore(
     subscribeGmTheme,
-    getGmThemeSnapshot,
-    getGmThemeServerSnapshot,
+    getSnapshot,
+    getServerSnapshot,
   );
   const [overrideTheme, setOverrideTheme] = React.useState<GmTheme | null>(
     initialTheme ?? null,
   );
+
+  React.useEffect(() => {
+    if (initialTheme !== undefined || serverTheme === undefined) {
+      return;
+    }
+
+    const cookieTheme = readGmThemeCookie();
+    const storageTheme = readGmThemeStorage();
+
+    if (cookieTheme === null && storageTheme === "dark") {
+      // Migrate pre-existing localStorage preference into the cookie after hydration.
+      persistGmTheme("dark");
+    } else if (cookieTheme !== null && storageTheme !== cookieTheme) {
+      writeGmThemeStorage(cookieTheme);
+    }
+  }, [initialTheme, serverTheme]);
 
   const theme: GmTheme = overrideTheme ?? storedTheme;
 
