@@ -256,3 +256,84 @@ describe("Tiny Swords GM Confirm Dialog", () => {
     confirmSpy.mockRestore();
   });
 });
+
+describe("GM Toolbar alignment and action button rows", () => {
+  it("places Add New Item on the same row as Filter and aligns Select columns in GmItemsManager", () => {
+    render(
+      <GmItemsManager
+        items={SAMPLE_ITEMS}
+        q=""
+        type="ALL"
+        shop="ALL"
+        page={1}
+        totalPages={1}
+        totalCount={1}
+      />,
+    );
+
+    const filterBtn = screen.getByRole("button", { name: /^Filter$/i });
+    const addBtn = screen.getByRole("button", { name: /Add New Item/i });
+    const form = filterBtn.closest("form");
+
+    expect(form).not.toBeNull();
+    expect(form).toContainElement(addBtn);
+    expect(filterBtn.parentElement).toBe(addBtn.parentElement);
+
+    const searchInput = screen.getByLabelText(/Search items/i);
+    const typeSelect = screen.getByRole("combobox", { name: /Item Type/i });
+    const shopSelect = screen.getByRole("combobox", { name: /Shop/i });
+
+    expect(searchInput.className).toContain("h-9");
+    expect(typeSelect.className).toContain("data-[size=default]:h-9");
+    expect(shopSelect.className).toContain("data-[size=default]:h-9");
+    expect(filterBtn.className).toContain("h-9");
+    expect(addBtn.className).toContain("h-9");
+
+    // Ensure Select is wrapped in a container div so flex gap-1.5 applies only between Label and control
+    expect(typeSelect.parentElement?.parentElement?.className).toContain(
+      "flex-col gap-1.5",
+    );
+    expect(shopSelect.parentElement?.parentElement?.className).toContain(
+      "flex-col gap-1.5",
+    );
+  });
+
+  it("places Create Side Quest (SIDE) on the same row as Filter in GmQuestsManager", () => {
+    render(<GmQuestsManager quests={SAMPLE_QUESTS} q="" type="ALL" />);
+
+    const filterBtn = screen.getByRole("button", { name: /^Filter$/i });
+    const createBtn = screen.getByRole("button", {
+      name: /Create Side Quest \(SIDE\)/i,
+    });
+    const form = filterBtn.closest("form");
+
+    expect(form).not.toBeNull();
+    expect(form).toContainElement(createBtn);
+    expect(filterBtn.parentElement).toBe(createBtn.parentElement);
+
+    const typeSelect = screen.getByRole("combobox", { name: /Quest Type/i });
+    expect(typeSelect.className).toContain("data-[size=default]:h-9");
+    expect(typeSelect.parentElement?.parentElement?.className).toContain(
+      "flex-col gap-1.5",
+    );
+  });
+
+  it("places Add Dialogue Line on the same row as Search in GmDialoguesManager", () => {
+    render(<GmDialoguesManager dialogues={[]} npc="ALL" q="" />);
+
+    const searchBtn = screen.getByRole("button", { name: /^Search$/i });
+    const addBtn = screen.getByRole("button", { name: /Add Dialogue Line/i });
+    const searchInput = screen.getByLabelText(
+      /Search by context or dialogue text/i,
+    );
+    const form = searchBtn.closest("form");
+
+    expect(form).not.toBeNull();
+    expect(form).toContainElement(searchInput);
+    expect(form).toContainElement(addBtn);
+    expect(searchBtn.parentElement).toBe(addBtn.parentElement);
+    expect(searchInput.className).toContain("h-9");
+    expect(searchBtn.className).toContain("h-9");
+    expect(addBtn.className).toContain("h-9");
+  });
+});

@@ -388,7 +388,7 @@ export function GmMonstersManager({
           onSubmit={handleFilterSubmit}
           className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
         >
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="gm-monsters-search" className={t.labelClass}>
               Search Monster / Boss
             </Label>
@@ -408,55 +408,60 @@ export function GmMonstersManager({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Monster name, Boss, or Lore..."
-                className={cn(t.inputClass, "pl-9")}
+                className={cn(t.inputClass, "h-9 pl-9")}
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="gm-monsters-category" className={t.labelClass}>
               Category
             </Label>
-            <Select
-              value={category}
-              onValueChange={(nextCategory) =>
-                router.push(
-                  buildGmMonstersHref({
-                    q: searchInput,
-                    category: nextCategory as "ALL" | MonsterCategory,
-                  }),
-                )
-              }
-            >
-              <SelectTrigger
-                id="gm-monsters-category"
-                className={t.selectTriggerClass}
+            <div>
+              <Select
+                value={category}
+                onValueChange={(nextCategory) =>
+                  router.push(
+                    buildGmMonstersHref({
+                      q: searchInput,
+                      category: nextCategory as "ALL" | MonsterCategory,
+                    }),
+                  )
+                }
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className={t.selectContentClass}>
-                <SelectItem value="ALL" className={t.selectItemClass}>
-                  All Categories
-                </SelectItem>
-                {MONSTER_CATEGORIES.map((cat) => (
-                  <SelectItem
-                    key={cat}
-                    value={cat}
-                    className={t.selectItemClass}
-                  >
-                    {MONSTER_CATEGORY_LABELS[cat]}
+                <SelectTrigger
+                  id="gm-monsters-category"
+                  className={cn(
+                    t.selectTriggerClass,
+                    "data-[size=default]:h-9",
+                  )}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className={t.selectContentClass}>
+                  <SelectItem value="ALL" className={t.selectItemClass}>
+                    All Categories
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  {MONSTER_CATEGORIES.map((cat) => (
+                    <SelectItem
+                      key={cat}
+                      value={cat}
+                      className={t.selectItemClass}
+                    >
+                      {MONSTER_CATEGORY_LABELS[cat]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <GmActionButton type="submit" variant="blue" size="sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
               Filter
             </GmActionButton>
             {hasFilters && (
-              <GmActionButton asChild variant="red" size="sm">
+              <GmActionButton asChild variant="red" size="sm" className="h-9">
                 <Link href="/gm/monsters">
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                   <span>Reset</span>

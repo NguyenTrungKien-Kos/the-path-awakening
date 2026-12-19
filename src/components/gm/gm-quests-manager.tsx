@@ -749,28 +749,15 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
         <div className="flex flex-col gap-3.5 px-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={t.toolbarMetaMonoClass}>Showing {quests.length} quests</p>
-
-            <GmActionButton
-              type="button"
-              variant="blue"
-              size="sm"
-              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
-              onClick={() => {
-                setEditingQuest(null);
-                setDialogOpen(true);
-              }}
-            >
-              Create Side Quest (SIDE)
-            </GmActionButton>
           </div>
 
           <form
             action="/gm/quests"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_210px_auto] md:items-end"
+            className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
           >
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="gm-quests-search" className={t.labelClass}>
                 Search quests
               </Label>
@@ -790,58 +777,76 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="MQ/SQ code, title, or description..."
-                  className={cn(t.inputClass, "pl-9")}
+                  className={cn(t.inputClass, "h-9 pl-9")}
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="gm-quests-type" className={t.labelClass}>
                 Quest Type
               </Label>
-              <Select
-                value={type}
-                onValueChange={(nextType) =>
-                  router.push(
-                    buildGmQuestsHref({
-                      q: searchInput,
-                      type: nextType as GmQuestTypeFilter,
-                    }),
-                  )
-                }
-              >
-                <SelectTrigger
-                  id="gm-quests-type"
-                  className={t.selectTriggerClass}
+              <div>
+                <Select
+                  value={type}
+                  onValueChange={(nextType) =>
+                    router.push(
+                      buildGmQuestsHref({
+                        q: searchInput,
+                        type: nextType as GmQuestTypeFilter,
+                      }),
+                    )
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className={t.selectContentClass}>
-                  <SelectItem value="ALL" className={t.selectItemClass}>
-                    All (Main &amp; Side)
-                  </SelectItem>
-                  <SelectItem value="MAIN" className={t.selectItemClass}>
-                    Main Story (MAIN)
-                  </SelectItem>
-                  <SelectItem value="SIDE" className={t.selectItemClass}>
-                    Side Quest (SIDE)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    id="gm-quests-type"
+                    className={cn(
+                      t.selectTriggerClass,
+                      "data-[size=default]:h-9",
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className={t.selectContentClass}>
+                    <SelectItem value="ALL" className={t.selectItemClass}>
+                      All (Main &amp; Side)
+                    </SelectItem>
+                    <SelectItem value="MAIN" className={t.selectItemClass}>
+                      Main Story (MAIN)
+                    </SelectItem>
+                    <SelectItem value="SIDE" className={t.selectItemClass}>
+                      Side Quest (SIDE)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <GmActionButton type="submit" variant="blue" size="sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
                 Filter
               </GmActionButton>
               {hasFilters && (
-                <GmActionButton asChild variant="red" size="sm">
+                <GmActionButton asChild variant="red" size="sm" className="h-9">
                   <Link href="/gm/quests">
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
                   </Link>
                 </GmActionButton>
               )}
+              <GmActionButton
+                type="button"
+                variant="blue"
+                size="sm"
+                className="h-9"
+                icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
+                onClick={() => {
+                  setEditingQuest(null);
+                  setDialogOpen(true);
+                }}
+              >
+                Create Side Quest (SIDE)
+              </GmActionButton>
             </div>
           </form>
         </div>

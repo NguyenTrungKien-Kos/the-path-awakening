@@ -685,28 +685,15 @@ export function GmItemsManager({
             <p className={t.toolbarMetaMonoClass}>
               Total {totalCount} matching items (Page {page} / {totalPages})
             </p>
-
-            <GmActionButton
-              type="button"
-              variant="blue"
-              size="sm"
-              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
-              onClick={() => {
-                setEditingItem(null);
-                setDialogOpen(true);
-              }}
-            >
-              Add New Item
-            </GmActionButton>
           </div>
 
           <form
             action="/gm/items"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto] md:items-end"
+            className="grid gap-3 md:grid-cols-[1fr_170px_155px_auto] md:items-end"
           >
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="gm-items-search" className={t.labelClass}>
                 Search items
               </Label>
@@ -726,100 +713,123 @@ export function GmItemsManager({
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Name, slug, or Lore..."
-                  className={cn(t.inputClass, "pl-9")}
+                  className={cn(t.inputClass, "h-9 pl-9")}
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="gm-items-type" className={t.labelClass}>
                 Item Type
               </Label>
-              <Select
-                value={type}
-                onValueChange={(nextType) =>
-                  router.push(
-                    buildGmItemsHref({
-                      q: searchInput,
-                      type: nextType,
-                      shop,
-                      page: 1,
-                    }),
-                  )
-                }
-              >
-                <SelectTrigger
-                  id="gm-items-type"
-                  className={t.selectTriggerClass}
+              <div>
+                <Select
+                  value={type}
+                  onValueChange={(nextType) =>
+                    router.push(
+                      buildGmItemsHref({
+                        q: searchInput,
+                        type: nextType,
+                        shop,
+                        page: 1,
+                      }),
+                    )
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className={t.selectContentClass}>
-                  <SelectItem value="ALL" className={t.selectItemClass}>
-                    All Types
-                  </SelectItem>
-                  {ITEM_TYPES.map((itemType) => (
-                    <SelectItem
-                      key={itemType}
-                      value={itemType}
-                      className={t.selectItemClass}
-                    >
-                      {ITEM_TYPE_LABELS[itemType]}
+                  <SelectTrigger
+                    id="gm-items-type"
+                    className={cn(
+                      t.selectTriggerClass,
+                      "data-[size=default]:h-9",
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className={t.selectContentClass}>
+                    <SelectItem value="ALL" className={t.selectItemClass}>
+                      All Types
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    {ITEM_TYPES.map((itemType) => (
+                      <SelectItem
+                        key={itemType}
+                        value={itemType}
+                        className={t.selectItemClass}
+                      >
+                        {ITEM_TYPE_LABELS[itemType]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="gm-items-shop" className={t.labelClass}>
                 Shop
               </Label>
-              <Select
-                value={shop}
-                onValueChange={(nextShop) =>
-                  router.push(
-                    buildGmItemsHref({
-                      q: searchInput,
-                      type,
-                      shop: nextShop as GmShopFilter,
-                      page: 1,
-                    }),
-                  )
-                }
-              >
-                <SelectTrigger
-                  id="gm-items-shop"
-                  className={t.selectTriggerClass}
+              <div>
+                <Select
+                  value={shop}
+                  onValueChange={(nextShop) =>
+                    router.push(
+                      buildGmItemsHref({
+                        q: searchInput,
+                        type,
+                        shop: nextShop as GmShopFilter,
+                        page: 1,
+                      }),
+                    )
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className={t.selectContentClass}>
-                  <SelectItem value="ALL" className={t.selectItemClass}>
-                    All
-                  </SelectItem>
-                  <SelectItem value="SHOP" className={t.selectItemClass}>
-                    In Shop
-                  </SelectItem>
-                  <SelectItem value="NON_SHOP" className={t.selectItemClass}>
-                    Not in Shop
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    id="gm-items-shop"
+                    className={cn(
+                      t.selectTriggerClass,
+                      "data-[size=default]:h-9",
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className={t.selectContentClass}>
+                    <SelectItem value="ALL" className={t.selectItemClass}>
+                      All
+                    </SelectItem>
+                    <SelectItem value="SHOP" className={t.selectItemClass}>
+                      In Shop
+                    </SelectItem>
+                    <SelectItem value="NON_SHOP" className={t.selectItemClass}>
+                      Not in Shop
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <GmActionButton type="submit" variant="blue" size="sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
                 Filter
               </GmActionButton>
               {hasFilters && (
-                <GmActionButton asChild variant="red" size="sm">
+                <GmActionButton asChild variant="red" size="sm" className="h-9">
                   <Link href="/gm/items">
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
                   </Link>
                 </GmActionButton>
               )}
+              <GmActionButton
+                type="button"
+                variant="blue"
+                size="sm"
+                className="h-9"
+                icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
+                onClick={() => {
+                  setEditingItem(null);
+                  setDialogOpen(true);
+                }}
+              >
+                Add New Item
+              </GmActionButton>
             </div>
           </form>
         </div>
