@@ -1,0 +1,360 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createEmptyVirtualInput,
+  type VirtualInputState,
+} from "@/components/game/game-canvas";
+import {
+  computeJoystickDirection,
+  JOYSTICK_RADIUS_PX,
+  MobileTouchControls,
+} from "@/components/game/mobile-touch-controls";
+import type { NearbyInteractionTarget } from "@/lib/game/engine/interaction-handler";
+
+function mockJoystickRect(el: HTMLElement) {
+  vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
+    left: 100,
+    top: 200,
+    width: 112,
+    height: 112,
+    right: 212,
+    bottom: 312,
+    x: 100,
+    y: 200,
+    toJSON: () => ({}),
+  });
+}
+
+describe("computeJoystickDirection", () => {
+  it("ignores deltas inside the 20% deadzone and clamps thumb travel to 56px", () => {
+    const dead = computeJoystickDirection(6, -6);
+    expect(dead.up).toBe(false);
+    expect(dead.down).toBe(false);
+    expect(dead.left).toBe(false);
+    expect(dead.right).toBe(false);
+
+    const clamped = computeJoystickDirection(120, 0);
+    expect(clamped.right).toBe(true);
+    expect(clamped.knobX).toBeCloseTo(JOYSTICK_RADIUS_PX, 4);
+    expect(clamped.knobY).toBeCloseTo(0, 4);
+  });
+
+  it("maps angles cleanly to all 8 directions", () => {
+    expect(computeJoystickDirection(0, -40)).toMatchObject({
+      up: true,
+      down: false,
+      left: false,
+      right: false,
+    });
+    expect(computeJoystickDirection(40, -40)).toMatchObject({
+      up: true,
+      down: false,
+      left: false,
+      right: true,
+    });
+    expect(computeJoystickDirection(40, 0)).toMatchObject({
+      up: false,
+      down: false,
+      left: false,
+      right: true,
+    });
+    expect(computeJoystickDirection(40, 40)).toMatchObject({
+      up: false,
+      down: true,
+      left: false,
+      right: true,
+    });
+    expect(computeJoystickDirection(0, 40)).toMatchObject({
+      up: false,
+      down: true,
+      left: false,
+      right: false,
+    });
+    expect(computeJoystickDirection(-40, 40)).toMatchObject({
+      up: false,
+      down: true,
+      left: true,
+      right: false,
+    });
+    expect(computeJoystickDirection(-40, 0)).toMatchObject({
+      up: false,
+      down: false,
+      left: true,
+      right: false,
+    });
+    expect(computeJoystickDirection(-40, -40)).toMatchObject({
+      up: true,
+      down: false,
+      left: true,
+      right: false,
+    });
+  });
+});
+
+describe("MobileTouchControls", () => {
+  it("supports independent multi-touch pointerIds for joystick movement and combat actions", () => {
+    const virtualInputRef: { current: VirtualInputState | null } = {
+      current: createEmptyVirtualInput(),
+    };
+    const onUnlockAudio = vi.fn();
+
+    render(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={null}
+        pathway="FLAMUS"
+        mana={60}
+        skillManaCost={20}
+        dashManaCost={12}
+        onUnlockAudio={onUnlockAudio}
+      />,
+    );
+
+    const joystick = screen.getByRole("application", {
+      name: "Movement joystick",
+    });
+    mockJoystickRect(joystick);
+    const setCaptureSpy = vi.fn();
+    joystick.setPointerCapture = setCaptureSpy;
+
+    // Center of joystick is (156, 256). Drag up-right with pointerId 1.
+    fireEvent.pointerDown(joystick, {
+      pointerId: 1,
+      clientX: 196,
+      clientY: 216,
+    });
+    expect(setCaptureSpy).toHaveBeenCalledWith(1);
+    expect(virtualInputRef.current).toMatchObject({
+      up: true,
+      down: false,
+      left: false,
+      right: true,
+    });
+
+    // Unrelated pointerId 99 cannot hijack joystick
+    fireEvent.pointerMove(joystick, {
+      pointerId: 99,
+      clientX: 116,
+      clientY: 296,
+    });
+    expect(virtualInputRef.current).toMatchObject({
+      up: true,
+      right: true,
+      left: false,
+      down: false,
+    });
+
+    // While holding joystick (pointerId 1), press Attack (2), Skill (3), Dash (4)
+    const attackBtn = screen.getByRole("button", { name: "Attack (J)" });
+    const skillBtn = screen.getByRole("button", { name: "Pathway Skill (K)" });
+    const dashBtn = screen.getByRole("button", { name: "Dash (Space)" });
+
+    fireEvent.pointerDown(attackBtn, { pointerId: 2 });
+    fireEvent.pointerDown(skillBtn, { pointerId: 3 });
+    fireEvent.pointerDown(dashBtn, { pointerId: 4 });
+
+    expect(virtualInputRef.current).toEqual({
+      up: true,
+      down: false,
+      left: false,
+      right: true,
+      attackPressed: true,
+      skillPressed: true,
+      dashPressed: true,
+    });
+
+    // Releasing Attack pointerId 2 keeps joystick pointerId 1 moving
+    fireEvent.pointerUp(attackBtn, { pointerId: 2 });
+    expect(virtualInputRef.current?.up).toBe(true);
+    expect(virtualInputRef.current?.right).toBe(true);
+
+    // Dragging joystick (pointerId 1) down-left updates direction
+    fireEvent.pointerMove(joystick, {
+      pointerId: 1,
+      clientX: 116,
+      clientY: 296,
+    });
+    expect(virtualInputRef.current).toMatchObject({
+      up: false,
+      down: true,
+      left: true,
+      right: false,
+    });
+
+    // Releasing joystick clears directional state
+    fireEvent.pointerUp(joystick, { pointerId: 1 });
+    expect(virtualInputRef.current).toMatchObject({
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+    });
+    expect(onUnlockAudio).toHaveBeenCalled();
+  });
+
+  it("shows Interact button only when nearbyTarget is present and triggers onInteract once per tap", () => {
+    const virtualInputRef: { current: VirtualInputState | null } = {
+      current: createEmptyVirtualInput(),
+    };
+    const onInteract = vi.fn();
+    const elderTarget: NearbyInteractionTarget = {
+      kind: "npc",
+      npcCode: "elder",
+      displayName: "Village Elder",
+      distancePx: 12,
+    };
+
+    const { rerender } = render(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={null}
+        pathway="AQUAMUS"
+        mana={50}
+        onInteract={onInteract}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Interact/i })).toBeNull();
+
+    rerender(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={elderTarget}
+        pathway="AQUAMUS"
+        mana={50}
+        onInteract={onInteract}
+      />,
+    );
+
+    const interactBtn = screen.getByRole("button", {
+      name: "Interact with Village Elder (E)",
+    });
+
+    // Simulate full browser tap sequence: pointerDown -> pointerUp -> click
+    fireEvent.pointerDown(interactBtn, { pointerId: 5 });
+    fireEvent.pointerUp(interactBtn, { pointerId: 5 });
+    fireEvent.click(interactBtn);
+
+    expect(onInteract).toHaveBeenCalledTimes(1);
+    expect(onInteract).toHaveBeenCalledWith(elderTarget);
+  });
+
+  it("dims Skill and Dash when pathway is NONE or mana is insufficient", () => {
+    const virtualInputRef: { current: VirtualInputState | null } = {
+      current: createEmptyVirtualInput(),
+    };
+
+    const { rerender } = render(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={null}
+        pathway="NONE"
+        mana={5}
+        skillManaCost={18}
+        dashManaCost={12}
+      />,
+    );
+
+    const skillBtn = screen.getByRole("button", { name: "Pathway Skill (K)" });
+    const dashBtn = screen.getByRole("button", { name: "Dash (Space)" });
+
+    expect(skillBtn).toHaveAttribute("aria-disabled", "true");
+    expect(skillBtn.className).toContain("opacity-45");
+    expect(dashBtn).toHaveAttribute("aria-disabled", "true");
+    expect(dashBtn.className).toContain("opacity-45");
+
+    fireEvent.pointerDown(skillBtn, { pointerId: 2 });
+    fireEvent.pointerDown(dashBtn, { pointerId: 3 });
+    expect(virtualInputRef.current?.skillPressed).toBe(false);
+    expect(virtualInputRef.current?.dashPressed).toBe(false);
+
+    rerender(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={null}
+        pathway="BLOOMUS"
+        mana={40}
+        skillManaCost={18}
+        dashManaCost={12}
+      />,
+    );
+
+    expect(skillBtn).toHaveAttribute("aria-disabled", "false");
+    expect(skillBtn.className).not.toContain("opacity-45");
+    expect(dashBtn).toHaveAttribute("aria-disabled", "false");
+    expect(dashBtn.className).not.toContain("opacity-45");
+  });
+
+  it("hides and clears virtualInputRef on visible=false, pointercancel, window blur, and prevents context menu", () => {
+    const virtualInputRef: { current: VirtualInputState | null } = {
+      current: createEmptyVirtualInput(),
+    };
+
+    const { rerender } = render(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={null}
+        pathway="FLAMUS"
+        mana={60}
+        visible={true}
+      />,
+    );
+
+    const root = screen.getByRole("group", { name: "Mobile touch controls" });
+    const contextMenuEvent = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+    });
+    root.dispatchEvent(contextMenuEvent);
+    expect(contextMenuEvent.defaultPrevented).toBe(true);
+
+    const joystick = screen.getByRole("application", {
+      name: "Movement joystick",
+    });
+    mockJoystickRect(joystick);
+
+    fireEvent.pointerDown(joystick, {
+      pointerId: 1,
+      clientX: 156,
+      clientY: 210,
+    });
+    expect(virtualInputRef.current?.up).toBe(true);
+
+    // pointercancel resets joystick
+    fireEvent.pointerCancel(joystick, { pointerId: 1 });
+    expect(virtualInputRef.current?.up).toBe(false);
+
+    // window blur clears virtual input
+    fireEvent.pointerDown(joystick, {
+      pointerId: 2,
+      clientX: 200,
+      clientY: 256,
+    });
+    expect(virtualInputRef.current?.right).toBe(true);
+    fireEvent(window, new Event("blur"));
+    expect(virtualInputRef.current).toEqual(createEmptyVirtualInput());
+
+    // visible={false} (e.g. paused / portrait-blocked / dead) hides and clears input
+    fireEvent.pointerDown(joystick, {
+      pointerId: 3,
+      clientX: 112,
+      clientY: 256,
+    });
+    expect(virtualInputRef.current?.left).toBe(true);
+
+    rerender(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        nearbyTarget={null}
+        pathway="FLAMUS"
+        mana={60}
+        visible={false}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("group", { name: "Mobile touch controls" }),
+    ).toBeNull();
+    expect(virtualInputRef.current).toEqual(createEmptyVirtualInput());
+  });
+});
