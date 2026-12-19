@@ -1,0 +1,480 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+}
+
+async function expectWithinViewport(
+  locator: Locator,
+  viewport: { width: number; height: number },
+  tolerancePx = 2,
+) {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(-tolerancePx);
+  expect(box!.y).toBeGreaterThanOrEqual(-tolerancePx);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + tolerancePx);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(
+    viewport.height + tolerancePx,
+  );
+  return box!;
+}
+
+function boxesOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+async function loginAs(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("EMAIL", { exact: true }).fill(email);
+  await page.getByLabel("PASSWORD", { exact: true }).fill(password);
+  const loginButton = page.getByRole("button", { name: "LOGIN" });
+  await loginButton.scrollIntoViewIfNeeded();
+  await loginButton.click();
+}
+
+async function enterGmLandscapeSave(
+  page: Page,
+  viewport: { width: number; height: number },
+) {
+  await loginAs(page, "gm@pathawakening.demo", "Master1234!");
+  await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
+
+  await page.getByRole("link", { name: "Open Save Slots" }).click();
+  await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
+  await expect(page.getByTestId("landscape-gate-overlay")).toHaveCount(0);
+
+  // Verify all 5 Save Scrolls (SAVE I - SAVE V) fit cleanly inside 844x390
+  for (const label of ["SAVE I", "SAVE II", "SAVE III", "SAVE IV", "SAVE V"]) {
+    const scrollHeading = page.getByText(label, { exact: true });
+    await expectWithinViewport(scrollHeading, viewport);
+  }
+
+  const emptySlots = page.getByRole("button", {
+    name: /^Select Save .+ \(Empty\)$/i,
+  });
+  let createdFreshSlot = false;
+  let chosenSlotRoman = "V";
+  if ((await emptySlots.count()) > 0) {
+    createdFreshSlot = true;
+    const firstEmpty = emptySlots.first();
+    const ariaName = (await firstEmpty.getAttribute("aria-label")) ?? "";
+    const match = ariaName.match(/Select Save ([IV]+)/i);
+    if (match?.[1]) {
+      chosenSlotRoman = match[1];
+    }
+    await firstEmpty.click();
+  } else {
+    await page.getByRole("button", { name: /^Select Save V/i }).click();
+  }
+
+  const gameStartBtn = page.getByRole("button", { name: /GAME START/i });
+  await expectWithinViewport(gameStartBtn, viewport);
+  await gameStartBtn.click();
+  await expect(page).toHaveURL(/\/play\/.+/, { timeout: 15_000 });
+
+  const hudHeader = page.locator(
+    'header[aria-label="Character status and HUD controls"]',
+  );
+  const skipCutsceneBtn = page.getByRole("button", { name: "Skip cutscene" });
+  await hudHeader.or(skipCutsceneBtn).first().waitFor({
+    state: "visible",
+    timeout: 15_000,
+  });
+
+  if (await skipCutsceneBtn.isVisible()) {
+    await skipCutsceneBtn.click();
+    const nameInput = page.locator("#character-name-input");
+    await expect(nameInput).toBeVisible();
+    await nameInput.fill(`MobE2E${Date.now() % 1000}`);
+    const confirmNameBtn = page.getByRole("button", {
+      name: "Confirm & Enter Game",
+    });
+    await confirmNameBtn.scrollIntoViewIfNeeded();
+    await expectWithinViewport(confirmNameBtn, viewport);
+    await confirmNameBtn.click();
+  }
+
+  await expect(hudHeader).toBeVisible({ timeout: 15_000 });
+  const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
+  if (await reviveBtn.isVisible()) {
+    await reviveBtn.click();
+    await expect(reviveBtn).toHaveCount(0);
+  }
+
+  return { hudHeader, createdFreshSlot, chosenSlotRoman };
+}
+
+test.describe("Mobile Portrait (390x844) @mobile-portrait", () => {
+  test("allows smooth vertical scrolling without horizontal overflow on /, /login, and /register", async ({
+    page,
+  }) => {
+    for (const route of ["/", "/login", "/register"]) {
+      await page.goto(route);
+      await expect(
+        page.getByRole("heading", { name: "THE PATH AWAKENING" }),
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      const submitBtn = page.getByRole("button", {
+        name: route === "/register" ? "CREATE ACCOUNT" : "LOGIN",
+      });
+      await submitBtn.scrollIntoViewIfNeeded();
+      await expectWithinViewport(submitBtn, { width: 390, height: 844 });
+    }
+  });
+
+  test("blocks PLAYER on /saves with LandscapeGate and prevents selecting save slots", async ({
+    page,
+  }) => {
+    await loginAs(page, "player@pathawakening.demo", "Player1234!");
+    await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
+
+    const gate = page.getByTestId("landscape-gate-overlay");
+    await expect(gate).toBeVisible();
+    await expect(
+      gate.getByRole("heading", { name: "Rotate Your Device to Landscape" }),
+    ).toBeVisible();
+    await expect(
+      gate.getByRole("link", { name: "Back to GM Console" }),
+    ).toHaveCount(0);
+
+    const content = page.getByTestId("landscape-gate-content");
+    await expect(content).toHaveAttribute("inert", "");
+    await expect(content).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("keeps /gm/* and /codex unblocked in portrait, fits 390px cleanly, opens GM modals, and supports Open Save Slots <-> Back to GM Console", async ({
+    page,
+  }) => {
+    await loginAs(page, "gm@pathawakening.demo", "Master1234!");
+    await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
+
+    const gmRoutes = [
+      "/gm",
+      "/gm/items",
+      "/gm/quests",
+      "/gm/dialogues",
+      "/gm/cutscene",
+      "/gm/monsters",
+      "/gm/players",
+      "/codex",
+    ];
+
+    for (const route of gmRoutes) {
+      await page.goto(route);
+      await expect(page.getByTestId("landscape-gate-overlay")).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+
+      if (route.startsWith("/gm")) {
+        const mainBox = await page.getByRole("main").boundingBox();
+        expect(mainBox).not.toBeNull();
+        expect(mainBox!.height).toBeGreaterThan(400);
+      } else {
+        await expect(
+          page.getByRole("heading", { name: "World Encyclopedia (Codex)" }),
+        ).toBeVisible();
+      }
+    }
+
+    // Open Add New Item modal on /gm/items and verify dialog fits inside 390x844
+    await page.goto("/gm/items");
+    await page.getByRole("button", { name: "Add New Item" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expectWithinViewport(dialog, { width: 390, height: 844 });
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // From /gm, click Open Save Slots -> LandscapeGate activates with Back to GM Console
+    await page.goto("/gm");
+    await page.getByRole("link", { name: "Open Save Slots" }).click();
+    await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
+
+    const gate = page.getByTestId("landscape-gate-overlay");
+    await expect(gate).toBeVisible();
+    const backToGmLink = gate.getByRole("link", { name: "Back to GM Console" });
+    await expect(backToGmLink).toBeVisible();
+
+    await backToGmLink.click();
+    await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
+    await expect(page.getByTestId("landscape-gate-overlay")).toBeHidden();
+  });
+});
+
+test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
+  test.describe.configure({ mode: "serial" });
+
+  const viewport = { width: 844, height: 390 };
+
+  test("displays 5 save scrolls, Touch Controls, collapsed GmIngameBar, and all 5 game modals inside 844x390", async ({
+    page,
+  }) => {
+    test.slow();
+
+    const { hudHeader } = await enterGmLandscapeSave(page, viewport);
+    await expect(page.getByTestId("landscape-gate-overlay")).toHaveCount(0);
+
+    const statusPanel = hudHeader.locator("[data-slot='game-panel']").first();
+    const topRightControls = page.getByTestId("hud-top-right-controls");
+    const statusBox = await expectWithinViewport(statusPanel, viewport);
+    const rightControlsBox = await expectWithinViewport(topRightControls, viewport);
+    expect(boxesOverlap(statusBox, rightControlsBox)).toBe(false);
+
+    const touchControls = page.getByRole("group", {
+      name: "Mobile touch controls",
+    });
+    await expect(touchControls).toBeVisible();
+    const joystickBox = await expectWithinViewport(
+      touchControls.getByRole("application", { name: "Movement joystick" }),
+      viewport,
+    );
+    const attackBox = await expectWithinViewport(
+      touchControls.getByRole("button", { name: "Attack (J)" }),
+      viewport,
+    );
+    const skillBox = await expectWithinViewport(
+      touchControls.getByRole("button", { name: "Pathway Skill (K)" }),
+      viewport,
+    );
+    const dashBox = await expectWithinViewport(
+      touchControls.getByRole("button", { name: "Dash (Space)" }),
+      viewport,
+    );
+    expect(boxesOverlap(joystickBox, attackBox)).toBe(false);
+
+    const gmBarWrapper = page.getByTestId("gm-ingame-bar-wrapper");
+    const gmBarBox = await expectWithinViewport(gmBarWrapper, viewport);
+    await expect(
+      gmBarWrapper.getByRole("button", { name: "Expand GM Test toolbar" }),
+    ).toBeVisible();
+    await expect(
+      gmBarWrapper.getByText("Teleport Across 5 Regions"),
+    ).toHaveCount(0);
+    expect(boxesOverlap(gmBarBox, attackBox)).toBe(false);
+    expect(boxesOverlap(gmBarBox, skillBox)).toBe(false);
+    expect(boxesOverlap(gmBarBox, dashBox)).toBe(false);
+
+    // Open & close Inventory, Quest, Map, and Codex modals verifying buttons stay in 844x390
+    for (const buttonName of [
+      /Open Equipment and Inventory/i,
+      /Open Quest Log/i,
+      /Open World Map/i,
+      /Open World Codex/i,
+    ]) {
+      await hudHeader.getByRole("button", { name: buttonName }).click();
+      const modal = page.getByRole("dialog");
+      await expectWithinViewport(modal, viewport);
+      const closeBtn = modal.getByRole("button", { name: "Close" }).first();
+      await expectWithinViewport(closeBtn, viewport);
+      await closeBtn.click();
+      await expect(modal).toHaveCount(0);
+    }
+
+    // Ensure player is in Shivering Candle, walk to Healer Bloomer, and open/close Shop modal
+    await gmBarWrapper
+      .getByRole("button", { name: "Expand GM Test toolbar" })
+      .click();
+    await gmBarWrapper
+      .getByRole("button", { name: "Shivering Candle" })
+      .click();
+    await expect(gmBarWrapper.getByRole("status")).toContainText(
+      "Shivering Candle",
+      { timeout: 10_000 },
+    );
+    await gmBarWrapper
+      .getByRole("button", { name: "Collapse GM Test toolbar" })
+      .click();
+
+    await page.keyboard.down("ArrowDown");
+    await page.waitForTimeout(1_050);
+    await page.keyboard.up("ArrowDown");
+    await page.keyboard.down("ArrowLeft");
+    await page.waitForTimeout(650);
+    await page.keyboard.up("ArrowLeft");
+
+    const interactBtn = touchControls.getByRole("button", {
+      name: /Interact with Healer Bloomer \(E\)/i,
+    });
+    await expectWithinViewport(interactBtn, viewport);
+    await interactBtn.click();
+
+    const dialogueDialog = page.getByRole("dialog");
+    await expectWithinViewport(dialogueDialog, viewport);
+    const skipTypingBtn = dialogueDialog.getByRole("button", {
+      name: /Skip Typing/i,
+    });
+    if (await skipTypingBtn.isVisible()) {
+      await skipTypingBtn.click();
+    }
+    const openApothecaryBtn = dialogueDialog.getByRole("button", {
+      name: "Open Apothecary",
+    });
+    await expectWithinViewport(openApothecaryBtn, viewport);
+    await openApothecaryBtn.click();
+
+    const shopDialog = page.getByRole("dialog");
+    await expect(
+      shopDialog.getByRole("heading", { name: /Bloomer's Apothecary/i }),
+    ).toBeVisible();
+    await expectWithinViewport(shopDialog, viewport);
+    const shopCloseBtn = shopDialog.getByRole("button", { name: "Close" }).first();
+    await expectWithinViewport(shopCloseBtn, viewport);
+    await shopCloseBtn.click();
+    await expect(shopDialog).toHaveCount(0);
+  });
+
+  test("renders Active Boss Health bar without overlapping HUD controls in mobile landscape", async ({
+    page,
+  }) => {
+    test.slow();
+
+    const { hudHeader, createdFreshSlot, chosenSlotRoman } =
+      await enterGmLandscapeSave(page, viewport);
+    const statusPanel = hudHeader.locator("[data-slot='game-panel']").first();
+    const topRightControls = page.getByTestId("hud-top-right-controls");
+    const statusBox = await expectWithinViewport(statusPanel, viewport);
+
+    const gmBarWrapper = page.getByTestId("gm-ingame-bar-wrapper");
+    await gmBarWrapper
+      .getByRole("button", { name: "Expand GM Test toolbar" })
+      .click();
+    await gmBarWrapper.getByRole("button", { name: "Lv.20" }).click();
+    await expect(gmBarWrapper.getByRole("status")).toContainText("Lv.20", {
+      timeout: 10_000,
+    });
+    await gmBarWrapper.getByRole("button", { name: "Ancient Temple" }).click();
+    await expect(gmBarWrapper.getByRole("status")).toContainText(
+      "Ancient Temple",
+      { timeout: 10_000 },
+    );
+    await gmBarWrapper
+      .getByRole("button", { name: "Collapse GM Test toolbar" })
+      .click();
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    });
+
+    await page.waitForTimeout(300);
+    await page.keyboard.down("ArrowDown");
+    await page.waitForTimeout(410);
+    await page.keyboard.up("ArrowDown");
+
+    const bossBarRegion = page.getByRole("region", {
+      name: "Active Boss Health",
+    });
+    const walkLeftUntilBoss = async (maxSteps: number) => {
+      await page.keyboard.down("ArrowLeft");
+      try {
+        for (let step = 0; step < maxSteps; step++) {
+          if (await bossBarRegion.isVisible()) {
+            return true;
+          }
+          if (step % 3 === 0) {
+            await page.keyboard.press("Space");
+          }
+          await page.waitForTimeout(150);
+        }
+        return await bossBarRegion.isVisible();
+      } finally {
+        await page.keyboard.up("ArrowLeft");
+      }
+    };
+
+    if (!(await walkLeftUntilBoss(46))) {
+      await page.keyboard.down("ArrowUp");
+      await page.waitForTimeout(900);
+      await page.keyboard.up("ArrowUp");
+      if (!(await walkLeftUntilBoss(46))) {
+        // Step right cleanly past any 32px pillar before dropping into y = 304..320 corridor
+        await page.keyboard.down("ArrowRight");
+        await page.waitForTimeout(500);
+        await page.keyboard.up("ArrowRight");
+        await page.keyboard.down("ArrowDown");
+        await page.waitForTimeout(680);
+        await page.keyboard.up("ArrowDown");
+        await walkLeftUntilBoss(100);
+      }
+    }
+    await expect(bossBarRegion).toBeVisible({ timeout: 5_000 });
+
+    const bossBox = await expectWithinViewport(bossBarRegion, viewport);
+    expect(boxesOverlap(bossBox, statusBox)).toBe(false);
+    const rightControlItems = topRightControls.locator(
+      "button, a, [data-slot='game-ribbon-title']",
+    );
+    const rightItemCount = await rightControlItems.count();
+    expect(rightItemCount).toBeGreaterThanOrEqual(7);
+    for (let i = 0; i < rightItemCount; i++) {
+      const item = rightControlItems.nth(i);
+      if (await item.isVisible()) {
+        const itemBox = await item.boundingBox();
+        expect(itemBox).not.toBeNull();
+        expect(boxesOverlap(bossBox, itemBox!)).toBe(false);
+      }
+    }
+
+    // Revive or return to Shivering Candle cleanly before exiting
+    const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
+    if (await reviveBtn.isVisible()) {
+      await reviveBtn.click();
+      await expect(reviveBtn).toHaveCount(0);
+    } else {
+      await gmBarWrapper
+        .getByRole("button", { name: "Expand GM Test toolbar" })
+        .click();
+      await gmBarWrapper
+        .getByRole("button", { name: "Shivering Candle" })
+        .click();
+      await expect(gmBarWrapper.getByRole("status")).toContainText(
+        "Shivering Candle",
+        { timeout: 10_000 },
+      );
+      await page.waitForTimeout(300);
+      if (await reviveBtn.isVisible()) {
+        await reviveBtn.click();
+        await expect(reviveBtn).toHaveCount(0);
+      }
+    }
+
+    await hudHeader.getByRole("link", { name: "Exit to Save Slots" }).click();
+    await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
+
+    if (createdFreshSlot) {
+      const backToSavesBtn = page.getByRole("button", {
+        name: "Back to Save Slots",
+      });
+      if (await backToSavesBtn.isVisible()) {
+        await backToSavesBtn.click();
+      }
+      const deleteBtn = page.getByRole("button", {
+        name: `Delete Save ${chosenSlotRoman}`,
+      });
+      await expect(deleteBtn).toBeVisible({ timeout: 10_000 });
+      await deleteBtn.click();
+      const confirmDeleteBtn = page.getByRole("button", {
+        name: "Confirm Delete Save",
+      });
+      await expectWithinViewport(confirmDeleteBtn, viewport);
+      await confirmDeleteBtn.click();
+      await expect(
+        page.getByRole("button", {
+          name: new RegExp(`^Select Save ${chosenSlotRoman} \\(Empty\\)$`, "i"),
+        }),
+      ).toBeVisible({ timeout: 15_000 });
+    }
+  });
+});
