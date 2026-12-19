@@ -113,7 +113,17 @@ describe("UI Primitives", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Open Dialog" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.className.split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "max-h-[90dvh]",
+        "w-[calc(100vw-1rem)]",
+        "overflow-y-auto",
+        "overscroll-contain",
+        "sm:max-w-lg",
+      ]),
+    );
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");

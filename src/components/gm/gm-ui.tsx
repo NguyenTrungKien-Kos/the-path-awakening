@@ -147,7 +147,7 @@ export const GM_MODAL_ERROR_CLASS =
   "rounded-lg border-2 border-[#9e2c2c]/70 bg-[#f7d4ce] px-3 py-2 text-sm font-medium text-[#691616]";
 
 export const GM_DIALOG_CONTENT_CLASS =
-  "max-h-[92vh] overflow-y-auto border-0 bg-transparent p-0 shadow-none";
+  "border-0 bg-transparent p-0 shadow-none";
 
 export const GM_SKELETON_PANEL_CLASS =
   "animate-pulse rounded-lg border-2 border-[#8a6030]/40 bg-[#8a6030]/15";

@@ -185,6 +185,17 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(screen.queryByText(/Showing /i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
+    const dialogClasses = screen.getByRole("dialog").className.split(/\s+/);
+    expect(dialogClasses).toEqual(
+      expect.arrayContaining([
+        "max-h-[90dvh]",
+        "w-[calc(100vw-1rem)]",
+        "overflow-y-auto",
+        "overscroll-contain",
+        "sm:max-w-5xl",
+      ]),
+    );
+    expect(dialogClasses).not.toContain("max-h-[92vh]");
     expect(
       screen
         .getByRole("heading", { name: "World Codex" })
