@@ -32,7 +32,7 @@ export function GmThemeViewport({ children }: { children: React.ReactNode }) {
 /** Top Game Master console bar + navigation tabs floating over scrollable GM content in both Light and Dark modes. */
 export function GmConsoleBanner() {
   return (
-    <div className="pointer-events-none sticky top-3 z-30 mx-auto w-full max-w-6xl">
+    <div className="pointer-events-none sticky top-0 z-30 mx-auto w-full max-w-6xl">
       <GamePanel
         variant="wood-table"
         scale="sm"
