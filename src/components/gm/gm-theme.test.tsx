@@ -129,9 +129,19 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     const nav = screen.getByRole("navigation", {
       name: "Game Master navigation",
     });
+    expect(nav.className).toContain("no-scrollbar");
+    expect(nav.className).toContain("flex-nowrap");
+    expect(nav.className).toContain("overflow-x-auto");
+    expect(nav.className).toContain("md:flex-wrap");
+    expect(nav.className).toContain("md:gap-2");
+
     const navLinks = nav.querySelectorAll("a");
     expect(navLinks).toHaveLength(8);
     for (const link of navLinks) {
+      expect(link.className).toContain("shrink-0");
+      expect(link.className).toContain("whitespace-nowrap");
+      expect(link.className).toContain("min-h-9");
+      expect(link.className).toContain("md:min-h-7");
       if (link.getAttribute("aria-current") === "page") {
         expect(link.className).toContain("text-[#fffdf7]");
         expect(link.className).toContain("border-[#f3c866]");
@@ -152,10 +162,14 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     });
 
     expect(saveSlotsLink).toHaveAttribute("href", "/saves");
+    expect(saveSlotsLink.className).toContain("w-full");
+    expect(saveSlotsLink.className).toContain("md:w-auto");
     expect(
       screen.queryByRole("link", { name: /Open Save Slots to Test Game/i }),
     ).not.toBeInTheDocument();
     expect(nav.parentElement).toContainElement(saveSlotsLink);
+    expect(nav.parentElement?.className).toContain("flex-col");
+    expect(nav.parentElement?.className).toContain("md:flex-row");
 
     const panel = document.querySelector("[data-slot='game-panel']");
     expect(panel?.parentElement?.className).toContain("md:sticky");
@@ -350,5 +364,27 @@ describe("GmThemeProvider & GmThemeToggle", () => {
 
     unlockSpy.mockRestore();
     lockSpy.mockRestore();
+  });
+
+  it("scrolls the active GmNav tab into horizontal center view on mount", () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoViewSpy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoViewSpy;
+
+    try {
+      render(
+        <GmThemeProvider>
+          <GmNav />
+        </GmThemeProvider>,
+      );
+
+      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1);
+      expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+        inline: "center",
+        block: "nearest",
+      });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 });

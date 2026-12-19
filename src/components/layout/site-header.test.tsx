@@ -38,6 +38,17 @@ describe("SiteHeader", () => {
     });
     expect(brandLink).toHaveAttribute("href", "/");
 
+    const titleText = screen.getByText("The Path Awakening");
+    expect(titleText.className).toContain("truncate");
+    expect(titleText.className).toContain("max-w-[140px]");
+    expect(titleText.className).toContain("sm:max-w-none");
+
+    const headerRow = brandLink.closest("div.mx-auto");
+    expect(headerRow?.className).toContain("px-3");
+    expect(headerRow?.className).toContain("py-1.5");
+    expect(headerRow?.className).toContain("sm:px-6");
+    expect(headerRow?.className).toContain("sm:py-2");
+
     expect(
       screen.queryByRole("link", { name: /^Codex$/i }),
     ).not.toBeInTheDocument();
