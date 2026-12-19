@@ -152,7 +152,12 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     });
 
     const bossRegion = screen.getByRole("region", { name: "Active Boss Health" });
-    expect(bossRegion).toHaveClass("w-64", "sm:w-80");
+    expect(bossRegion).toHaveClass(
+      "w-64",
+      "sm:w-80",
+      "[@media(max-height:500px)]:top-14",
+      "[@media(max-height:500px)]:w-52",
+    );
     expect(bossRegion).toHaveTextContent("The Big Wrecker (Lv.10)");
     expect(bossRegion).toHaveTextContent("320/500");
     expect(bossRegion.querySelector("img")).toBeNull();
@@ -824,5 +829,155 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       target: { value: "25" },
     });
     expect(latestCanvasProps?.externalBgmVolume).toBe(0.25);
+  });
+
+  it("renders MobileTouchControls on touch landscape, resets virtualInputRef on blur/visibilitychange, and pauses + auto-saves on LandscapeGate portrait block", async () => {
+    let isPortrait = false;
+    const listeners = new Set<() => void>();
+    const originalMatchMedia = window.matchMedia;
+
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches:
+          query === "(pointer: coarse)" ||
+          query === "(hover: none)" ||
+          query === "(max-width: 1023px)" ||
+          (query === "(orientation: portrait)" && isPortrait),
+        media: query,
+        onchange: null,
+        addEventListener: (_event: string, cb: () => void) => {
+          listeners.add(cb);
+        },
+        removeEventListener: (_event: string, cb: () => void) => {
+          listeners.delete(cb);
+        },
+        addListener: (cb: () => void) => {
+          listeners.add(cb);
+        },
+        removeListener: (cb: () => void) => {
+          listeners.delete(cb);
+        },
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      render(
+        <GameShell
+          initialSave={BASE_SAVE}
+          initialInventory={[]}
+          initialQuests={[]}
+          shopItems={[]}
+          monsters={[]}
+          dialogues={[
+            {
+              id: "d1",
+              npcCode: "elder",
+              npcName: "Village Elder",
+              contextKey: "default",
+              stepOrder: 1,
+              speaker: "Village Elder",
+              portraitKey: "npc-elder",
+              text: "Hold fast against the night.",
+            },
+          ]}
+          isGameMaster={true}
+        />,
+      );
+
+      expect(latestCanvasProps?.isTouchMode).toBe(true);
+      expect(latestCanvasProps?.virtualInputRef?.current).toBeTruthy();
+      expect(latestCanvasProps?.paused).toBe(false);
+
+      // HUD container applies safe-area-hud
+      const hudRegion = screen.getByRole("banner", {
+        name: "Character status and HUD controls",
+      }).parentElement;
+      expect(hudRegion?.className).toContain("safe-area-hud");
+
+      // Touch controls visible on touch landscape
+      expect(
+        screen.getByRole("group", { name: "Mobile touch controls" }),
+      ).toBeInTheDocument();
+
+      // Report nearby target -> touch Interact button appears and triggers dialogue
+      act(() => {
+        latestCanvasProps?.onNearbyTargetChange?.({
+          kind: "npc",
+          npcCode: "elder",
+          displayName: "Village Elder",
+          distancePx: 10,
+        });
+      });
+
+      const interactBtn = screen.getByRole("button", {
+        name: "Interact with Village Elder (E)",
+      });
+      fireEvent.click(interactBtn);
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(latestCanvasProps?.paused).toBe(true);
+
+      // Close dialogue so game resumes
+      fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+      expect(latestCanvasProps?.paused).toBe(false);
+
+      // Simulate held virtual input then window blur -> resets virtualInputRef
+      latestCanvasProps!.virtualInputRef!.current!.right = true;
+      act(() => {
+        fireEvent(window, new Event("blur"));
+      });
+      expect(latestCanvasProps!.virtualInputRef!.current!.right).toBe(false);
+
+      // Earn EXP so there is pending progress to flush when portrait blocks
+      act(() => {
+        latestCanvasProps?.onExpEarned?.(25);
+      });
+      saveCheckpointActionMock.mockClear();
+
+      // Rotate device to portrait -> LandscapeGate blocks, pauses GameCanvas, hides touch controls, flushes auto-save
+      isPortrait = true;
+      latestCanvasProps!.virtualInputRef!.current!.up = true;
+      await act(async () => {
+        for (const cb of listeners) {
+          cb();
+        }
+        await Promise.resolve();
+      });
+
+      expect(screen.getByTestId("landscape-gate-overlay")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /Back to GM Console/i }),
+      ).toHaveAttribute("href", "/gm");
+      expect(latestCanvasProps?.paused).toBe(true);
+      expect(latestCanvasProps!.virtualInputRef!.current!.up).toBe(false);
+      expect(
+        screen.queryByRole("group", { name: "Mobile touch controls" }),
+      ).toBeNull();
+      expect(saveCheckpointActionMock).toHaveBeenCalledTimes(1);
+
+      // Rotate back to landscape -> unblocks & restores touch controls
+      isPortrait = false;
+      act(() => {
+        for (const cb of listeners) {
+          cb();
+        }
+      });
+
+      expect(
+        screen.queryByTestId("landscape-gate-overlay"),
+      ).not.toBeInTheDocument();
+      expect(latestCanvasProps?.paused).toBe(false);
+      expect(
+        screen.getByRole("group", { name: "Mobile touch controls" }),
+      ).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

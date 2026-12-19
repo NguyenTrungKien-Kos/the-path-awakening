@@ -18,11 +18,17 @@ import type {
 } from "@/lib/queries/codex-queries";
 import { ChapterCompleteBanner } from "@/components/game/chapter-complete-banner";
 import { DeathOverlay } from "@/components/game/death-overlay";
-import type {
-  ActiveBossSnapshot,
-  GameCanvasSyncPatch,
-  GameHudSnapshot,
+import {
+  type ActiveBossSnapshot,
+  clearVirtualInputState,
+  createEmptyVirtualInput,
+  type GameCanvasSyncPatch,
+  type GameHudSnapshot,
+  type VirtualInputState,
 } from "@/components/game/game-canvas";
+import { MobileTouchControls } from "@/components/game/mobile-touch-controls";
+import { LandscapeGate } from "@/components/layout/landscape-gate";
+import { useIsTouchDevice } from "@/components/layout/use-landscape-enforcement";
 
 const GameCanvas = dynamic(
   () => import("@/components/game/game-canvas").then((mod) => mod.GameCanvas),
@@ -312,6 +318,14 @@ export function GameShell({
   const [syncPatch, setSyncPatch] = React.useState<
     GameCanvasSyncPatch | undefined
   >(undefined);
+  const virtualInputRef = React.useRef<VirtualInputState | null>(
+    createEmptyVirtualInput(),
+  );
+  const [nearbyTarget, setNearbyTarget] =
+    React.useState<NearbyInteractionTarget | null>(null);
+  const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
+  const isTouchDevice = useIsTouchDevice();
+  const touchControlsEnabled = isTouchDevice;
 
   const questsRef = React.useRef(quests);
   React.useEffect(() => {
@@ -1318,6 +1332,7 @@ export function GameShell({
   const isPaused =
     isExiting ||
     isDead ||
+    isPortraitBlocked ||
     showChapterComplete ||
     activePanel !== "none" ||
     activeDialogue !== null ||
@@ -1325,10 +1340,26 @@ export function GameShell({
 
   React.useEffect(() => {
     accumulatePlayTime(isPaused);
-    if (activeDialogue !== null || activeShopNpc !== null || isDead) {
+    if (isPortraitBlocked) {
+      clearVirtualInputState(virtualInputRef.current);
+    }
+    if (
+      activeDialogue !== null ||
+      activeShopNpc !== null ||
+      isDead ||
+      isPortraitBlocked
+    ) {
       void flushAutoSave();
     }
-  }, [accumulatePlayTime, activeDialogue, activeShopNpc, flushAutoSave, isDead, isPaused]);
+  }, [
+    accumulatePlayTime,
+    activeDialogue,
+    activeShopNpc,
+    flushAutoSave,
+    isDead,
+    isPaused,
+    isPortraitBlocked,
+  ]);
 
   React.useEffect(() => {
     if (lastPlayTickRef.current === null) {
@@ -1344,8 +1375,13 @@ export function GameShell({
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
+        clearVirtualInputState(virtualInputRef.current);
         void flushAutoSave();
       }
+    };
+
+    const handleWindowBlur = () => {
+      clearVirtualInputState(virtualInputRef.current);
     };
 
     const handlePageHide = () => {
@@ -1353,6 +1389,7 @@ export function GameShell({
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
     window.addEventListener("pagehide", handlePageHide);
 
     return () => {
@@ -1362,6 +1399,7 @@ export function GameShell({
         debounceTimerRef.current = null;
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
       window.removeEventListener("pagehide", handlePageHide);
     };
   }, [accumulatePlayTime, flushAutoSave, hasPendingProgress]);
@@ -1395,36 +1433,45 @@ export function GameShell({
   }, [accumulatePlayTime, flushAutoSave, router]);
 
   return (
-    <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
-      {/* Full-Stage 16:9 Game Canvas */}
-      <GameCanvas
-        initialPlayer={canvasInitialPlayer}
-        monsterDefinitions={monsters}
-        quests={quests}
-        collectedObjectKeys={collectedObjectKeys}
-        hideBuiltInHud={true}
-        paused={isPaused}
-        externalMuted={isMuted}
-        externalBgmVolume={bgmVolume}
-        syncPatch={syncPatch}
-        onHudUpdate={handleHudUpdate}
-        onExpEarned={(amount) => {
-          pendingExpRef.current += amount;
-          if (amount > 0) {
-            changeVersionRef.current += 1;
-            scheduleAutoSave(AUTO_SAVE_DEBOUNCE_MS);
-          }
-        }}
-        onMonstersDefeated={(events) => {
-          void handleMonstersDefeated(events);
-        }}
-        onInteractTarget={(target) => {
-          void handleInteractTarget(target);
-        }}
-      />
+    <LandscapeGate
+      isGameMaster={isGameMaster}
+      backHref="/gm"
+      backLabel="Back to GM Console"
+      onBlockedChange={setIsPortraitBlocked}
+    >
+      <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
+        {/* Full-Stage 16:9 Game Canvas */}
+        <GameCanvas
+          initialPlayer={canvasInitialPlayer}
+          monsterDefinitions={monsters}
+          quests={quests}
+          collectedObjectKeys={collectedObjectKeys}
+          hideBuiltInHud={true}
+          paused={isPaused}
+          virtualInputRef={virtualInputRef}
+          isTouchMode={touchControlsEnabled}
+          externalMuted={isMuted}
+          externalBgmVolume={bgmVolume}
+          syncPatch={syncPatch}
+          onHudUpdate={handleHudUpdate}
+          onExpEarned={(amount) => {
+            pendingExpRef.current += amount;
+            if (amount > 0) {
+              changeVersionRef.current += 1;
+              scheduleAutoSave(AUTO_SAVE_DEBOUNCE_MS);
+            }
+          }}
+          onMonstersDefeated={(events) => {
+            void handleMonstersDefeated(events);
+          }}
+          onNearbyTargetChange={setNearbyTarget}
+          onInteractTarget={(target) => {
+            void handleInteractTarget(target);
+          }}
+        />
 
-      {/* Top HUD Overlay */}
-      <div className="pointer-events-none absolute inset-x-3 top-2.5 z-20">
+        {/* Top HUD Overlay */}
+        <div className="safe-area-hud pointer-events-none absolute inset-x-0 top-0 z-20">
         <GameHud
           overlay={true}
           characterName={player.characterName}
@@ -1482,7 +1529,7 @@ export function GameShell({
         <div
           role="region"
           aria-label="Active Boss Health"
-          className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-64 -translate-x-1/2 flex-col items-center sm:w-80"
+          className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-64 -translate-x-1/2 flex-col items-center sm:w-80 [@media(max-height:500px)]:top-14 [@media(max-height:500px)]:w-52"
         >
           <GamePanel
             variant="special-paper"
@@ -1512,6 +1559,19 @@ export function GameShell({
             </div>
           </GamePanel>
         </div>
+      )}
+
+      {touchControlsEnabled && (
+        <MobileTouchControls
+          virtualInputRef={virtualInputRef}
+          nearbyTarget={nearbyTarget}
+          pathway={player.pathway}
+          mana={player.mana}
+          visible={!isPaused && !isDead && !isPortraitBlocked}
+          onInteract={(target) => {
+            void handleInteractTarget(target);
+          }}
+        />
       )}
 
       {/* Bottom-Right GM Overlay */}
@@ -1632,6 +1692,7 @@ export function GameShell({
         coin={player.coin}
         onDismiss={() => setShowChapterComplete(false)}
       />
-    </div>
+      </div>
+    </LandscapeGate>
   );
 }
