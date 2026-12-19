@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { unlockWebAudio } from "@/lib/game/audio/sound-engine";
 import type { CutsceneSlide } from "@/lib/game/cutscene-slides";
 import { CutsceneArtwork } from "@/components/game/cutscene-artwork";
 import {
@@ -128,7 +129,10 @@ export function CutscenePlayer({
         <button
           type="button"
           data-cutscene-skip="true"
-          onClick={onSkip}
+          onClick={() => {
+            unlockWebAudio();
+            onSkip();
+          }}
           aria-label="Skip cutscene"
           className="group relative inline-flex cursor-pointer items-center justify-center transition-transform duration-150 hover:scale-105 active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e2e8f0]"
         >

@@ -72,7 +72,10 @@ import {
   GameStatBar,
 } from "@/components/ui/tiny-swords";
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
-import { DEFAULT_BGM_VOLUME } from "@/lib/game/audio/sound-engine";
+import {
+  DEFAULT_BGM_VOLUME,
+  unlockWebAudio,
+} from "@/lib/game/audio/sound-engine";
 import {
   type NearbyInteractionTarget,
   type NpcDialogueAction,
@@ -1585,6 +1588,9 @@ export function GameShell({
           visible={!isPaused && !isDead && !isPortraitBlocked}
           onInteract={(target) => {
             void handleInteractTarget(target);
+          }}
+          onUnlockAudio={() => {
+            unlockWebAudio();
           }}
         />
       )}
