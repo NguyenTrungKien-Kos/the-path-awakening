@@ -148,9 +148,10 @@
   }
   html,
   body {
-    height: 100dvh;
-    width: 100vw;
-    overflow: hidden;
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: none;
   }
   body {
@@ -277,4 +278,63 @@
 
 .ts-text-shadow-light {
   text-shadow: 0 1px 0 rgba(255, 248, 226, 0.55);
+}
+
+/* ========================
+   Mobile & Touch Helpers
+   ======================== */
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  .ts-mobile-frame {
+    border-width: 10px !important;
+    border-image-width: 10px !important;
+  }
+}
+
+.touch-game-control {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.safe-area-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-pr {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-area-pl {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.safe-area-hud {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+}
+
+.safe-area-touch-left {
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.safe-area-touch-right {
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
