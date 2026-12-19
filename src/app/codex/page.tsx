@@ -89,10 +89,10 @@ export default function CodexPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#0b0805] text-foreground lg:h-dvh lg:overflow-hidden">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0b0805] text-foreground">
       <SiteHeader exitMode="codex-exit" />
 
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top,#2a1c12_0%,#150e09_58%,#0b0805_100%)] px-3 py-4 sm:px-6 sm:py-6">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[radial-gradient(circle_at_top,#2a1c12_0%,#150e09_58%,#0b0805_100%)] px-3 py-4 sm:px-6 sm:py-6">
         <div className="mx-auto w-full max-w-6xl">
           <Suspense fallback={<CodexSkeleton />}>
             <CodexContent searchParams={searchParams} />
