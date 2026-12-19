@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LandscapeGate } from "@/components/layout/landscape-gate";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { SavesLandscapeBoundary } from "@/components/saves/saves-landscape-boundary";
 import {
   SaveSlotList,
   type SaveSlotSummary,
@@ -75,7 +77,12 @@ async function SaveSlotsLoader() {
     };
   });
 
-  return <SaveSlotList slots={slots} userRole={user.role ?? "PLAYER"} />;
+  return (
+    <>
+      <SavesLandscapeBoundary isGameMaster={user.role === "GAME_MASTER"} />
+      <SaveSlotList slots={slots} userRole={user.role ?? "PLAYER"} />
+    </>
+  );
 }
 
 function SaveSlotsSkeleton() {
@@ -96,16 +103,18 @@ function SaveSlotsSkeleton() {
 
 export default function SavesPage() {
   return (
-    <TitleScreenBackdrop topActions={<SignOutButton />}>
-      <div className="flex flex-1 flex-col justify-between px-4 pt-2 pb-4 sm:px-8">
-        <div className="pt-1 sm:pt-3">
-          <AncientTitleLogo />
-        </div>
+    <LandscapeGate>
+      <TitleScreenBackdrop topActions={<SignOutButton />}>
+        <div className="flex flex-1 flex-col justify-between px-4 pt-2 pb-4 sm:px-8">
+          <div className="pt-1 sm:pt-3">
+            <AncientTitleLogo />
+          </div>
 
-        <Suspense fallback={<SaveSlotsSkeleton />}>
-          <SaveSlotsLoader />
-        </Suspense>
-      </div>
-    </TitleScreenBackdrop>
+          <Suspense fallback={<SaveSlotsSkeleton />}>
+            <SaveSlotsLoader />
+          </Suspense>
+        </div>
+      </TitleScreenBackdrop>
+    </LandscapeGate>
   );
 }

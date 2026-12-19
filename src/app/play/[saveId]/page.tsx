@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { GameShell } from "@/components/game/game-shell";
 import { IntroCutscene } from "@/components/game/intro-cutscene";
 import { GameViewportStage } from "@/components/layout/game-viewport-stage";
+import { LandscapeGate } from "@/components/layout/landscape-gate";
 import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { getIntroCutsceneSlides } from "@/lib/queries/cutscene-queries";
@@ -27,11 +28,17 @@ async function PlaySaveLoader({
   if (!saveSlot.hasCompletedIntro) {
     const cutsceneSlides = await getIntroCutsceneSlides();
     return (
-      <IntroCutscene
-        saveSlotId={saveSlot.id}
-        slotNumber={saveSlot.slotNumber}
-        slides={cutsceneSlides}
-      />
+      <LandscapeGate
+        isGameMaster={user.role === "GAME_MASTER"}
+        backHref="/gm"
+        backLabel="Back to GM Console"
+      >
+        <IntroCutscene
+          saveSlotId={saveSlot.id}
+          slotNumber={saveSlot.slotNumber}
+          slides={cutsceneSlides}
+        />
+      </LandscapeGate>
     );
   }
 

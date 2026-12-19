@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthForm } from "@/components/auth/auth-form";
+import * as orientationModule from "@/lib/mobile/orientation";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
@@ -30,6 +31,7 @@ vi.mock("@/lib/auth-client", () => ({
 
 describe("AuthForm", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     pushMock.mockReset();
     refreshMock.mockReset();
     signInEmailMock.mockReset();
@@ -79,8 +81,11 @@ describe("AuthForm", () => {
     expect(signUpEmailMock).not.toHaveBeenCalled();
   });
 
-  it("redirects GAME_MASTER to /gm after LOGIN", async () => {
+  it("redirects GAME_MASTER to /gm after LOGIN without locking landscape", async () => {
     const user = userEvent.setup();
+    const lockSpy = vi
+      .spyOn(orientationModule, "tryLockLandscape")
+      .mockResolvedValue({ locked: false, fullscreen: false });
     signInEmailMock.mockResolvedValueOnce({
       data: { user: { id: "gm-1", role: "GAME_MASTER" } },
       error: null,
@@ -96,10 +101,37 @@ describe("AuthForm", () => {
       expect(pushMock).toHaveBeenCalledWith("/gm");
       expect(refreshMock).toHaveBeenCalled();
     });
+    expect(lockSpy).not.toHaveBeenCalled();
   });
 
-  it("redirects PLAYER to /saves after CREATE ACCOUNT with derived display name", async () => {
+  it("attempts landscape lock and redirects PLAYER to /saves after LOGIN", async () => {
     const user = userEvent.setup();
+    const lockSpy = vi
+      .spyOn(orientationModule, "tryLockLandscape")
+      .mockResolvedValue({ locked: true, fullscreen: true });
+    signInEmailMock.mockResolvedValueOnce({
+      data: { user: { id: "p-1", role: "PLAYER" } },
+      error: null,
+    });
+
+    render(<AuthForm mode="login" />);
+
+    await user.type(screen.getByLabelText("EMAIL"), "hero@example.com");
+    await user.type(screen.getByLabelText("PASSWORD"), "Hero1234!");
+    await user.click(screen.getByRole("button", { name: "LOGIN" }));
+
+    await waitFor(() => {
+      expect(lockSpy).toHaveBeenCalledTimes(1);
+      expect(pushMock).toHaveBeenCalledWith("/saves");
+      expect(refreshMock).toHaveBeenCalled();
+    });
+  });
+
+  it("redirects PLAYER to /saves after CREATE ACCOUNT with derived display name and attempts landscape lock", async () => {
+    const user = userEvent.setup();
+    const lockSpy = vi
+      .spyOn(orientationModule, "tryLockLandscape")
+      .mockResolvedValue({ locked: false, fullscreen: false });
     signUpEmailMock.mockResolvedValueOnce({
       data: { user: { id: "p-1", role: "PLAYER" } },
       error: null,
@@ -117,6 +149,7 @@ describe("AuthForm", () => {
         email: "hero@example.com",
         password: "Hero1234!",
       });
+      expect(lockSpy).toHaveBeenCalledTimes(1);
       expect(pushMock).toHaveBeenCalledWith("/saves");
     });
   });
