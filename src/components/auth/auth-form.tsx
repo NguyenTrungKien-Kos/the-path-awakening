@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ParchmentScroll } from "@/components/title/parchment-scroll";
 import { GameButton, GameRibbonTitle } from "@/components/ui/tiny-swords";
 import { authClient, signIn, signUp } from "@/lib/auth-client";
+import { tryLockLandscape } from "@/lib/mobile/orientation";
 import {
   deriveDisplayName,
   formatAuthValidationErrors,
@@ -84,6 +85,14 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
     return sessionUser?.role ?? "PLAYER";
   }
 
+  function finishAuthRedirect(role: string | null, callbackUrl: string | null) {
+    if (role === "PLAYER") {
+      void tryLockLandscape();
+    }
+    router.push(resolvePostAuthRedirect(role, callbackUrl));
+    router.refresh();
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -121,8 +130,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
         }
 
         const role = await resolveSignedInRole(result.data?.user);
-        router.push(resolvePostAuthRedirect(role, callbackUrl));
-        router.refresh();
+        finishAuthRedirect(role, callbackUrl);
         return;
       }
 
@@ -137,8 +145,7 @@ export function AuthForm({ mode = "login" }: AuthFormProps) {
       }
 
       const role = await resolveSignedInRole(result.data?.user);
-      router.push(resolvePostAuthRedirect(role, callbackUrl));
-      router.refresh();
+      finishAuthRedirect(role, callbackUrl);
     } catch {
       setFormError(mapAuthErrorMessage(undefined, activeMode));
     } finally {

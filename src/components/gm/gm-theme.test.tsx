@@ -4,7 +4,8 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GmNav } from "@/components/gm/gm-nav";
-import { GmConsoleBanner } from "@/components/gm/gm-shell";
+import { GmConsoleBanner, GmThemeViewport } from "@/components/gm/gm-shell";
+import * as orientationModule from "@/lib/mobile/orientation";
 import {
   GM_THEME_STORAGE_KEY,
   GmThemeProvider,
@@ -308,5 +309,35 @@ describe("GmThemeProvider & GmThemeToggle", () => {
       root?.unmount();
     });
     container.remove();
+  });
+
+  it("unlocks orientation on GmThemeViewport mount and tries landscape lock when clicking Open Save Slots", async () => {
+    const user = userEvent.setup();
+    const unlockSpy = vi
+      .spyOn(orientationModule, "tryUnlockOrientation")
+      .mockResolvedValue();
+    const lockSpy = vi
+      .spyOn(orientationModule, "tryLockLandscape")
+      .mockResolvedValue({ locked: false, fullscreen: false });
+
+    render(
+      <GmThemeProvider>
+        <GmThemeViewport>
+          <GmConsoleBanner />
+        </GmThemeViewport>
+      </GmThemeProvider>,
+    );
+
+    expect(unlockSpy).toHaveBeenCalledTimes(1);
+
+    const saveSlotsLink = screen.getByRole("link", {
+      name: /^Open Save Slots$/i,
+    });
+    await user.click(saveSlotsLink);
+
+    expect(lockSpy).toHaveBeenCalledTimes(1);
+
+    unlockSpy.mockRestore();
+    lockSpy.mockRestore();
   });
 });

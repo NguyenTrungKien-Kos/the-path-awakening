@@ -19,6 +19,42 @@ export interface LandscapeGateProps {
   onBlockedChange?: (blocked: boolean) => void;
 }
 
+export interface LandscapeGateBackConfig {
+  isGameMaster?: boolean;
+  backHref?: string;
+  backLabel?: string;
+}
+
+const LandscapeGateBackContext = React.createContext<
+  ((config: LandscapeGateBackConfig | null) => void) | null
+>(null);
+
+/**
+ * Allows an inner authenticated boundary (such as inside a Suspense child)
+ * to enable the outer `LandscapeGate` back action once auth resolves.
+ */
+export function useLandscapeGateBackSync(
+  config: LandscapeGateBackConfig | null,
+) {
+  const setBackOverride = React.useContext(LandscapeGateBackContext);
+  const isGameMaster = config?.isGameMaster;
+  const backHref = config?.backHref;
+  const backLabel = config?.backLabel;
+
+  React.useEffect(() => {
+    if (!setBackOverride) return;
+    if (!isGameMaster && !backHref) {
+      setBackOverride(null);
+      return;
+    }
+
+    setBackOverride({ isGameMaster, backHref, backLabel });
+    return () => {
+      setBackOverride(null);
+    };
+  }, [setBackOverride, isGameMaster, backHref, backLabel]);
+}
+
 interface LandscapeGateOverlayProps {
   showBackButton: boolean;
   backHref: string;
@@ -153,15 +189,22 @@ export function LandscapeGate({
   onBlockedChange,
 }: LandscapeGateProps) {
   const isPortraitBlocked = useLandscapeEnforcement();
-  const showBackButton = Boolean(isGameMaster || backHref);
-  const resolvedBackHref = backHref ?? "/gm";
+  const [backOverride, setBackOverride] =
+    React.useState<LandscapeGateBackConfig | null>(null);
+
+  const effectiveIsGameMaster = backOverride?.isGameMaster ?? isGameMaster;
+  const effectiveBackHref = backOverride?.backHref ?? backHref;
+  const effectiveBackLabel = backOverride?.backLabel ?? backLabel;
+
+  const showBackButton = Boolean(effectiveIsGameMaster || effectiveBackHref);
+  const resolvedBackHref = effectiveBackHref ?? "/gm";
 
   React.useEffect(() => {
     onBlockedChange?.(isPortraitBlocked);
   }, [isPortraitBlocked, onBlockedChange]);
 
   return (
-    <>
+    <LandscapeGateBackContext.Provider value={setBackOverride}>
       <div
         data-testid="landscape-gate-content"
         inert={isPortraitBlocked}
@@ -175,9 +218,9 @@ export function LandscapeGate({
         <LandscapeGateOverlay
           showBackButton={showBackButton}
           backHref={resolvedBackHref}
-          backLabel={backLabel}
+          backLabel={effectiveBackLabel}
         />
       )}
-    </>
+    </LandscapeGateBackContext.Provider>
   );
 }

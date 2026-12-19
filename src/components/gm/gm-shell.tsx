@@ -1,6 +1,6 @@
 "use client";
 
-import type * as React from "react";
+import * as React from "react";
 import Link from "next/link";
 import { SwordsIcon } from "lucide-react";
 import { GmNav } from "@/components/gm/gm-nav";
@@ -8,11 +8,19 @@ import { useGmTheme } from "@/components/gm/gm-theme";
 import { GmActionButton } from "@/components/gm/gm-ui";
 import { GameViewportStage } from "@/components/layout/game-viewport-stage";
 import { GamePanel } from "@/components/ui/tiny-swords";
+import {
+  tryLockLandscape,
+  tryUnlockOrientation,
+} from "@/lib/mobile/orientation";
 import { cn } from "@/lib/utils";
 
 /** Full-viewport backdrop container scoped to `/gm` Light/Dark mode. */
 export function GmThemeViewport({ children }: { children: React.ReactNode }) {
   const { isLight, theme } = useGmTheme();
+
+  React.useEffect(() => {
+    void tryUnlockOrientation();
+  }, []);
 
   return (
     <GameViewportStage
@@ -51,7 +59,12 @@ export function GmConsoleBanner() {
             size="sm"
             className="ml-auto shrink-0"
           >
-            <Link href="/saves">
+            <Link
+              href="/saves"
+              onClick={() => {
+                void tryLockLandscape();
+              }}
+            >
               <SwordsIcon aria-hidden="true" className="size-3.5" />
               <span>Open Save Slots</span>
             </Link>
