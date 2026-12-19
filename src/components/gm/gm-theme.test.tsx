@@ -175,8 +175,10 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(nav.parentElement?.className).toContain("md:flex-row");
 
     const panel = document.querySelector("[data-slot='game-panel']");
-    expect(panel?.parentElement?.className).toContain("md:sticky");
-    expect(panel?.parentElement?.className).toContain("md:top-0");
+    expect(panel?.parentElement?.className).toContain("sticky");
+    expect(panel?.parentElement?.className).toContain("top-0");
+    expect(panel?.parentElement?.className).not.toContain("md:sticky");
+    expect(panel?.parentElement?.className).not.toContain("md:top-0");
     expect(panel?.parentElement?.className).toContain("z-30");
     expect(panel?.parentElement?.className).not.toContain("pb-2");
     expect(panel?.parentElement?.className).not.toContain("shrink-0");
@@ -352,11 +354,11 @@ describe("GmThemeProvider & GmThemeToggle", () => {
 
     const viewport = container.querySelector("[data-gm-theme='light']");
     expect(viewport).toBeInTheDocument();
-    expect(viewport?.className).toContain("min-h-dvh");
+    expect(viewport?.className).toContain("h-dvh");
     expect(viewport?.className).toContain("w-full");
-    expect(viewport?.className).toContain("lg:h-dvh");
+    expect(viewport?.className).toContain("overflow-hidden");
     expect(viewport?.className).toContain("lg:w-screen");
-    expect(viewport?.className).toContain("lg:overflow-hidden");
+    expect(viewport?.className).not.toContain("min-h-dvh");
 
     const saveSlotsLink = screen.getByRole("link", {
       name: /^Open Save Slots$/i,

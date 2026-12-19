@@ -22,9 +22,12 @@ export async function GmShellGuard({ children }: { children: React.ReactNode }) 
       <GmThemeViewport>
         <SiteHeader />
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-3 pt-0 pb-6 sm:px-6">
+        <div className="relative z-30 shrink-0 px-3 sm:px-6">
+          <GmConsoleBanner />
+        </div>
+
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pt-4 pb-6 sm:px-6">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-            <GmConsoleBanner />
             {children}
           </div>
         </main>
