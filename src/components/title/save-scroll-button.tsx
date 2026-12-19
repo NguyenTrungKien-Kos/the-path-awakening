@@ -67,10 +67,10 @@ export function SaveScrollButton({
       >
         <ParchmentScroll
           className="w-full"
-          bodyClassName="px-0.5 py-0.5 sm:px-1 sm:py-1"
+          bodyClassName="px-0.5 py-0.5 sm:px-1 sm:py-1 [@media(max-height:500px)]:p-0"
         >
-          <div className="flex flex-col items-center gap-2">
-            <span className="font-pixel-fantasy text-center text-sm font-bold tracking-[0.12em] text-[#22160c] uppercase sm:text-base">
+          <div className="flex flex-col items-center gap-2 [@media(max-height:500px)]:gap-1">
+            <span className="font-pixel-fantasy text-center text-sm font-bold tracking-[0.12em] text-[#22160c] uppercase sm:text-base [@media(max-height:500px)]:text-xs">
               {upperRomanLabel}
             </span>
 
@@ -80,20 +80,20 @@ export function SaveScrollButton({
               pathway={slot?.pathway ?? "NONE"}
               equippedArmorSlug={slot?.equippedArmorSlug ?? null}
               equippedWeaponSlug={slot?.equippedWeaponSlug ?? null}
-              className="w-full max-w-[108px]"
+              className="w-full max-w-[108px] [@media(max-height:500px)]:max-w-[64px]"
             />
 
             <div className="w-full text-center">
               {isEmpty ? (
-                <p className="font-pixel-fantasy text-xs font-semibold tracking-wider text-[#6e522d] uppercase">
+                <p className="font-pixel-fantasy text-xs font-semibold tracking-wider text-[#6e522d] uppercase [@media(max-height:500px)]:text-[10px]">
                   Empty
                 </p>
               ) : (
                 <>
-                  <p className="truncate text-xs font-bold text-[#22160c]">
+                  <p className="truncate text-xs font-bold text-[#22160c] [@media(max-height:500px)]:text-[11px] [@media(max-height:500px)]:leading-tight">
                     {displayName}
                   </p>
-                  <p className="font-pixel-fantasy text-[11px] font-semibold text-[#5b3d1d]">
+                  <p className="font-pixel-fantasy text-[11px] font-semibold text-[#5b3d1d] [@media(max-height:500px)]:text-[10px] [@media(max-height:500px)]:leading-tight">
                     Lv.{slot.level}
                     {!slot.hasCompletedIntro ? " · Intro" : ""}
                   </p>
@@ -113,8 +113,13 @@ export function SaveScrollButton({
           onClick={() => onRequestDelete(slot)}
           aria-label={`Delete ${romanLabel}`}
           title={`Delete ${romanLabel}`}
-          icon={<Trash2Icon aria-hidden="true" className="size-4" />}
-          className="mt-2 h-9 w-9"
+          icon={
+            <Trash2Icon
+              aria-hidden="true"
+              className="size-4 [@media(max-height:500px)]:size-3.5"
+            />
+          }
+          className="mt-2 h-9 w-9 [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7"
         />
       )}
     </div>

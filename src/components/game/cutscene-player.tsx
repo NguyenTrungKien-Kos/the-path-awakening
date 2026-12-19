@@ -124,7 +124,7 @@ export function CutscenePlayer({
       </div>
 
       {/* Top-right pixel-fantasy silver arrow SKIP button */}
-      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-7">
+      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-7 [@media(max-height:500px)]:top-2.5 [@media(max-height:500px)]:right-3">
         <button
           type="button"
           data-cutscene-skip="true"
@@ -134,7 +134,7 @@ export function CutscenePlayer({
         >
           <svg
             viewBox="0 0 132 48"
-            className="pixel-art h-11 w-32 drop-shadow-[0_4px_0_rgba(10,12,20,0.85)] sm:h-12 sm:w-36"
+            className="pixel-art h-11 w-32 drop-shadow-[0_4px_0_rgba(10,12,20,0.85)] sm:h-12 sm:w-36 [@media(max-height:500px)]:h-9 [@media(max-height:500px)]:w-24"
             aria-hidden="true"
             shapeRendering="crispEdges"
           >
@@ -171,16 +171,16 @@ export function CutscenePlayer({
       </div>
 
       {/* Bottom RegularPaper narration frame */}
-      <div className="absolute inset-x-0 bottom-4 z-20 mx-auto w-[94%] max-w-5xl sm:bottom-7">
+      <div className="absolute inset-x-0 bottom-4 z-20 mx-auto w-[94%] max-w-5xl sm:bottom-7 [@media(max-height:500px)]:bottom-2">
         <GamePanel
           variant="regular-paper"
           scale="md"
           onClick={isTyping ? handleRevealFullText : undefined}
-          className="w-full drop-shadow-[0_18px_36px_rgba(0,0,0,0.85)]"
+          className="ts-mobile-frame w-full drop-shadow-[0_18px_36px_rgba(0,0,0,0.85)]"
         >
-          <div className="relative z-10 flex min-h-32 flex-col justify-between gap-3 px-1 sm:min-h-36 sm:px-3">
+          <div className="relative z-10 flex min-h-32 flex-col justify-between gap-3 px-1 sm:min-h-36 sm:px-3 [@media(max-height:500px)]:min-h-20 [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:px-1">
             {/* Chapter / Segment Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6e4a1e]/30 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6e4a1e]/30 pb-2 [@media(max-height:500px)]:pb-1">
               <GameRibbonTitle color="red" size="small" as="h2">
                 {currentSlide.title}
               </GameRibbonTitle>
@@ -192,7 +192,7 @@ export function CutscenePlayer({
             {/* Typewriter Dialogue Content */}
             <div
               aria-live="polite"
-              className="flex-1 text-base leading-relaxed font-medium text-[#221409] sm:text-lg"
+              className="flex-1 text-base leading-relaxed font-medium text-[#221409] sm:text-lg [@media(max-height:500px)]:text-sm [@media(max-height:500px)]:leading-snug"
             >
               <p>
                 {displayedNarration}
@@ -206,7 +206,7 @@ export function CutscenePlayer({
             </div>
 
             {/* Bottom row: CONTINUE >> button */}
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-1 [@media(max-height:500px)]:pt-0">
               <GameButton
                 type="button"
                 variant="blue"
@@ -216,7 +216,7 @@ export function CutscenePlayer({
                   handleContinue();
                 }}
                 disabled={isTyping}
-                className="text-sm font-bold tracking-[0.12em] uppercase sm:text-base"
+                className="text-sm font-bold tracking-[0.12em] uppercase sm:text-base [@media(max-height:500px)]:min-h-9 [@media(max-height:500px)]:text-xs"
               >
                 <span>CONTINUE</span>
                 <span aria-hidden="true" className="font-bold tracking-tighter">

@@ -200,4 +200,36 @@ describe("IntroCutscene", () => {
     const img = screen.getByRole("img", { name: "GM Custom Opening" });
     expect(img).toHaveAttribute("src", customImage);
   });
+
+  it("applies compact mobile landscape styling to CutscenePlayer and vertical scroll to Character Naming", () => {
+    render(<IntroCutscene saveSlotId="save-1" slotNumber={1} typingIntervalMs={0} />);
+
+    const skipButton = screen.getByRole("button", { name: "Skip cutscene" });
+    const skipSvg = skipButton.querySelector("svg");
+    expect(skipSvg?.getAttribute("class")).toContain(
+      "[@media(max-height:500px)]:h-9",
+    );
+    expect(skipSvg?.getAttribute("class")).toContain(
+      "[@media(max-height:500px)]:w-24",
+    );
+
+    const continueButton = screen.getByRole("button", { name: /CONTINUE/i });
+    const paperPanel = continueButton.closest("[data-slot='game-panel']");
+    expect(paperPanel?.querySelector(".min-h-32")?.className).toContain(
+      "[@media(max-height:500px)]:min-h-20",
+    );
+
+    fireEvent.click(skipButton);
+
+    const scrollContainer = screen.getByTestId("intro-naming-scroll-container");
+    expect(scrollContainer.className).toContain("overflow-y-auto");
+    expect(scrollContainer.className).toContain("items-start");
+    expect(scrollContainer.className).toContain("sm:items-center");
+    expect(scrollContainer.className).toContain(
+      "[@media(max-height:500px)]:items-start",
+    );
+    expect(
+      screen.getByRole("button", { name: /Confirm & Enter Game/i }),
+    ).toBeInTheDocument();
+  });
 });

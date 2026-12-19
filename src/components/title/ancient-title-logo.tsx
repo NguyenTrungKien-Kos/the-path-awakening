@@ -17,7 +17,7 @@ export function AncientTitleLogo({
   return (
     <Tag
       className={cn(
-        "title-ancient-glow text-center text-2xl font-black tracking-[0.14em] uppercase select-none sm:text-4xl lg:text-[2.85rem] xl:text-[3.4rem]",
+        "title-ancient-glow text-center text-2xl font-black tracking-[0.14em] uppercase select-none sm:text-4xl lg:text-[2.85rem] xl:text-[3.4rem] [@media(max-height:500px)]:text-xl [@media(max-height:500px)]:leading-none",
         className,
       )}
     >

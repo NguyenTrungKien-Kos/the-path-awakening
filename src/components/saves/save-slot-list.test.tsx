@@ -173,4 +173,32 @@ describe("SaveSlotList", () => {
       expect(refreshMock).toHaveBeenCalled();
     });
   });
+
+  it("applies compact 5-column mobile landscape layout classes for Save Scrolls, Delete button, and GM banner", () => {
+    render(<SaveSlotList slots={SAMPLE_SLOTS} userRole="GAME_MASTER" />);
+
+    const grid = document.querySelector(
+      "[aria-label='Choose 1 of 5 Save Slots']",
+    );
+    expect(grid?.className).toContain("[@media(max-height:500px)]:grid-cols-5");
+    expect(grid?.className).toContain("[@media(max-height:500px)]:gap-2");
+
+    const preview = screen.getByRole("img", {
+      name: /Kael: Nightwood Leather Armor, Iron Longsword/i,
+    });
+    expect(preview.parentElement?.className).toContain(
+      "[@media(max-height:500px)]:max-w-[64px]",
+    );
+
+    const deleteButton = screen.getByRole("button", { name: "Delete Save I" });
+    expect(deleteButton.className).toContain("[@media(max-height:500px)]:h-7");
+    expect(deleteButton.className).toContain("[@media(max-height:500px)]:w-7");
+
+    expect(
+      screen.getByText("Signed in as Game Master (Save Slots test mode).").className,
+    ).toContain("[@media(max-height:500px)]:hidden");
+    expect(screen.getByText("GM Test Mode").className).toContain(
+      "[@media(max-height:500px)]:inline",
+    );
+  });
 });
