@@ -259,8 +259,8 @@ function QuestCompletionFunnelChart({
     activeSaveCount,
     ...data.map((item) => item.completedCount),
   );
-  const trackX = 68;
-  const trackWidth = 370;
+  const trackX = 54;
+  const trackWidth = 324;
 
   return (
     <GamePanel
@@ -298,7 +298,7 @@ function QuestCompletionFunnelChart({
 
       <div className={cn(t.insetClass, "flex-1 space-y-3 p-3.5")}>
         <svg
-          viewBox="0 0 540 245"
+          viewBox="0 0 480 245"
           role="img"
           aria-label="Completion funnel chart for the 7 main quests MQ1 through MQ7"
           className="h-auto w-full"
@@ -319,10 +319,10 @@ function QuestCompletionFunnelChart({
             return (
               <g key={quest.code}>
                 <text
-                  x="8"
-                  y={y + 16}
+                  x="4"
+                  y={y + 17}
                   fill={isLight ? "#241409" : "#fff8ea"}
-                  fontSize="12"
+                  fontSize="14"
                   fontWeight="700"
                 >
                   {quest.code}
@@ -357,10 +357,10 @@ function QuestCompletionFunnelChart({
                 )}
 
                 <text
-                  x={trackX + trackWidth + 12}
-                  y={y + 16}
+                  x={trackX + trackWidth + 10}
+                  y={y + 17}
                   fill={isLight ? "#4a3118" : "#e8dec6"}
-                  fontSize="12"
+                  fontSize="14"
                 >
                   {`${quest.completedCount} (${percent}%)`}
                 </text>
@@ -371,7 +371,7 @@ function QuestCompletionFunnelChart({
 
         <ul
           className={cn(
-            "grid gap-1.5 text-xs sm:grid-cols-2",
+            "grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2",
             t.mutedTextClass,
           )}
         >
@@ -451,180 +451,180 @@ function LevelAndSaveStatusChart({
       </div>
 
       <div className={cn(t.insetClass, "p-3.5")}>
-        <svg
-          viewBox="0 0 680 220"
+        <div
           role="img"
           aria-label="Character level distribution and active vs deleted save counts"
-          className="h-auto w-full"
+          className="grid grid-cols-1 gap-5 lg:grid-cols-[1.55fr_1fr]"
         >
-          {/* Left: Level distribution vertical bars */}
-          <text
-            x="16"
-            y="22"
-            fill={isLight ? "#4a3118" : "#e8dec6"}
-            fontSize="12"
-            fontWeight="600"
+          <svg
+            viewBox="0 0 430 220"
+            aria-hidden="true"
+            className="h-auto w-full"
           >
-            Level distribution (Active Saves)
-          </text>
+            <text
+              x="16"
+              y="22"
+              fill={isLight ? "#4a3118" : "#e8dec6"}
+              fontSize="13"
+              fontWeight="600"
+            >
+              Level distribution (Active Saves)
+            </text>
 
-          <line
-            x1="16"
-            y1={chartBaseY}
-            x2="412"
-            y2={chartBaseY}
-            stroke={
-              isLight ? "rgba(122, 82, 34, 0.35)" : "rgba(255, 248, 234, 0.25)"
-            }
-            strokeWidth="1"
-          />
+            <line
+              x1="16"
+              y1={chartBaseY}
+              x2="414"
+              y2={chartBaseY}
+              stroke={
+                isLight ? "rgba(122, 82, 34, 0.35)" : "rgba(255, 248, 234, 0.25)"
+              }
+              strokeWidth="1"
+            />
 
-          {levelDistribution.map((bucket, index) => {
-            const x = 28 + index * 76;
-            const barHeight =
-              bucket.count > 0
-                ? Math.max(10, (bucket.count / maxBucket) * maxBarHeight)
-                : 4;
-            const y = chartBaseY - barHeight;
-            const fill =
-              index >= 4
-                ? PATHWAY_CHART_COLORS.bloomus
-                : index === 3
-                  ? PATHWAY_CHART_COLORS.flamus
-                  : PATHWAY_CHART_COLORS.aquamus;
+            {levelDistribution.map((bucket, index) => {
+              const x = 28 + index * 76;
+              const barHeight =
+                bucket.count > 0
+                  ? Math.max(10, (bucket.count / maxBucket) * maxBarHeight)
+                  : 4;
+              const y = chartBaseY - barHeight;
+              const fill =
+                index >= 4
+                  ? PATHWAY_CHART_COLORS.bloomus
+                  : index === 3
+                    ? PATHWAY_CHART_COLORS.flamus
+                    : PATHWAY_CHART_COLORS.aquamus;
 
-            return (
-              <g key={bucket.bucket}>
-                <text
-                  x={x + 22}
-                  y={y - 6}
-                  textAnchor="middle"
-                  fill={isLight ? "#241409" : "#fff8ea"}
-                  fontSize="12"
-                  fontWeight="700"
-                >
-                  {bucket.count}
-                </text>
-                <rect
-                  x={x}
-                  y={y}
-                  width="44"
-                  height={barHeight}
-                  rx="6"
-                  fill={
-                    bucket.count > 0
-                      ? fill
-                      : isLight
-                        ? "rgba(122, 82, 34, 0.2)"
-                        : "rgba(255, 248, 234, 0.16)"
-                  }
-                >
-                  <title>{`${bucket.bucket}: ${bucket.count} characters`}</title>
-                </rect>
-                <text
-                  x={x + 22}
-                  y={chartBaseY + 20}
-                  textAnchor="middle"
-                  fill={isLight ? "#4a3118" : "#e6dec9"}
-                  fontSize="11"
-                >
-                  {bucket.bucket}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Divider */}
-          <line
-            x1="436"
-            y1="16"
-            x2="436"
-            y2="200"
-            stroke={
-              isLight ? "rgba(138, 96, 48, 0.4)" : "rgba(214, 179, 106, 0.35)"
-            }
-            strokeDasharray="4 4"
-          />
-
-          {/* Right: Active vs Deleted Saves */}
-          <text
-            x="456"
-            y="22"
-            fill={isLight ? "#4a3118" : "#e8dec6"}
-            fontSize="12"
-            fontWeight="600"
-          >
-            Active Saves vs Deleted Saves
-          </text>
-
-          {[
-            {
-              label: "Active",
-              count: activeSaveCount,
-              color: PATHWAY_CHART_COLORS.aquamus,
-              y: 62,
-            },
-            {
-              label: "Deleted (Log)",
-              count: deletedSaveCount,
-              color: isLight ? "#ff7070" : "#ff8f8f",
-              y: 126,
-            },
-          ].map((row) => {
-            const trackWidth = 170;
-            const barWidth =
-              row.count > 0
-                ? Math.max(10, (row.count / maxSaveStatus) * trackWidth)
-                : 0;
-
-            return (
-              <g key={row.label}>
-                <text
-                  x="456"
-                  y={row.y - 8}
-                  fill={isLight ? "#241409" : "#fff8ea"}
-                  fontSize="12"
-                >
-                  {row.label}
-                </text>
-                <text
-                  x="664"
-                  y={row.y - 8}
-                  textAnchor="end"
-                  fill={isLight ? "#241409" : "#fff8ea"}
-                  fontSize="12"
-                  fontWeight="700"
-                >
-                  {row.count}
-                </text>
-                <rect
-                  x="456"
-                  y={row.y}
-                  width={trackWidth}
-                  height="22"
-                  rx="6"
-                  fill={
-                    isLight
-                      ? "rgba(122, 82, 34, 0.16)"
-                      : "rgba(255, 248, 234, 0.14)"
-                  }
-                />
-                {barWidth > 0 && (
-                  <rect
-                    x="456"
-                    y={row.y}
-                    width={barWidth}
-                    height="22"
-                    rx="6"
-                    fill={row.color}
+              return (
+                <g key={bucket.bucket}>
+                  <text
+                    x={x + 22}
+                    y={y - 6}
+                    textAnchor="middle"
+                    fill={isLight ? "#241409" : "#fff8ea"}
+                    fontSize="13"
+                    fontWeight="700"
                   >
-                    <title>{`${row.label}: ${row.count}`}</title>
+                    {bucket.count}
+                  </text>
+                  <rect
+                    x={x}
+                    y={y}
+                    width="44"
+                    height={barHeight}
+                    rx="6"
+                    fill={
+                      bucket.count > 0
+                        ? fill
+                        : isLight
+                          ? "rgba(122, 82, 34, 0.2)"
+                          : "rgba(255, 248, 234, 0.16)"
+                    }
+                  >
+                    <title>{`${bucket.bucket}: ${bucket.count} characters`}</title>
                   </rect>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+                  <text
+                    x={x + 22}
+                    y={chartBaseY + 20}
+                    textAnchor="middle"
+                    fill={isLight ? "#4a3118" : "#e6dec9"}
+                    fontSize="12"
+                  >
+                    {bucket.bucket}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          <svg
+            viewBox="0 0 260 180"
+            aria-hidden="true"
+            className={cn(
+              "h-auto w-full border-t border-dashed pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5",
+              isLight ? "border-[#8a6030]/40" : "border-[#d6b36a]/35",
+            )}
+          >
+            <text
+              x="8"
+              y="22"
+              fill={isLight ? "#4a3118" : "#e8dec6"}
+              fontSize="13"
+              fontWeight="600"
+            >
+              Active Saves vs Deleted Saves
+            </text>
+
+            {[
+              {
+                label: "Active",
+                count: activeSaveCount,
+                color: PATHWAY_CHART_COLORS.aquamus,
+                y: 66,
+              },
+              {
+                label: "Deleted (Log)",
+                count: deletedSaveCount,
+                color: isLight ? "#ff7070" : "#ff8f8f",
+                y: 132,
+              },
+            ].map((row) => {
+              const trackWidth = 244;
+              const barWidth =
+                row.count > 0
+                  ? Math.max(10, (row.count / maxSaveStatus) * trackWidth)
+                  : 0;
+
+              return (
+                <g key={row.label}>
+                  <text
+                    x="8"
+                    y={row.y - 10}
+                    fill={isLight ? "#241409" : "#fff8ea"}
+                    fontSize="13"
+                  >
+                    {row.label}
+                  </text>
+                  <text
+                    x="252"
+                    y={row.y - 10}
+                    textAnchor="end"
+                    fill={isLight ? "#241409" : "#fff8ea"}
+                    fontSize="14"
+                    fontWeight="700"
+                  >
+                    {row.count}
+                  </text>
+                  <rect
+                    x="8"
+                    y={row.y}
+                    width={trackWidth}
+                    height="24"
+                    rx="6"
+                    fill={
+                      isLight
+                        ? "rgba(122, 82, 34, 0.16)"
+                        : "rgba(255, 248, 234, 0.14)"
+                    }
+                  />
+                  {barWidth > 0 && (
+                    <rect
+                      x="8"
+                      y={row.y}
+                      width={barWidth}
+                      height="24"
+                      rx="6"
+                      fill={row.color}
+                    >
+                      <title>{`${row.label}: ${row.count}`}</title>
+                    </rect>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
     </GamePanel>
   );

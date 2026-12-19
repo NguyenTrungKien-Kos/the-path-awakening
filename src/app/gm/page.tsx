@@ -203,7 +203,7 @@ async function GmDashboardContent() {
           World Overview Metrics
         </GameRibbonTitle>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
           {kpiCards.map((kpi) => {
             const Icon = kpi.icon;
             return (
@@ -226,7 +226,7 @@ async function GmDashboardContent() {
                     className={`size-4 shrink-0 ${kpi.iconClass}`}
                   />
                 </div>
-                <p className="mt-2 font-mono text-3xl font-bold text-[#241409]">
+                <p className="mt-2 font-mono text-2xl font-bold text-[#241409] sm:text-3xl">
                   {kpi.value}
                 </p>
                 <p className="mt-1.5 text-xs text-[#593c1e]">{kpi.footer}</p>
@@ -250,7 +250,7 @@ async function GmDashboardContent() {
 function GmDashboardSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         {[1, 2, 3, 4].map((index) => (
           <div key={index} className={`h-28 ${GM_SKELETON_PANEL_CLASS}`} />
         ))}
