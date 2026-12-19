@@ -28,6 +28,14 @@ import {
   GM_PARCHMENT_SELECT_ITEM_CLASS,
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
+  GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_BODY_CLASS,
+  GM_RESPONSIVE_TABLE_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_CLASS,
+  GM_RESPONSIVE_TABLE_HEAD_CLASS,
+  GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+  GM_RESPONSIVE_TABLE_ROW_CLASS,
+  GM_RESPONSIVE_TABLE_STACK_CELL_CLASS,
   GmActionButton,
   GmConfirmDialog,
   GmFeedbackBanner,
@@ -543,8 +551,8 @@ export function GmDialoguesManager({
         style={t.surfaceStyle}
       >
         <div className={t.tableWrapperClass}>
-          <Table>
-            <TableHeader>
+          <Table className={GM_RESPONSIVE_TABLE_CLASS}>
+            <TableHeader className={GM_RESPONSIVE_TABLE_HEAD_CLASS}>
               <TableRow className={t.tableHeadRowClass}>
                 <TableHead className={t.tableHeadCellClass}>NPC</TableHead>
                 <TableHead className={t.tableHeadCellClass}>Context</TableHead>
@@ -558,17 +566,28 @@ export function GmDialoguesManager({
               </TableRow>
             </TableHeader>
 
-            <TableBody>
+            <TableBody className={GM_RESPONSIVE_TABLE_BODY_CLASS}>
               {dialogues.length === 0 ? (
-                <TableRow className="border-b-0 hover:bg-transparent">
-                  <TableCell colSpan={5} className={t.emptyCellClass}>
+                <TableRow className="block border-b-0 hover:bg-transparent md:table-row">
+                  <TableCell
+                    colSpan={5}
+                    className={cn("block w-full md:table-cell", t.emptyCellClass)}
+                  >
                     No dialogue lines match the current filter.
                   </TableCell>
                 </TableRow>
               ) : (
                 dialogues.map((row) => (
-                  <TableRow key={row.id} className={t.tableRowClass}>
-                    <TableCell>
+                  <TableRow
+                    key={row.id}
+                    className={cn(t.tableRowClass, GM_RESPONSIVE_TABLE_ROW_CLASS)}
+                  >
+                    <TableCell
+                      className={cn(
+                        GM_RESPONSIVE_TABLE_HEADER_CELL_CLASS,
+                        t.dividerClass,
+                      )}
+                    >
                       <div className="space-y-0.5">
                         <p
                           className={cn(
@@ -584,26 +603,43 @@ export function GmDialoguesManager({
                       </div>
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell
+                      data-label="Context"
+                      className={GM_RESPONSIVE_TABLE_CELL_CLASS}
+                    >
                       <GmTag tone="gold" className="font-mono">
                         {row.contextKey}
                       </GmTag>
                     </TableCell>
 
-                    <TableCell className={cn("font-mono", t.accentTextClass)}>
+                    <TableCell
+                      data-label="Step"
+                      className={cn(
+                        GM_RESPONSIVE_TABLE_CELL_CLASS,
+                        "font-mono",
+                        t.accentTextClass,
+                      )}
+                    >
                       #{row.stepOrder}
                     </TableCell>
 
                     <TableCell
+                      data-label="Dialogue"
                       className={cn(
-                        "max-w-md whitespace-normal text-sm leading-relaxed",
+                        GM_RESPONSIVE_TABLE_STACK_CELL_CLASS,
+                        "text-sm leading-relaxed md:max-w-md md:whitespace-normal",
                         t.bodyTextClass,
                       )}
                     >
                       {row.text}
                     </TableCell>
 
-                    <TableCell className="text-right">
+                    <TableCell
+                      className={cn(
+                        GM_RESPONSIVE_TABLE_ACTIONS_CELL_CLASS,
+                        t.dividerClass,
+                      )}
+                    >
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <GmActionButton
                           type="button"

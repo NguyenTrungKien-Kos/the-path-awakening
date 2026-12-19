@@ -390,4 +390,70 @@ describe("GM Toolbar alignment and action button rows", () => {
       "/gm/dialogues?npc=orin&q=forge",
     );
   });
+
+  it("transforms Items and Dialogues tables into single-DOM responsive cards on < md via pure CSS", () => {
+    const { unmount } = render(
+      <GmItemsManager
+        items={SAMPLE_ITEMS}
+        q=""
+        type="ALL"
+        shop="ALL"
+        page={1}
+        totalPages={1}
+        totalCount={1}
+      />,
+    );
+
+    expect(screen.getAllByText("Iron Longsword")).toHaveLength(1);
+    const itemsTable = document.querySelector("table");
+    expect(itemsTable?.className).toContain("block");
+    expect(itemsTable?.className).toContain("md:table");
+    expect(itemsTable?.querySelector("thead")?.className).toContain(
+      "hidden md:table-header-group",
+    );
+    expect(itemsTable?.querySelector("tbody")?.className).toContain(
+      "md:table-row-group",
+    );
+    const itemLabels = Array.from(
+      itemsTable?.querySelectorAll("tbody td[data-label]") ?? [],
+    ).map((cell) => cell.getAttribute("data-label"));
+    expect(itemLabels).toEqual(["Type", "Price", "Stats", "Shop NPC"]);
+    for (const cell of itemsTable?.querySelectorAll("tbody td[data-label]") ??
+      []) {
+      expect(cell.className).toContain("before:content-[attr(data-label)]");
+      expect(cell.className).toContain("md:before:content-none");
+    }
+
+    unmount();
+
+    render(
+      <GmDialoguesManager
+        dialogues={[
+          {
+            id: "dlg-1",
+            npcCode: "orin",
+            npcName: "Blacksmith Orin",
+            contextKey: "intro_greeting",
+            stepOrder: 1,
+            speaker: "Orin",
+            portraitKey: "npc-orin",
+            text: "The forge burns bright today.",
+          },
+        ]}
+        npc="ALL"
+        q=""
+      />,
+    );
+
+    expect(screen.getAllByText("The forge burns bright today.")).toHaveLength(
+      1,
+    );
+    const dialoguesTable = document.querySelector("table");
+    expect(dialoguesTable?.className).toContain("block");
+    expect(dialoguesTable?.className).toContain("md:table");
+    const dialogueLabels = Array.from(
+      dialoguesTable?.querySelectorAll("tbody td[data-label]") ?? [],
+    ).map((cell) => cell.getAttribute("data-label"));
+    expect(dialogueLabels).toEqual(["Context", "Step", "Dialogue"]);
+  });
 });
