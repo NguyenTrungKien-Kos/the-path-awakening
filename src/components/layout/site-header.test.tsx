@@ -30,7 +30,7 @@ describe("SiteHeader", () => {
     mockGetSession.mockReturnValue(new Promise(() => {}));
   });
 
-  it("renders brand link and wood-board Codex navigation without redundant Home link", () => {
+  it("renders brand link without Codex or Home navigation links", () => {
     render(<SiteHeader />);
 
     const brandLink = screen.getByRole("link", {
@@ -38,17 +38,16 @@ describe("SiteHeader", () => {
     });
     expect(brandLink).toHaveAttribute("href", "/");
 
-    const codexLink = screen.getByRole("link", { name: /^Codex$/i });
-    expect(codexLink).toHaveAttribute("href", "/codex");
-    expect(codexLink.className).toContain("text-[#fff8ea]");
-    expect(codexLink.className).toContain("border-[#b5874c]");
+    expect(
+      screen.queryByRole("link", { name: /^Codex$/i }),
+    ).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole("link", { name: /^Home$/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("hides Codex navigation link when exitMode is codex-exit", () => {
+  it("also keeps Codex navigation out of SiteHeader when exitMode is codex-exit", () => {
     render(<SiteHeader exitMode="codex-exit" />);
 
     expect(

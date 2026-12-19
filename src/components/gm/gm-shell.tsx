@@ -53,7 +53,7 @@ export function GmConsoleBanner() {
           >
             <Link href="/saves">
               <SwordsIcon aria-hidden="true" className="size-3.5" />
-              <span>Open Save Slots to Test Game</span>
+              <span>Open Save Slots</span>
             </Link>
           </GmActionButton>
         </div>

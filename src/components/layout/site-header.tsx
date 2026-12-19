@@ -1,10 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenIcon } from "lucide-react";
 import { GmThemeToggle } from "@/components/gm/gm-theme";
 import {
   GM_HEADER_LINK_CLASS,
-  GM_WOOD_BOARD_LINK_CLASS,
   GmActionButton,
 } from "@/components/gm/gm-ui";
 import { SignOutButton } from "@/components/layout/sign-out-button";
@@ -111,21 +109,6 @@ export function SiteHeader({
             </span>
             <span className="text-sm sm:text-base">The Path Awakening</span>
           </Link>
-
-          {exitMode !== "codex-exit" && (
-            <nav
-              aria-label="Main navigation"
-              className="hidden items-center gap-2 sm:flex"
-            >
-              <Link href="/codex" className={GM_WOOD_BOARD_LINK_CLASS}>
-                <BookOpenIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-[#f6d88b]"
-                />
-                <span>Codex</span>
-              </Link>
-            </nav>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

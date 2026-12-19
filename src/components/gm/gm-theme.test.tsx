@@ -111,7 +111,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     );
   });
 
-  it("removes Game Master Console ribbon and Managing as label, and renders wood-board GmNav tabs with Save Slots link", () => {
+  it("removes Game Master Console ribbon and Managing as label, and renders wood-board GmNav tabs with Codex and Open Save Slots links", () => {
     render(
       <GmThemeProvider>
         <GmConsoleBanner />
@@ -125,7 +125,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
       name: "Game Master navigation",
     });
     const navLinks = nav.querySelectorAll("a");
-    expect(navLinks).toHaveLength(7);
+    expect(navLinks).toHaveLength(8);
     for (const link of navLinks) {
       if (link.getAttribute("aria-current") === "page") {
         expect(link.className).toContain("text-[#fffdf7]");
@@ -138,12 +138,18 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(
       screen.getByRole("link", { name: "Overview" }),
     ).toHaveAttribute("aria-current", "page");
+    expect(navLinks[6]).toHaveTextContent("Players & Logs");
+    expect(navLinks[7]).toHaveTextContent("Codex");
+    expect(navLinks[7]).toHaveAttribute("href", "/codex");
 
     const saveSlotsLink = screen.getByRole("link", {
-      name: /Open Save Slots to Test Game/i,
+      name: /^Open Save Slots$/i,
     });
 
     expect(saveSlotsLink).toHaveAttribute("href", "/saves");
+    expect(
+      screen.queryByRole("link", { name: /Open Save Slots to Test Game/i }),
+    ).not.toBeInTheDocument();
     expect(nav.parentElement).toContainElement(saveSlotsLink);
   });
 
