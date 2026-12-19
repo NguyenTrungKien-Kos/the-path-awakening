@@ -39,8 +39,8 @@ describe("RootLayout viewport & global scroll configuration", () => {
     const htmlClasses = htmlElement.props.className.split(/\s+/);
     expect(htmlClasses).toContain("min-h-dvh");
     expect(htmlClasses).toContain("w-full");
-    expect(htmlClasses).toContain("overflow-x-hidden");
-    expect(htmlClasses).toContain("overflow-y-auto");
+    expect(htmlClasses).toContain("overflow-x-clip");
+    expect(htmlClasses).not.toContain("overflow-y-auto");
     expect(htmlClasses).not.toContain("overflow-hidden");
     expect(htmlClasses).not.toContain("h-dvh");
     expect(htmlClasses).not.toContain("w-screen");
@@ -50,8 +50,8 @@ describe("RootLayout viewport & global scroll configuration", () => {
     const bodyClasses = bodyElement.props.className.split(/\s+/);
     expect(bodyClasses).toContain("min-h-dvh");
     expect(bodyClasses).toContain("w-full");
-    expect(bodyClasses).toContain("overflow-x-hidden");
-    expect(bodyClasses).toContain("overflow-y-auto");
+    expect(bodyClasses).toContain("overflow-x-clip");
+    expect(bodyClasses).not.toContain("overflow-y-auto");
     expect(bodyClasses).not.toContain("overflow-hidden");
     expect(bodyClasses).not.toContain("h-dvh");
     expect(bodyClasses).not.toContain("w-screen");
@@ -64,8 +64,8 @@ describe("RootLayout viewport & global scroll configuration", () => {
     );
 
     expect(css).toContain("min-height: 100dvh;");
-    expect(css).toContain("overflow-x: hidden;");
-    expect(css).toContain("overflow-y: auto;");
+    expect(css).toContain("overflow-x: clip;");
+    expect(css).not.toContain("overflow-y: auto;");
     expect(css).toContain(".no-scrollbar");
     expect(css).toContain(".ts-mobile-frame");
     expect(css).toContain(".touch-game-control");

@@ -146,15 +146,16 @@
   * {
     @apply border-border outline-ring/50;
   }
-  html,
-  body {
+  html {
     min-height: 100dvh;
     width: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow-x: clip;
     overscroll-behavior: none;
   }
   body {
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: clip;
     @apply bg-background text-foreground;
   }
   html {
