@@ -142,7 +142,7 @@ export function GameHud({
       aria-label="Character status and HUD controls"
       className={cn(
         overlay
-          ? "pointer-events-none flex items-start justify-between gap-2"
+          ? "pointer-events-none relative flex items-start justify-between gap-2"
           : "flex flex-col justify-between gap-3 lg:flex-row lg:items-start",
       )}
     >
@@ -151,24 +151,25 @@ export function GameHud({
         variant="special-paper"
         scale="sm"
         className={cn(
-          "ts-hud-compact w-72 shrink-0 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)] sm:w-84 [@media(max-height:500px)]:w-52",
-          overlay && "pointer-events-auto",
+          "ts-hud-status-scale w-72 shrink-0 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)] sm:w-84 [@media(max-height:500px)]:w-84",
+          overlay &&
+            "pointer-events-auto [@media(max-height:500px)]:absolute [@media(max-height:500px)]:top-0 [@media(max-height:500px)]:left-0",
         )}
       >
-        <div className="flex min-w-0 flex-col gap-2 [@media(max-height:500px)]:gap-1">
-          <div className="flex flex-wrap items-center justify-between gap-1.5 [@media(max-height:500px)]:gap-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 [@media(max-height:500px)]:gap-1">
-              <span className="max-w-24 truncate font-semibold tracking-wide text-[#fff8ea] [@media(max-height:500px)]:max-w-16 [@media(max-height:500px)]:text-xs">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 [@media(max-height:500px)]:flex-nowrap">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 [@media(max-height:500px)]:flex-nowrap">
+              <span className="max-w-24 min-w-0 truncate font-semibold tracking-wide text-[#fff8ea]">
                 {characterName}
               </span>
-              <span className="rounded border border-amber-300/35 bg-black/45 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-100 [@media(max-height:500px)]:px-1 [@media(max-height:500px)]:py-0 [@media(max-height:500px)]:text-[10px]">
+              <span className="shrink-0 rounded border border-amber-300/35 bg-black/45 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-100">
                 Lv.{level}
               </span>
               <GameRibbonTitle
                 color={pathwayConfig.ribbonColor}
                 size="tag"
                 as="span"
-                className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                className="min-h-6 shrink-0 whitespace-nowrap text-[11px]"
               >
                 {pathwayConfig.label}
               </GameRibbonTitle>
@@ -176,18 +177,15 @@ export function GameHud({
 
             <span
               aria-label={`Coin balance: ${coin}`}
-              className="inline-flex shrink-0 items-center gap-1 rounded border border-amber-400/45 bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-amber-300 [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0 [@media(max-height:500px)]:text-[11px]"
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-amber-400/45 bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-amber-300"
             >
-              <SpriteIcon
-                src={TINY_SWORDS_ICONS.coin}
-                className="size-4 [@media(max-height:500px)]:size-3.5"
-              />
+              <SpriteIcon src={TINY_SWORDS_ICONS.coin} className="size-4" />
               <span>{coin}</span>
             </span>
           </div>
 
           <div
-            className="flex flex-col gap-1.5 [@media(max-height:500px)]:gap-1"
+            className="flex flex-col gap-1.5"
             data-testid="hud-stat-bars"
           >
             <GameStatBar
@@ -212,28 +210,32 @@ export function GameHud({
         </div>
       </GamePanel>
 
-      {/* Top-Right: Tiny Swords action buttons (Quest, Inventory, Map, Codex, Audio, Exit) */}
+      {/* Top-Right: Map ribbon + Tiny Swords action buttons on one horizontal row */}
       <div
         data-testid="hud-top-right-controls"
         className={cn(
-          "flex flex-col items-end gap-1.5 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]",
-          overlay && "pointer-events-auto",
+          "ts-hud-actions-scale flex flex-col items-end gap-1.5 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]",
+          overlay &&
+            "pointer-events-auto [@media(max-height:500px)]:absolute [@media(max-height:500px)]:top-0 [@media(max-height:500px)]:right-0",
         )}
       >
-        <div className="flex flex-wrap items-center justify-end gap-1.5 [@media(max-height:500px)]:gap-1">
+        <div
+          data-testid="hud-top-right-row"
+          className="flex flex-wrap items-center justify-end gap-1.5 [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1"
+        >
             <GameRibbonTitle
               color="black"
               size="tag"
               as="span"
-              className="mr-0.5 [@media(max-height:500px)]:text-[11px]"
+              className="mr-0.5 shrink-0 whitespace-nowrap"
             >
               <MapPinIcon aria-hidden="true" className="mr-1 size-3 shrink-0 text-amber-300" />
-              <span className="[@media(max-height:500px)]:max-w-28 [@media(max-height:500px)]:truncate">
+              <span className="[@media(max-height:500px)]:max-w-36 [@media(max-height:500px)]:truncate">
                 {formatMapDisplayName(currentMapId)}
               </span>
             </GameRibbonTitle>
 
-            <div className="relative inline-flex">
+            <div className="relative inline-flex shrink-0">
               <GameButton
                 type="button"
                 variant="blue"
@@ -242,7 +244,6 @@ export function GameHud({
                 onClick={onOpenQuest}
                 aria-label="Open Quest Log"
                 title="Quest Log"
-                className="[@media(max-height:500px)]:size-9"
                 icon={<ScrollTextIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
               />
               {hasQuestNotification ? (
@@ -250,7 +251,7 @@ export function GameHud({
               ) : null}
             </div>
 
-            <div className="relative inline-flex">
+            <div className="relative inline-flex shrink-0">
               <GameButton
                 type="button"
                 variant="blue"
@@ -259,7 +260,6 @@ export function GameHud({
                 onClick={onOpenInventory}
                 aria-label="Open Equipment and Inventory"
                 title="Equipment & Inventory"
-                className="[@media(max-height:500px)]:size-9"
                 icon={<BackpackIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
               />
               {hasInventoryNotification ? (
@@ -267,7 +267,7 @@ export function GameHud({
               ) : null}
             </div>
 
-            <div className="relative inline-flex">
+            <div className="relative inline-flex shrink-0">
               <GameButton
                 type="button"
                 variant="blue"
@@ -276,7 +276,6 @@ export function GameHud({
                 onClick={onOpenMap}
                 aria-label="Open World Map"
                 title="World Map"
-                className="[@media(max-height:500px)]:size-9"
                 icon={<MapIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
               />
               {hasMapNotification ? (
@@ -292,9 +291,58 @@ export function GameHud({
               onClick={onOpenCodex}
               aria-label="Open World Codex"
               title="World Codex"
-              className="[@media(max-height:500px)]:size-9"
               icon={<BookOpenIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
             />
+
+            {showTouchControlsToggle && onToggleTouchControls ? (
+              <GameButton
+                type="button"
+                variant={touchControlsEnabled ? "blue" : "red"}
+                size="small"
+                shape="square"
+                onClick={onToggleTouchControls}
+                aria-label={
+                  touchControlsEnabled
+                    ? "Hide touch controls"
+                    : "Show touch controls"
+                }
+                aria-pressed={touchControlsEnabled}
+                title={
+                  touchControlsEnabled
+                    ? "Hide Touch Controls"
+                    : "Show Touch Controls"
+                }
+                icon={
+                  <Gamepad2Icon
+                    aria-hidden="true"
+                    className="size-4 text-[#fff8ea]"
+                  />
+                }
+              />
+            ) : null}
+
+            {isShortLandscape ? (
+              <GameButton
+                type="button"
+                variant="blue"
+                size="small"
+                shape="square"
+                pressed={volumePopoverOpen}
+                onClick={() => setVolumePopoverOpen((prev) => !prev)}
+                aria-label="Toggle music volume controls"
+                aria-expanded={volumePopoverOpen}
+                title="Music Volume"
+                className={cn(
+                  volumePopoverOpen && "ring-1 ring-amber-300/80",
+                )}
+                icon={
+                  <SlidersHorizontalIcon
+                    aria-hidden="true"
+                    className="size-4 text-[#fff8ea]"
+                  />
+                }
+              />
+            ) : null}
 
             <GameButton
               type="button"
@@ -304,7 +352,6 @@ export function GameHud({
               onClick={onToggleMute}
               aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
               title={isMuted ? "Unmute Audio" : "Mute Audio"}
-              className="[@media(max-height:500px)]:size-9"
               icon={
                 <span className="relative inline-flex items-center justify-center">
                   <SpriteIcon src={TINY_SWORDS_ICONS.audio} />
@@ -324,7 +371,6 @@ export function GameHud({
               size="small"
               shape="square"
               disabled={isExiting}
-              className="[@media(max-height:500px)]:size-9"
             >
               <Link
                 href={exitHref}
@@ -369,60 +415,6 @@ export function GameHud({
             </GameButton>
           </div>
 
-          {(isShortLandscape || (showTouchControlsToggle && onToggleTouchControls)) && (
-            <div className="flex items-center justify-end gap-1.5">
-              {showTouchControlsToggle && onToggleTouchControls ? (
-                <GameButton
-                  type="button"
-                  variant={touchControlsEnabled ? "blue" : "red"}
-                  size="tiny"
-                  shape="square"
-                  onClick={onToggleTouchControls}
-                  aria-label={
-                    touchControlsEnabled
-                      ? "Hide touch controls"
-                      : "Show touch controls"
-                  }
-                  aria-pressed={touchControlsEnabled}
-                  title={
-                    touchControlsEnabled
-                      ? "Hide Touch Controls"
-                      : "Show Touch Controls"
-                  }
-                  icon={
-                    <Gamepad2Icon
-                      aria-hidden="true"
-                      className="size-3.5 text-[#fff8ea]"
-                    />
-                  }
-                />
-              ) : null}
-
-              {isShortLandscape ? (
-                <GameButton
-                  type="button"
-                  variant="blue"
-                  size="tiny"
-                  shape="square"
-                  pressed={volumePopoverOpen}
-                  onClick={() => setVolumePopoverOpen((prev) => !prev)}
-                  aria-label="Toggle music volume controls"
-                  aria-expanded={volumePopoverOpen}
-                  title="Music Volume"
-                  className={cn(
-                    volumePopoverOpen && "ring-1 ring-amber-300/80",
-                  )}
-                  icon={
-                    <SlidersHorizontalIcon
-                      aria-hidden="true"
-                      className="size-3.5 text-[#fff8ea]"
-                    />
-                  }
-                />
-              ) : null}
-            </div>
-          )}
-
           {showVolumeControls ? (
             <div
               role="group"
@@ -430,7 +422,7 @@ export function GameHud({
               className={cn(
                 "flex items-center gap-1.5 rounded border border-[#5a3b22] bg-black/45 px-2 py-0.5",
                 isShortLandscape &&
-                  "border-amber-300/45 bg-[#120e0a]/95 px-2.5 py-1 shadow-2xl",
+                  "border-amber-300/45 bg-[#120e0a]/95 px-2.5 py-1.5 shadow-2xl",
               )}
             >
               <Volume2Icon aria-hidden="true" className="size-3.5 shrink-0 text-amber-200" />

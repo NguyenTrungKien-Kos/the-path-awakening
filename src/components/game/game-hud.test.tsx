@@ -48,10 +48,14 @@ describe("GameHud", () => {
     expect(statusPanel).toHaveClass(
       "w-72",
       "sm:w-84",
-      "ts-hud-compact",
-      "[@media(max-height:500px)]:w-52",
+      "ts-hud-status-scale",
+      "[@media(max-height:500px)]:w-84",
     );
     expect(statusPanel).not.toHaveClass("sm:min-w-88");
+    expect(statusPanel).not.toHaveClass("[@media(max-height:500px)]:w-52");
+
+    const nameRow = screen.getByText("Kael").parentElement?.parentElement;
+    expect(nameRow).toHaveClass("[@media(max-height:500px)]:flex-nowrap");
 
     const hpBar = screen.getByRole("progressbar", { name: "HP Bar" });
     expect(hpBar).toHaveAttribute("aria-valuenow", "75");
@@ -75,7 +79,7 @@ describe("GameHud", () => {
     expect(questBtn).toHaveAttribute("data-slot", "game-button");
     expect(questBtn).toHaveAttribute("data-size", "small");
     expect(questBtn).toHaveAttribute("data-variant", "blue");
-    expect(questBtn).toHaveClass("[@media(max-height:500px)]:size-9");
+    expect(questBtn).not.toHaveClass("[@media(max-height:500px)]:size-9");
 
     const muteBtn = screen.getByRole("button", { name: "Mute game audio" });
     expect(muteBtn).toHaveAttribute("data-variant", "blue");
@@ -91,9 +95,11 @@ describe("GameHud", () => {
 
     const mapNameSpan = screen.getByText("Shivering Candle");
     expect(mapNameSpan).toHaveClass(
-      "[@media(max-height:500px)]:max-w-28",
+      "[@media(max-height:500px)]:max-w-36",
       "[@media(max-height:500px)]:truncate",
     );
+    const topRightRow = screen.getByTestId("hud-top-right-row");
+    expect(topRightRow).toHaveClass("[@media(max-height:500px)]:flex-nowrap");
     const mapRibbon = mapNameSpan.closest("[data-slot='game-ribbon-title']");
     expect(mapRibbon).not.toBeNull();
     expect(
@@ -175,14 +181,26 @@ describe("GameHud", () => {
       name: "Character status and HUD controls",
     });
     expect(header.className).toContain("pointer-events-none");
+    expect(header.className).toContain("relative");
     expect(screen.getByText("Aquamus")).toBeInTheDocument();
 
     const panels = header.querySelectorAll(":scope > [data-slot='game-panel']");
     expect(panels).toHaveLength(1);
     expect(panels[0]).toHaveAttribute("data-variant", "special-paper");
+    expect(panels[0]).toHaveClass(
+      "[@media(max-height:500px)]:absolute",
+      "[@media(max-height:500px)]:top-0",
+      "[@media(max-height:500px)]:left-0",
+    );
 
     const topRightControls = screen.getByTestId("hud-top-right-controls");
     expect(topRightControls.className).toContain("pointer-events-auto");
+    expect(topRightControls).toHaveClass(
+      "ts-hud-actions-scale",
+      "[@media(max-height:500px)]:absolute",
+      "[@media(max-height:500px)]:top-0",
+      "[@media(max-height:500px)]:right-0",
+    );
     expect(topRightControls).not.toHaveAttribute("data-slot", "game-panel");
   });
 
@@ -380,10 +398,14 @@ describe("GameHud", () => {
         screen.queryByRole("group", { name: "Music volume controls" }),
       ).not.toBeInTheDocument();
 
+      // Touch controls & volume toggles live in the same horizontal row before Exit
+      const topRightRow = screen.getByTestId("hud-top-right-row");
       const volumeToggleBtn = screen.getByRole("button", {
         name: "Toggle music volume controls",
       });
       expect(volumeToggleBtn).toHaveAttribute("aria-expanded", "false");
+      expect(volumeToggleBtn).toHaveAttribute("data-size", "small");
+      expect(topRightRow).toContainElement(volumeToggleBtn);
 
       fireEvent.click(volumeToggleBtn);
       expect(volumeToggleBtn).toHaveAttribute("aria-expanded", "true");
@@ -401,6 +423,21 @@ describe("GameHud", () => {
         name: "Hide touch controls",
       });
       expect(hideTouchBtn).toHaveAttribute("aria-pressed", "true");
+      expect(hideTouchBtn).toHaveAttribute("data-size", "small");
+      expect(topRightRow).toContainElement(hideTouchBtn);
+      const exitLink = screen.getByRole("link", { name: "Exit to Save Slots" });
+      expect(
+        Boolean(
+          hideTouchBtn.compareDocumentPosition(exitLink) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(true);
+      expect(
+        Boolean(
+          volumeToggleBtn.compareDocumentPosition(exitLink) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(true);
       fireEvent.click(hideTouchBtn);
       expect(onToggleTouchControls).toHaveBeenCalledTimes(1);
 
