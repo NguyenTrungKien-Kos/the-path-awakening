@@ -1,5 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GmNav } from "@/components/gm/gm-nav";
 import { GmConsoleBanner } from "@/components/gm/gm-shell";
@@ -35,6 +37,7 @@ function ThemeProbe() {
 describe("GmThemeProvider & GmThemeToggle", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.cookie = `${GM_THEME_STORAGE_KEY}=; Path=/; Max-Age=0`;
   });
 
   it("does not render GmThemeToggle outside GmThemeProvider (e.g. on /codex)", () => {
@@ -86,6 +89,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
       "dark",
     );
     expect(window.localStorage.getItem(GM_THEME_STORAGE_KEY)).toBe("dark");
+    expect(document.cookie).toContain(`${GM_THEME_STORAGE_KEY}=dark`);
 
     // Simulate navigating to another /gm subpage (remounting provider)
     unmount();
@@ -221,5 +225,88 @@ describe("GmThemeProvider & GmThemeToggle", () => {
 
     const pageTwoLink = screen.getByRole("link", { name: "2" });
     expect(pageTwoLink.className).toContain("text-[#f5e7ca]");
+  });
+
+  it("hydrates Dark mode from serverTheme without React hydration mismatch", async () => {
+    window.localStorage.setItem(GM_THEME_STORAGE_KEY, "dark");
+    document.cookie = `${GM_THEME_STORAGE_KEY}=dark; Path=/`;
+
+    const tree = (
+      <GmThemeProvider serverTheme="dark">
+        <SiteHeaderShell>
+          <GmThemeToggle />
+        </SiteHeaderShell>
+        <ThemeProbe />
+      </GmThemeProvider>
+    );
+
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.appendChild(container);
+
+    const recoverableErrors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+
+    await act(async () => {
+      root = hydrateRoot(container, tree, {
+        onRecoverableError: (error) => {
+          recoverableErrors.push(error);
+        },
+      });
+    });
+
+    expect(recoverableErrors).toHaveLength(0);
+    expect(container.querySelector("header")).toHaveAttribute(
+      "data-gm-theme",
+      "dark",
+    );
+    expect(
+      container.querySelector("[data-testid='gm-theme-value']"),
+    ).toHaveTextContent("dark");
+
+    await act(async () => {
+      root?.unmount();
+    });
+    container.remove();
+  });
+
+  it("hydrates safely when legacy localStorage has dark before cookie exists, then migrates cookie", async () => {
+    window.localStorage.setItem(GM_THEME_STORAGE_KEY, "dark");
+
+    const tree = (
+      <GmThemeProvider serverTheme="light">
+        <SiteHeaderShell>
+          <GmThemeToggle />
+        </SiteHeaderShell>
+        <ThemeProbe />
+      </GmThemeProvider>
+    );
+
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.appendChild(container);
+
+    const recoverableErrors: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+
+    await act(async () => {
+      root = hydrateRoot(container, tree, {
+        onRecoverableError: (error) => {
+          recoverableErrors.push(error);
+        },
+      });
+    });
+
+    expect(recoverableErrors).toHaveLength(0);
+    expect(document.cookie).toContain(`${GM_THEME_STORAGE_KEY}=dark`);
+    expect(container.querySelector("header")).toHaveAttribute(
+      "data-gm-theme",
+      "dark",
+    );
+
+    await act(async () => {
+      root?.unmount();
+    });
+    container.remove();
   });
 });

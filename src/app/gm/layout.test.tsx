@@ -1,11 +1,22 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useGmTheme } from "@/components/gm/gm-theme";
+import { GM_THEME_STORAGE_KEY } from "@/components/gm/gm-theme-shared";
 
-const { mockRequireGameMaster, mockRedirect } = vi.hoisted(() => ({
-  mockRequireGameMaster: vi.fn(),
-  mockRedirect: vi.fn((target: string) => {
-    throw new Error(`NEXT_REDIRECT:${target}`);
+const { mockRequireGameMaster, mockRedirect, mockCookiesGet } = vi.hoisted(
+  () => ({
+    mockRequireGameMaster: vi.fn(),
+    mockRedirect: vi.fn((target: string) => {
+      throw new Error(`NEXT_REDIRECT:${target}`);
+    }),
+    mockCookiesGet: vi.fn(),
   }),
+);
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: mockCookiesGet,
+  })),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -35,9 +46,15 @@ vi.mock("@/components/gm/gm-shell", () => ({
 
 import GmLayout, { GmShellGuard } from "@/app/gm/layout";
 
+function ThemeReadout() {
+  const { theme } = useGmTheme();
+  return <span data-testid="server-resolved-theme">{theme}</span>;
+}
+
 describe("GmLayout & GmShellGuard authorization", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCookiesGet.mockReturnValue(undefined);
   });
 
   it("blocks unauthenticated users before rendering SiteHeader, banner, or children", async () => {
@@ -103,5 +120,27 @@ describe("GmLayout & GmShellGuard authorization", () => {
     expect(screen.queryByTestId("gm-site-header")).not.toBeInTheDocument();
     expect(screen.queryByTestId("gm-banner")).not.toBeInTheDocument();
     expect(screen.queryByText("Protected Page")).not.toBeInTheDocument();
+  });
+
+  it("reads the GM theme cookie on the server and passes it to GmThemeProvider", async () => {
+    mockRequireGameMaster.mockResolvedValue({
+      id: "gm-1",
+      name: "Game Master",
+      email: "gm@pathawakening.demo",
+      role: "GAME_MASTER",
+    });
+    mockCookiesGet.mockImplementation((name: string) =>
+      name === GM_THEME_STORAGE_KEY ? { value: "dark" } : undefined,
+    );
+
+    const element = await GmShellGuard({
+      children: <ThemeReadout />,
+    });
+    render(element);
+
+    expect(mockCookiesGet).toHaveBeenCalledWith(GM_THEME_STORAGE_KEY);
+    expect(screen.getByTestId("server-resolved-theme")).toHaveTextContent(
+      "dark",
+    );
   });
 });
