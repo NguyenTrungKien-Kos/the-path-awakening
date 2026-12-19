@@ -78,8 +78,15 @@ describe("GmLayout & GmShellGuard authorization", () => {
     render(element);
 
     expect(screen.getByTestId("gm-site-header")).toBeInTheDocument();
-    expect(screen.getByTestId("gm-banner")).toBeInTheDocument();
-    expect(screen.getByTestId("gm-secret")).toHaveTextContent("GM Workspace");
+
+    const main = screen.getByRole("main");
+    const banner = screen.getByTestId("gm-banner");
+    const secret = screen.getByTestId("gm-secret");
+
+    expect(main).toContainElement(banner);
+    expect(main).toContainElement(secret);
+    expect(main.className).toContain("overflow-y-auto");
+    expect(secret).toHaveTextContent("GM Workspace");
   });
 
   it("does not expose SiteHeader or GM text in GmLayout fallback before auth resolves", () => {
