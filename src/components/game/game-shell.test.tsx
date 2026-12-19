@@ -974,17 +974,26 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       ).toBeInTheDocument();
 
       // Toggling Touch Controls off hides MobileTouchControls and updates GameCanvas isTouchMode
+      const gmBarWrapper = screen.getByTestId("gm-ingame-bar-wrapper");
+      expect(gmBarWrapper).toHaveClass("left-1/2", "-translate-x-1/2", "items-center");
+      expect(gmBarWrapper).not.toHaveClass("right-3");
+      expect(
+        screen.getByRole("button", { name: "Expand GM Test toolbar" }),
+      ).toBeInTheDocument();
+
       fireEvent.click(screen.getByRole("button", { name: "Hide touch controls" }));
       expect(
         screen.queryByRole("group", { name: "Mobile touch controls" }),
       ).toBeNull();
       expect(latestCanvasProps?.isTouchMode).toBe(false);
+      expect(gmBarWrapper).toHaveClass("right-3", "bottom-2.5", "items-end");
 
       fireEvent.click(screen.getByRole("button", { name: "Show touch controls" }));
       expect(
         screen.getByRole("group", { name: "Mobile touch controls" }),
       ).toBeInTheDocument();
       expect(latestCanvasProps?.isTouchMode).toBe(true);
+      expect(gmBarWrapper).toHaveClass("left-1/2", "-translate-x-1/2", "items-center");
     } finally {
       Object.defineProperty(window, "matchMedia", {
         configurable: true,
