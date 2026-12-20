@@ -135,6 +135,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "south_late_night",
         posX: 160,
         posY: 160,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: {
           slug: "the-big-wrecker",
           name: "The Big Wrecker",
@@ -197,6 +206,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "warlordz_sanctum",
         posX: 160,
         posY: 160,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: {
           slug: "warlordz",
           name: "Warlordz",
@@ -260,6 +278,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "south_late_night",
         posX: 215,
         posY: 185,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: null,
       });
     });
@@ -338,6 +365,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "south_late_night",
         posX: 200,
         posY: 170,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: null,
       });
       vi.advanceTimersByTime(3500);
@@ -362,6 +398,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "south_late_night",
         posX: 280,
         posY: 220,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: null,
       });
     });
@@ -453,6 +498,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "south_late_night",
         posX: 195,
         posY: 165,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: null,
       });
     });
@@ -501,6 +555,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "south_late_night",
         posX: 195,
         posY: 165,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: null,
       });
     });
@@ -603,6 +666,15 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         currentMapId: "east_late_night",
         posX: 160,
         posY: 160,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [1, 2.6, 11],
+        activeBuffs: {
+          whirlpool: 0,
+          regen: 0,
+          flameCloak: 0,
+          waterGlide: 0,
+          thornBarrage: 0,
+        },
         activeBoss: null,
       });
     });

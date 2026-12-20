@@ -1,4 +1,25 @@
 import type { MonsterCategory, PathwayType } from "@/generated/prisma/enums";
+import {
+  type ActivePathway,
+  DEFAULT_PATHWAY_CATALOG,
+  isActivePathway,
+  type PathwayCatalogMap,
+  type PathwayProfileSpec,
+  type PathwaySkillEffect,
+  type PathwaySkillSlot,
+  type PathwaySkillSpec,
+} from "@/lib/game/pathway-catalog";
+
+export {
+  type ActivePathway,
+  DEFAULT_PATHWAY_CATALOG,
+  isActivePathway,
+  type PathwayCatalogMap,
+  type PathwayProfileSpec,
+  type PathwaySkillEffect,
+  type PathwaySkillSlot,
+  type PathwaySkillSpec,
+};
 
 export const BASIC_ATTACK_MANA_COST = 0;
 export const BASIC_ATTACK_COOLDOWN_SECONDS = 0.28;
@@ -16,90 +37,43 @@ export const LEVEL_STAT_GROWTH = {
   baseDefPerLevel: 2,
 } as const;
 
-export type ActivePathway = Exclude<PathwayType, "NONE">;
-export type PathwaySkillEffect = "EXPLOSION" | "PIERCE_KNOCKBACK" | "ROOT_SLOW";
-
-export interface PathwaySkillSpec {
-  pathway: ActivePathway;
-  name: string;
-  description: string;
-  manaCost: number;
-  damageMultiplier: number;
-  cooldownSeconds: number;
-  effectType: PathwaySkillEffect;
-  projectileSpeed: number;
-  rangePx: number;
-  explosionRadiusPx: number;
-  piercing: boolean;
-  knockbackPx: number;
-  slowFactor: number;
-  slowDurationSeconds: number;
-  spriteKey: "skill-first-flame" | "skill-high-flow" | "skill-seed-grow";
-}
-
+/** Default Slot 1 (`[K]`) skill lookup per awakened Pathway. */
 export const PATHWAY_SKILLS: Readonly<Record<ActivePathway, PathwaySkillSpec>> = {
-  FLAMUS: {
-    pathway: "FLAMUS",
-    name: "First Flame",
-    description: "Launches a fireball that erupts in an area blast on impact.",
-    manaCost: 20,
-    damageMultiplier: 1.85,
-    cooldownSeconds: 1.4,
-    effectType: "EXPLOSION",
-    projectileSpeed: 230,
-    rangePx: 160,
-    explosionRadiusPx: 44,
-    piercing: false,
-    knockbackPx: 18,
-    slowFactor: 1,
-    slowDurationSeconds: 0,
-    spriteKey: "skill-first-flame",
-  },
-  AQUAMUS: {
-    pathway: "AQUAMUS",
-    name: "High Flow",
-    description: "Fires a piercing torrent that strikes multiple foes and knocks them back.",
-    manaCost: 16,
-    damageMultiplier: 1.5,
-    cooldownSeconds: 1.1,
-    effectType: "PIERCE_KNOCKBACK",
-    projectileSpeed: 280,
-    rangePx: 210,
-    explosionRadiusPx: 0,
-    piercing: true,
-    knockbackPx: 42,
-    slowFactor: 1,
-    slowDurationSeconds: 0,
-    spriteKey: "skill-high-flow",
-  },
-  BLOOMUS: {
-    pathway: "BLOOMUS",
-    name: "Seed Grow",
-    description: "Summons thorny roots from below, dealing damage and slowing enemies.",
-    manaCost: 18,
-    damageMultiplier: 1.4,
-    cooldownSeconds: 1.3,
-    effectType: "ROOT_SLOW",
-    projectileSpeed: 190,
-    rangePx: 150,
-    explosionRadiusPx: 28,
-    piercing: false,
-    knockbackPx: 10,
-    slowFactor: 0.45,
-    slowDurationSeconds: 2.8,
-    spriteKey: "skill-seed-grow",
-  },
+  FLAMUS: DEFAULT_PATHWAY_CATALOG.FLAMUS.skills[0],
+  AQUAMUS: DEFAULT_PATHWAY_CATALOG.AQUAMUS.skills[0],
+  BLOOMUS: DEFAULT_PATHWAY_CATALOG.BLOOMUS.skills[0],
 };
 
-export function isActivePathway(pathway: PathwayType): pathway is ActivePathway {
-  return pathway === "FLAMUS" || pathway === "AQUAMUS" || pathway === "BLOOMUS";
+/**
+ * Returns the full profile (overview + 3 skills) for an awakened Pathway, or null if `NONE`.
+ */
+export function getPathwayProfile(
+  pathway: PathwayType,
+  catalog: PathwayCatalogMap = DEFAULT_PATHWAY_CATALOG,
+): PathwayProfileSpec | null {
+  return isActivePathway(pathway) ? catalog[pathway] : null;
 }
 
 /**
- * Returns the skill spec for an awakened Pathway, or null if `NONE`.
+ * Returns all 3 skills (`[K]`, `[U]`, `[I]`) for an awakened Pathway, or null if `NONE`.
  */
-export function getPathwaySkill(pathway: PathwayType): PathwaySkillSpec | null {
-  return isActivePathway(pathway) ? PATHWAY_SKILLS[pathway] : null;
+export function getPathwaySkills(
+  pathway: PathwayType,
+  catalog: PathwayCatalogMap = DEFAULT_PATHWAY_CATALOG,
+): [PathwaySkillSpec, PathwaySkillSpec, PathwaySkillSpec] | null {
+  return isActivePathway(pathway) ? catalog[pathway].skills : null;
+}
+
+/**
+ * Returns the skill spec for an awakened Pathway and slot (`1` = K, `2` = U, `3` = I), or null if `NONE`.
+ */
+export function getPathwaySkill(
+  pathway: PathwayType,
+  slotNumber: PathwaySkillSlot = 1,
+  catalog: PathwayCatalogMap = DEFAULT_PATHWAY_CATALOG,
+): PathwaySkillSpec | null {
+  if (!isActivePathway(pathway)) return null;
+  return catalog[pathway].skills[slotNumber - 1] ?? null;
 }
 
 /**
@@ -149,18 +123,20 @@ export function tryDash(currentMana: number): {
 }
 
 /**
- * Pathway skill (K) consumes 16-20 Mana depending on the awakened Pathway.
+ * Pathway skill (`K` = 1, `U` = 2, `I` = 3) consumes Mana according to the configured catalog.
  */
 export function tryCastPathwaySkill(
   pathway: PathwayType,
   currentMana: number,
+  slotNumber: PathwaySkillSlot = 1,
+  catalog: PathwayCatalogMap = DEFAULT_PATHWAY_CATALOG,
 ): {
   ok: boolean;
   nextMana: number;
   skill: PathwaySkillSpec | null;
   reason?: "NO_PATHWAY" | "NOT_ENOUGH_MANA";
 } {
-  const skill = getPathwaySkill(pathway);
+  const skill = getPathwaySkill(pathway, slotNumber, catalog);
   if (!skill) {
     return {
       ok: false,

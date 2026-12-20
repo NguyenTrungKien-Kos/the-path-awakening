@@ -383,11 +383,14 @@ describe("resolveInteractPromptAnchor", () => {
       dashPressed: false,
       attackPressed: true,
       skillPressed: false,
+      skill2Pressed: true,
+      skill3Pressed: false,
     };
     const virtualInput = createEmptyVirtualInput();
     virtualInput.right = true;
     virtualInput.dashPressed = true;
     virtualInput.skillPressed = true;
+    virtualInput.skill3Pressed = true;
 
     const merged = consumeSimulationInput(keysHeld, pendingAction, virtualInput);
     expect(merged).toEqual({
@@ -398,6 +401,8 @@ describe("resolveInteractPromptAnchor", () => {
       dashPressed: true,
       attackPressed: true,
       skillPressed: true,
+      skill2Pressed: true,
+      skill3Pressed: true,
     });
 
     // Edge-triggered *Pressed flags are cleared on both refs, while held directions remain
@@ -405,6 +410,8 @@ describe("resolveInteractPromptAnchor", () => {
       dashPressed: false,
       attackPressed: false,
       skillPressed: false,
+      skill2Pressed: false,
+      skill3Pressed: false,
     });
     expect(virtualInput).toEqual({
       up: false,
@@ -414,6 +421,8 @@ describe("resolveInteractPromptAnchor", () => {
       dashPressed: false,
       attackPressed: false,
       skillPressed: false,
+      skill2Pressed: false,
+      skill3Pressed: false,
     });
 
     clearVirtualInputState(virtualInput);
@@ -635,6 +644,8 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
       dashPressed: false,
       attackPressed: true,
       skillPressed: false,
+      skill2Pressed: false,
+      skill3Pressed: false,
     });
     // One-shot attackPressed cleared after step; held right remains true
     expect(virtualInputRef.current!.attackPressed).toBe(false);

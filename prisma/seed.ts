@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { INTRO_CUTSCENE_SLIDES } from "../src/lib/game/cutscene-slides";
+import { getDefaultPathwayProfilesList } from "../src/lib/game/pathway-catalog";
 import {
   SEED_ITEMS,
   SEED_MONSTERS,
@@ -272,6 +273,66 @@ async function seedCutsceneSlides() {
   });
 }
 
+async function seedPathwayProfiles() {
+  const defaultProfiles = getDefaultPathwayProfilesList();
+  for (const profile of defaultProfiles) {
+    const record = await prisma.pathwayProfile.upsert({
+      where: { pathway: profile.pathway },
+      update: {},
+      create: {
+        pathway: profile.pathway,
+        title: profile.title,
+        subtitle: profile.subtitle,
+        lore: profile.lore,
+      },
+      select: { id: true },
+    });
+
+    for (const skill of profile.skills) {
+      await prisma.pathwaySkill.upsert({
+        where: {
+          pathway_slotNumber: {
+            pathway: skill.pathway,
+            slotNumber: skill.slotNumber,
+          },
+        },
+        update: {},
+        create: {
+          pathwayProfileId: record.id,
+          pathway: skill.pathway,
+          slotNumber: skill.slotNumber,
+          name: skill.name,
+          description: skill.description,
+          effectType: skill.effectType,
+          effectSummary: skill.effectSummary,
+          manaCost: skill.manaCost,
+          damageMultiplier: skill.damageMultiplier,
+          castTimeSeconds: skill.castTimeSeconds,
+          cooldownSeconds: skill.cooldownSeconds,
+          durationSeconds: skill.durationSeconds,
+          tickIntervalSeconds: skill.tickIntervalSeconds,
+          projectileSpeed: skill.projectileSpeed,
+          rangePx: skill.rangePx,
+          radiusPx: skill.radiusPx,
+          knockbackPx: skill.knockbackPx,
+          launchDurationSeconds: skill.launchDurationSeconds,
+          pullStrength: skill.pullStrength,
+          slowFactor: skill.slowFactor,
+          slowDurationSeconds: skill.slowDurationSeconds,
+          hpRestorePerTick: skill.hpRestorePerTick,
+          manaRestorePerTick: skill.manaRestorePerTick,
+          speedMultiplier: skill.speedMultiplier,
+          skillDamageBoostMultiplier: skill.skillDamageBoostMultiplier,
+          burnDamageMultiplier: skill.burnDamageMultiplier,
+          burnDurationSeconds: skill.burnDurationSeconds,
+          projectileCount: skill.projectileCount,
+          spriteKey: skill.spriteKey,
+        },
+      });
+    }
+  }
+}
+
 async function main() {
   await seedDemoUsers();
   await seedItems();
@@ -279,9 +340,10 @@ async function main() {
   await seedQuests();
   await seedDialogues();
   await seedCutsceneSlides();
+  await seedPathwayProfiles();
 
   console.log(
-    `Seeded ${DEMO_ACCOUNTS.length} demo accounts, ${SEED_ITEMS.length} items, ${SEED_MONSTERS.length} monsters, ${SEED_QUESTS.length} quests, ${SEED_DIALOGUES.length} dialogue steps, and ${INTRO_CUTSCENE_SLIDES.length} intro cutscene slides.`,
+    `Seeded ${DEMO_ACCOUNTS.length} demo accounts, ${SEED_ITEMS.length} items, ${SEED_MONSTERS.length} monsters, ${SEED_QUESTS.length} quests, ${SEED_DIALOGUES.length} dialogue steps, ${INTRO_CUTSCENE_SLIDES.length} intro cutscene slides, and 3 pathways (9 skills).`,
   );
 }
 

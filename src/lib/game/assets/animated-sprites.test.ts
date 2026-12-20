@@ -17,6 +17,7 @@ import {
 } from "@/lib/game/assets/animated-sprites";
 import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
 import {
+  createEmptyActiveBuffs,
   PLAYER_SWING_DURATION_SECONDS,
   type PlayerSimulationState,
 } from "@/lib/game/engine/world-simulation";
@@ -56,6 +57,12 @@ function makeSampleGoblin(
     attackCooldown: 0,
     slowTimer: 0,
     slowFactor: 1,
+    launchTimer: 0,
+    launchDuration: 0,
+    burnTimer: 0,
+    burnTickTimer: 0,
+    burnTickInterval: 0.6,
+    burnDamagePerTick: 0,
     knockbackVx: 0,
     knockbackVy: 0,
     knockbackTimer: 0,
@@ -372,6 +379,10 @@ describe("animated monster sprite sheets", () => {
         swingTimer: PLAYER_SWING_DURATION_SECONDS * 0.5,
         swingCooldown: 0,
         skillCooldown: 0,
+        skillCooldowns: [0, 0, 0],
+        skillMaxCooldowns: [0, 0, 0],
+        activeCast: null,
+        activeBuffs: createEmptyActiveBuffs(),
         portalCooldown: 0,
       };
       const drewPlayer = renderer.drawAnimatedPlayer(fakeCtx, samplePlayer, 0.3);

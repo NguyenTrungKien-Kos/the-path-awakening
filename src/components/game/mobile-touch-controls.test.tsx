@@ -142,14 +142,18 @@ describe("MobileTouchControls", () => {
       down: false,
     });
 
-    // While holding joystick (pointerId 1), press Attack (2), Skill (3), Dash (4)
+    // While holding joystick (pointerId 1), press Attack (2), Skill 1/2/3 (3, 5, 6), Dash (4)
     const attackBtn = screen.getByRole("button", { name: "Attack (J)" });
     const skillBtn = screen.getByRole("button", { name: "Pathway Skill (K)" });
+    const skill2Btn = screen.getByRole("button", { name: "Pathway Skill 2 (U)" });
+    const skill3Btn = screen.getByRole("button", { name: "Pathway Skill 3 (I)" });
     const dashBtn = screen.getByRole("button", { name: "Dash (Space)" });
 
     fireEvent.pointerDown(attackBtn, { pointerId: 2 });
     fireEvent.pointerDown(skillBtn, { pointerId: 3 });
     fireEvent.pointerDown(dashBtn, { pointerId: 4 });
+    fireEvent.pointerDown(skill2Btn, { pointerId: 5 });
+    fireEvent.pointerDown(skill3Btn, { pointerId: 6 });
 
     expect(virtualInputRef.current).toEqual({
       up: true,
@@ -158,6 +162,8 @@ describe("MobileTouchControls", () => {
       right: true,
       attackPressed: true,
       skillPressed: true,
+      skill2Pressed: true,
+      skill3Pressed: true,
       dashPressed: true,
     });
 
@@ -215,6 +221,12 @@ describe("MobileTouchControls", () => {
       screen.getByRole("button", { name: "Pathway Skill (K)" }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("button", { name: "Pathway Skill 2 (U)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pathway Skill 3 (I)" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("button", { name: "Dash (Space)" }),
     ).toBeInTheDocument();
   });
@@ -235,16 +247,24 @@ describe("MobileTouchControls", () => {
     );
 
     const skillBtn = screen.getByRole("button", { name: "Pathway Skill (K)" });
+    const skill2Btn = screen.getByRole("button", { name: "Pathway Skill 2 (U)" });
+    const skill3Btn = screen.getByRole("button", { name: "Pathway Skill 3 (I)" });
     const dashBtn = screen.getByRole("button", { name: "Dash (Space)" });
 
     expect(skillBtn).toHaveAttribute("aria-disabled", "true");
     expect(skillBtn.className).toContain("opacity-45");
+    expect(skill2Btn).toHaveAttribute("aria-disabled", "true");
+    expect(skill3Btn).toHaveAttribute("aria-disabled", "true");
     expect(dashBtn).toHaveAttribute("aria-disabled", "true");
     expect(dashBtn.className).toContain("opacity-45");
 
     fireEvent.pointerDown(skillBtn, { pointerId: 2 });
+    fireEvent.pointerDown(skill2Btn, { pointerId: 5 });
+    fireEvent.pointerDown(skill3Btn, { pointerId: 6 });
     fireEvent.pointerDown(dashBtn, { pointerId: 3 });
     expect(virtualInputRef.current?.skillPressed).toBe(false);
+    expect(virtualInputRef.current?.skill2Pressed).toBe(false);
+    expect(virtualInputRef.current?.skill3Pressed).toBe(false);
     expect(virtualInputRef.current?.dashPressed).toBe(false);
 
     rerender(
@@ -253,12 +273,18 @@ describe("MobileTouchControls", () => {
         pathway="BLOOMUS"
         mana={40}
         skillManaCost={18}
+        skill2ManaCost={18}
+        skill3ManaCost={30}
+        skillCooldowns={[0, 2.5, 0]}
         dashManaCost={12}
       />,
     );
 
     expect(skillBtn).toHaveAttribute("aria-disabled", "false");
     expect(skillBtn.className).not.toContain("opacity-45");
+    expect(skill2Btn).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("2.5")).toBeInTheDocument();
+    expect(skill3Btn).toHaveAttribute("aria-disabled", "false");
     expect(dashBtn).toHaveAttribute("aria-disabled", "false");
     expect(dashBtn.className).not.toContain("opacity-45");
   });
