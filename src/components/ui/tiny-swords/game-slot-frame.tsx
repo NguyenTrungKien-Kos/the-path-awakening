@@ -89,7 +89,7 @@ export function GameSlotFrame({
       {badge !== undefined && badge !== null ? (
         <span
           data-slot="game-slot-badge"
-          className="ts-text-shadow pointer-events-none absolute right-1 bottom-0.5 z-20 rounded bg-black/70 px-1 text-[10px] leading-tight font-bold text-[#fff8ea] tabular-nums"
+          className="ts-text-shadow pointer-events-none absolute right-1 bottom-0.5 z-20 rounded bg-black/70 px-1 text-[10px] leading-tight font-bold text-[#fff8ea] tabular-nums [@media(max-height:500px)]:right-0.5 [@media(max-height:500px)]:bottom-0 [@media(max-height:500px)]:px-0.5 [@media(max-height:500px)]:text-[8px]"
         >
           {badge}
         </span>
