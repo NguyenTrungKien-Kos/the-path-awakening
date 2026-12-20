@@ -320,6 +320,14 @@
   .ts-hud-boss-position {
     top: 2.75rem;
   }
+
+  .ts-modal-zoom {
+    zoom: 0.68;
+  }
+
+  .ts-quest-scroll {
+    max-height: calc(58dvh / 0.68);
+  }
 }
 
 @media (max-height: 370px) {
@@ -338,6 +346,14 @@
   .ts-hud-boss-position {
     top: 2.375rem;
   }
+
+  .ts-modal-zoom {
+    zoom: 0.56;
+  }
+
+  .ts-quest-scroll {
+    max-height: calc(58dvh / 0.56);
+  }
 }
 
 @media (max-height: 310px) {
@@ -355,6 +371,14 @@
 
   .ts-hud-boss-position {
     top: 2rem;
+  }
+
+  .ts-modal-zoom {
+    zoom: 0.48;
+  }
+
+  .ts-quest-scroll {
+    max-height: calc(54dvh / 0.48);
   }
 }
 

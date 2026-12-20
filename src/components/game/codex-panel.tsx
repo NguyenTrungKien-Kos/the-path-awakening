@@ -60,42 +60,44 @@ function CodexPanelBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="border-0 bg-transparent p-0 shadow-none sm:max-w-5xl"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-5xl [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-[94vw]"
     >
-      <CodexBoard
-        result={result}
-        mode="local"
-        onNavigate={handleNavigate}
-        header={
-          <DialogHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <DialogTitle asChild>
-                <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl [@media(max-height:500px)]:text-lg">
-                  <BookOpenIcon
-                    aria-hidden="true"
-                    className="size-5 text-amber-300"
-                  />
-                  <span>World Codex</span>
-                </h2>
-              </DialogTitle>
+      <div className="ts-modal-zoom w-full [@media(max-height:500px)]:w-[64rem]">
+        <CodexBoard
+          result={result}
+          mode="local"
+          onNavigate={handleNavigate}
+          header={
+            <DialogHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <DialogTitle asChild>
+                  <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl [@media(max-height:500px)]:text-lg">
+                    <BookOpenIcon
+                      aria-hidden="true"
+                      className="size-5 text-amber-300"
+                    />
+                    <span>World Codex</span>
+                  </h2>
+                </DialogTitle>
 
-              <DialogClose asChild>
-                <GameButton
-                  type="button"
-                  variant="red"
-                  size="tiny"
-                  shape="square"
-                  aria-label="Close dialog"
-                  icon={<XIcon aria-hidden="true" className="size-3.5" />}
-                />
-              </DialogClose>
-            </div>
-            <DialogDescription className="sr-only">
-              World Codex
-            </DialogDescription>
-          </DialogHeader>
-        }
-      />
+                <DialogClose asChild>
+                  <GameButton
+                    type="button"
+                    variant="red"
+                    size="tiny"
+                    shape="square"
+                    aria-label="Close dialog"
+                    icon={<XIcon aria-hidden="true" className="size-3.5" />}
+                  />
+                </DialogClose>
+              </div>
+              <DialogDescription className="sr-only">
+                World Codex
+              </DialogDescription>
+            </DialogHeader>
+          }
+        />
+      </div>
     </DialogContent>
   );
 }
