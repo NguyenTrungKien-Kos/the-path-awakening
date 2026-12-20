@@ -38,15 +38,14 @@ describe("CodexFilterBar", () => {
     const searchInput = screen.getByLabelText("Search by name or Lore");
     expect(screen.getByLabelText("Monster Category")).toBeInTheDocument();
 
-    await user.type(searchInput, "Goblin");
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.type(searchInput, "Goblin{Enter}");
 
     expect(pushMock).toHaveBeenCalledWith("/codex?q=Goblin", {
       scroll: false,
     });
   });
 
-  it("shows reset filter link when query or category filter is active", () => {
+  it("omits Search and Clear Filters buttons even when query or category filter is active", () => {
     render(
       <CodexFilterBar
         tab="items"
@@ -58,12 +57,18 @@ describe("CodexFilterBar", () => {
 
     expect(screen.getByLabelText("Item Type")).toBeInTheDocument();
     expect(screen.queryByText(/matching entries/i)).not.toBeInTheDocument();
-
-    const resetLink = screen.getByRole("link", { name: /Clear Filters/i });
-    expect(resetLink).toHaveAttribute("href", "/codex?tab=items");
+    expect(
+      screen.queryByRole("button", { name: /^Search$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Clear Filters/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Clear Filters/i }),
+    ).not.toBeInTheDocument();
   });
 
-  it("keeps filter fields on a single horizontally scrollable row on mobile and avoids overflowing tabs", () => {
+  it("fits search and category filter fields on one non-scrolling row on mobile and avoids overflowing tabs", () => {
     const { container } = render(
       <CodexFilterBar
         tab="monsters"
@@ -88,10 +93,8 @@ describe("CodexFilterBar", () => {
     expect(itemsTab.className).toContain("min-w-0");
 
     const form = container.querySelector("form");
-    expect(form?.className).toContain("no-scrollbar");
-    expect(form?.className).toContain("flex-nowrap");
-    expect(form?.className).toContain("overflow-x-auto");
-    expect(form?.className).toContain("md:grid");
-    expect(form?.className).toContain("md:grid-cols-[1fr_220px_auto]");
+    expect(form?.className).toContain("grid-cols-[minmax(0,1fr)_124px]");
+    expect(form?.className).toContain("md:grid-cols-[1fr_220px]");
+    expect(form?.className).not.toContain("overflow-x-auto");
   });
 });

@@ -1,14 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CoinsIcon,
   LockIcon,
   PencilIcon,
   PlusIcon,
-  RotateCcwIcon,
   ScrollTextIcon,
   SearchIcon,
   SparklesIcon,
@@ -673,10 +671,22 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
   const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
+  const searchDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   if (q !== prevQ) {
     setPrevQ(q);
     setSearchInput(q);
   }
+
+  React.useEffect(
+    () => () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+    },
+    [],
+  );
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingQuest, setEditingQuest] = React.useState<GmQuestRow | null>(
@@ -690,8 +700,25 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
   const [confirmDeleteQuest, setConfirmDeleteQuest] =
     React.useState<GmQuestRow | null>(null);
 
+  const clearSearchTimer = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.target.value;
+    setSearchInput(nextValue);
+    clearSearchTimer();
+    searchDebounceRef.current = setTimeout(() => {
+      router.push(buildGmQuestsHref({ q: nextValue, type }));
+    }, 320);
+  };
+
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    clearSearchTimer();
     router.push(buildGmQuestsHref({ q: searchInput, type }));
   };
 
@@ -732,8 +759,6 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
     }
   };
 
-  const hasFilters = q.trim().length > 0 || type !== "ALL";
-
   return (
     <div className="space-y-4">
       {feedback && (
@@ -746,21 +771,36 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
         className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
-        <div className="flex flex-col gap-2 px-1 md:gap-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className={t.toolbarMetaMonoClass}>Showing {quests.length} quests</p>
+        <div className="flex flex-col gap-2 px-1 md:gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className={cn(t.toolbarMetaMonoClass, "min-w-0 truncate")}>
+              Showing {quests.length} quests
+            </p>
+            <GmActionButton
+              type="button"
+              variant="blue"
+              size="sm"
+              className="h-8 shrink-0 whitespace-nowrap md:h-9"
+              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
+              onClick={() => {
+                setEditingQuest(null);
+                setDialogOpen(true);
+              }}
+            >
+              Create Side Quest (SIDE)
+            </GmActionButton>
           </div>
 
           <form
             action="/gm/quests"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
+            className="grid grid-cols-[minmax(0,1fr)_120px] items-end gap-2 md:grid-cols-[1fr_200px] md:gap-3"
           >
-            <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label
                 htmlFor="gm-quests-search"
-                className={cn(t.labelClass, "whitespace-nowrap")}
+                className={cn(t.labelClass, "truncate")}
               >
                 Search quests
               </Label>
@@ -768,7 +808,7 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                 <SearchIcon
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                    "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 md:left-3",
                     t.searchIconClass,
                   )}
                 />
@@ -778,37 +818,38 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   type="search"
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
+                  onChange={handleSearchChange}
                   placeholder="MQ/SQ code, title, or description..."
-                  className={cn(t.inputClass, "h-9 pl-9")}
+                  className={cn(t.inputClass, "h-9 pl-8 md:pl-9")}
                 />
               </div>
             </div>
 
-            <div className="flex w-40 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label
                 htmlFor="gm-quests-type"
-                className={cn(t.labelClass, "whitespace-nowrap")}
+                className={cn(t.labelClass, "truncate")}
               >
                 Quest Type
               </Label>
               <div>
                 <Select
                   value={type}
-                  onValueChange={(nextType) =>
+                  onValueChange={(nextType) => {
+                    clearSearchTimer();
                     router.push(
                       buildGmQuestsHref({
                         q: searchInput,
                         type: nextType as GmQuestTypeFilter,
                       }),
-                    )
-                  }
+                    );
+                  }}
                 >
                   <SelectTrigger
                     id="gm-quests-type"
                     className={cn(
                       t.selectTriggerClass,
-                      "data-[size=default]:h-9",
+                      "data-[size=default]:h-9 px-2 md:px-3",
                     )}
                   >
                     <SelectValue />
@@ -826,43 +867,6 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="flex shrink-0 flex-nowrap items-center gap-2">
-              <GmActionButton
-                type="submit"
-                variant="blue"
-                size="sm"
-                className="h-9 shrink-0 whitespace-nowrap"
-              >
-                Filter
-              </GmActionButton>
-              {hasFilters && (
-                <GmActionButton
-                  asChild
-                  variant="red"
-                  size="sm"
-                  className="h-9 shrink-0 whitespace-nowrap"
-                >
-                  <Link href="/gm/quests">
-                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                    <span>Reset</span>
-                  </Link>
-                </GmActionButton>
-              )}
-              <GmActionButton
-                type="button"
-                variant="blue"
-                size="sm"
-                className="h-9 shrink-0 whitespace-nowrap"
-                icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
-                onClick={() => {
-                  setEditingQuest(null);
-                  setDialogOpen(true);
-                }}
-              >
-                Create Side Quest (SIDE)
-              </GmActionButton>
             </div>
           </form>
         </div>

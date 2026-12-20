@@ -1,13 +1,11 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   MessageSquareTextIcon,
   PencilIcon,
   PlusIcon,
-  RotateCcwIcon,
   SearchIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -371,10 +369,22 @@ export function GmDialoguesManager({
   const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
+  const searchDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   if (q !== prevQ) {
     setPrevQ(q);
     setSearchInput(q);
   }
+
+  React.useEffect(
+    () => () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+    },
+    [],
+  );
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingRow, setEditingRow] = React.useState<GmDialogueRow | null>(
@@ -388,8 +398,25 @@ export function GmDialoguesManager({
   const [confirmDeleteRow, setConfirmDeleteRow] =
     React.useState<GmDialogueRow | null>(null);
 
+  const clearSearchTimer = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.target.value;
+    setSearchInput(nextValue);
+    clearSearchTimer();
+    searchDebounceRef.current = setTimeout(() => {
+      router.push(buildGmDialoguesHref({ npc, q: nextValue }));
+    }, 320);
+  };
+
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    clearSearchTimer();
     router.push(buildGmDialoguesHref({ npc, q: searchInput }));
   };
 
@@ -419,8 +446,6 @@ export function GmDialoguesManager({
     }
   };
 
-  const hasFilters = npc !== "ALL" || q.trim().length > 0;
-
   return (
     <div className="space-y-4">
       {feedback && (
@@ -433,23 +458,38 @@ export function GmDialoguesManager({
         className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
-        <div className="flex flex-col gap-2 px-1 md:gap-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className={t.toolbarMetaMonoClass}>{dialogues.length} lines</p>
+        <div className="flex flex-col gap-2 px-1 md:gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className={cn(t.toolbarMetaMonoClass, "min-w-0 truncate")}>
+              {dialogues.length} lines
+            </p>
+            <GmActionButton
+              type="button"
+              variant="blue"
+              size="sm"
+              className="h-8 shrink-0 whitespace-nowrap md:h-9"
+              icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
+              onClick={() => {
+                setEditingRow(null);
+                setDialogOpen(true);
+              }}
+            >
+              Add Dialogue Line
+            </GmActionButton>
           </div>
 
           <form
             action="/gm/dialogues"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
+            className="grid grid-cols-[minmax(0,1fr)_124px] items-end gap-2 md:grid-cols-[1fr_200px] md:gap-3"
           >
             {npc !== "ALL" && <input type="hidden" name="npc" value={npc} />}
 
-            <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label
                 htmlFor="gm-dialogues-search"
-                className={cn(t.labelClass, "whitespace-nowrap")}
+                className={cn(t.labelClass, "truncate")}
               >
                 Search by context or dialogue text
               </Label>
@@ -457,7 +497,7 @@ export function GmDialoguesManager({
                 <SearchIcon
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                    "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 md:left-3",
                     t.searchIconClass,
                   )}
                 />
@@ -467,37 +507,38 @@ export function GmDialoguesManager({
                   type="search"
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
+                  onChange={handleSearchChange}
                   placeholder="e.g. intro_greeting, mq1, Phantomite..."
-                  className={cn(t.inputClass, "h-9 pl-9")}
+                  className={cn(t.inputClass, "h-9 pl-8 md:pl-9")}
                 />
               </div>
             </div>
 
-            <div className="flex w-40 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <Label
                 htmlFor="gm-dialogues-npc"
-                className={cn(t.labelClass, "whitespace-nowrap")}
+                className={cn(t.labelClass, "truncate")}
               >
                 Characters
               </Label>
               <div>
                 <Select
                   value={npc}
-                  onValueChange={(nextNpc) =>
+                  onValueChange={(nextNpc) => {
+                    clearSearchTimer();
                     router.push(
                       buildGmDialoguesHref({
                         npc: nextNpc as "ALL" | GmNpcCode,
                         q: searchInput,
                       }),
-                    )
-                  }
+                    );
+                  }}
                 >
                   <SelectTrigger
                     id="gm-dialogues-npc"
                     className={cn(
                       t.selectTriggerClass,
-                      "data-[size=default]:h-9",
+                      "data-[size=default]:h-9 px-2 md:px-3",
                     )}
                   >
                     <SelectValue />
@@ -518,43 +559,6 @@ export function GmDialoguesManager({
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="flex shrink-0 flex-nowrap items-center gap-2">
-              <GmActionButton
-                type="submit"
-                variant="blue"
-                size="sm"
-                className="h-9 shrink-0 whitespace-nowrap"
-              >
-                Search
-              </GmActionButton>
-              {hasFilters && (
-                <GmActionButton
-                  asChild
-                  variant="red"
-                  size="sm"
-                  className="h-9 shrink-0 whitespace-nowrap"
-                >
-                  <Link href="/gm/dialogues">
-                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                    <span>Reset</span>
-                  </Link>
-                </GmActionButton>
-              )}
-              <GmActionButton
-                type="button"
-                variant="blue"
-                size="sm"
-                className="h-9 shrink-0 whitespace-nowrap"
-                icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
-                onClick={() => {
-                  setEditingRow(null);
-                  setDialogOpen(true);
-                }}
-              >
-                Add Dialogue Line
-              </GmActionButton>
             </div>
           </form>
         </div>

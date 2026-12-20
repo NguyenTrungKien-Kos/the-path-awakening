@@ -1,12 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArchiveIcon,
   EyeIcon,
-  RotateCcwIcon,
   SearchIcon,
   UsersIcon,
 } from "lucide-react";
@@ -117,22 +115,52 @@ export function GmPlayersManager({
   const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
+  const searchDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   if (q !== prevQ) {
     setPrevQ(q);
     setSearchInput(q);
   }
 
+  React.useEffect(
+    () => () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+    },
+    [],
+  );
+
   const [selectedLog, setSelectedLog] =
     React.useState<DeletedSaveLogEntry | null>(null);
 
+  const clearSearchTimer = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.target.value;
+    setSearchInput(nextValue);
+    clearSearchTimer();
+    searchDebounceRef.current = setTimeout(() => {
+      router.push(
+        buildGmPlayersHref({ q: nextValue, role, page: 1, logPage: 1 }),
+      );
+    }, 320);
+  };
+
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    clearSearchTimer();
     router.push(
       buildGmPlayersHref({ q: searchInput, role, page: 1, logPage: 1 }),
     );
   };
 
-  const hasFilters = q.trim().length > 0 || role !== "ALL";
   const playerPages = buildPaginationWindow(page, totalPlayerPages);
   const logPages = buildPaginationWindow(logPage, totalLogPages);
 
@@ -149,12 +177,12 @@ export function GmPlayersManager({
           action="/gm/players"
           method="get"
           onSubmit={handleFilterSubmit}
-          className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto px-1 pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
+          className="grid grid-cols-[minmax(0,1fr)_120px] items-end gap-2 px-1 md:grid-cols-[1fr_200px] md:gap-3"
         >
-          <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="gm-players-search"
-              className={cn(t.labelClass, "whitespace-nowrap")}
+              className={cn(t.labelClass, "truncate")}
             >
               Search player or character name
             </Label>
@@ -162,7 +190,7 @@ export function GmPlayersManager({
               <SearchIcon
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                  "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 md:left-3",
                   t.searchIconClass,
                 )}
               />
@@ -172,24 +200,25 @@ export function GmPlayersManager({
                 type="search"
                 maxLength={MAX_SEARCH_QUERY_LENGTH}
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                onChange={handleSearchChange}
                 placeholder="Email, account name, or character name..."
-                className={cn(t.inputClass, "h-9 pl-9")}
+                className={cn(t.inputClass, "h-9 pl-8 md:pl-9")}
               />
             </div>
           </div>
 
-          <div className="flex w-36 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="gm-players-role"
-              className={cn(t.labelClass, "whitespace-nowrap")}
+              className={cn(t.labelClass, "truncate")}
             >
               Role
             </Label>
             <div>
               <Select
                 value={role}
-                onValueChange={(nextRole) =>
+                onValueChange={(nextRole) => {
+                  clearSearchTimer();
                   router.push(
                     buildGmPlayersHref({
                       q: searchInput,
@@ -197,14 +226,14 @@ export function GmPlayersManager({
                       page: 1,
                       logPage: 1,
                     }),
-                  )
-                }
+                  );
+                }}
               >
                 <SelectTrigger
                   id="gm-players-role"
                   className={cn(
                     t.selectTriggerClass,
-                    "data-[size=default]:h-9",
+                    "data-[size=default]:h-9 px-2 md:px-3",
                   )}
                 >
                   <SelectValue />
@@ -222,30 +251,6 @@ export function GmPlayersManager({
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div className="flex shrink-0 flex-nowrap items-center gap-2">
-            <GmActionButton
-              type="submit"
-              variant="blue"
-              size="sm"
-              className="h-9 shrink-0 whitespace-nowrap"
-            >
-              Search
-            </GmActionButton>
-            {hasFilters && (
-              <GmActionButton
-                asChild
-                variant="red"
-                size="sm"
-                className="h-9 shrink-0 whitespace-nowrap"
-              >
-                <Link href="/gm/players">
-                  <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                  <span>Reset</span>
-                </Link>
-              </GmActionButton>
-            )}
           </div>
         </form>
       </GamePanel>

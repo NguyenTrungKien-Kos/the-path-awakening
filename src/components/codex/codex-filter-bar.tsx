@@ -3,14 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { RotateCcwIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import {
   GM_PARCHMENT_INPUT_CLASS,
   GM_PARCHMENT_LABEL_CLASS,
   GM_PARCHMENT_SELECT_CONTENT_CLASS,
   GM_PARCHMENT_SELECT_ITEM_CLASS,
   GM_PARCHMENT_SELECT_TRIGGER_CLASS,
-  GmActionButton,
 } from "@/components/gm/gm-ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,7 +56,6 @@ export interface CodexFilterBarProps {
 
 interface CodexFilterBarViewProps extends CodexFilterBarProps {
   mode: "url" | "local";
-  isPending: boolean;
   onDispatchNavigate: (next: CodexNavigationParams) => void;
 }
 
@@ -67,7 +65,6 @@ function CodexFilterBarView({
   category,
   tabCounts,
   mode,
-  isPending,
   onDispatchNavigate,
 }: CodexFilterBarViewProps) {
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
@@ -139,16 +136,6 @@ function CodexFilterBarView({
     });
   };
 
-  const handleReset = () => {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-    setDraftQuery(null);
-    if (mode === "local") {
-      onDispatchNavigate({ tab, q: "", category: "ALL", page: 1 });
-    }
-  };
-
   const categoryOptions =
     tab === "monsters"
       ? MONSTER_CATEGORIES.map((value) => ({
@@ -159,8 +146,6 @@ function CodexFilterBarView({
           value,
           label: ITEM_TYPE_LABELS[value],
         }));
-
-  const hasActiveFilter = q.trim().length > 0 || category !== "ALL";
 
   const tabButtonClass = (isActive: boolean) =>
     cn(
@@ -300,24 +285,24 @@ function CodexFilterBarView({
           action={mode === "url" ? "/codex" : undefined}
           method={mode === "url" ? "get" : undefined}
           onSubmit={handleSubmit}
-          className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto pb-0.5 md:grid md:grid-cols-[1fr_220px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
+          className="grid grid-cols-[minmax(0,1fr)_124px] items-end gap-2 md:grid-cols-[1fr_220px] md:gap-3"
         >
           <input type="hidden" name="tab" value={tab} />
           {category !== "ALL" && (
             <input type="hidden" name="category" value={category} />
           )}
 
-          <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="codex-search"
-              className={cn(GM_PARCHMENT_LABEL_CLASS, "whitespace-nowrap")}
+              className={cn(GM_PARCHMENT_LABEL_CLASS, "truncate")}
             >
               Search by name or Lore
             </Label>
             <div className="relative">
               <SearchIcon
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#6e4a1e]"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-[#6e4a1e] md:left-3"
               />
               <Input
                 id="codex-search"
@@ -331,15 +316,15 @@ function CodexFilterBarView({
                     ? "e.g. Slime, Goblin, Warlordz..."
                     : "e.g. Sword, Phantomite, Potion..."
                 }
-                className={cn(GM_PARCHMENT_INPUT_CLASS, "h-10 pl-9")}
+                className={cn(GM_PARCHMENT_INPUT_CLASS, "h-10 pl-8 md:pl-9")}
               />
             </div>
           </div>
 
-          <div className="flex w-40 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="codex-category"
-              className={cn(GM_PARCHMENT_LABEL_CLASS, "whitespace-nowrap")}
+              className={cn(GM_PARCHMENT_LABEL_CLASS, "truncate")}
             >
               {tab === "monsters" ? "Monster Category" : "Item Type"}
             </Label>
@@ -349,7 +334,7 @@ function CodexFilterBarView({
                   id="codex-category"
                   className={cn(
                     GM_PARCHMENT_SELECT_TRIGGER_CLASS,
-                    "data-[size=default]:h-10",
+                    "data-[size=default]:h-10 px-2 md:px-3",
                   )}
                 >
                   <SelectValue placeholder="All Categories" />
@@ -374,45 +359,6 @@ function CodexFilterBarView({
               </Select>
             </div>
           </div>
-
-          <div className="flex shrink-0 flex-nowrap items-center gap-2">
-            <GmActionButton
-              type="submit"
-              variant="blue"
-              size="sm"
-              className="h-10 min-h-10 shrink-0 justify-center whitespace-nowrap"
-              disabled={isPending}
-            >
-              <SearchIcon aria-hidden="true" className="size-3.5" />
-              <span>Search</span>
-            </GmActionButton>
-
-            {hasActiveFilter &&
-              (mode === "url" ? (
-                <GmActionButton
-                  asChild
-                  variant="red"
-                  size="sm"
-                  className="h-10 min-h-10 shrink-0 justify-center whitespace-nowrap"
-                >
-                  <Link href={buildCodexHref({ tab })} onClick={handleReset}>
-                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                    <span>Clear Filters</span>
-                  </Link>
-                </GmActionButton>
-              ) : (
-                <GmActionButton
-                  type="button"
-                  variant="red"
-                  size="sm"
-                  className="h-10 min-h-10 shrink-0 justify-center whitespace-nowrap"
-                  onClick={handleReset}
-                >
-                  <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                  <span>Clear Filters</span>
-                </GmActionButton>
-              ))}
-          </div>
         </form>
       </section>
     </GamePanel>
@@ -421,7 +367,7 @@ function CodexFilterBarView({
 
 function UrlCodexFilterBar(props: CodexFilterBarProps) {
   const router = useRouter();
-  const [isPending, startTransition] = React.useTransition();
+  const [, startTransition] = React.useTransition();
 
   const handleDispatchNavigate = React.useCallback(
     (next: CodexNavigationParams) => {
@@ -437,7 +383,6 @@ function UrlCodexFilterBar(props: CodexFilterBarProps) {
     <CodexFilterBarView
       {...props}
       mode="url"
-      isPending={isPending}
       onDispatchNavigate={handleDispatchNavigate}
     />
   );
@@ -454,7 +399,6 @@ export function CodexFilterBar({
         {...rest}
         mode="local"
         onNavigate={onNavigate}
-        isPending={false}
         onDispatchNavigate={(next) => onNavigate?.(next)}
       />
     );

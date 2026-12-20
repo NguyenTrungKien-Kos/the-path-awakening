@@ -276,40 +276,42 @@ describe("Tiny Swords GM Confirm Dialog", () => {
 });
 
 describe("GM Toolbar alignment and action button rows", () => {
-  it("places Add New Item on the same row as Filter and aligns Select columns in GmItemsManager", () => {
+  it("removes Filter/Reset buttons, keeps all fields in one non-scrolling row, and places Add New Item on the header row in GmItemsManager", () => {
     render(
       <GmItemsManager
         items={SAMPLE_ITEMS}
-        q=""
-        type="ALL"
-        shop="ALL"
+        q="iron"
+        type="WEAPON"
+        shop="SHOP"
         page={1}
         totalPages={1}
         totalCount={1}
       />,
     );
 
-    const filterBtn = screen.getByRole("button", { name: /^Filter$/i });
+    expect(
+      screen.queryByRole("button", { name: /^Filter$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Reset$/i }),
+    ).not.toBeInTheDocument();
+
     const addBtn = screen.getByRole("button", { name: /Add New Item/i });
-    const form = filterBtn.closest("form");
-
-    expect(form).not.toBeNull();
-    expect(form).toContainElement(addBtn);
-    expect(filterBtn.parentElement).toBe(addBtn.parentElement);
-    expect(form?.className).toContain("no-scrollbar");
-    expect(form?.className).toContain("flex-nowrap");
-    expect(form?.className).toContain("overflow-x-auto");
-    expect(form?.className).toContain("md:grid");
-
     const searchInput = screen.getByLabelText(/Search items/i);
     const typeSelect = screen.getByRole("combobox", { name: /Item Type/i });
     const shopSelect = screen.getByRole("combobox", { name: /Shop/i });
+    const form = searchInput.closest("form");
+
+    expect(form).not.toBeNull();
+    expect(form).not.toContainElement(addBtn);
+    expect(form?.className).toContain("grid-cols-[minmax(0,1fr)_96px_78px]");
+    expect(form?.className).toContain("md:grid-cols-[1fr_170px_155px]");
+    expect(form?.className).not.toContain("overflow-x-auto");
 
     expect(searchInput.className).toContain("h-9");
     expect(typeSelect.className).toContain("data-[size=default]:h-9");
     expect(shopSelect.className).toContain("data-[size=default]:h-9");
-    expect(filterBtn.className).toContain("h-9");
-    expect(addBtn.className).toContain("h-9");
+    expect(addBtn.className).toContain("md:h-9");
 
     // Ensure Select is wrapped in a container div so flex gap-1.5 applies only between Label and control
     expect(typeSelect.parentElement?.parentElement?.className).toContain(
@@ -320,22 +322,27 @@ describe("GM Toolbar alignment and action button rows", () => {
     );
   });
 
-  it("places Create Side Quest (SIDE) on the same row as Filter in GmQuestsManager", () => {
-    render(<GmQuestsManager quests={SAMPLE_QUESTS} q="" type="ALL" />);
+  it("removes Filter/Reset buttons, keeps quest fields in one non-scrolling row, and places Create Side Quest (SIDE) on the header row", () => {
+    render(<GmQuestsManager quests={SAMPLE_QUESTS} q="cat" type="SIDE" />);
 
-    const filterBtn = screen.getByRole("button", { name: /^Filter$/i });
+    expect(
+      screen.queryByRole("button", { name: /^Filter$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Reset$/i }),
+    ).not.toBeInTheDocument();
+
     const createBtn = screen.getByRole("button", {
       name: /Create Side Quest \(SIDE\)/i,
     });
-    const form = filterBtn.closest("form");
+    const searchInput = screen.getByLabelText(/Search quests/i);
+    const form = searchInput.closest("form");
 
     expect(form).not.toBeNull();
-    expect(form).toContainElement(createBtn);
-    expect(filterBtn.parentElement).toBe(createBtn.parentElement);
-    expect(createBtn.className).toContain("shrink-0");
-    expect(createBtn.className).toContain("whitespace-nowrap");
-    expect(form?.className).toContain("flex-nowrap");
-    expect(form?.className).toContain("overflow-x-auto");
+    expect(form).not.toContainElement(createBtn);
+    expect(form?.className).toContain("grid-cols-[minmax(0,1fr)_120px]");
+    expect(form?.className).toContain("md:grid-cols-[1fr_200px]");
+    expect(form?.className).not.toContain("overflow-x-auto");
 
     const typeSelect = screen.getByRole("combobox", { name: /Quest Type/i });
     expect(typeSelect.className).toContain("data-[size=default]:h-9");
@@ -344,7 +351,7 @@ describe("GM Toolbar alignment and action button rows", () => {
     );
   });
 
-  it("places Characters dropdown and Add Dialogue Line on the same row as Search in GmDialoguesManager without NPC nav buttons", async () => {
+  it("removes Search/Reset buttons, fits dialogue search and Characters dropdown on one non-scrolling row, and debounces search", async () => {
     const user = userEvent.setup();
     render(<GmDialoguesManager dialogues={[]} npc="ALL" q="" />);
 
@@ -354,8 +361,13 @@ describe("GM Toolbar alignment and action button rows", () => {
     expect(
       screen.queryByRole("link", { name: /^All NPCs$/i }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Search$/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Reset$/i }),
+    ).not.toBeInTheDocument();
 
-    const searchBtn = screen.getByRole("button", { name: /^Search$/i });
     const addBtn = screen.getByRole("button", { name: /Add Dialogue Line/i });
     const searchInput = screen.getByLabelText(
       /Search by context or dialogue text/i,
@@ -363,23 +375,22 @@ describe("GM Toolbar alignment and action button rows", () => {
     const charactersSelect = screen.getByRole("combobox", {
       name: /^Characters$/i,
     });
-    const form = searchBtn.closest("form");
+    const form = searchInput.closest("form");
 
     expect(form).not.toBeNull();
     expect(form).toContainElement(searchInput);
     expect(form).toContainElement(charactersSelect);
-    expect(form).toContainElement(addBtn);
-    expect(searchBtn.parentElement).toBe(addBtn.parentElement);
-    expect(form?.className).toContain("flex-nowrap");
-    expect(form?.className).toContain("overflow-x-auto");
+    expect(form).not.toContainElement(addBtn);
+    expect(form?.className).toContain("grid-cols-[minmax(0,1fr)_124px]");
+    expect(form?.className).toContain("md:grid-cols-[1fr_200px]");
+    expect(form?.className).not.toContain("overflow-x-auto");
     expect(searchInput.className).toContain("h-9");
     expect(charactersSelect.className).toContain("data-[size=default]:h-9");
     expect(charactersSelect.parentElement?.parentElement?.className).toContain(
       "flex-col gap-1.5",
     );
     expect(charactersSelect).toHaveTextContent("All Characters");
-    expect(searchBtn.className).toContain("h-9");
-    expect(addBtn.className).toContain("h-9");
+    expect(addBtn.className).toContain("md:h-9");
 
     await user.type(searchInput, "forge");
     await user.click(charactersSelect);
