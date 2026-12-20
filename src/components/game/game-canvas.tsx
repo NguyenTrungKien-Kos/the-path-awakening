@@ -48,6 +48,14 @@ import {
   type MonsterTemplateInput,
 } from "@/lib/game/engine/monster-ai";
 import {
+  computeMonsterLaunchOffsetPx,
+  drawMonsterBurnIndicator,
+  drawPlayerSkillForegroundEffects,
+  drawPlayerSkillGroundAuras,
+  drawSkillProjectile,
+  drawSpecialSkillVisualEffect,
+} from "@/lib/game/engine/skill-renderer";
+import {
   createWorldSimulation,
   type DefeatedMonsterEvent,
   type InitialSimulationPlayer,
@@ -56,6 +64,11 @@ import {
   stepWorldSimulation,
   type WorldSimulationState,
 } from "@/lib/game/engine/world-simulation";
+import type { ActiveBuffSnapshot } from "@/components/game/pathway-skill-bar";
+import {
+  DEFAULT_PATHWAY_CATALOG,
+  type PathwayCatalogMap,
+} from "@/lib/game/pathway-catalog";
 import { fetchWorldMaps } from "@/lib/game/maps/ldtk-loader";
 import type { ParsedGameMap, ParsedTile, ParsedWorldMaps } from "@/lib/game/maps/ldtk-types";
 import { MAP_IDS } from "@/lib/game/seed-catalog";
@@ -76,12 +89,16 @@ export interface VirtualInputState {
   dashPressed: boolean;
   attackPressed: boolean;
   skillPressed: boolean;
+  skill2Pressed: boolean;
+  skill3Pressed: boolean;
 }
 
 export interface PendingActionState {
   dashPressed: boolean;
   attackPressed: boolean;
   skillPressed: boolean;
+  skill2Pressed: boolean;
+  skill3Pressed: boolean;
 }
 
 /** Creates an idle VirtualInputState with every directional and action flag cleared. */
@@ -94,6 +111,8 @@ export function createEmptyVirtualInput(): VirtualInputState {
     dashPressed: false,
     attackPressed: false,
     skillPressed: false,
+    skill2Pressed: false,
+    skill3Pressed: false,
   };
 }
 
@@ -109,6 +128,8 @@ export function clearVirtualInputState(
   virtualInput.dashPressed = false;
   virtualInput.attackPressed = false;
   virtualInput.skillPressed = false;
+  virtualInput.skill2Pressed = false;
+  virtualInput.skill3Pressed = false;
 }
 
 /** Clears edge-triggered keyboard action flags in place. */
@@ -116,6 +137,8 @@ export function clearPendingActions(pendingAction: PendingActionState): void {
   pendingAction.dashPressed = false;
   pendingAction.attackPressed = false;
   pendingAction.skillPressed = false;
+  pendingAction.skill2Pressed = false;
+  pendingAction.skill3Pressed = false;
 }
 
 /**
@@ -138,6 +161,8 @@ export function consumeSimulationInput(
     dashPressed: pendingAction.dashPressed || Boolean(virtualInput?.dashPressed),
     attackPressed: pendingAction.attackPressed || Boolean(virtualInput?.attackPressed),
     skillPressed: pendingAction.skillPressed || Boolean(virtualInput?.skillPressed),
+    skill2Pressed: pendingAction.skill2Pressed || Boolean(virtualInput?.skill2Pressed),
+    skill3Pressed: pendingAction.skill3Pressed || Boolean(virtualInput?.skill3Pressed),
   };
 
   clearPendingActions(pendingAction);
@@ -145,6 +170,8 @@ export function consumeSimulationInput(
     virtualInput.dashPressed = false;
     virtualInput.attackPressed = false;
     virtualInput.skillPressed = false;
+    virtualInput.skill2Pressed = false;
+    virtualInput.skill3Pressed = false;
   }
 
   return input;
@@ -172,6 +199,9 @@ export interface GameHudSnapshot {
   posX: number;
   posY: number;
   activeBoss: ActiveBossSnapshot | null;
+  skillCooldowns: [number, number, number];
+  skillMaxCooldowns: [number, number, number];
+  activeBuffs: ActiveBuffSnapshot;
 }
 
 export interface NearbyNpcInfo {
@@ -204,6 +234,7 @@ export interface GameCanvasSyncPatch {
 export interface GameCanvasProps {
   initialPlayer: InitialSimulationPlayer;
   monsterDefinitions?: readonly MonsterTemplateInput[];
+  pathwayCatalog?: PathwayCatalogMap;
   quests?: readonly InteractableQuestSummary[];
   collectedObjectKeys?: readonly string[];
   hideBuiltInHud?: boolean;
@@ -963,6 +994,29 @@ function renderWorldFrame(
       ctx.restore();
     }
 
+    const liftPx = computeMonsterLaunchOffsetPx(monster);
+    if (liftPx > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(
+        monster.x + monster.width / 2,
+        monster.y + monster.height - 1,
+        monster.width * 0.48,
+        3.5,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (liftPx > 0) {
+      ctx.save();
+      ctx.translate(0, -liftPx);
+    }
+
     const drewAnimated = animatedSprites.drawAnimatedMonster(
       ctx,
       monster,
@@ -990,6 +1044,17 @@ function renderWorldFrame(
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(barX, barY, Math.round(barW * ratio), barH);
     }
+
+    if (liftPx > 0) {
+      ctx.restore();
+    }
+
+    drawMonsterBurnIndicator(ctx, monster, sim.elapsedTime, liftPx);
+  }
+
+  // 6.9 Ground-level active Pathway skill auras (Whirlpool, Regen, Water Glide, Flame ring, Thorn ring)
+  if (!isDead) {
+    drawPlayerSkillGroundAuras(ctx, sim.player, sim.elapsedTime);
   }
 
   // 7. Player (Tiny Swords Blue Warrior animated sheet with procedural fallback)
@@ -1013,9 +1078,14 @@ function renderWorldFrame(
     );
   }
 
-  // 8. Player Projectiles & Enemy Phantomite Beams
+  // 7.5 Foreground Pathway skill effects (Flame Cloak wrapping flames & Cast progress bar)
+  if (!isDead) {
+    drawPlayerSkillForegroundEffects(ctx, sim.player, sim.elapsedTime);
+  }
+
+  // 8. Player Projectiles (Energy Slash, Big Fireball, Radial Thorns) & Enemy Phantomite Beams
   for (const proj of sim.projectiles) {
-    sprites.drawSprite(ctx, proj.spriteKey, proj.x, proj.y, 16, 16);
+    drawSkillProjectile(ctx, proj, sim.elapsedTime);
   }
 
   for (const eProj of sim.enemyProjectiles) {
@@ -1033,6 +1103,9 @@ function renderWorldFrame(
 
   // 9. Visual Effects
   for (const effect of sim.effects) {
+    if (drawSpecialSkillVisualEffect(ctx, effect)) {
+      continue;
+    }
     const progress = Math.max(0, Math.min(1, effect.ttl / effect.maxTtl));
     if (effect.kind === "boss-explosion") {
       const explosionProgress = 1 - progress;
@@ -1199,12 +1272,13 @@ function getTargetIdentity(target: NearbyInteractionTarget | null): string {
 
 /**
  * Interactive 2D HTML5 Canvas engine rendering the LDtk pixel world,
- * keyboard controls (WASD, Space, J, K, E), jsfxr sound effects, dark fog atmosphere,
+ * keyboard controls (WASD, Space, J, K, U, I, E), jsfxr sound effects, dark fog atmosphere,
  * Elder guiding arrow, and grayscale death state.
  */
 export function GameCanvas({
   initialPlayer,
   monsterDefinitions,
+  pathwayCatalog = DEFAULT_PATHWAY_CATALOG,
   quests = [],
   collectedObjectKeys = [],
   hideBuiltInHud = false,
@@ -1227,10 +1301,12 @@ export function GameCanvas({
   const spriteLoaderRef = useRef<SpriteLoader | null>(null);
   const soundEngineRef = useRef<SoundEngine | null>(null);
   const keysHeldRef = useRef<Set<string>>(new Set());
-  const pendingActionRef = useRef({
+  const pendingActionRef = useRef<PendingActionState>({
     dashPressed: false,
     attackPressed: false,
     skillPressed: false,
+    skill2Pressed: false,
+    skill3Pressed: false,
   });
   const pausedRef = useRef(paused);
   const nearbyTargetRef = useRef<NearbyInteractionTarget | null>(null);
@@ -1246,6 +1322,7 @@ export function GameCanvas({
   const onExpEarnedRef = useRef(onExpEarned);
   const onMonstersDefeatedRef = useRef(onMonstersDefeated);
   const monsterDefinitionsRef = useRef(monsterDefinitions);
+  const pathwayCatalogRef = useRef(pathwayCatalog);
   const initialMutedRef = useRef(Boolean(externalMuted));
   const initialBgmVolumeRef = useRef(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
   const initialMapRef = useRef(initialPlayer.currentMap);
@@ -1328,6 +1405,13 @@ export function GameCanvas({
   useEffect(() => {
     monsterDefinitionsRef.current = monsterDefinitions;
   }, [monsterDefinitions]);
+
+  useEffect(() => {
+    pathwayCatalogRef.current = pathwayCatalog;
+    if (simulationRef.current) {
+      simulationRef.current.pathwayCatalog = pathwayCatalog;
+    }
+  }, [pathwayCatalog]);
 
   useEffect(() => {
     if (externalMuted === undefined) return;
@@ -1424,6 +1508,15 @@ export function GameCanvas({
     posX: initialPlayer.posX,
     posY: initialPlayer.posY,
     activeBoss: null,
+    skillCooldowns: [0, 0, 0],
+    skillMaxCooldowns: [0, 0, 0],
+    activeBuffs: {
+      whirlpool: 0,
+      regen: 0,
+      flameCloak: 0,
+      waterGlide: 0,
+      thornBarrage: 0,
+    },
   });
 
   const lastNotifiedHudRef = useRef<GameHudSnapshot | null>(null);
@@ -1451,6 +1544,25 @@ export function GameCanvas({
         }
       : null;
 
+    const roundTenths = (v: number) => Math.max(0, Math.round(v * 10) / 10);
+    const skillCooldowns: [number, number, number] = [
+      roundTenths(sim.player.skillCooldowns[0]),
+      roundTenths(sim.player.skillCooldowns[1]),
+      roundTenths(sim.player.skillCooldowns[2]),
+    ];
+    const skillMaxCooldowns: [number, number, number] = [
+      sim.player.skillMaxCooldowns[0],
+      sim.player.skillMaxCooldowns[1],
+      sim.player.skillMaxCooldowns[2],
+    ];
+    const activeBuffs: ActiveBuffSnapshot = {
+      whirlpool: roundTenths(sim.player.activeBuffs.whirlpool?.remaining ?? 0),
+      regen: roundTenths(sim.player.activeBuffs.regen?.remaining ?? 0),
+      flameCloak: roundTenths(sim.player.activeBuffs.flameCloak?.remaining ?? 0),
+      waterGlide: roundTenths(sim.player.activeBuffs.waterGlide?.remaining ?? 0),
+      thornBarrage: roundTenths(sim.player.activeBuffs.thornBarrage?.remaining ?? 0),
+    };
+
     const next: GameHudSnapshot = {
       characterName: sim.player.characterName,
       pathway: sim.player.pathway,
@@ -1465,6 +1577,9 @@ export function GameCanvas({
       posX: Math.round(sim.player.x),
       posY: Math.round(sim.player.y),
       activeBoss,
+      skillCooldowns,
+      skillMaxCooldowns,
+      activeBuffs,
     };
     setHud((prev) => {
       if (
@@ -1478,7 +1593,15 @@ export function GameCanvas({
         prev.posY === next.posY &&
         prev.activeBoss?.slug === next.activeBoss?.slug &&
         prev.activeBoss?.hp === next.activeBoss?.hp &&
-        prev.activeBoss?.maxHp === next.activeBoss?.maxHp
+        prev.activeBoss?.maxHp === next.activeBoss?.maxHp &&
+        prev.skillCooldowns[0] === next.skillCooldowns[0] &&
+        prev.skillCooldowns[1] === next.skillCooldowns[1] &&
+        prev.skillCooldowns[2] === next.skillCooldowns[2] &&
+        prev.activeBuffs.whirlpool === next.activeBuffs.whirlpool &&
+        prev.activeBuffs.regen === next.activeBuffs.regen &&
+        prev.activeBuffs.flameCloak === next.activeBuffs.flameCloak &&
+        prev.activeBuffs.waterGlide === next.activeBuffs.waterGlide &&
+        prev.activeBuffs.thornBarrage === next.activeBuffs.thornBarrage
       ) {
         return prev;
       }
@@ -1540,6 +1663,8 @@ export function GameCanvas({
         if (code === "Space") pendingActionRef.current.dashPressed = true;
         if (code === "KeyJ") pendingActionRef.current.attackPressed = true;
         if (code === "KeyK") pendingActionRef.current.skillPressed = true;
+        if (code === "KeyU") pendingActionRef.current.skill2Pressed = true;
+        if (code === "KeyI") pendingActionRef.current.skill3Pressed = true;
         if (code === "KeyE" && nearbyTargetRef.current) {
           triggerTargetInteractionRef.current(nearbyTargetRef.current);
         }
@@ -1593,6 +1718,7 @@ export function GameCanvas({
           world,
           initialPlayer,
           monsterDefinitionsRef.current,
+          pathwayCatalogRef.current,
         );
 
         simulationRef.current = sim;
@@ -1886,7 +2012,7 @@ export function GameCanvas({
             {" · "}
             <strong className="text-foreground">J:</strong> Sword Slash (0 MN)
             {" · "}
-            <strong className="text-foreground">K:</strong> Pathway Skill (16–20 MN)
+            <strong className="text-foreground">K / U / I:</strong> Pathway Skills 1–3
           </span>
           <span>Press any key to start the Dark Fantasy soundtrack</span>
         </div>

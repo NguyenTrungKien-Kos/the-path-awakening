@@ -76,6 +76,12 @@ export interface MonsterInstance {
   attackCooldown: number;
   slowTimer: number;
   slowFactor: number;
+  launchTimer: number;
+  launchDuration: number;
+  burnTimer: number;
+  burnTickTimer: number;
+  burnTickInterval: number;
+  burnDamagePerTick: number;
   knockbackVx: number;
   knockbackVy: number;
   knockbackTimer: number;
@@ -257,6 +263,12 @@ function createMonsterInstance(
     attackCooldown: 0.4,
     slowTimer: 0,
     slowFactor: 1,
+    launchTimer: 0,
+    launchDuration: 0,
+    burnTimer: 0,
+    burnTickTimer: 0,
+    burnTickInterval: 0.6,
+    burnDamagePerTick: 0,
     knockbackVx: 0,
     knockbackVy: 0,
     knockbackTimer: 0,
@@ -362,7 +374,7 @@ export function spawnMonstersForMap(
 }
 
 /**
- * Applies knockback velocity and optional Bloomus slow to a monster instance.
+ * Applies knockback velocity, optional Bloomus slow, and optional airborne launch ("hất tung") to a monster instance.
  */
 export function applyMonsterCrowdControl(
   monster: MonsterInstance,
@@ -371,6 +383,7 @@ export function applyMonsterCrowdControl(
   knockbackPx: number,
   slowFactor = 1,
   slowDurationSeconds = 0,
+  launchDurationSeconds = 0,
 ): void {
   if (knockbackPx > 0) {
     const resistance = monster.isBoss ? 0.35 : 1;
@@ -384,6 +397,38 @@ export function applyMonsterCrowdControl(
   if (slowDurationSeconds > 0 && slowFactor < 1) {
     monster.slowFactor = Math.min(monster.slowFactor, slowFactor);
     monster.slowTimer = Math.max(monster.slowTimer, slowDurationSeconds);
+  }
+
+  if (launchDurationSeconds > 0) {
+    const effectiveDuration = monster.isBoss
+      ? launchDurationSeconds * 0.45
+      : launchDurationSeconds;
+    if (effectiveDuration > monster.launchTimer) {
+      monster.launchTimer = effectiveDuration;
+      monster.launchDuration = effectiveDuration;
+    }
+  }
+}
+
+/**
+ * Applies or refreshes burning fire tick damage (from Flamus Inferno Shroud) on a monster.
+ */
+export function applyMonsterBurn(
+  monster: MonsterInstance,
+  damagePerTick: number,
+  durationSeconds: number,
+  tickIntervalSeconds = 0.6,
+): void {
+  if (damagePerTick <= 0 || durationSeconds <= 0) return;
+  const safeInterval = Math.max(0.15, tickIntervalSeconds);
+  monster.burnDamagePerTick = Math.max(
+    monster.burnDamagePerTick,
+    Math.round(damagePerTick),
+  );
+  monster.burnTimer = Math.max(monster.burnTimer, durationSeconds);
+  monster.burnTickInterval = safeInterval;
+  if (monster.burnTickTimer <= 0) {
+    monster.burnTickTimer = safeInterval;
   }
 }
 
@@ -554,6 +599,14 @@ export function stepMonstersAndBosses(
       }
     }
 
+    const wasLaunched = monster.launchTimer > 0;
+    if (monster.launchTimer > 0) {
+      monster.launchTimer = Math.max(0, monster.launchTimer - dt);
+      if (monster.launchTimer <= 0) {
+        monster.launchDuration = 0;
+      }
+    }
+
     // Apply active knockback displacement first
     if (monster.knockbackTimer > 0) {
       const kbDt = Math.min(dt, monster.knockbackTimer);
@@ -569,6 +622,11 @@ export function stepMonstersAndBosses(
       monster.x = moved.x;
       monster.y = moved.y;
       monster.knockbackTimer = Math.max(0, monster.knockbackTimer - dt);
+    }
+
+    // Airborne monsters staggered by launch ("hất tung") cannot walk or initiate attacks
+    if (wasLaunched && !monster.isBoss) {
+      continue;
     }
 
     const monsterCenterX = monster.x + monster.width / 2;

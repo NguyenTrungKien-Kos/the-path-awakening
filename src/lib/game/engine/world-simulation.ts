@@ -6,12 +6,13 @@ import {
   type SoundEffectKey,
 } from "@/lib/game/audio/sound-engine";
 import {
+  applyMonsterBurn,
+  applyMonsterCrowdControl,
   buildMonsterTemplateLookup,
   type EnemyProjectile,
   type MonsterInstance,
   type MonsterTemplate,
   type MonsterTemplateInput,
-  applyMonsterCrowdControl,
   spawnMonstersForMap,
   stepMonstersAndBosses,
   type TelegraphZone,
@@ -30,8 +31,11 @@ import {
   calculateDamage,
   computeEffectiveStats,
   DASH_COOLDOWN_SECONDS,
+  DEFAULT_PATHWAY_CATALOG,
   getElementalSynergyMultiplier,
-  getPathwaySkill,
+  type PathwayCatalogMap,
+  type PathwaySkillSlot,
+  type PathwaySkillSpec,
   performBasicSwordAttack,
   regenerateMana,
   rollMonsterLoot,
@@ -57,6 +61,97 @@ export interface SimulationInput {
   dashPressed: boolean;
   attackPressed: boolean;
   skillPressed: boolean;
+  skill2Pressed?: boolean;
+  skill3Pressed?: boolean;
+}
+
+export interface ActiveSkillCast {
+  slotNumber: PathwaySkillSlot;
+  skill: PathwaySkillSpec;
+  remaining: number;
+  duration: number;
+  facing: FacingDirection;
+}
+
+export interface WhirlpoolBuffState {
+  remaining: number;
+  duration: number;
+  tickTimer: number;
+  tickInterval: number;
+  ticksRemaining: number;
+  radiusPx: number;
+  pullStrength: number;
+  damageMultiplier: number;
+  slowFactor: number;
+  slowDurationSeconds: number;
+  angle: number;
+}
+
+export interface RegenBuffState {
+  remaining: number;
+  duration: number;
+  tickTimer: number;
+  tickInterval: number;
+  ticksRemaining: number;
+  radiusPx: number;
+  hpRestorePerTick: number;
+  manaRestorePerTick: number;
+}
+
+export interface FlameCloakBuffState {
+  remaining: number;
+  duration: number;
+  tickTimer: number;
+  tickInterval: number;
+  ticksRemaining: number;
+  radiusPx: number;
+  damageMultiplier: number;
+  burnDamageMultiplier: number;
+  burnDurationSeconds: number;
+  skillDamageBoostMultiplier: number;
+}
+
+export interface WaterGlideBuffState {
+  remaining: number;
+  duration: number;
+  radiusPx: number;
+  speedMultiplier: number;
+  wakeTimer: number;
+}
+
+export interface ThornBarrageBuffState {
+  remaining: number;
+  duration: number;
+  tickTimer: number;
+  tickInterval: number;
+  ticksRemaining: number;
+  projectileSpeed: number;
+  rangePx: number;
+  radiusPx: number;
+  damageMultiplier: number;
+  knockbackPx: number;
+  slowFactor: number;
+  slowDurationSeconds: number;
+  projectileCount: number;
+  volleyIndex: number;
+}
+
+export interface ActivePlayerBuffs {
+  whirlpool: WhirlpoolBuffState | null;
+  regen: RegenBuffState | null;
+  flameCloak: FlameCloakBuffState | null;
+  waterGlide: WaterGlideBuffState | null;
+  thornBarrage: ThornBarrageBuffState | null;
+}
+
+export function createEmptyActiveBuffs(): ActivePlayerBuffs {
+  return {
+    whirlpool: null,
+    regen: null,
+    flameCloak: null,
+    waterGlide: null,
+    thornBarrage: null,
+  };
 }
 
 export interface PlayerSimulationState {
@@ -91,25 +186,37 @@ export interface PlayerSimulationState {
   swingTimer: number;
   swingCooldown: number;
   skillCooldown: number;
+  skillCooldowns: [number, number, number];
+  skillMaxCooldowns: [number, number, number];
+  activeCast: ActiveSkillCast | null;
+  activeBuffs: ActivePlayerBuffs;
   portalCooldown: number;
 }
 
 export interface SkillProjectile {
   id: number;
   pathway: ActivePathway;
+  slotNumber: PathwaySkillSlot;
+  kind: "energy-slash" | "fireball" | "thorn";
   spriteKey: "skill-first-flame" | "skill-high-flow" | "skill-seed-grow";
   x: number;
   y: number;
   vx: number;
   vy: number;
+  angle: number;
+  radiusPx: number;
   distanceTraveled: number;
   maxRange: number;
   damage: number;
+  damageMultiplier: number;
   explosionRadiusPx: number;
   piercing: boolean;
   knockbackPx: number;
+  launchDurationSeconds: number;
   slowFactor: number;
   slowDurationSeconds: number;
+  burnDamageMultiplier: number;
+  burnDurationSeconds: number;
   hitMonsterIds: number[];
 }
 
@@ -123,7 +230,16 @@ export interface DroppedCoin {
 
 export interface VisualEffect {
   id: number;
-  kind: "slash" | "explosion" | "boss-explosion" | "roots" | "dash" | "text" | "death";
+  kind:
+    | "slash"
+    | "explosion"
+    | "fireball-explosion"
+    | "boss-explosion"
+    | "roots"
+    | "dash"
+    | "water-wake"
+    | "text"
+    | "death";
   x: number;
   y: number;
   radius: number;
@@ -148,6 +264,7 @@ export interface WorldSimulationState {
   world: ParsedWorldMaps;
   currentMapId: string;
   monsterTemplates: Readonly<Record<string, MonsterTemplate>>;
+  pathwayCatalog: PathwayCatalogMap;
   player: PlayerSimulationState;
   monsters: MonsterInstance[];
   enemyProjectiles: EnemyProjectile[];
@@ -231,6 +348,7 @@ export function createWorldSimulation(
   world: ParsedWorldMaps,
   initialPlayer: InitialSimulationPlayer,
   monsterDefinitions?: readonly MonsterTemplateInput[],
+  pathwayCatalog: PathwayCatalogMap = DEFAULT_PATHWAY_CATALOG,
 ): WorldSimulationState {
   const spawn = resolveInitialSpawn(
     world,
@@ -245,6 +363,7 @@ export function createWorldSimulation(
     world,
     currentMapId: spawn.map.id,
     monsterTemplates,
+    pathwayCatalog,
     player: {
       characterName: initialPlayer.characterName,
       pathway: initialPlayer.pathway,
@@ -277,6 +396,10 @@ export function createWorldSimulation(
       swingTimer: 0,
       swingCooldown: 0,
       skillCooldown: 0,
+      skillCooldowns: [0, 0, 0],
+      skillMaxCooldowns: [0, 0, 0],
+      activeCast: null,
+      activeBuffs: createEmptyActiveBuffs(),
       portalCooldown: 0,
     },
     monsters: initialSpawn.monsters,
@@ -373,12 +496,6 @@ function resolveFacingFromInput(
   return { vx, vy, facing };
 }
 
-function getSkillColor(pathway: ActivePathway): string {
-  if (pathway === "FLAMUS") return "#ff8552";
-  if (pathway === "AQUAMUS") return "#4cc9f0";
-  return "#4ade80";
-}
-
 function getSkillSound(pathway: ActivePathway): SoundEffectKey {
   if (pathway === "FLAMUS") return "skill-flamus";
   if (pathway === "AQUAMUS") return "skill-aquamus";
@@ -410,65 +527,19 @@ function getPlayerCombatStats(player: PlayerSimulationState) {
   });
 }
 
-function applyDamageToMonster(
+function finalizeMonsterDeathIfNeeded(
   state: WorldSimulationState,
   monster: MonsterInstance,
-  rawAtk: number,
-  skillMultiplier: number,
-  knockbackPx: number,
-  slowFactor: number,
-  slowDurationSeconds: number,
-  sourceX: number,
-  sourceY: number,
   sounds: SoundEffectKey[],
   defeatedMonsters: DefeatedMonsterEvent[],
 ): { expAwarded: number; levelsGained: number } {
-  if (monster.hp <= 0) {
+  if (monster.hp > 0) {
     return { expAwarded: 0, levelsGained: 0 };
   }
 
   const player = state.player;
-  const elementalMultiplier = getElementalSynergyMultiplier(
-    player.pathway,
-    player.weaponInfusedPathway,
-    monster.category,
-  );
-  const damage = calculateDamage({
-    rawAtk,
-    targetDef: monster.def,
-    skillMultiplier,
-    elementalMultiplier,
-  });
-
-  monster.hp = Math.max(0, monster.hp - damage);
-  monster.hitFlashTimer = 0.14;
-
   const monsterCenterX = monster.x + monster.width / 2;
   const monsterCenterY = monster.y + monster.height / 2;
-  applyMonsterCrowdControl(
-    monster,
-    monsterCenterX - sourceX,
-    monsterCenterY - sourceY,
-    knockbackPx,
-    slowFactor,
-    slowDurationSeconds,
-  );
-
-  sounds.push("hit");
-  pushEffect(state, {
-    kind: "text",
-    x: monsterCenterX,
-    y: monster.y - 4,
-    radius: 0,
-    color: "#fca5a5",
-    ttl: 0.55,
-    maxTtl: 0.55,
-    text: `-${damage}`,
-  });
-
-  if (monster.hp > 0) {
-    return { expAwarded: 0, levelsGained: 0 };
-  }
 
   pushEffect(state, {
     kind: "death",
@@ -551,6 +622,307 @@ function applyDamageToMonster(
   };
 }
 
+function applyDamageToMonster(
+  state: WorldSimulationState,
+  monster: MonsterInstance,
+  rawAtk: number,
+  skillMultiplier: number,
+  knockbackPx: number,
+  slowFactor: number,
+  slowDurationSeconds: number,
+  sourceX: number,
+  sourceY: number,
+  sounds: SoundEffectKey[],
+  defeatedMonsters: DefeatedMonsterEvent[],
+  options?: {
+    launchDurationSeconds?: number;
+    textColor?: string;
+    silentHit?: boolean;
+  },
+): { expAwarded: number; levelsGained: number } {
+  if (monster.hp <= 0) {
+    return { expAwarded: 0, levelsGained: 0 };
+  }
+
+  const player = state.player;
+  const elementalMultiplier = getElementalSynergyMultiplier(
+    player.pathway,
+    player.weaponInfusedPathway,
+    monster.category,
+  );
+  const damage = calculateDamage({
+    rawAtk,
+    targetDef: monster.def,
+    skillMultiplier,
+    elementalMultiplier,
+  });
+
+  monster.hp = Math.max(0, monster.hp - damage);
+  monster.hitFlashTimer = 0.14;
+
+  const monsterCenterX = monster.x + monster.width / 2;
+  const monsterCenterY = monster.y + monster.height / 2;
+  applyMonsterCrowdControl(
+    monster,
+    monsterCenterX - sourceX,
+    monsterCenterY - sourceY,
+    knockbackPx,
+    slowFactor,
+    slowDurationSeconds,
+    options?.launchDurationSeconds ?? 0,
+  );
+
+  if (!options?.silentHit) {
+    sounds.push("hit");
+  }
+  pushEffect(state, {
+    kind: "text",
+    x: monsterCenterX,
+    y: monster.y - 4,
+    radius: 0,
+    color: options?.textColor ?? "#fca5a5",
+    ttl: 0.55,
+    maxTtl: 0.55,
+    text: `-${damage}`,
+  });
+
+  return finalizeMonsterDeathIfNeeded(state, monster, sounds, defeatedMonsters);
+}
+
+function applyDirectDamageToMonster(
+  state: WorldSimulationState,
+  monster: MonsterInstance,
+  amount: number,
+  textColor: string,
+  sounds: SoundEffectKey[],
+  defeatedMonsters: DefeatedMonsterEvent[],
+): { expAwarded: number; levelsGained: number } {
+  if (monster.hp <= 0 || amount <= 0) {
+    return { expAwarded: 0, levelsGained: 0 };
+  }
+
+  const damage = Math.max(1, Math.round(amount));
+  monster.hp = Math.max(0, monster.hp - damage);
+  monster.hitFlashTimer = 0.1;
+
+  pushEffect(state, {
+    kind: "text",
+    x: monster.x + monster.width / 2,
+    y: monster.y - 5,
+    radius: 0,
+    color: textColor,
+    ttl: 0.45,
+    maxTtl: 0.45,
+    text: `-${damage}`,
+  });
+
+  return finalizeMonsterDeathIfNeeded(state, monster, sounds, defeatedMonsters);
+}
+
+function computeExpectedTickCount(
+  durationSeconds: number,
+  tickIntervalSeconds: number,
+): number {
+  if (durationSeconds <= 0) return 0;
+  const safeInterval = Math.max(0.15, tickIntervalSeconds);
+  return Math.max(1, Math.round(durationSeconds / safeInterval));
+}
+
+function getActiveSkillDamageBoost(player: PlayerSimulationState): number {
+  const cloak = player.activeBuffs.flameCloak;
+  if (!cloak || cloak.remaining <= 0) return 1;
+  return Math.max(1, cloak.skillDamageBoostMultiplier);
+}
+
+function executePathwaySkill(
+  state: WorldSimulationState,
+  skill: PathwaySkillSpec,
+  facing: FacingDirection,
+  rawAtk: number,
+  sounds: SoundEffectKey[],
+): void {
+  const player = state.player;
+  const playerCenterX = player.x + player.width / 2;
+  const playerCenterY = player.y + player.height / 2;
+  const [fx, fy] = FACING_VECTORS[facing];
+  const facingAngle = Math.atan2(fy, fx);
+  const boost =
+    skill.effectType === "FLAME_CLOAK" ? 1 : getActiveSkillDamageBoost(player);
+  const effectiveMultiplier = skill.damageMultiplier * boost;
+
+  sounds.push(getSkillSound(skill.pathway));
+
+  if (skill.effectType === "ENERGY_SLASH") {
+    const damage = calculateDamage({
+      rawAtk,
+      targetDef: 0,
+      skillMultiplier: effectiveMultiplier,
+    });
+
+    state.projectiles.push({
+      id: state.nextEntityId,
+      pathway: skill.pathway,
+      slotNumber: skill.slotNumber,
+      kind: "energy-slash",
+      spriteKey: skill.spriteKey,
+      x: playerCenterX + fx * 10,
+      y: playerCenterY + fy * 10,
+      vx: fx * skill.projectileSpeed,
+      vy: fy * skill.projectileSpeed,
+      angle: facingAngle,
+      radiusPx: Math.max(10, skill.radiusPx),
+      distanceTraveled: 0,
+      maxRange: Math.max(20, skill.rangePx),
+      damage,
+      damageMultiplier: effectiveMultiplier,
+      explosionRadiusPx: 0,
+      piercing: true,
+      knockbackPx: skill.knockbackPx,
+      launchDurationSeconds: skill.launchDurationSeconds,
+      slowFactor: skill.slowFactor,
+      slowDurationSeconds: skill.slowDurationSeconds,
+      burnDamageMultiplier: skill.burnDamageMultiplier,
+      burnDurationSeconds: skill.burnDurationSeconds,
+      hitMonsterIds: [],
+    });
+    state.nextEntityId += 1;
+    return;
+  }
+
+  if (skill.effectType === "FIREBALL_AOE") {
+    const blastRadius = Math.max(16, skill.radiusPx || skill.explosionRadiusPx);
+    const damage = calculateDamage({
+      rawAtk,
+      targetDef: 0,
+      skillMultiplier: effectiveMultiplier,
+    });
+
+    state.projectiles.push({
+      id: state.nextEntityId,
+      pathway: skill.pathway,
+      slotNumber: skill.slotNumber,
+      kind: "fireball",
+      spriteKey: skill.spriteKey,
+      x: playerCenterX + fx * 10,
+      y: playerCenterY + fy * 10,
+      vx: fx * skill.projectileSpeed,
+      vy: fy * skill.projectileSpeed,
+      angle: facingAngle,
+      radiusPx: 11,
+      distanceTraveled: 0,
+      maxRange: Math.max(24, skill.rangePx),
+      damage,
+      damageMultiplier: effectiveMultiplier,
+      explosionRadiusPx: blastRadius,
+      piercing: false,
+      knockbackPx: skill.knockbackPx,
+      launchDurationSeconds: skill.launchDurationSeconds,
+      slowFactor: 1,
+      slowDurationSeconds: 0,
+      burnDamageMultiplier: skill.burnDamageMultiplier,
+      burnDurationSeconds: skill.burnDurationSeconds,
+      hitMonsterIds: [],
+    });
+    state.nextEntityId += 1;
+    return;
+  }
+
+  if (skill.effectType === "WHIRLPOOL_AURA") {
+    const duration = Math.max(0.5, skill.durationSeconds);
+    const tickInterval = Math.max(0.15, skill.tickIntervalSeconds || 0.5);
+    player.activeBuffs.whirlpool = {
+      remaining: duration,
+      duration,
+      tickTimer: tickInterval,
+      tickInterval,
+      ticksRemaining: computeExpectedTickCount(duration, tickInterval),
+      radiusPx: Math.max(24, skill.radiusPx),
+      pullStrength: Math.max(0, skill.pullStrength),
+      damageMultiplier: effectiveMultiplier,
+      slowFactor: skill.slowFactor,
+      slowDurationSeconds: skill.slowDurationSeconds,
+      angle: 0,
+    };
+    return;
+  }
+
+  if (skill.effectType === "REGEN_AURA") {
+    const duration = Math.max(0.5, skill.durationSeconds);
+    const tickInterval = Math.max(0.15, skill.tickIntervalSeconds || 0.5);
+    player.activeBuffs.regen = {
+      remaining: duration,
+      duration,
+      tickTimer: tickInterval,
+      tickInterval,
+      ticksRemaining: computeExpectedTickCount(duration, tickInterval),
+      radiusPx: Math.max(20, skill.radiusPx),
+      hpRestorePerTick: Math.max(0, Math.round(skill.hpRestorePerTick)),
+      manaRestorePerTick: Math.max(0, Math.round(skill.manaRestorePerTick)),
+    };
+    return;
+  }
+
+  if (skill.effectType === "FLAME_CLOAK") {
+    const duration = Math.max(0.5, skill.durationSeconds);
+    const tickInterval = Math.max(0.15, skill.tickIntervalSeconds || 0.6);
+    player.activeBuffs.flameCloak = {
+      remaining: duration,
+      duration,
+      tickTimer: tickInterval,
+      tickInterval,
+      ticksRemaining: computeExpectedTickCount(duration, tickInterval),
+      radiusPx: Math.max(22, skill.radiusPx),
+      damageMultiplier: skill.damageMultiplier,
+      burnDamageMultiplier: Math.max(0, skill.burnDamageMultiplier),
+      burnDurationSeconds: Math.max(0, skill.burnDurationSeconds),
+      skillDamageBoostMultiplier: Math.max(1, skill.skillDamageBoostMultiplier),
+    };
+    pushEffect(state, {
+      kind: "explosion",
+      x: playerCenterX,
+      y: playerCenterY,
+      radius: Math.max(24, skill.radiusPx),
+      color: "#ff6b35",
+      ttl: 0.3,
+      maxTtl: 0.3,
+    });
+    return;
+  }
+
+  if (skill.effectType === "WATER_GLIDE") {
+    const duration = Math.max(0.5, skill.durationSeconds);
+    player.activeBuffs.waterGlide = {
+      remaining: duration,
+      duration,
+      radiusPx: Math.max(18, skill.radiusPx),
+      speedMultiplier: Math.max(1, skill.speedMultiplier),
+      wakeTimer: 0,
+    };
+    return;
+  }
+
+  if (skill.effectType === "THORN_BARRAGE") {
+    const duration = Math.max(0.5, skill.durationSeconds);
+    const tickInterval = Math.max(0.15, skill.tickIntervalSeconds || 0.45);
+    player.activeBuffs.thornBarrage = {
+      remaining: duration,
+      duration,
+      tickTimer: 0.01,
+      tickInterval,
+      ticksRemaining: computeExpectedTickCount(duration, tickInterval),
+      projectileSpeed: Math.max(60, skill.projectileSpeed),
+      rangePx: Math.max(40, skill.rangePx),
+      radiusPx: Math.max(4, skill.radiusPx),
+      damageMultiplier: effectiveMultiplier,
+      knockbackPx: skill.knockbackPx,
+      slowFactor: skill.slowFactor,
+      slowDurationSeconds: skill.slowDurationSeconds,
+      projectileCount: Math.max(1, Math.min(24, Math.round(skill.projectileCount || 8))),
+      volleyIndex: 0,
+    };
+  }
+}
+
 function triggerProjectileImpact(
   state: WorldSimulationState,
   proj: SkillProjectile,
@@ -558,34 +930,34 @@ function triggerProjectileImpact(
   sounds: SoundEffectKey[],
   defeatedMonsters: DefeatedMonsterEvent[],
 ): { expEarned: number; levelsGained: number } {
-  const impactX = proj.x + 8;
-  const impactY = proj.y + 8;
+  const impactX = proj.x;
+  const impactY = proj.y;
   let expEarned = 0;
   let levelsGained = 0;
 
-  if (proj.pathway === "FLAMUS") {
+  if (proj.kind === "fireball") {
+    const blastRadius = Math.max(16, proj.explosionRadiusPx);
     pushEffect(state, {
-      kind: "explosion",
+      kind: "fireball-explosion",
       x: impactX,
       y: impactY,
-      radius: proj.explosionRadiusPx,
-      color: getSkillColor(proj.pathway),
-      ttl: 0.28,
-      maxTtl: 0.28,
+      radius: blastRadius,
+      color: "#ff6b35",
+      ttl: 0.42,
+      maxTtl: 0.42,
     });
+    sounds.push("skill-flamus");
 
-    const spec = getPathwaySkill("FLAMUS");
-    const multiplier = spec?.damageMultiplier ?? 1.85;
     for (const monster of state.monsters) {
       if (monster.hp <= 0) continue;
       const mx = monster.x + monster.width / 2;
       const my = monster.y + monster.height / 2;
-      if (Math.hypot(mx - impactX, my - impactY) <= proj.explosionRadiusPx + monster.width * 0.5) {
+      if (Math.hypot(mx - impactX, my - impactY) <= blastRadius + monster.width * 0.5) {
         const res = applyDamageToMonster(
           state,
           monster,
           rawAtk,
-          multiplier,
+          proj.damageMultiplier,
           proj.knockbackPx,
           1,
           0,
@@ -593,44 +965,21 @@ function triggerProjectileImpact(
           impactY,
           sounds,
           defeatedMonsters,
+          {
+            launchDurationSeconds: proj.launchDurationSeconds,
+            textColor: "#fdba74",
+          },
         );
         expEarned += res.expAwarded;
         levelsGained += res.levelsGained;
-      }
-    }
-  } else if (proj.pathway === "BLOOMUS") {
-    pushEffect(state, {
-      kind: "roots",
-      x: impactX,
-      y: impactY,
-      radius: proj.explosionRadiusPx,
-      color: getSkillColor(proj.pathway),
-      ttl: 0.45,
-      maxTtl: 0.45,
-    });
-
-    const spec = getPathwaySkill("BLOOMUS");
-    const multiplier = spec?.damageMultiplier ?? 1.4;
-    for (const monster of state.monsters) {
-      if (monster.hp <= 0) continue;
-      const mx = monster.x + monster.width / 2;
-      const my = monster.y + monster.height / 2;
-      if (Math.hypot(mx - impactX, my - impactY) <= proj.explosionRadiusPx + monster.width * 0.5) {
-        const res = applyDamageToMonster(
-          state,
-          monster,
-          rawAtk,
-          multiplier,
-          proj.knockbackPx,
-          proj.slowFactor,
-          proj.slowDurationSeconds,
-          impactX,
-          impactY,
-          sounds,
-          defeatedMonsters,
-        );
-        expEarned += res.expAwarded;
-        levelsGained += res.levelsGained;
+        if (proj.burnDamageMultiplier > 0 && proj.burnDurationSeconds > 0 && monster.hp > 0) {
+          const burnDmg = calculateDamage({
+            rawAtk,
+            targetDef: monster.def,
+            skillMultiplier: proj.burnDamageMultiplier,
+          });
+          applyMonsterBurn(monster, burnDmg, proj.burnDurationSeconds, 0.6);
+        }
       }
     }
   }
@@ -697,7 +1046,10 @@ export function stepWorldSimulation(
   player.dashCooldown = Math.max(0, player.dashCooldown - dt);
   player.swingTimer = Math.max(0, player.swingTimer - dt);
   player.swingCooldown = Math.max(0, player.swingCooldown - dt);
-  player.skillCooldown = Math.max(0, player.skillCooldown - dt);
+  player.skillCooldowns[0] = Math.max(0, player.skillCooldowns[0] - dt);
+  player.skillCooldowns[1] = Math.max(0, player.skillCooldowns[1] - dt);
+  player.skillCooldowns[2] = Math.max(0, player.skillCooldowns[2] - dt);
+  player.skillCooldown = player.skillCooldowns[0];
   player.portalCooldown = Math.max(0, player.portalCooldown - dt);
   player.mana = regenerateMana(player.mana, player.maxMana, dt);
 
@@ -738,11 +1090,16 @@ export function stepWorldSimulation(
     }
   }
 
-  // Movement (dash overrides walk velocity briefly)
+  // Movement (dash overrides walk velocity briefly; Aquamus Water Glide boosts walk speed)
+  const glideMultiplier =
+    player.activeBuffs.waterGlide && player.activeBuffs.waterGlide.remaining > 0
+      ? Math.max(1, player.activeBuffs.waterGlide.speedMultiplier)
+      : 1;
+  const effectiveWalkSpeed = PLAYER_WALK_SPEED * glideMultiplier;
   const moveDx =
-    player.dashTimer > 0 ? player.dashVx * dt : vx * PLAYER_WALK_SPEED * dt;
+    player.dashTimer > 0 ? player.dashVx * dt : vx * effectiveWalkSpeed * dt;
   const moveDy =
-    player.dashTimer > 0 ? player.dashVy * dt : vy * PLAYER_WALK_SPEED * dt;
+    player.dashTimer > 0 ? player.dashVy * dt : vy * effectiveWalkSpeed * dt;
 
   if (moveDx !== 0 || moveDy !== 0) {
     const moved = moveWithWallSlide(
@@ -809,44 +1166,350 @@ export function stepWorldSimulation(
         );
         expEarned += res.expAwarded;
         levelsGained += res.levelsGained;
+
+        // Flamus Skill 3 (Inferno Shroud): infuse basic slashes with fire burn tick damage
+        const cloak = player.activeBuffs.flameCloak;
+        if (
+          cloak &&
+          cloak.remaining > 0 &&
+          cloak.burnDamageMultiplier > 0 &&
+          cloak.burnDurationSeconds > 0 &&
+          monster.hp > 0
+        ) {
+          const burnDmg = calculateDamage({
+            rawAtk: combatStats.totalAtk,
+            targetDef: monster.def,
+            skillMultiplier: cloak.burnDamageMultiplier,
+          });
+          applyMonsterBurn(
+            monster,
+            burnDmg,
+            cloak.burnDurationSeconds,
+            cloak.tickInterval,
+          );
+        }
       }
     }
   }
 
-  // Pathway Skill (K - 16-20 Mana)
-  if (input.skillPressed && player.skillCooldown <= 0) {
-    const cast = tryCastPathwaySkill(player.pathway, player.mana);
+  // Advance active cast windup (respects GM-configured castTimeSeconds)
+  if (player.activeCast) {
+    player.activeCast.remaining -= dt;
+    if (player.activeCast.remaining <= 0) {
+      const completed = player.activeCast;
+      player.activeCast = null;
+      executePathwaySkill(
+        state,
+        completed.skill,
+        completed.facing,
+        combatStats.totalAtk,
+        sounds,
+      );
+    }
+  }
+
+  // Pathway Skills: Slot 1 (K), Slot 2 (U), Slot 3 (I)
+  const pressedSlots: Array<PathwaySkillSlot> = [];
+  if (input.skillPressed) pressedSlots.push(1);
+  if (input.skill2Pressed) pressedSlots.push(2);
+  if (input.skill3Pressed) pressedSlots.push(3);
+
+  for (const slot of pressedSlots) {
+    if (player.activeCast) break;
+    const slotIndex = slot - 1;
+    if (player.skillCooldowns[slotIndex] > 0) continue;
+    const cast = tryCastPathwaySkill(
+      player.pathway,
+      player.mana,
+      slot,
+      state.pathwayCatalog,
+    );
     if (cast.ok && cast.skill) {
       player.mana = cast.nextMana;
-      player.skillCooldown = cast.skill.cooldownSeconds;
-      sounds.push(getSkillSound(cast.skill.pathway));
+      player.skillCooldowns[slotIndex] = cast.skill.cooldownSeconds;
+      player.skillMaxCooldowns[slotIndex] = cast.skill.cooldownSeconds;
+      player.skillCooldown = player.skillCooldowns[0];
 
-      const [fx, fy] = FACING_VECTORS[player.facing];
-      const damage = calculateDamage({
+      if (cast.skill.castTimeSeconds > 0) {
+        player.activeCast = {
+          slotNumber: slot,
+          skill: cast.skill,
+          remaining: cast.skill.castTimeSeconds,
+          duration: cast.skill.castTimeSeconds,
+          facing: player.facing,
+        };
+      } else {
+        executePathwaySkill(
+          state,
+          cast.skill,
+          player.facing,
+          combatStats.totalAtk,
+          sounds,
+        );
+      }
+      break;
+    }
+  }
+
+  // Advance active Pathway buffs (Whirlpool, Regen, Flame Cloak, Water Glide, Thorn Barrage)
+  const whirlpool = player.activeBuffs.whirlpool;
+  if (whirlpool) {
+    whirlpool.remaining = Math.max(0, whirlpool.remaining - dt);
+    whirlpool.angle += dt * 7.5;
+
+    // Continuously pull nearby monsters toward player center
+    const pullOuterRadius = whirlpool.radiusPx + 18;
+    for (const monster of state.monsters) {
+      if (monster.hp <= 0) continue;
+      const mx = monster.x + monster.width / 2;
+      const my = monster.y + monster.height / 2;
+      const toCenterX = playerCenterX - mx;
+      const toCenterY = playerCenterY - my;
+      const dist = Math.hypot(toCenterX, toCenterY);
+      if (dist > 12 && dist <= pullOuterRadius && whirlpool.pullStrength > 0) {
+        const resistance = monster.isBoss ? 0.35 : 1;
+        const stepDist = Math.min(
+          dist - 12,
+          whirlpool.pullStrength * resistance * dt,
+        );
+        const pulled = moveRectWithWallSlide(
+          currentMap,
+          monster.x,
+          monster.y,
+          monster.width,
+          monster.height,
+          (toCenterX / dist) * stepDist,
+          (toCenterY / dist) * stepDist,
+        );
+        monster.x = pulled.x;
+        monster.y = pulled.y;
+      }
+    }
+
+    whirlpool.tickTimer -= dt;
+    while (whirlpool.tickTimer <= 0 && whirlpool.ticksRemaining > 0) {
+      whirlpool.tickTimer += whirlpool.tickInterval;
+      whirlpool.ticksRemaining -= 1;
+      for (const monster of state.monsters) {
+        if (monster.hp <= 0) continue;
+        const mx = monster.x + monster.width / 2;
+        const my = monster.y + monster.height / 2;
+        if (
+          Math.hypot(mx - playerCenterX, my - playerCenterY) <=
+          whirlpool.radiusPx + monster.width * 0.5
+        ) {
+          const res = applyDamageToMonster(
+            state,
+            monster,
+            combatStats.totalAtk,
+            whirlpool.damageMultiplier,
+            0,
+            whirlpool.slowFactor,
+            whirlpool.slowDurationSeconds,
+            playerCenterX,
+            playerCenterY,
+            sounds,
+            defeatedMonsters,
+            { textColor: "#7dd3fc", silentHit: true },
+          );
+          expEarned += res.expAwarded;
+          levelsGained += res.levelsGained;
+        }
+      }
+    }
+
+    if (whirlpool.remaining <= 0) {
+      player.activeBuffs.whirlpool = null;
+    }
+  }
+
+  const regen = player.activeBuffs.regen;
+  if (regen) {
+    regen.remaining = Math.max(0, regen.remaining - dt);
+    regen.tickTimer -= dt;
+    while (regen.tickTimer <= 0 && regen.ticksRemaining > 0) {
+      regen.tickTimer += regen.tickInterval;
+      regen.ticksRemaining -= 1;
+
+      if (regen.hpRestorePerTick > 0) {
+        const beforeHp = player.hp;
+        player.hp = Math.min(player.maxHp, player.hp + regen.hpRestorePerTick);
+        const gainedHp = Math.round(player.hp - beforeHp);
+        if (gainedHp > 0) {
+          pushEffect(state, {
+            kind: "text",
+            x: playerCenterX - 6,
+            y: player.y - 8,
+            radius: 0,
+            color: "#4ade80",
+            ttl: 0.65,
+            maxTtl: 0.65,
+            text: `+${gainedHp} HP`,
+          });
+        }
+      }
+
+      if (regen.manaRestorePerTick > 0) {
+        const beforeMana = player.mana;
+        player.mana = Math.min(
+          player.maxMana,
+          player.mana + regen.manaRestorePerTick,
+        );
+        const gainedMana = Math.round(player.mana - beforeMana);
+        if (gainedMana > 0) {
+          pushEffect(state, {
+            kind: "text",
+            x: playerCenterX + 8,
+            y: player.y - 16,
+            radius: 0,
+            color: "#38bdf8",
+            ttl: 0.65,
+            maxTtl: 0.65,
+            text: `+${gainedMana} MN`,
+          });
+        }
+      }
+    }
+
+    if (regen.remaining <= 0) {
+      player.activeBuffs.regen = null;
+    }
+  }
+
+  const flameCloak = player.activeBuffs.flameCloak;
+  if (flameCloak) {
+    flameCloak.remaining = Math.max(0, flameCloak.remaining - dt);
+    flameCloak.tickTimer -= dt;
+    while (flameCloak.tickTimer <= 0 && flameCloak.ticksRemaining > 0) {
+      flameCloak.tickTimer += flameCloak.tickInterval;
+      flameCloak.ticksRemaining -= 1;
+
+      for (const monster of state.monsters) {
+        if (monster.hp <= 0) continue;
+        const mx = monster.x + monster.width / 2;
+        const my = monster.y + monster.height / 2;
+        if (
+          Math.hypot(mx - playerCenterX, my - playerCenterY) <=
+          flameCloak.radiusPx + monster.width * 0.5
+        ) {
+          const res = applyDamageToMonster(
+            state,
+            monster,
+            combatStats.totalAtk,
+            flameCloak.damageMultiplier,
+            6,
+            1,
+            0,
+            playerCenterX,
+            playerCenterY,
+            sounds,
+            defeatedMonsters,
+            { textColor: "#fb923c", silentHit: true },
+          );
+          expEarned += res.expAwarded;
+          levelsGained += res.levelsGained;
+
+          if (
+            flameCloak.burnDamageMultiplier > 0 &&
+            flameCloak.burnDurationSeconds > 0 &&
+            monster.hp > 0
+          ) {
+            const burnDmg = calculateDamage({
+              rawAtk: combatStats.totalAtk,
+              targetDef: monster.def,
+              skillMultiplier: flameCloak.burnDamageMultiplier,
+            });
+            applyMonsterBurn(
+              monster,
+              burnDmg,
+              flameCloak.burnDurationSeconds,
+              flameCloak.tickInterval,
+            );
+          }
+        }
+      }
+    }
+
+    if (flameCloak.remaining <= 0) {
+      player.activeBuffs.flameCloak = null;
+    }
+  }
+
+  const waterGlide = player.activeBuffs.waterGlide;
+  if (waterGlide) {
+    waterGlide.remaining = Math.max(0, waterGlide.remaining - dt);
+    waterGlide.wakeTimer -= dt;
+    if (player.isMoving && waterGlide.wakeTimer <= 0) {
+      waterGlide.wakeTimer = 0.11;
+      pushEffect(state, {
+        kind: "water-wake",
+        x: playerCenterX,
+        y: player.y + player.height - 1,
+        radius: 10,
+        color: "#38bdf8",
+        ttl: 0.34,
+        maxTtl: 0.34,
+      });
+    }
+    if (waterGlide.remaining <= 0) {
+      player.activeBuffs.waterGlide = null;
+    }
+  }
+
+  const thornBarrage = player.activeBuffs.thornBarrage;
+  if (thornBarrage) {
+    thornBarrage.remaining = Math.max(0, thornBarrage.remaining - dt);
+    thornBarrage.tickTimer -= dt;
+    while (thornBarrage.tickTimer <= 0 && thornBarrage.ticksRemaining > 0) {
+      thornBarrage.tickTimer += thornBarrage.tickInterval;
+      thornBarrage.ticksRemaining -= 1;
+
+      const count = thornBarrage.projectileCount;
+      const baseAngle = thornBarrage.volleyIndex * 0.39;
+      thornBarrage.volleyIndex += 1;
+
+      const thornDmg = calculateDamage({
         rawAtk: combatStats.totalAtk,
         targetDef: 0,
-        skillMultiplier: cast.skill.damageMultiplier,
+        skillMultiplier: thornBarrage.damageMultiplier,
       });
 
-      state.projectiles.push({
-        id: state.nextEntityId,
-        pathway: cast.skill.pathway,
-        spriteKey: cast.skill.spriteKey,
-        x: playerCenterX - 8 + fx * 10,
-        y: playerCenterY - 8 + fy * 10,
-        vx: fx * cast.skill.projectileSpeed,
-        vy: fy * cast.skill.projectileSpeed,
-        distanceTraveled: 0,
-        maxRange: cast.skill.rangePx,
-        damage,
-        explosionRadiusPx: cast.skill.explosionRadiusPx,
-        piercing: cast.skill.piercing,
-        knockbackPx: cast.skill.knockbackPx,
-        slowFactor: cast.skill.slowFactor,
-        slowDurationSeconds: cast.skill.slowDurationSeconds,
-        hitMonsterIds: [],
-      });
-      state.nextEntityId += 1;
+      for (let i = 0; i < count; i += 1) {
+        const angle = baseAngle + (i / count) * Math.PI * 2;
+        const dirX = Math.cos(angle);
+        const dirY = Math.sin(angle);
+        state.projectiles.push({
+          id: state.nextEntityId,
+          pathway: "BLOOMUS",
+          slotNumber: 3,
+          kind: "thorn",
+          spriteKey: "skill-seed-grow",
+          x: playerCenterX + dirX * 10,
+          y: playerCenterY + dirY * 10,
+          vx: dirX * thornBarrage.projectileSpeed,
+          vy: dirY * thornBarrage.projectileSpeed,
+          angle,
+          radiusPx: thornBarrage.radiusPx,
+          distanceTraveled: 0,
+          maxRange: thornBarrage.rangePx,
+          damage: thornDmg,
+          damageMultiplier: thornBarrage.damageMultiplier,
+          explosionRadiusPx: 0,
+          piercing: false,
+          knockbackPx: thornBarrage.knockbackPx,
+          launchDurationSeconds: 0,
+          slowFactor: thornBarrage.slowFactor,
+          slowDurationSeconds: thornBarrage.slowDurationSeconds,
+          burnDamageMultiplier: 0,
+          burnDurationSeconds: 0,
+          hitMonsterIds: [],
+        });
+        state.nextEntityId += 1;
+      }
+    }
+
+    if (thornBarrage.remaining <= 0) {
+      player.activeBuffs.thornBarrage = null;
     }
   }
 
@@ -859,9 +1522,6 @@ export function stepWorldSimulation(
     const nextY = proj.y + stepY;
     const traveled = proj.distanceTraveled + Math.hypot(stepX, stepY);
 
-    const projCenterX = nextX + 8;
-    const projCenterY = nextY + 8;
-
     let collidedMonster: MonsterInstance | null = null;
     for (const monster of state.monsters) {
       if (monster.hp <= 0) continue;
@@ -869,22 +1529,25 @@ export function stepWorldSimulation(
 
       const mx = monster.x + monster.width / 2;
       const my = monster.y + monster.height / 2;
-      if (Math.hypot(mx - projCenterX, my - projCenterY) <= 8 + monster.width * 0.5) {
+      if (Math.hypot(mx - nextX, my - nextY) <= proj.radiusPx + monster.width * 0.5) {
         if (proj.piercing) {
           proj.hitMonsterIds.push(monster.id);
-          const spec = getPathwaySkill(proj.pathway);
           const res = applyDamageToMonster(
             state,
             monster,
             combatStats.totalAtk,
-            spec?.damageMultiplier ?? 1.5,
+            proj.damageMultiplier,
             proj.knockbackPx,
             proj.slowFactor,
             proj.slowDurationSeconds,
-            projCenterX - proj.vx * 0.05,
-            projCenterY - proj.vy * 0.05,
+            nextX - proj.vx * 0.05,
+            nextY - proj.vy * 0.05,
             sounds,
             defeatedMonsters,
+            {
+              launchDurationSeconds: proj.launchDurationSeconds,
+              textColor: proj.kind === "energy-slash" ? "#fef9c3" : undefined,
+            },
           );
           expEarned += res.expAwarded;
           levelsGained += res.levelsGained;
@@ -895,19 +1558,48 @@ export function stepWorldSimulation(
       }
     }
 
-    const hitsWall = !isRectWalkable(currentMap, nextX + 3, nextY + 3, 10, 10);
+    const wallBoxSize = proj.kind === "fireball" ? 12 : proj.kind === "thorn" ? 6 : 10;
+    const hitsWall = !isRectWalkable(
+      currentMap,
+      nextX - wallBoxSize / 2,
+      nextY - wallBoxSize / 2,
+      wallBoxSize,
+      wallBoxSize,
+    );
     const expired = traveled >= proj.maxRange;
 
-    if (collidedMonster || hitsWall || expired) {
-      const impactRes = triggerProjectileImpact(
+    if (collidedMonster && proj.kind === "thorn") {
+      const res = applyDamageToMonster(
         state,
-        { ...proj, x: nextX, y: nextY },
+        collidedMonster,
         combatStats.totalAtk,
+        proj.damageMultiplier,
+        proj.knockbackPx,
+        proj.slowFactor,
+        proj.slowDurationSeconds,
+        nextX - proj.vx * 0.05,
+        nextY - proj.vy * 0.05,
         sounds,
         defeatedMonsters,
+        { textColor: "#86efac", silentHit: true },
       );
-      expEarned += impactRes.expEarned;
-      levelsGained += impactRes.levelsGained;
+      expEarned += res.expAwarded;
+      levelsGained += res.levelsGained;
+      continue;
+    }
+
+    if (collidedMonster || hitsWall || expired) {
+      if (proj.kind === "fireball") {
+        const impactRes = triggerProjectileImpact(
+          state,
+          { ...proj, x: nextX, y: nextY },
+          combatStats.totalAtk,
+          sounds,
+          defeatedMonsters,
+        );
+        expEarned += impactRes.expEarned;
+        levelsGained += impactRes.levelsGained;
+      }
       continue;
     }
 
@@ -919,6 +1611,30 @@ export function stepWorldSimulation(
     });
   }
   state.projectiles = survivingProjectiles;
+
+  // Tick burning fire DoT on monsters (from Flamus Inferno Shroud)
+  for (const monster of state.monsters) {
+    if (monster.hp <= 0 || monster.burnTimer <= 0) continue;
+    monster.burnTimer = Math.max(0, monster.burnTimer - dt);
+    monster.burnTickTimer -= dt;
+    if (monster.burnTickTimer <= 0 && monster.burnDamagePerTick > 0) {
+      monster.burnTickTimer = Math.max(0.15, monster.burnTickInterval);
+      const burnRes = applyDirectDamageToMonster(
+        state,
+        monster,
+        monster.burnDamagePerTick,
+        "#fb923c",
+        sounds,
+        defeatedMonsters,
+      );
+      expEarned += burnRes.expAwarded;
+      levelsGained += burnRes.levelsGained;
+    }
+    if (monster.burnTimer <= 0) {
+      monster.burnDamagePerTick = 0;
+      monster.burnTickTimer = 0;
+    }
+  }
 
   // Prune defeated monsters before AI step
   state.monsters = state.monsters.filter((m) => m.hp > 0);
@@ -999,6 +1715,8 @@ export function stepWorldSimulation(
     }
 
     if (player.hp <= 0) {
+      player.activeCast = null;
+      player.activeBuffs = createEmptyActiveBuffs();
       sounds.push("death");
       playerDied = true;
     }
@@ -1049,6 +1767,7 @@ export function stepWorldSimulation(
         player.x = dest.x;
         player.y = dest.y;
         player.dashTimer = 0;
+        player.activeCast = null;
         player.portalCooldown = PORTAL_COOLDOWN_SECONDS;
         state.projectiles = [];
         state.coins = [];

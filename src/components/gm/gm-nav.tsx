@@ -11,6 +11,7 @@ import {
   PackageIcon,
   ScrollTextIcon,
   SkullIcon,
+  SparklesIcon,
   UsersIcon,
 } from "lucide-react";
 import {
@@ -36,6 +37,12 @@ const GM_NAV_ITEMS = [
     exact: false,
   },
   { href: "/gm/monsters", label: "Monsters", icon: SkullIcon, exact: false },
+  {
+    href: "/gm/pathways",
+    label: "Pathway",
+    icon: SparklesIcon,
+    exact: false,
+  },
   {
     href: "/gm/players",
     label: "Players & Logs",

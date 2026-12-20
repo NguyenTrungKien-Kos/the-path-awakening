@@ -6,9 +6,11 @@ import {
   canAccessFinalQuestMQ7,
   computeEffectiveStats,
   DASH_MANA_COST,
+  DEFAULT_PATHWAY_CATALOG,
   expRequired,
   getElementalSynergyMultiplier,
   getPathwaySkill,
+  getPathwaySkills,
   isNewRegionUnlocked,
   LEVEL_STAT_GROWTH,
   PASSIVE_MANA_REGEN_PER_SECOND,
@@ -20,6 +22,7 @@ import {
   tryCastPathwaySkill,
   tryDash,
 } from "@/lib/game/mechanics";
+import { clonePathwayCatalog } from "@/lib/game/pathway-catalog";
 
 describe("pure game mechanics", () => {
   it("keeps basic sword slash (J) at 0 Mana even when Mana is depleted", () => {
@@ -46,49 +49,80 @@ describe("pure game mechanics", () => {
     });
   });
 
-  it("configures First Flame (Flamus) as a 20-Mana explosive fireball skill", () => {
-    const skill = PATHWAY_SKILLS.FLAMUS;
-    expect(skill.name).toBe("First Flame");
-    expect(skill.manaCost).toBe(20);
-    expect(skill.effectType).toBe("EXPLOSION");
-    expect(skill.explosionRadiusPx).toBeGreaterThan(0);
+  it("configures Slot 1 [K] as ranged piercing energy slash with launch for all 3 pathways", () => {
+    for (const pathway of ["FLAMUS", "AQUAMUS", "BLOOMUS"] as const) {
+      const skill = PATHWAY_SKILLS[pathway];
+      expect(skill.slotNumber).toBe(1);
+      expect(skill.effectType).toBe("ENERGY_SLASH");
+      expect(skill.piercing).toBe(true);
+      expect(skill.rangePx).toBeGreaterThanOrEqual(190);
+      expect(skill.launchDurationSeconds).toBeGreaterThan(0);
+      expect(skill.knockbackPx).toBeGreaterThan(40);
+    }
 
-    const cast = tryCastPathwaySkill("FLAMUS", 35);
+    const cast = tryCastPathwaySkill("FLAMUS", 35, 1);
     expect(cast.ok).toBe(true);
-    expect(cast.nextMana).toBe(15);
-    expect(cast.skill?.name).toBe("First Flame");
+    expect(cast.nextMana).toBe(35 - PATHWAY_SKILLS.FLAMUS.manaCost);
+    expect(cast.skill?.name).toBe("Crimson Energy Slash");
   });
 
-  it("configures High Flow (Aquamus) as a 16-Mana piercing knockback water stream", () => {
-    const skill = PATHWAY_SKILLS.AQUAMUS;
-    expect(skill.name).toBe("High Flow");
-    expect(skill.manaCost).toBe(16);
-    expect(skill.effectType).toBe("PIERCE_KNOCKBACK");
-    expect(skill.piercing).toBe(true);
-    expect(skill.knockbackPx).toBeGreaterThan(30);
+  it("configures all 3 skills for Flamus, Aquamus, and Bloomus (K, U, I)", () => {
+    const flamus = getPathwaySkills("FLAMUS");
+    expect(flamus?.map((s) => s.effectType)).toEqual([
+      "ENERGY_SLASH",
+      "FIREBALL_AOE",
+      "FLAME_CLOAK",
+    ]);
+    expect(flamus?.[1].explosionRadiusPx).toBeGreaterThan(40);
+    expect(flamus?.[2].durationSeconds).toBe(7);
+    expect(flamus?.[2].skillDamageBoostMultiplier).toBeGreaterThan(1);
+    expect(flamus?.[2].burnDamageMultiplier).toBeGreaterThan(0);
 
-    const cast = tryCastPathwaySkill("AQUAMUS", 16);
-    expect(cast.ok).toBe(true);
-    expect(cast.nextMana).toBe(0);
+    const aquamus = getPathwaySkills("AQUAMUS");
+    expect(aquamus?.map((s) => s.effectType)).toEqual([
+      "ENERGY_SLASH",
+      "WHIRLPOOL_AURA",
+      "WATER_GLIDE",
+    ]);
+    expect(aquamus?.[1].durationSeconds).toBe(5);
+    expect(aquamus?.[1].pullStrength).toBeGreaterThan(0);
+    expect(aquamus?.[2].durationSeconds).toBe(7);
+    expect(aquamus?.[2].damageMultiplier).toBe(0);
+    expect(aquamus?.[2].speedMultiplier).toBeGreaterThan(1.5);
+
+    const bloomus = getPathwaySkills("BLOOMUS");
+    expect(bloomus?.map((s) => s.effectType)).toEqual([
+      "ENERGY_SLASH",
+      "REGEN_AURA",
+      "THORN_BARRAGE",
+    ]);
+    expect(bloomus?.[1].durationSeconds).toBe(5);
+    expect(bloomus?.[1].hpRestorePerTick).toBeGreaterThan(0);
+    expect(bloomus?.[1].manaRestorePerTick).toBeGreaterThan(0);
+    expect(bloomus?.[2].durationSeconds).toBe(7);
+    expect(bloomus?.[2].projectileCount).toBeGreaterThanOrEqual(8);
   });
 
-  it("configures Seed Grow (Bloomus) as an 18-Mana rooting and slowing skill", () => {
-    const skill = PATHWAY_SKILLS.BLOOMUS;
-    expect(skill.name).toBe("Seed Grow");
-    expect(skill.manaCost).toBe(18);
-    expect(skill.effectType).toBe("ROOT_SLOW");
-    expect(skill.slowFactor).toBeLessThan(1);
-    expect(skill.slowDurationSeconds).toBeGreaterThan(0);
+  it("supports custom GM pathway catalog overrides when casting skills", () => {
+    const customCatalog = clonePathwayCatalog(DEFAULT_PATHWAY_CATALOG);
+    customCatalog.AQUAMUS.skills[1].manaCost = 40;
+    customCatalog.AQUAMUS.skills[1].name = "Maelstrom Surge";
 
-    const cast = tryCastPathwaySkill("BLOOMUS", 25);
-    expect(cast.ok).toBe(true);
-    expect(cast.nextMana).toBe(7);
+    const denied = tryCastPathwaySkill("AQUAMUS", 30, 2, customCatalog);
+    expect(denied.ok).toBe(false);
+    expect(denied.reason).toBe("NOT_ENOUGH_MANA");
+
+    const allowed = tryCastPathwaySkill("AQUAMUS", 50, 2, customCatalog);
+    expect(allowed.ok).toBe(true);
+    expect(allowed.nextMana).toBe(10);
+    expect(allowed.skill?.name).toBe("Maelstrom Surge");
   });
 
   it("rejects Pathway skill casting when Pathway is NONE or Mana is insufficient", () => {
     expect(getPathwaySkill("NONE")).toBeNull();
+    expect(getPathwaySkills("NONE")).toBeNull();
 
-    const noPathway = tryCastPathwaySkill("NONE", 60);
+    const noPathway = tryCastPathwaySkill("NONE", 60, 1);
     expect(noPathway).toEqual({
       ok: false,
       nextMana: 60,
@@ -96,10 +130,14 @@ describe("pure game mechanics", () => {
       reason: "NO_PATHWAY",
     });
 
-    const lowMana = tryCastPathwaySkill("FLAMUS", 19);
+    const lowMana = tryCastPathwaySkill(
+      "FLAMUS",
+      PATHWAY_SKILLS.FLAMUS.manaCost - 1,
+      1,
+    );
     expect(lowMana.ok).toBe(false);
     expect(lowMana.reason).toBe("NOT_ENOUGH_MANA");
-    expect(lowMana.nextMana).toBe(19);
+    expect(lowMana.nextMana).toBe(PATHWAY_SKILLS.FLAMUS.manaCost - 1);
   });
 
   it("regenerates Mana passively over time at 9/s (2x faster regen) and clamps to [0, maxMana]", () => {

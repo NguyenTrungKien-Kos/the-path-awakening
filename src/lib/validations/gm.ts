@@ -6,6 +6,7 @@ import {
   type SpriteKey,
 } from "@/lib/game/assets/manifest";
 import { CUTSCENE_ARTWORK_KEYS } from "@/lib/game/cutscene-slides";
+import { PATHWAY_ORDER } from "@/lib/game/pathway-catalog";
 import { SHOP_NPC_CODES, VALID_MAP_IDS } from "@/lib/validations/gameplay";
 import {
   clampPage,
@@ -815,4 +816,156 @@ export type DeleteGmCutsceneSlideInput = z.input<
 >;
 export type MoveGmCutsceneSlideInput = z.input<
   typeof moveGmCutsceneSlideSchema
+>;
+
+export const updateGmPathwayProfileSchema = z.object({
+  pathway: z.enum(PATHWAY_ORDER, {
+    error: "Invalid pathway type.",
+  }),
+  title: z
+    .string()
+    .trim()
+    .min(2, { error: "Pathway title must be at least 2 characters." })
+    .max(48, { error: "Pathway title must be at most 48 characters." }),
+  subtitle: z
+    .string()
+    .trim()
+    .min(2, { error: "Pathway subtitle must be at least 2 characters." })
+    .max(80, { error: "Pathway subtitle must be at most 80 characters." }),
+  lore: z
+    .string()
+    .trim()
+    .min(8, { error: "Pathway lore must be at least 8 characters." })
+    .max(800, { error: "Pathway lore must be at most 800 characters." }),
+});
+
+export const updateGmPathwaySkillSchema = z.object({
+  id: z.string().trim().min(1, { error: "Missing skill ID." }),
+  name: z
+    .string()
+    .trim()
+    .min(2, { error: "Skill name must be at least 2 characters." })
+    .max(64, { error: "Skill name must be at most 64 characters." }),
+  description: z
+    .string()
+    .trim()
+    .min(4, { error: "Skill description must be at least 4 characters." })
+    .max(500, { error: "Skill description must be at most 500 characters." }),
+  effectSummary: z
+    .string()
+    .trim()
+    .min(2, { error: "Effect summary must be at least 2 characters." })
+    .max(80, { error: "Effect summary must be at most 80 characters." }),
+  manaCost: z.coerce
+    .number({ error: "Mana cost must be an integer." })
+    .int({ error: "Mana cost must be an integer." })
+    .min(0, { error: "Mana cost cannot be negative." })
+    .max(500, { error: "Mana cost cannot exceed 500." }),
+  damageMultiplier: z.coerce
+    .number({ error: "Damage multiplier must be a valid number." })
+    .finite({ error: "Damage multiplier must be finite." })
+    .min(0, { error: "Damage multiplier cannot be negative." })
+    .max(20, { error: "Damage multiplier cannot exceed 20x." }),
+  castTimeSeconds: z.coerce
+    .number({ error: "Cast time must be a valid number." })
+    .finite({ error: "Cast time must be finite." })
+    .min(0, { error: "Cast time cannot be negative." })
+    .max(10, { error: "Cast time cannot exceed 10 seconds." }),
+  cooldownSeconds: z.coerce
+    .number({ error: "Cooldown must be a valid number." })
+    .finite({ error: "Cooldown must be finite." })
+    .min(0.1, { error: "Cooldown must be at least 0.1 seconds." })
+    .max(120, { error: "Cooldown cannot exceed 120 seconds." }),
+  durationSeconds: z.coerce
+    .number({ error: "Duration must be a valid number." })
+    .finite({ error: "Duration must be finite." })
+    .min(0, { error: "Duration cannot be negative." })
+    .max(60, { error: "Duration cannot exceed 60 seconds." }),
+  tickIntervalSeconds: z.coerce
+    .number({ error: "Tick interval must be a valid number." })
+    .finite({ error: "Tick interval must be finite." })
+    .min(0, { error: "Tick interval cannot be negative." })
+    .max(10, { error: "Tick interval cannot exceed 10 seconds." }),
+  projectileSpeed: z.coerce
+    .number({ error: "Projectile speed must be a valid number." })
+    .finite({ error: "Projectile speed must be finite." })
+    .min(0, { error: "Projectile speed cannot be negative." })
+    .max(900, { error: "Projectile speed cannot exceed 900 px/s." }),
+  rangePx: z.coerce
+    .number({ error: "Range must be a valid number." })
+    .finite({ error: "Range must be finite." })
+    .min(0, { error: "Range cannot be negative." })
+    .max(640, { error: "Range cannot exceed 640 px." }),
+  radiusPx: z.coerce
+    .number({ error: "Radius must be a valid number." })
+    .finite({ error: "Radius must be finite." })
+    .min(0, { error: "Radius cannot be negative." })
+    .max(240, { error: "Radius cannot exceed 240 px." }),
+  knockbackPx: z.coerce
+    .number({ error: "Knockback must be a valid number." })
+    .finite({ error: "Knockback must be finite." })
+    .min(0, { error: "Knockback cannot be negative." })
+    .max(200, { error: "Knockback cannot exceed 200 px." }),
+  launchDurationSeconds: z.coerce
+    .number({ error: "Launch duration must be a valid number." })
+    .finite({ error: "Launch duration must be finite." })
+    .min(0, { error: "Launch duration cannot be negative." })
+    .max(5, { error: "Launch duration cannot exceed 5 seconds." }),
+  pullStrength: z.coerce
+    .number({ error: "Pull strength must be a valid number." })
+    .finite({ error: "Pull strength must be finite." })
+    .min(0, { error: "Pull strength cannot be negative." })
+    .max(300, { error: "Pull strength cannot exceed 300 px/s." }),
+  slowFactor: z.coerce
+    .number({ error: "Slow factor must be a valid number." })
+    .finite({ error: "Slow factor must be finite." })
+    .min(0.1, { error: "Slow factor must be at least 0.1." })
+    .max(1, { error: "Slow factor cannot exceed 1.0." }),
+  slowDurationSeconds: z.coerce
+    .number({ error: "Slow duration must be a valid number." })
+    .finite({ error: "Slow duration must be finite." })
+    .min(0, { error: "Slow duration cannot be negative." })
+    .max(15, { error: "Slow duration cannot exceed 15 seconds." }),
+  hpRestorePerTick: z.coerce
+    .number({ error: "HP restore per tick must be an integer." })
+    .int({ error: "HP restore per tick must be an integer." })
+    .min(0, { error: "HP restore cannot be negative." })
+    .max(999, { error: "HP restore cannot exceed 999 per tick." }),
+  manaRestorePerTick: z.coerce
+    .number({ error: "Mana restore per tick must be an integer." })
+    .int({ error: "Mana restore per tick must be an integer." })
+    .min(0, { error: "Mana restore cannot be negative." })
+    .max(999, { error: "Mana restore cannot exceed 999 per tick." }),
+  speedMultiplier: z.coerce
+    .number({ error: "Speed multiplier must be a valid number." })
+    .finite({ error: "Speed multiplier must be finite." })
+    .min(1, { error: "Speed multiplier must be at least 1.0x." })
+    .max(4, { error: "Speed multiplier cannot exceed 4.0x." }),
+  skillDamageBoostMultiplier: z.coerce
+    .number({ error: "Skill damage boost must be a valid number." })
+    .finite({ error: "Skill damage boost must be finite." })
+    .min(1, { error: "Skill damage boost must be at least 1.0x." })
+    .max(5, { error: "Skill damage boost cannot exceed 5.0x." }),
+  burnDamageMultiplier: z.coerce
+    .number({ error: "Burn damage multiplier must be a valid number." })
+    .finite({ error: "Burn damage multiplier must be finite." })
+    .min(0, { error: "Burn damage multiplier cannot be negative." })
+    .max(5, { error: "Burn damage multiplier cannot exceed 5.0x." }),
+  burnDurationSeconds: z.coerce
+    .number({ error: "Burn duration must be a valid number." })
+    .finite({ error: "Burn duration must be finite." })
+    .min(0, { error: "Burn duration cannot be negative." })
+    .max(20, { error: "Burn duration cannot exceed 20 seconds." }),
+  projectileCount: z.coerce
+    .number({ error: "Projectile count must be an integer." })
+    .int({ error: "Projectile count must be an integer." })
+    .min(0, { error: "Projectile count cannot be negative." })
+    .max(24, { error: "Projectile count cannot exceed 24." }),
+});
+
+export type UpdateGmPathwayProfileInput = z.input<
+  typeof updateGmPathwayProfileSchema
+>;
+export type UpdateGmPathwaySkillInput = z.input<
+  typeof updateGmPathwaySkillSchema
 >;

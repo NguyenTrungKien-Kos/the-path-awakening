@@ -9,6 +9,10 @@ import {
   stepWorldSimulation,
 } from "@/lib/game/engine/world-simulation";
 import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+import {
+  clonePathwayCatalog,
+  DEFAULT_PATHWAY_CATALOG,
+} from "@/lib/game/pathway-catalog";
 
 function loadWorld() {
   const filePath = path.resolve(
@@ -26,6 +30,8 @@ const IDLE_INPUT: SimulationInput = {
   dashPressed: false,
   attackPressed: false,
   skillPressed: false,
+  skill2Pressed: false,
+  skill3Pressed: false,
 };
 
 function makeBasePlayer(
@@ -152,7 +158,7 @@ describe("2D world simulation engine", () => {
       stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, dashPressed: true }, 0.016).sounds,
     ).toContain("dash-1");
 
-    // Pathway skill (K) -> spawns projectile & emits skill sound
+    // Pathway skill 1 (K) -> spawns piercing energy slash projectile & emits skill sound
     sim.player.mana = 60;
     const manaBeforeSkill = sim.player.mana;
     const skillStep = stepWorldSimulation(
@@ -162,6 +168,7 @@ describe("2D world simulation engine", () => {
     );
     expect(skillStep.sounds).toContain("skill-flamus");
     expect(sim.projectiles).toHaveLength(1);
+    expect(sim.projectiles[0]?.kind).toBe("energy-slash");
     expect(sim.player.mana).toBeLessThan(manaBeforeSkill);
   });
 
@@ -272,7 +279,7 @@ describe("2D world simulation engine", () => {
     expect(sim.monsters.length).toBeGreaterThan(totalEastBeforeReturn);
   });
 
-  it("applies Bloomus Seed Grow slow on monsters hit by skill K", () => {
+  it("applies Bloomus Skill 1 energy slash launch & slow on monsters hit by skill K", () => {
     const world = loadWorld();
     const sim = createWorldSimulation(
       world,
@@ -303,8 +310,194 @@ describe("2D world simulation engine", () => {
     }
 
     expect(target.hp).toBeLessThan(target.maxHp);
+    expect(target.launchTimer).toBeGreaterThan(0);
     expect(target.slowTimer).toBeGreaterThan(0);
     expect(target.slowFactor).toBeLessThan(1);
+  });
+
+  it("executes Flamus Skill 2 large fireball AoE explosion at max range and Skill 3 Inferno Shroud", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "FLAMUS",
+        currentMap: "east_late_night",
+        baseAtk: 14,
+        mana: 120,
+        maxMana: 120,
+      }),
+    );
+    const slime = sim.monsters.find((m) => m.slug === "green-slime");
+    expect(slime).toBeDefined();
+    if (!slime) return;
+    sim.monsters = [slime];
+    slime.maxHp = 500;
+    slime.hp = 500;
+
+    // Place player on the open spawn lane and position slime so the fireball
+    // travels cleanly to maxRange (185px) and hits it only via circular AoE blast
+    sim.player.x = world.mapsById.east_late_night.playerSpawn.x;
+    sim.player.y = world.mapsById.east_late_night.playerSpawn.y;
+    sim.player.facing = "right";
+    slime.x = sim.player.x + 190;
+    slime.y = sim.player.y + 26;
+    slime.homeX = slime.x;
+    slime.homeY = slime.y;
+
+    // Cast Skill 2 (U) and advance through cast time + travel distance to detonation
+    stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02);
+    expect(sim.player.activeCast).not.toBeNull();
+    let sawFireballExplosion = false;
+    for (let i = 0; i < 60; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+      if (sim.effects.some((e) => e.kind === "fireball-explosion")) {
+        sawFireballExplosion = true;
+        break;
+      }
+    }
+    expect(sawFireballExplosion).toBe(true);
+    expect(slime.hp).toBeLessThan(500);
+
+    // Cast Skill 3 (I): Inferno Shroud for 7s, aura tick + sword burn + skill damage boost
+    const hpBeforeCloak = slime.hp;
+    sim.player.x = slime.x - 16;
+    sim.player.y = slime.y;
+    sim.player.facing = "right";
+    sim.player.mana = 120;
+    sim.player.skillCooldowns = [0, 0, 0];
+
+    stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    for (let i = 0; i < 30; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+    }
+    expect(sim.player.activeBuffs.flameCloak).not.toBeNull();
+    expect(slime.hp).toBeLessThan(hpBeforeCloak);
+    expect(slime.burnTimer).toBeGreaterThan(0);
+
+    // Basic sword attack while Flame Cloak is active applies/refreshes burn DoT
+    slime.burnTimer = 0;
+    slime.burnDamagePerTick = 0;
+    sim.player.x = slime.x - 16;
+    sim.player.y = slime.y;
+    sim.player.facing = "right";
+    sim.player.swingCooldown = 0;
+    stepWorldSimulation(sim, { ...IDLE_INPUT, attackPressed: true }, 0.016);
+    expect(slime.burnTimer).toBeGreaterThan(0);
+
+    // Skill 1 cast during Flame Cloak receives boosted damage multiplier
+    sim.player.skillCooldowns = [0, 0, 0];
+    stepWorldSimulation(sim, { ...IDLE_INPUT, skillPressed: true }, 0.016);
+    const boostedSlash = sim.projectiles.find((p) => p.kind === "energy-slash");
+    expect(boostedSlash?.damageMultiplier).toBeCloseTo(
+      DEFAULT_PATHWAY_CATALOG.FLAMUS.skills[0].damageMultiplier *
+        DEFAULT_PATHWAY_CATALOG.FLAMUS.skills[2].skillDamageBoostMultiplier,
+      3,
+    );
+  });
+
+  it("executes Aquamus Skill 2 whirlpool (pull + tick dmg) and Skill 3 water glide (speed, no dmg)", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "AQUAMUS",
+        currentMap: "east_late_night",
+        baseAtk: 14,
+        mana: 120,
+        maxMana: 120,
+      }),
+    );
+    const slime = sim.monsters.find((m) => m.slug === "green-slime");
+    expect(slime).toBeDefined();
+    if (!slime) return;
+    sim.monsters = [slime];
+    slime.maxHp = 500;
+    slime.hp = 500;
+    sim.player.x = slime.x - 50;
+    sim.player.y = slime.y;
+
+    const initialDist = Math.hypot(slime.x - sim.player.x, slime.y - sim.player.y);
+    stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02);
+    for (let i = 0; i < 35; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+    }
+    const afterDist = Math.hypot(slime.x - sim.player.x, slime.y - sim.player.y);
+    expect(sim.player.activeBuffs.whirlpool).not.toBeNull();
+    expect(afterDist).toBeLessThan(initialDist);
+    expect(slime.hp).toBeLessThan(500);
+
+    // Clear whirlpool and test Water Glide (Skill 3): faster movement & zero damage
+    sim.player.activeBuffs.whirlpool = null;
+    sim.player.skillCooldowns = [0, 0, 0];
+    sim.player.mana = 120;
+    const baselineSim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "AQUAMUS",
+        currentMap: "shivering_candle",
+      }),
+    );
+    const glideSim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "AQUAMUS",
+        currentMap: "shivering_candle",
+        mana: 120,
+      }),
+    );
+
+    stepWorldSimulation(glideSim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    for (let i = 0; i < 8; i += 1) {
+      stepWorldSimulation(glideSim, IDLE_INPUT, 0.02);
+    }
+    expect(glideSim.player.activeBuffs.waterGlide).not.toBeNull();
+
+    const startX = glideSim.player.x;
+    const baseStartX = baselineSim.player.x;
+    stepWorldSimulation(glideSim, { ...IDLE_INPUT, right: true }, 0.05);
+    stepWorldSimulation(baselineSim, { ...IDLE_INPUT, right: true }, 0.05);
+    expect(glideSim.player.x - startX).toBeGreaterThan(
+      baselineSim.player.x - baseStartX,
+    );
+    expect(glideSim.projectiles).toHaveLength(0);
+  });
+
+  it("executes Bloomus Skill 2 continuous HP/Mana regen and Skill 3 360° radial thorn barrage", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "BLOOMUS",
+        currentMap: "shivering_candle",
+        hp: 40,
+        maxHp: 200,
+        mana: 20,
+        maxMana: 150,
+      }),
+    );
+
+    stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02);
+    const manaAfterCast = sim.player.mana;
+    for (let i = 0; i < 35; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+    }
+    expect(sim.player.activeBuffs.regen).not.toBeNull();
+    expect(sim.player.hp).toBeGreaterThan(40);
+    // Passive regen alone over ~1.05s is ~9.45; regen aura ticks add extra Mana restoration
+    expect(sim.player.mana).toBeGreaterThan(manaAfterCast + 14);
+
+    // Skill 3: Thorn Tempest emits radial ring of 8 thorns
+    sim.player.skillCooldowns = [0, 0, 0];
+    sim.player.mana = 120;
+    const custom = clonePathwayCatalog(DEFAULT_PATHWAY_CATALOG);
+    custom.BLOOMUS.skills[2].castTimeSeconds = 0;
+    sim.pathwayCatalog = custom;
+
+    stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    stepWorldSimulation(sim, IDLE_INPUT, 0.02);
+    expect(sim.player.activeBuffs.thornBarrage).not.toBeNull();
+    const thorns = sim.projectiles.filter((p) => p.kind === "thorn");
+    expect(thorns).toHaveLength(8);
   });
 
   it("spawns cosmetic boss-explosion effect without dealing damage when a boss is defeated", () => {

@@ -58,6 +58,14 @@ import {
 } from "@/components/game/npc-shop-modal";
 import { PathwaySelectorModal } from "@/components/game/pathway-selector-modal";
 import {
+  type ActiveBuffSnapshot,
+  PathwaySkillBar,
+} from "@/components/game/pathway-skill-bar";
+import {
+  DEFAULT_PATHWAY_CATALOG,
+  type PathwayCatalogMap,
+} from "@/lib/game/pathway-catalog";
+import {
   QuestPanel,
   type QuestPanelEntry,
 } from "@/components/game/quest-panel";
@@ -135,6 +143,7 @@ export interface GameShellProps {
   monsters: readonly CodexMonsterRecord[];
   codexItems?: readonly CodexItemRecord[];
   dialogues: readonly VnDialogueStep[];
+  pathwayCatalog?: PathwayCatalogMap;
   isGameMaster?: boolean;
 }
 
@@ -255,6 +264,7 @@ export function GameShell({
   monsters,
   codexItems = [],
   dialogues,
+  pathwayCatalog = DEFAULT_PATHWAY_CATALOG,
   isGameMaster = false,
 }: GameShellProps) {
   const router = useRouter();
@@ -309,6 +319,21 @@ export function GameShell({
   const [isExiting, setIsExiting] = React.useState(false);
   const [activeBoss, setActiveBoss] =
     React.useState<ActiveBossSnapshot | null>(null);
+  const [skillState, setSkillState] = React.useState<{
+    cooldowns: [number, number, number];
+    maxCooldowns: [number, number, number];
+    buffs: ActiveBuffSnapshot;
+  }>({
+    cooldowns: [0, 0, 0],
+    maxCooldowns: [0, 0, 0],
+    buffs: {
+      whirlpool: 0,
+      regen: 0,
+      flameCloak: 0,
+      waterGlide: 0,
+      thornBarrage: 0,
+    },
+  });
   const [syncPatch, setSyncPatch] = React.useState<
     GameCanvasSyncPatch | undefined
   >(undefined);
@@ -593,6 +618,28 @@ export function GameShell({
         posY: snapshot.posY,
       }));
       setActiveBoss(snapshot.activeBoss);
+      setSkillState((prev) => {
+        const nextCd = snapshot.skillCooldowns ?? [0, 0, 0];
+        const nextMax = snapshot.skillMaxCooldowns ?? [0, 0, 0];
+        const nextBuffs = snapshot.activeBuffs ?? prev.buffs;
+        if (
+          prev.cooldowns[0] === nextCd[0] &&
+          prev.cooldowns[1] === nextCd[1] &&
+          prev.cooldowns[2] === nextCd[2] &&
+          prev.buffs.whirlpool === nextBuffs.whirlpool &&
+          prev.buffs.regen === nextBuffs.regen &&
+          prev.buffs.flameCloak === nextBuffs.flameCloak &&
+          prev.buffs.waterGlide === nextBuffs.waterGlide &&
+          prev.buffs.thornBarrage === nextBuffs.thornBarrage
+        ) {
+          return prev;
+        }
+        return {
+          cooldowns: [nextCd[0], nextCd[1], nextCd[2]],
+          maxCooldowns: [nextMax[0], nextMax[1], nextMax[2]],
+          buffs: nextBuffs,
+        };
+      });
 
       // Unlock eligible SIDE quests / MQ7 in client UI immediately on level-up
       const mq6Completed = questsRef.current.some(
@@ -1436,6 +1483,7 @@ export function GameShell({
         <GameCanvas
           initialPlayer={canvasInitialPlayer}
           monsterDefinitions={monsters}
+          pathwayCatalog={pathwayCatalog}
           quests={quests}
           collectedObjectKeys={collectedObjectKeys}
           hideBuiltInHud={true}
@@ -1550,16 +1598,30 @@ export function GameShell({
         </div>
       )}
 
-      {touchControlsEnabled && (
+      {touchControlsEnabled ? (
         <MobileTouchControls
           virtualInputRef={virtualInputRef}
           pathway={player.pathway}
           mana={player.mana}
+          skillCooldowns={skillState.cooldowns}
+          pathwayCatalog={pathwayCatalog}
           visible={!isPaused && !isDead && !isPortraitBlocked}
           onUnlockAudio={() => {
             unlockWebAudio();
           }}
         />
+      ) : (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
+          <PathwaySkillBar
+            pathway={player.pathway}
+            mana={player.mana}
+            skillCooldowns={skillState.cooldowns}
+            skillMaxCooldowns={skillState.maxCooldowns}
+            activeBuffs={skillState.buffs}
+            pathwayCatalog={pathwayCatalog}
+            visible={!isPaused && !isDead && !isPortraitBlocked}
+          />
+        </div>
       )}
 
       {/* GM In-Game Overlay (Bottom-Center when touch controls are active, Bottom-Right on desktop) */}
@@ -1616,6 +1678,7 @@ export function GameShell({
       <PathwaySelectorModal
         open={activePanel === "pathway"}
         saveSlotId={player.id}
+        pathwayCatalog={pathwayCatalog}
         onAwakened={handlePathwayAwakened}
         onClose={() => setActivePanel("none")}
       />

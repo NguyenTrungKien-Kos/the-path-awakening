@@ -314,3 +314,56 @@ model CutsceneSlide {
   @@index([stepOrder])
   @@map("cutscene_slide")
 }
+
+model PathwayProfile {
+  id        String         @id @default(cuid())
+  pathway   PathwayType    @unique
+  title     String
+  subtitle  String
+  lore      String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  skills    PathwaySkill[]
+
+  @@map("pathway_profile")
+}
+
+model PathwaySkill {
+  id                         String         @id @default(cuid())
+  pathwayProfileId           String
+  pathwayProfile             PathwayProfile @relation(fields: [pathwayProfileId], references: [id], onDelete: Cascade)
+  pathway                    PathwayType
+  slotNumber                 Int
+  name                       String
+  description                String
+  effectType                 String
+  effectSummary              String
+  manaCost                   Int            @default(16)
+  damageMultiplier           Float          @default(1.0)
+  castTimeSeconds            Float          @default(0)
+  cooldownSeconds            Float          @default(1.5)
+  durationSeconds            Float          @default(0)
+  tickIntervalSeconds        Float          @default(0.5)
+  projectileSpeed            Float          @default(220)
+  rangePx                    Float          @default(180)
+  radiusPx                   Float          @default(40)
+  knockbackPx                Float          @default(0)
+  launchDurationSeconds      Float          @default(0)
+  pullStrength               Float          @default(0)
+  slowFactor                 Float          @default(1)
+  slowDurationSeconds        Float          @default(0)
+  hpRestorePerTick           Int            @default(0)
+  manaRestorePerTick         Int            @default(0)
+  speedMultiplier            Float          @default(1)
+  skillDamageBoostMultiplier Float          @default(1)
+  burnDamageMultiplier       Float          @default(0)
+  burnDurationSeconds        Float          @default(0)
+  projectileCount            Int            @default(1)
+  spriteKey                  String         @default("skill-first-flame")
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+
+  @@unique([pathway, slotNumber])
+  @@index([pathway])
+  @@map("pathway_skill")
+}

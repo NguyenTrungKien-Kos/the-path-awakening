@@ -139,7 +139,7 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(nav.className).toContain("md:gap-2");
 
     const navLinks = nav.querySelectorAll("a");
-    expect(navLinks).toHaveLength(8);
+    expect(navLinks).toHaveLength(9);
     for (const link of navLinks) {
       expect(link.className).toContain("shrink-0");
       expect(link.className).toContain("whitespace-nowrap");
@@ -156,9 +156,11 @@ describe("GmThemeProvider & GmThemeToggle", () => {
     expect(
       screen.getByRole("link", { name: "Overview" }),
     ).toHaveAttribute("aria-current", "page");
-    expect(navLinks[6]).toHaveTextContent("Players & Logs");
-    expect(navLinks[7]).toHaveTextContent("Codex");
-    expect(navLinks[7]).toHaveAttribute("href", "/codex");
+    expect(navLinks[6]).toHaveTextContent("Pathway");
+    expect(navLinks[6]).toHaveAttribute("href", "/gm/pathways");
+    expect(navLinks[7]).toHaveTextContent("Players & Logs");
+    expect(navLinks[8]).toHaveTextContent("Codex");
+    expect(navLinks[8]).toHaveAttribute("href", "/codex");
 
     const saveSlotsLink = screen.getByRole("link", {
       name: /^Open Save Slots$/i,

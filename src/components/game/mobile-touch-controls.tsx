@@ -9,9 +9,6 @@ import {
   useState,
 } from "react";
 import {
-  DropletsIcon,
-  FlameIcon,
-  LeafIcon,
   SwordIcon,
   WindIcon,
 } from "lucide-react";
@@ -20,7 +17,20 @@ import {
   clearVirtualInputState,
   type VirtualInputState,
 } from "@/components/game/game-canvas";
-import { DASH_MANA_COST, getPathwaySkill } from "@/lib/game/mechanics";
+import {
+  getPathwayAccentClasses,
+  renderPathwaySlotIcon,
+} from "@/components/game/pathway-skill-bar";
+import {
+  DASH_MANA_COST,
+  getPathwaySkill,
+  isActivePathway,
+} from "@/lib/game/mechanics";
+import {
+  DEFAULT_PATHWAY_CATALOG,
+  type PathwayCatalogMap,
+  type PathwaySkillSlot,
+} from "@/lib/game/pathway-catalog";
 import { cn } from "@/lib/utils";
 
 export const JOYSTICK_RADIUS_PX = 56;
@@ -73,14 +83,18 @@ export function computeJoystickDirection(
   };
 }
 
-type ActionButtonKey = "attack" | "skill" | "dash";
+type ActionButtonKey = "attack" | "skill" | "skill2" | "skill3" | "dash";
 
 export interface MobileTouchControlsProps {
   virtualInputRef: RefObject<VirtualInputState | null>;
   pathway: PathwayType;
   mana: number;
   skillManaCost?: number;
+  skill2ManaCost?: number;
+  skill3ManaCost?: number;
+  skillCooldowns?: readonly [number, number, number];
   dashManaCost?: number;
+  pathwayCatalog?: PathwayCatalogMap;
   visible?: boolean;
   onUnlockAudio?: () => void;
 }
@@ -103,21 +117,8 @@ function safeReleasePointerCapture(target: HTMLElement, pointerId: number): void
   }
 }
 
-function renderPathwaySkillIcon(pathway: PathwayType) {
-  switch (pathway) {
-    case "FLAMUS":
-      return <FlameIcon aria-hidden="true" className="size-6 text-amber-200" />;
-    case "AQUAMUS":
-      return <DropletsIcon aria-hidden="true" className="size-6 text-sky-200" />;
-    case "BLOOMUS":
-      return <LeafIcon aria-hidden="true" className="size-6 text-emerald-200" />;
-    default:
-      return <FlameIcon aria-hidden="true" className="size-6 text-stone-400" />;
-  }
-}
-
 /**
- * Multi-touch landscape overlay controls (left 8-way virtual joystick + right combat/interact buttons)
+ * Multi-touch landscape overlay controls (left 8-way virtual joystick + right combat/skill buttons)
  * writing directly into `virtualInputRef.current` for zero React re-renders during movement.
  */
 export function MobileTouchControls(props: MobileTouchControlsProps) {
@@ -141,13 +142,19 @@ function MobileTouchControlsOverlay({
   pathway,
   mana,
   skillManaCost,
+  skill2ManaCost,
+  skill3ManaCost,
+  skillCooldowns = [0, 0, 0],
   dashManaCost = DASH_MANA_COST,
+  pathwayCatalog = DEFAULT_PATHWAY_CATALOG,
   onUnlockAudio,
 }: MobileTouchControlsProps) {
   const joystickPointerIdRef = useRef<number | null>(null);
   const actionPointersRef = useRef<Record<ActionButtonKey, number | null>>({
     attack: null,
     skill: null,
+    skill2: null,
+    skill3: null,
     dash: null,
   });
   const knobRef = useRef<HTMLDivElement | null>(null);
@@ -158,13 +165,34 @@ function MobileTouchControlsOverlay({
   >({
     attack: false,
     skill: false,
+    skill2: false,
+    skill3: false,
     dash: false,
   });
 
-  const resolvedSkillManaCost =
-    skillManaCost ?? getPathwaySkill(pathway)?.manaCost ?? 0;
-  const isSkillUnavailable = pathway === "NONE" || mana < resolvedSkillManaCost;
+  const resolvedSkill1Cost =
+    skillManaCost ?? getPathwaySkill(pathway, 1, pathwayCatalog)?.manaCost ?? 0;
+  const resolvedSkill2Cost =
+    skill2ManaCost ?? getPathwaySkill(pathway, 2, pathwayCatalog)?.manaCost ?? 0;
+  const resolvedSkill3Cost =
+    skill3ManaCost ?? getPathwaySkill(pathway, 3, pathwayCatalog)?.manaCost ?? 0;
+
+  const isSkillUnavailableBySlot: Record<PathwaySkillSlot, boolean> = {
+    1:
+      pathway === "NONE" ||
+      mana < resolvedSkill1Cost ||
+      (skillCooldowns[0] ?? 0) > 0,
+    2:
+      pathway === "NONE" ||
+      mana < resolvedSkill2Cost ||
+      (skillCooldowns[1] ?? 0) > 0,
+    3:
+      pathway === "NONE" ||
+      mana < resolvedSkill3Cost ||
+      (skillCooldowns[2] ?? 0) > 0,
+  };
   const isDashUnavailable = mana < dashManaCost;
+  const accent = getPathwayAccentClasses(pathway);
 
   const setKnobTransform = useCallback((x: number, y: number) => {
     if (knobRef.current) {
@@ -177,6 +205,8 @@ function MobileTouchControlsOverlay({
     actionPointersRef.current = {
       attack: null,
       skill: null,
+      skill2: null,
+      skill3: null,
       dash: null,
     };
     setKnobTransform(0, 0);
@@ -184,6 +214,8 @@ function MobileTouchControlsOverlay({
     setPressedAction({
       attack: false,
       skill: false,
+      skill2: false,
+      skill3: false,
       dash: false,
     });
     clearVirtualInputState(virtualInputRef.current);
@@ -293,8 +325,12 @@ function MobileTouchControlsOverlay({
     const virtualInput = virtualInputRef.current;
     if (key === "attack" && virtualInput) {
       virtualInput.attackPressed = true;
-    } else if (key === "skill" && !isSkillUnavailable && virtualInput) {
+    } else if (key === "skill" && !isSkillUnavailableBySlot[1] && virtualInput) {
       virtualInput.skillPressed = true;
+    } else if (key === "skill2" && !isSkillUnavailableBySlot[2] && virtualInput) {
+      virtualInput.skill2Pressed = true;
+    } else if (key === "skill3" && !isSkillUnavailableBySlot[3] && virtualInput) {
+      virtualInput.skill3Pressed = true;
     } else if (key === "dash" && !isDashUnavailable && virtualInput) {
       virtualInput.dashPressed = true;
     }
@@ -357,16 +393,85 @@ function MobileTouchControlsOverlay({
         </div>
       </div>
 
-      {/* Right Cluster: Dash + Skill + Attack */}
+      {/* Right Cluster: Arc of 3 Pathway Skills (K, U, I) above Dash (Space) + Attack (J) */}
       <div
         style={{
           right: "max(0.75rem, env(safe-area-inset-right, 0px))",
           bottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))",
         }}
-        className="pointer-events-auto fixed flex flex-col items-end gap-2.5"
+        className="pointer-events-auto fixed flex flex-col items-end gap-2"
       >
+        {/* Top Skill Row: K (1), U (2), I (3) */}
+        <div className="flex items-end gap-2">
+          {(
+            [
+              {
+                slot: 1 as const,
+                key: "skill" as const,
+                label: "Pathway Skill (K)",
+                badge: "K",
+              },
+              {
+                slot: 2 as const,
+                key: "skill2" as const,
+                label: "Pathway Skill 2 (U)",
+                badge: "U",
+              },
+              {
+                slot: 3 as const,
+                key: "skill3" as const,
+                label: "Pathway Skill 3 (I)",
+                badge: "I",
+              },
+            ] as const
+          ).map((item) => {
+            const unavailable = isSkillUnavailableBySlot[item.slot];
+            const cdRemaining = skillCooldowns[item.slot - 1] ?? 0;
+            const iconNode = isActivePathway(pathway)
+              ? renderPathwaySlotIcon(pathway, item.slot, "size-5")
+              : renderPathwaySlotIcon("FLAMUS", item.slot, "size-5 text-stone-400");
+
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-label={item.label}
+                aria-disabled={unavailable}
+                onContextMenu={(event) => event.preventDefault()}
+                onPointerDown={(event) => handleActionPointerDown(item.key, event)}
+                onPointerUp={(event) => handleActionPointerRelease(item.key, event)}
+                onPointerCancel={(event) =>
+                  handleActionPointerRelease(item.key, event)
+                }
+                onLostPointerCapture={(event) =>
+                  handleActionPointerRelease(item.key, event)
+                }
+                className={cn(
+                  "touch-game-control relative flex size-[48px] items-center justify-center rounded-full border-2 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
+                  accent.border,
+                  accent.bg,
+                  accent.text,
+                  pressedAction[item.key] && "scale-95 brightness-125",
+                  unavailable && "opacity-45",
+                )}
+              >
+                {iconNode}
+                {cdRemaining > 0 && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 font-mono text-[11px] font-bold text-white">
+                    {cdRemaining.toFixed(1)}
+                  </span>
+                )}
+                <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-amber-200">
+                  {item.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Bottom Primary Row: Dash (Space) + Attack (J) */}
         <div className="flex items-end gap-2.5">
-          {/* Dash (Space) — 52x52px */}
+          {/* Dash (Space) — 50x50px */}
           <button
             type="button"
             aria-label="Dash (Space)"
@@ -379,7 +484,7 @@ function MobileTouchControlsOverlay({
               handleActionPointerRelease("dash", event)
             }
             className={cn(
-              "touch-game-control relative flex size-[52px] items-center justify-center rounded-full border-2 border-sky-300/60 bg-[#0e1726]/80 text-sky-100 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
+              "touch-game-control relative flex size-[50px] items-center justify-center rounded-full border-2 border-sky-300/60 bg-[#0e1726]/80 text-sky-100 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
               pressedAction.dash && "scale-95 border-sky-200",
               isDashUnavailable && "opacity-45",
             )}
@@ -387,30 +492,6 @@ function MobileTouchControlsOverlay({
             <WindIcon aria-hidden="true" className="size-5" />
             <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-sky-200">
               SP
-            </span>
-          </button>
-
-          {/* Pathway Skill (K) — 52x52px */}
-          <button
-            type="button"
-            aria-label="Pathway Skill (K)"
-            aria-disabled={isSkillUnavailable}
-            onContextMenu={(event) => event.preventDefault()}
-            onPointerDown={(event) => handleActionPointerDown("skill", event)}
-            onPointerUp={(event) => handleActionPointerRelease("skill", event)}
-            onPointerCancel={(event) => handleActionPointerRelease("skill", event)}
-            onLostPointerCapture={(event) =>
-              handleActionPointerRelease("skill", event)
-            }
-            className={cn(
-              "touch-game-control relative flex size-[52px] items-center justify-center rounded-full border-2 border-amber-300/60 bg-[#1a1324]/80 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
-              pressedAction.skill && "scale-95 border-amber-200",
-              isSkillUnavailable && "opacity-45",
-            )}
-          >
-            {renderPathwaySkillIcon(pathway)}
-            <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-amber-200">
-              K
             </span>
           </button>
 

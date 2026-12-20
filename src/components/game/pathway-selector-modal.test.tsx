@@ -60,18 +60,22 @@ describe("PathwaySelectorModal", () => {
 
     fireEvent.click(flamusRadio);
     expect(flamusRadio).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Flamus — First Flame/i)).toBeInTheDocument();
-    expect(screen.getByText(/20 Mana/i)).toBeInTheDocument();
+    expect(screen.getByText("Crimson Energy Slash")).toBeInTheDocument();
+    expect(screen.getByText("First Flame")).toBeInTheDocument();
+    expect(screen.getByText("Inferno Shroud")).toBeInTheDocument();
+    expect(screen.getByText(/14 Mana/i)).toBeInTheDocument();
 
     fireEvent.click(bloomusRadio);
     expect(bloomusRadio).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Bloomus — Seed Grow/i)).toBeInTheDocument();
-    expect(screen.getByText(/18 Mana/i)).toBeInTheDocument();
+    expect(screen.getByText("Verdant Energy Slash")).toBeInTheDocument();
+    expect(screen.getByText("Seed Grow")).toBeInTheDocument();
+    expect(screen.getByText("Thorn Tempest")).toBeInTheDocument();
 
     fireEvent.click(aquamusRadio);
     expect(aquamusRadio).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Aquamus — High Flow/i)).toBeInTheDocument();
-    expect(screen.getByText(/16 Mana/i)).toBeInTheDocument();
+    expect(screen.getByText("Azure Energy Slash")).toBeInTheDocument();
+    expect(screen.getByText("High Flow")).toBeInTheDocument();
+    expect(screen.getByText("Tide Step")).toBeInTheDocument();
     expect(confirmBtn).toBeEnabled();
 
     await act(async () => {

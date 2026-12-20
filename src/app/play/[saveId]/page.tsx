@@ -7,6 +7,7 @@ import { LandscapeGate } from "@/components/layout/landscape-gate";
 import { requireOwnedSaveSlot, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { getIntroCutsceneSlides } from "@/lib/queries/cutscene-queries";
+import { getPathwayCatalog } from "@/lib/queries/pathway-queries";
 
 export const metadata: Metadata = {
   title: "Play Game",
@@ -42,7 +43,7 @@ async function PlaySaveLoader({
     );
   }
 
-  const [saveInventories, saveQuests, allItems, monsters, dialogues] =
+  const [saveInventories, saveQuests, allItems, monsters, dialogues, pathwayCatalog] =
     await Promise.all([
       prisma.saveInventory.findMany({
         where: { saveSlotId: saveSlot.id },
@@ -63,6 +64,7 @@ async function PlaySaveLoader({
       prisma.npcDialogue.findMany({
         orderBy: [{ npcCode: "asc" }, { contextKey: "asc" }, { stepOrder: "asc" }],
       }),
+      getPathwayCatalog(),
     ]);
 
   const shopItems = allItems
@@ -187,6 +189,7 @@ async function PlaySaveLoader({
         portraitKey: row.portraitKey,
         text: row.text,
       }))}
+      pathwayCatalog={pathwayCatalog}
       isGameMaster={user.role === "GAME_MASTER"}
     />
   );
