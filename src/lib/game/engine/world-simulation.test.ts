@@ -361,7 +361,7 @@ describe("2D world simulation engine", () => {
       }
     }
     expect(sawFireballExplosion).toBe(true);
-    expect(skill2Sounds).toContain("skill-flamus");
+    expect(skill2Sounds).toContain("skill-flamus-2");
     expect(skill2Sounds).not.toContain("skill-flamus-1");
     expect(slime.hp).toBeLessThan(500);
 
@@ -382,6 +382,7 @@ describe("2D world simulation engine", () => {
     }
     expect(skill3Sounds).toContain("skill-flamus");
     expect(skill3Sounds).not.toContain("skill-flamus-1");
+    expect(skill3Sounds).not.toContain("skill-flamus-2");
     expect(sim.player.activeBuffs.flameCloak).not.toBeNull();
     expect(slime.hp).toBeLessThan(hpBeforeCloak);
     expect(slime.burnTimer).toBeGreaterThan(0);

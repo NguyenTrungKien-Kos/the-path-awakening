@@ -86,6 +86,12 @@ describe("jsfxr sound engine", () => {
     );
     expect(JSFXR_PRESETS["skill-flamus-1"].length).toBeGreaterThan(0);
 
+    expect(AUDIO_MANIFEST["skill-flamus-2"].externalOverride).toBe(true);
+    expect(AUDIO_MANIFEST["skill-flamus-2"].externalPath).toBe(
+      "/assets/audio/skill-flamus-2.mp3",
+    );
+    expect(JSFXR_PRESETS["skill-flamus-2"].length).toBeGreaterThan(0);
+
     expect(AUDIO_MANIFEST.bgm.externalPath).toBe("/assets/audio/bgm.ogg");
     expect(MAP_BGM_TRACKS[MAP_IDS.SHIVERING_CANDLE]).toBe(
       "/assets/audio/village-bgm.mp3",
@@ -433,6 +439,37 @@ describe("jsfxr sound engine", () => {
 
     engine.setMuted(true);
     engine.playSfx("skill-flamus-1");
+    expect(sfxInstances).toHaveLength(1);
+  });
+
+  it("plays the external MP3 override for skill-flamus-2 SFX unless muted", () => {
+    const sfxInstances: Array<{
+      src: string;
+      volume: number;
+      play: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockFlamus2Audio {
+      src: string;
+      volume = 1;
+      play = vi.fn(() => Promise.resolve());
+
+      constructor(src: string) {
+        this.src = src;
+        sfxInstances.push(this);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockFlamus2Audio);
+
+    const engine = createSoundEngine(false);
+    engine.playSfx("skill-flamus-2");
+    expect(sfxInstances).toHaveLength(1);
+    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-flamus-2.mp3");
+    expect(sfxInstances[0]?.play).toHaveBeenCalledTimes(1);
+
+    engine.setMuted(true);
+    engine.playSfx("skill-flamus-2");
     expect(sfxInstances).toHaveLength(1);
   });
 
