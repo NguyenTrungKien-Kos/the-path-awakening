@@ -74,6 +74,12 @@ describe("jsfxr sound engine", () => {
     );
     expect(JSFXR_PRESETS["skill-aquamus-2"].length).toBeGreaterThan(0);
 
+    expect(AUDIO_MANIFEST["skill-aquamus-3"].externalOverride).toBe(true);
+    expect(AUDIO_MANIFEST["skill-aquamus-3"].externalPath).toBe(
+      "/assets/audio/skill-aquamus-3.mp3",
+    );
+    expect(JSFXR_PRESETS["skill-aquamus-3"].length).toBeGreaterThan(0);
+
     expect(AUDIO_MANIFEST.bgm.externalPath).toBe("/assets/audio/bgm.ogg");
     expect(MAP_BGM_TRACKS[MAP_IDS.SHIVERING_CANDLE]).toBe(
       "/assets/audio/village-bgm.mp3",
@@ -391,6 +397,86 @@ describe("jsfxr sound engine", () => {
     engine.setMuted(true);
     engine.playSfx("skill-aquamus-2");
     expect(sfxInstances).toHaveLength(1);
+  });
+
+  it("loops skill-aquamus-3 via Web Audio AudioBufferSourceNode until stopped and handles mute/unmute", async () => {
+    const bufferSources: Array<{
+      buffer: unknown;
+      loop: boolean;
+      connect: ReturnType<typeof vi.fn>;
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockLoopWebAudioContext {
+      state = "running";
+      currentTime = 0;
+      sampleRate = 48000;
+      destination = {};
+      resume = vi.fn(() => Promise.resolve());
+      suspend = vi.fn(() => Promise.resolve());
+      close = vi.fn(() => Promise.resolve());
+      decodeAudioData = vi.fn(async () => ({ duration: 6 }));
+      createGain = vi.fn(() => ({
+        gain: { value: 1 },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }));
+      createBufferSource = vi.fn(() => {
+        const src = {
+          buffer: null as unknown,
+          loop: false,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        bufferSources.push(src);
+        return src;
+      });
+    }
+
+    vi.stubGlobal("AudioContext", MockLoopWebAudioContext);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8),
+      })),
+    );
+
+    const engine = createSoundEngine(false);
+    engine.startLoopingSfx("skill-aquamus-3");
+
+    await vi.waitFor(() => {
+      expect(bufferSources).toHaveLength(1);
+    });
+    expect(bufferSources[0]?.loop).toBe(true);
+    expect(bufferSources[0]?.start).toHaveBeenCalledWith(0);
+
+    // Calling startLoopingSfx again while active does not spawn duplicate sources
+    engine.startLoopingSfx("skill-aquamus-3");
+    expect(bufferSources).toHaveLength(1);
+
+    // Muting stops active loop; unmuting before skill timeout resumes looping from cached buffer
+    engine.setMuted(true);
+    expect(bufferSources[0]?.stop).toHaveBeenCalledTimes(1);
+
+    engine.setMuted(false);
+    expect(bufferSources).toHaveLength(2);
+    expect(bufferSources[1]?.loop).toBe(true);
+    expect(bufferSources[1]?.start).toHaveBeenCalledWith(0);
+
+    // Stopping when skill times out stops playback and prevents resume on future unmute
+    engine.stopLoopingSfx("skill-aquamus-3");
+    expect(bufferSources[1]?.stop).toHaveBeenCalledTimes(1);
+
+    engine.setMuted(true);
+    engine.setMuted(false);
+    expect(bufferSources).toHaveLength(2);
+
+    engine.dispose();
   });
 
   it("rotates slash-1, slash-2, and slash-3 sequentially and plays external WAV overrides", () => {

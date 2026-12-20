@@ -31,8 +31,14 @@ import {
 } from "@/lib/game/engine/interaction-handler";
 import type { InitialSimulationPlayer } from "@/lib/game/engine/world-simulation";
 import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+import {
+  clonePathwayCatalog,
+  DEFAULT_PATHWAY_CATALOG,
+} from "@/lib/game/pathway-catalog";
 
 const playSfxMock = vi.fn();
+const startLoopingSfxMock = vi.fn();
+const stopLoopingSfxMock = vi.fn();
 const startBgmMock = vi.fn();
 const disposeSoundMock = vi.fn();
 const stepSimulationSpy = vi.fn();
@@ -92,6 +98,8 @@ vi.mock("@/lib/game/audio/sound-engine", async (importOriginal) => {
       unlock: vi.fn(),
       preloadSfx: vi.fn(),
       playSfx: playSfxMock,
+      startLoopingSfx: startLoopingSfxMock,
+      stopLoopingSfx: stopLoopingSfxMock,
       startBgm: startBgmMock,
       stopBgm: vi.fn(),
       isMuted: () => false,
@@ -537,6 +545,8 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     nextRafId = 1;
     mockCtx = createMockCanvas2dContext();
     playSfxMock.mockReset();
+    startLoopingSfxMock.mockReset();
+    stopLoopingSfxMock.mockReset();
     startBgmMock.mockReset();
     disposeSoundMock.mockReset();
     stepSimulationSpy.mockReset();
@@ -758,5 +768,63 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     fireEvent.click(canvas, { clientX: tapClientX, clientY: tapClientY });
     expect(onInteractTarget).not.toHaveBeenCalled();
     expect(playSfxMock).not.toHaveBeenCalled();
+  });
+
+  it("loops skill-aquamus-3 while Aquamus Water Glide is active and stops it upon timeout", async () => {
+    const customCatalog = clonePathwayCatalog(DEFAULT_PATHWAY_CATALOG);
+    customCatalog.AQUAMUS.skills[2].castTimeSeconds = 0;
+    customCatalog.AQUAMUS.skills[2].durationSeconds = 0.5;
+
+    const aquamusPlayer = makePlayer({
+      pathway: "AQUAMUS",
+      mana: 100,
+      maxMana: 100,
+    });
+
+    render(
+      <GameCanvas
+        initialPlayer={aquamusPlayer}
+        pathwayCatalog={customCatalog}
+        hideBuiltInHud
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("2D Shivering Candle Map Viewport").className,
+      ).not.toContain("hidden");
+    });
+
+    const baseTime = Math.ceil(performance.now()) + 100;
+
+    // Trigger Aquamus Skill 3 (I)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyI" }));
+      flushAnimationFrame(baseTime);
+    });
+
+    expect(startLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(startLoopingSfxMock).toHaveBeenCalledWith("skill-aquamus-3");
+    expect(playSfxMock).not.toHaveBeenCalledWith("skill-aquamus-3");
+    expect(stopLoopingSfxMock).not.toHaveBeenCalled();
+
+    // Advance while still inside the 0.5s duration -> stays looping without restarting
+    for (let offset = 50; offset <= 450; offset += 50) {
+      act(() => {
+        flushAnimationFrame(baseTime + offset);
+      });
+    }
+    expect(startLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(stopLoopingSfxMock).not.toHaveBeenCalled();
+
+    // Advance past 0.5s timeout -> stops looping SFX
+    act(() => {
+      flushAnimationFrame(baseTime + 500);
+    });
+    act(() => {
+      flushAnimationFrame(baseTime + 550);
+    });
+    expect(stopLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(stopLoopingSfxMock).toHaveBeenCalledWith("skill-aquamus-3");
   });
 });

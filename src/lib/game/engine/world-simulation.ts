@@ -562,7 +562,7 @@ function getSkillSound(
   if (pathway === "AQUAMUS") {
     if (slotNumber === 1) return "skill-aquamus-1";
     if (slotNumber === 2) return "skill-aquamus-2";
-    return "skill-aquamus";
+    return "skill-aquamus-3";
   }
   return "skill-bloomus";
 }
