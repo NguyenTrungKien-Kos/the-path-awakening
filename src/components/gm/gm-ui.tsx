@@ -381,16 +381,16 @@ export function GmModalHeader({
   closeDisabled?: boolean;
 }) {
   return (
-    <DialogHeader className="space-y-2">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+    <DialogHeader className="min-w-0 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <DialogTitle asChild>
-            <h2 className="inline-flex">
+            <h2 className="inline-flex max-w-full min-w-0">
               <GameRibbonTitle
                 color={ribbonColor}
                 size="small"
                 as="span"
-                className="gap-1.5"
+                className="max-w-full min-w-0 gap-1.5"
               >
                 {icon ? (
                   <span
@@ -400,7 +400,7 @@ export function GmModalHeader({
                     {icon}
                   </span>
                 ) : null}
-                <span>{title}</span>
+                <span className="truncate">{title}</span>
               </GameRibbonTitle>
             </h2>
           </DialogTitle>
@@ -414,6 +414,7 @@ export function GmModalHeader({
             shape="square"
             disabled={closeDisabled}
             aria-label="Close dialog"
+            className="shrink-0"
             icon={<XIcon aria-hidden="true" className="size-3.5" />}
           />
         </DialogClose>

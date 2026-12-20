@@ -140,4 +140,34 @@ describe("GmPathwaysManager", () => {
       }),
     ).toBeDisabled();
   });
+
+  it("hides duplicate pathway enum tags behind ribbons, aligns Restore Defaults right, and keeps modal close button top-right", () => {
+    render(
+      <GmThemeProvider serverTheme="light">
+        <GmPathwaysManager profiles={getDefaultPathwayProfilesList()} />
+      </GmThemeProvider>,
+    );
+
+    expect(screen.queryByText("FLAMUS")).not.toBeInTheDocument();
+    expect(screen.queryByText("AQUAMUS")).not.toBeInTheDocument();
+    expect(screen.queryByText("BLOOMUS")).not.toBeInTheDocument();
+
+    const restoreBtn = screen.getByRole("button", { name: "Restore Defaults" });
+    expect(restoreBtn).toHaveClass("ml-auto");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Edit Flamus Skill 1 Crimson Energy Slash/i,
+      }),
+    );
+
+    const closeBtn = screen.getByRole("button", { name: "Close dialog" });
+    expect(closeBtn).toHaveClass("shrink-0");
+    const headerRow = closeBtn.parentElement;
+    expect(headerRow).not.toHaveClass("flex-wrap");
+    expect(headerRow).toHaveClass("flex", "items-start", "justify-between");
+
+    const titleText = screen.getByText(/Edit Skill 1 \[K\] — Crimson Energy Slash/i);
+    expect(titleText).toHaveClass("truncate");
+  });
 });

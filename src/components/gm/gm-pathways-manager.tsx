@@ -241,7 +241,7 @@ function PathwayProfileEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame min-w-0 w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -419,7 +419,7 @@ function PathwaySkillEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame min-w-0 w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -873,6 +873,7 @@ export function GmPathwaysManager({
             disabled={!dbReady || isResetting}
             icon={<RotateCcwIcon aria-hidden="true" className="size-3.5" />}
             onClick={() => setConfirmResetOpen(true)}
+            className="ml-auto"
           >
             {isResetting ? "Restoring..." : "Restore Defaults"}
           </GmActionButton>
@@ -915,9 +916,6 @@ export function GmPathwaysManager({
                         />
                         <span>{profile.title}</span>
                       </GameRibbonTitle>
-                      <GmTag tone={tone} className="font-mono">
-                        {profile.pathway}
-                      </GmTag>
                     </div>
                     <p className={cn("text-sm font-semibold", t.accentTextClass)}>
                       {profile.subtitle}
