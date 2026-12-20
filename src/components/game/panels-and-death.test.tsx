@@ -187,7 +187,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "World Codex" }),
-    ).toHaveClass("[@media(max-height:500px)]:text-lg");
+    ).toHaveClass("[@media(max-height:500px)]:text-base");
     const dialogClasses = screen.getByRole("dialog").className.split(/\s+/);
     expect(dialogClasses).toEqual(
       expect.arrayContaining([
@@ -196,13 +196,14 @@ describe("Task 4.4 panels and DeathOverlay", () => {
         "overflow-y-auto",
         "overscroll-contain",
         "sm:max-w-5xl",
-        "[@media(max-height:500px)]:w-fit",
-        "[@media(max-height:500px)]:max-w-[94vw]",
+        "[@media(max-height:500px)]:w-[min(38rem,82vw)]",
+        "[@media(max-height:500px)]:max-w-[82vw]",
+        "[@media(max-height:500px)]:max-h-[78dvh]",
       ]),
     );
     expect(
       screen.getByRole("dialog").querySelector(".ts-modal-zoom"),
-    ).toHaveClass("[@media(max-height:500px)]:w-[64rem]");
+    ).toBeNull();
     expect(dialogClasses).not.toContain("max-h-[92vh]");
     expect(
       screen
@@ -236,7 +237,12 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     ).toHaveClass("ts-quest-scroll");
     expect(
       screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
-    ).toHaveClass("ts-modal-zoom", "[@media(max-height:500px)]:w-[48rem]");
+    ).toHaveClass("ts-mobile-frame");
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "[@media(max-height:500px)]:w-[min(34rem,78vw)]",
+      "[@media(max-height:500px)]:max-w-[78vw]",
+      "[@media(max-height:500px)]:max-h-[78dvh]",
+    );
   });
 
   it("DeathOverlay renders 'You Have Fallen' and revives via Come Back button", async () => {
@@ -306,7 +312,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ancient Temple/i }));
     expect(
       screen.getByRole("button", { name: /Ancient Temple/i }),
-    ).toHaveClass("[@media(max-height:500px)]:min-h-16");
+    ).toHaveClass("[@media(max-height:500px)]:min-h-11");
     expect(
       screen.getByText(/final boss Warlordz Lv\.20/i),
     ).toBeInTheDocument();

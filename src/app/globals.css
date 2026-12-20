@@ -294,7 +294,7 @@
   display: none;
 }
 
-@media (max-width: 639.98px) {
+@media (max-width: 639.98px), (max-height: 500px) {
   .ts-mobile-frame {
     border-width: 10px !important;
     border-image-width: 10px !important;
@@ -321,12 +321,8 @@
     top: 2.75rem;
   }
 
-  .ts-modal-zoom {
-    zoom: 0.68;
-  }
-
   .ts-quest-scroll {
-    max-height: calc(58dvh / 0.68);
+    max-height: 50dvh;
   }
 }
 
@@ -347,12 +343,8 @@
     top: 2.375rem;
   }
 
-  .ts-modal-zoom {
-    zoom: 0.56;
-  }
-
   .ts-quest-scroll {
-    max-height: calc(58dvh / 0.56);
+    max-height: 46dvh;
   }
 }
 
@@ -373,12 +365,8 @@
     top: 2rem;
   }
 
-  .ts-modal-zoom {
-    zoom: 0.48;
-  }
-
   .ts-quest-scroll {
-    max-height: calc(54dvh / 0.48);
+    max-height: 42dvh;
   }
 }
 

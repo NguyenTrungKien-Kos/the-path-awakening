@@ -75,7 +75,7 @@ export function DeathOverlay({
       <GamePanel
         variant="special-paper"
         scale="md"
-        className="ts-mobile-frame w-full max-w-md text-center drop-shadow-[0_24px_48px_rgba(0,0,0,0.95)]"
+        className="ts-mobile-frame w-full max-w-md text-center drop-shadow-[0_24px_48px_rgba(0,0,0,0.95)] [@media(max-height:500px)]:max-w-xs"
       >
         <div className="flex flex-col items-center gap-4 [@media(max-height:500px)]:gap-2.5">
           <div className="flex size-14 items-center justify-center rounded-full border-2 border-red-400/50 bg-red-950/60 [@media(max-height:500px)]:size-11">

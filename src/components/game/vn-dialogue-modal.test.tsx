@@ -52,22 +52,24 @@ describe("VnDialogueModal", () => {
     ).not.toBeInTheDocument();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveClass(
-      "[@media(max-height:500px)]:w-fit",
-      "[@media(max-height:500px)]:max-w-[94vw]",
+      "[@media(max-height:500px)]:top-auto",
+      "[@media(max-height:500px)]:w-[min(32rem,76vw)]",
+      "[@media(max-height:500px)]:max-w-[76vw]",
+      "[@media(max-height:500px)]:max-h-[44dvh]",
+      "[@media(max-height:500px)]:translate-y-0",
     );
     const outerPanel = dialog.querySelector("[data-slot='game-panel']");
     expect(outerPanel).toHaveAttribute("data-variant", "banner");
-    expect(outerPanel).toHaveClass(
-      "ts-modal-zoom",
-      "[@media(max-height:500px)]:w-[42rem]",
-    );
+    expect(outerPanel).toHaveClass("ts-mobile-frame");
+    expect(outerPanel).not.toHaveClass("ts-modal-zoom");
+    expect(outerPanel).not.toHaveClass("[@media(max-height:500px)]:w-[42rem]");
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
     const textBox = screen
       .getByText("Welcome to Shivering Candle, child.")
       .closest("[data-slot='game-panel']");
-    expect(textBox).toHaveClass("min-h-28", "[@media(max-height:500px)]:min-h-20");
+    expect(textBox).toHaveClass("min-h-28", "[@media(max-height:500px)]:min-h-10");
 
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
 
