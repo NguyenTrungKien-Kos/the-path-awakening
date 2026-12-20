@@ -827,4 +827,62 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     expect(stopLoopingSfxMock).toHaveBeenCalledTimes(1);
     expect(stopLoopingSfxMock).toHaveBeenCalledWith("skill-aquamus-3");
   });
+
+  it("syncs skill-flamus-3 audio with Flamus Flame Cloak duration and stops it on timeout", async () => {
+    const customCatalog = clonePathwayCatalog(DEFAULT_PATHWAY_CATALOG);
+    customCatalog.FLAMUS.skills[2].castTimeSeconds = 0;
+    customCatalog.FLAMUS.skills[2].durationSeconds = 0.5;
+
+    const flamusPlayer = makePlayer({
+      pathway: "FLAMUS",
+      mana: 100,
+      maxMana: 100,
+    });
+
+    render(
+      <GameCanvas
+        initialPlayer={flamusPlayer}
+        pathwayCatalog={customCatalog}
+        hideBuiltInHud
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("2D Shivering Candle Map Viewport").className,
+      ).not.toContain("hidden");
+    });
+
+    const baseTime = Math.ceil(performance.now()) + 100;
+
+    // Trigger Flamus Skill 3 (I)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyI" }));
+      flushAnimationFrame(baseTime);
+    });
+
+    expect(startLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(startLoopingSfxMock).toHaveBeenCalledWith("skill-flamus-3");
+    expect(playSfxMock).not.toHaveBeenCalledWith("skill-flamus-3");
+    expect(stopLoopingSfxMock).not.toHaveBeenCalled();
+
+    // Advance while Inferno Shroud is still active
+    for (let offset = 50; offset <= 450; offset += 50) {
+      act(() => {
+        flushAnimationFrame(baseTime + offset);
+      });
+    }
+    expect(startLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(stopLoopingSfxMock).not.toHaveBeenCalled();
+
+    // Advance past 0.5s timeout -> stops skill-flamus-3 cleanly
+    act(() => {
+      flushAnimationFrame(baseTime + 500);
+    });
+    act(() => {
+      flushAnimationFrame(baseTime + 550);
+    });
+    expect(stopLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(stopLoopingSfxMock).toHaveBeenCalledWith("skill-flamus-3");
+  });
 });

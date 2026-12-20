@@ -13,6 +13,7 @@ export type SoundEffectKey =
   | "skill-flamus"
   | "skill-flamus-1"
   | "skill-flamus-2"
+  | "skill-flamus-3"
   | "skill-aquamus"
   | "skill-aquamus-1"
   | "skill-aquamus-2"
@@ -101,6 +102,11 @@ export const AUDIO_MANIFEST: Readonly<
   "skill-flamus-2": {
     key: "skill-flamus-2",
     externalPath: "/assets/audio/skill-flamus-2.mp3",
+    externalOverride: true,
+  },
+  "skill-flamus-3": {
+    key: "skill-flamus-3",
+    externalPath: "/assets/audio/skill-flamus-3.mp3",
     externalOverride: true,
   },
   "skill-aquamus": {
@@ -224,6 +230,10 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
     { waveform: "noise", startFreq: 620, endFreq: 110, durationSec: 0.25, volume: 0.18 },
   ],
   "skill-flamus-2": [
+    { waveform: "sawtooth", startFreq: 220, endFreq: 75, durationSec: 0.24, volume: 0.15 },
+    { waveform: "noise", startFreq: 620, endFreq: 110, durationSec: 0.25, volume: 0.18 },
+  ],
+  "skill-flamus-3": [
     { waveform: "sawtooth", startFreq: 220, endFreq: 75, durationSec: 0.24, volume: 0.15 },
     { waveform: "noise", startFreq: 620, endFreq: 110, durationSec: 0.25, volume: 0.18 },
   ],

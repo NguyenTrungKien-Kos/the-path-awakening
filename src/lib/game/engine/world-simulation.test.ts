@@ -380,7 +380,7 @@ describe("2D world simulation engine", () => {
     for (let i = 0; i < 30; i += 1) {
       skill3Sounds.push(...stepWorldSimulation(sim, IDLE_INPUT, 0.03).sounds);
     }
-    expect(skill3Sounds).toContain("skill-flamus");
+    expect(skill3Sounds).toContain("skill-flamus-3");
     expect(skill3Sounds).not.toContain("skill-flamus-1");
     expect(skill3Sounds).not.toContain("skill-flamus-2");
     expect(sim.player.activeBuffs.flameCloak).not.toBeNull();
