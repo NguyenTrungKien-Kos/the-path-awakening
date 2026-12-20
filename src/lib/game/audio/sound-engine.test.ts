@@ -110,6 +110,12 @@ describe("jsfxr sound engine", () => {
     );
     expect(JSFXR_PRESETS["skill-bloomus-2"].length).toBeGreaterThan(0);
 
+    expect(AUDIO_MANIFEST["skill-bloomus-3"].externalOverride).toBe(true);
+    expect(AUDIO_MANIFEST["skill-bloomus-3"].externalPath).toBe(
+      "/assets/audio/skill-bloomus-3.mp3",
+    );
+    expect(JSFXR_PRESETS["skill-bloomus-3"].length).toBeGreaterThan(0);
+
     expect(AUDIO_MANIFEST.bgm.externalPath).toBe("/assets/audio/bgm.ogg");
     expect(MAP_BGM_TRACKS[MAP_IDS.SHIVERING_CANDLE]).toBe(
       "/assets/audio/village-bgm.mp3",
@@ -582,6 +588,53 @@ describe("jsfxr sound engine", () => {
     engine.setMuted(true);
     engine.playSfx("skill-bloomus-2");
     expect(sfxInstances).toHaveLength(1);
+  });
+
+  it("loops skill-bloomus-3 via HTMLAudio fallback when Web Audio is unavailable until stopped", () => {
+    const htmlInstances: Array<{
+      src: string;
+      loop: boolean;
+      volume: number;
+      currentTime: number;
+      paused: boolean;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    class MockBloomus3LoopAudio {
+      src: string;
+      loop = false;
+      volume = 1;
+      currentTime = 0;
+      paused = true;
+      play = vi.fn(() => {
+        this.paused = false;
+        return Promise.resolve();
+      });
+      pause = vi.fn(() => {
+        this.paused = true;
+      });
+
+      constructor(src: string) {
+        this.src = src;
+        htmlInstances.push(this);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockBloomus3LoopAudio);
+
+    const engine = createSoundEngine(false);
+    engine.startLoopingSfx("skill-bloomus-3");
+    expect(htmlInstances).toHaveLength(1);
+    expect(htmlInstances[0]?.src).toBe("/assets/audio/skill-bloomus-3.mp3");
+    expect(htmlInstances[0]?.loop).toBe(true);
+    expect(htmlInstances[0]?.play).toHaveBeenCalledTimes(1);
+
+    engine.stopLoopingSfx("skill-bloomus-3");
+    expect(htmlInstances[0]?.pause).toHaveBeenCalledTimes(1);
+    expect(htmlInstances[0]?.currentTime).toBe(0);
+
+    engine.dispose();
   });
 
   it("loops skill-aquamus-3 via Web Audio AudioBufferSourceNode until stopped and handles mute/unmute", async () => {
