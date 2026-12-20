@@ -150,12 +150,12 @@ function VnDialogueContent({
   return (
     <DialogContent
       showCloseButton={false}
-      className="border-0 bg-transparent p-0 shadow-none sm:max-w-2xl"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-2xl [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-[94vw]"
     >
       <GamePanel
         variant="banner"
         scale="md"
-        className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.88)]"
+        className="ts-mobile-frame ts-modal-zoom w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.88)] [@media(max-height:500px)]:w-[42rem]"
       >
         <div className="space-y-4 [@media(max-height:500px)]:space-y-2.5">
           <DialogHeader>
