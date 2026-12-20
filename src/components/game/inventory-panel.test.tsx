@@ -116,14 +116,16 @@ describe("InventoryPanel", () => {
     // Effective stats reflect equipped rusty-sword (16 + 6 = 22 ATK)
     expect(screen.getByText("ATK 22")).toBeInTheDocument();
     expect(screen.getByText("DEF 9")).toBeInTheDocument();
+    expect(screen.queryByText("Lv.3")).not.toBeInTheDocument();
     const inventoryPanel = screen
       .getByRole("dialog")
       .querySelector("[data-slot='game-panel']");
     expect(inventoryPanel).toHaveAttribute("data-variant", "wood-table");
-    expect(inventoryPanel).toHaveClass("ts-mobile-frame");
+    expect(inventoryPanel).toHaveClass("ts-mobile-frame", "min-w-0", "overflow-hidden");
     expect(inventoryPanel).not.toHaveClass("ts-modal-zoom");
     expect(inventoryPanel).not.toHaveClass("[@media(max-height:500px)]:w-[56rem]");
     expect(screen.getByRole("dialog")).toHaveClass(
+      "overflow-x-hidden",
       "[@media(max-height:500px)]:w-[min(38rem,82vw)]",
       "[@media(max-height:500px)]:max-w-[82vw]",
       "[@media(max-height:500px)]:max-h-[78dvh]",
@@ -146,7 +148,11 @@ describe("InventoryPanel", () => {
     const bagGrid = screen.getByRole("grid", { name: "Inventory grid" });
     expect(bagGrid).toHaveClass("[@media(max-height:500px)]:w-fit");
     const gridLayout = bagGrid.closest(".grid.gap-4");
-    expect(gridLayout).toHaveClass("sm:grid-cols-[1.1fr_0.9fr]");
+    expect(gridLayout).toHaveClass(
+      "sm:grid-cols-[1.1fr_0.9fr]",
+      "[@media(max-height:500px)]:grid-cols-[auto_minmax(0,1fr)]",
+      "[@media(max-height:500px)]:overflow-x-hidden",
+    );
 
     // Adjacent inspector panel starts empty
     expect(
@@ -161,7 +167,7 @@ describe("InventoryPanel", () => {
       screen
         .getByAltText("Enlarged Iron Longsword")
         .closest("[data-slot='game-slot-frame']"),
-    ).toHaveClass("size-24", "[@media(max-height:500px)]:size-12");
+    ).toHaveClass("size-24", "[@media(max-height:500px)]:size-11");
     expect(
       screen.getByAltText("Enlarged Iron Longsword"),
     ).toBeInTheDocument();
