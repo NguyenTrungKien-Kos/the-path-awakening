@@ -316,7 +316,7 @@ function InventoryPanelBody({
             </p>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-[1.1fr_0.9fr] [@media(max-height:500px)]:max-h-[56dvh] [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:pr-0.5">
+          <div className="grid gap-4 sm:grid-cols-[1.1fr_0.9fr] [@media(max-height:500px)]:max-h-[58dvh] [@media(max-height:500px)]:grid-cols-[auto_1fr] [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:pr-0.5">
             {/* Left: WoodTable_Slots Equipment + Bag Grid */}
             <div className="space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5 [@media(max-height:500px)]:space-y-1.5 [@media(max-height:500px)]:p-1.5">
               {/* Equipped Gear Slots */}
@@ -324,7 +324,7 @@ function InventoryPanelBody({
                 <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                   Equipped Gear
                 </p>
-                <div className="grid grid-cols-2 gap-2.5 [@media(max-height:500px)]:gap-1.5">
+                <div className="grid grid-cols-2 gap-2.5 [@media(max-height:500px)]:gap-1">
                   <button
                     type="button"
                     disabled={!equippedWeapon}
@@ -338,13 +338,17 @@ function InventoryPanelBody({
                         : "Empty weapon slot"
                     }
                     className={cn(
-                      "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
+                      "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:p-1",
                       equippedWeapon
                         ? "ts-cursor-pointer border-amber-300/45 bg-black/35 hover:border-amber-300"
                         : "border-dashed border-amber-200/20 bg-black/20 text-[#d9ceb8]/60",
                     )}
                   >
-                    <GameSlotFrame variant="wood-table" size="sm">
+                    <GameSlotFrame
+                      variant="wood-table"
+                      size="sm"
+                      className="[@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
+                    >
                       {equippedWeapon ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -354,7 +358,7 @@ function InventoryPanelBody({
                           alt={equippedWeapon.name}
                           width={28}
                           height={28}
-                          className="pixel-art size-7 object-contain"
+                          className="pixel-art size-7 object-contain [@media(max-height:500px)]:size-5"
                         />
                       ) : (
                         <SwordIcon
@@ -364,10 +368,10 @@ function InventoryPanelBody({
                       )}
                     </GameSlotFrame>
                     <div className="min-w-0">
-                      <span className="block text-[11px] text-[#d9ceb8]">
+                      <span className="block text-[11px] text-[#d9ceb8] [@media(max-height:500px)]:text-[9px]">
                         Weapon
                       </span>
-                      <span className="block truncate text-xs font-semibold text-[#fff8ea]">
+                      <span className="block truncate text-xs font-semibold text-[#fff8ea] [@media(max-height:500px)]:max-w-14 [@media(max-height:500px)]:text-[10px]">
                         {equippedWeapon ? equippedWeapon.name : "Empty"}
                       </span>
                     </div>
@@ -386,13 +390,17 @@ function InventoryPanelBody({
                         : "Empty armor slot"
                     }
                     className={cn(
-                      "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors",
+                      "flex items-center gap-2.5 rounded-lg border p-2 text-left transition-colors [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:p-1",
                       equippedArmor
                         ? "ts-cursor-pointer border-amber-300/45 bg-black/35 hover:border-amber-300"
                         : "border-dashed border-amber-200/20 bg-black/20 text-[#d9ceb8]/60",
                     )}
                   >
-                    <GameSlotFrame variant="wood-table" size="sm">
+                    <GameSlotFrame
+                      variant="wood-table"
+                      size="sm"
+                      className="[@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
+                    >
                       {equippedArmor ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -402,7 +410,7 @@ function InventoryPanelBody({
                           alt={equippedArmor.name}
                           width={28}
                           height={28}
-                          className="pixel-art size-7 object-contain"
+                          className="pixel-art size-7 object-contain [@media(max-height:500px)]:size-5"
                         />
                       ) : (
                         <ShieldIcon
@@ -412,10 +420,10 @@ function InventoryPanelBody({
                       )}
                     </GameSlotFrame>
                     <div className="min-w-0">
-                      <span className="block text-[11px] text-[#d9ceb8]">
+                      <span className="block text-[11px] text-[#d9ceb8] [@media(max-height:500px)]:text-[9px]">
                         Armor
                       </span>
-                      <span className="block truncate text-xs font-semibold text-[#fff8ea]">
+                      <span className="block truncate text-xs font-semibold text-[#fff8ea] [@media(max-height:500px)]:max-w-14 [@media(max-height:500px)]:text-[10px]">
                         {equippedArmor ? equippedArmor.name : "Empty"}
                       </span>
                     </div>
@@ -425,13 +433,13 @@ function InventoryPanelBody({
 
               {/* WoodTable_Slots Bag Grid */}
               <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
-                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
+                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                   Bag Grid ({items.length}/{BAG_GRID_SLOTS})
                 </p>
                 <div
                   role="grid"
                   aria-label="Inventory grid"
-                  className="grid grid-cols-4 gap-2 sm:grid-cols-5 [@media(max-height:500px)]:gap-1.5"
+                  className="grid grid-cols-4 gap-2 sm:grid-cols-5 [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:grid-cols-5 [@media(max-height:500px)]:gap-1"
                 >
                   {bagSlots.map((slotItem, index) => {
                     if (!slotItem) {
@@ -441,7 +449,7 @@ function InventoryPanelBody({
                           variant="wood-table"
                           size="md"
                           aria-hidden="true"
-                          className="w-full opacity-55 [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:p-0.5"
+                          className="aspect-square h-auto w-full opacity-55 [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
                         />
                       );
                     }
@@ -465,7 +473,7 @@ function InventoryPanelBody({
                           setSelectedId(slotItem.saveInventoryId);
                           setStatusMessage(null);
                         }}
-                        className="w-full [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:p-0.5"
+                        className="aspect-square h-auto w-full [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img

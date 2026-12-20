@@ -136,9 +136,16 @@ describe("InventoryPanel", () => {
     });
     expect(longswordSlot).toHaveAttribute("data-slot", "game-slot-frame");
     expect(longswordSlot).toHaveAttribute("data-variant", "wood-table");
-    expect(longswordSlot).toHaveClass("[@media(max-height:500px)]:h-8");
+    expect(longswordSlot).toHaveClass(
+      "aspect-square",
+      "h-auto",
+      "[@media(max-height:500px)]:size-8",
+    );
+    expect(longswordSlot).not.toHaveClass("[@media(max-height:500px)]:h-8");
 
-    const gridLayout = screen.getByRole("grid", { name: "Inventory grid" }).closest(".grid.gap-4");
+    const bagGrid = screen.getByRole("grid", { name: "Inventory grid" });
+    expect(bagGrid).toHaveClass("[@media(max-height:500px)]:w-fit");
+    const gridLayout = bagGrid.closest(".grid.gap-4");
     expect(gridLayout).toHaveClass("sm:grid-cols-[1.1fr_0.9fr]");
 
     // Adjacent inspector panel starts empty

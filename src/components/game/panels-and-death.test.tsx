@@ -239,10 +239,80 @@ describe("Task 4.4 panels and DeathOverlay", () => {
       screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
     ).toHaveClass("ts-mobile-frame");
     expect(screen.getByRole("dialog")).toHaveClass(
-      "[@media(max-height:500px)]:w-[min(34rem,78vw)]",
-      "[@media(max-height:500px)]:max-w-[78vw]",
-      "[@media(max-height:500px)]:max-h-[78dvh]",
+      "[@media(max-height:500px)]:w-[min(36rem,82vw)]",
+      "[@media(max-height:500px)]:max-w-[82vw]",
+      "[@media(max-height:500px)]:max-h-[82dvh]",
+      "[@media(max-height:500px)]:overflow-hidden",
     );
+  });
+
+  it("QuestPanel uses non-scrolling tabbed 2x2 grid pagination on short mobile landscape viewports", () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(max-height: 500px)",
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    const sevenMainPlusSide: QuestPanelEntry[] = [
+      ...Array.from({ length: 7 }, (_, idx) => ({
+        ...SAMPLE_QUESTS[0]!,
+        saveQuestId: `sq-mq-${idx + 1}`,
+        code: `MQ${idx + 1}`,
+        sortOrder: idx + 1,
+        title: `Main Quest ${idx + 1}`,
+      })),
+      SAMPLE_QUESTS[1]!,
+    ];
+
+    try {
+      render(
+        <QuestPanel
+          open={true}
+          quests={sevenMainPlusSide}
+          playerPathway="FLAMUS"
+          onClose={vi.fn()}
+        />,
+      );
+
+      const mobileView = screen.getByTestId("mobile-quest-view");
+      expect(mobileView).toHaveClass("overflow-hidden");
+      expect(
+        screen.getByRole("dialog").querySelector(".ts-quest-scroll"),
+      ).toBeNull();
+
+      // Page 1 shows MQ1..MQ4 in a 2-column grid (no vertical scroll)
+      expect(screen.getByText("Main Quest 1")).toBeInTheDocument();
+      expect(screen.getByText("Main Quest 4")).toBeInTheDocument();
+      expect(screen.queryByText("Main Quest 5")).not.toBeInTheDocument();
+      expect(screen.getByText("1/2")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Next quest page" }));
+      expect(screen.getByText("2/2")).toBeInTheDocument();
+      expect(screen.getByText("Main Quest 5")).toBeInTheDocument();
+      expect(screen.getByText("Main Quest 7")).toBeInTheDocument();
+      expect(screen.queryByText("Main Quest 1")).not.toBeInTheDocument();
+
+      // Switching to Side tab shows accepted side quests cleanly
+      fireEvent.click(screen.getByRole("tab", { name: /Side \(1\)/i }));
+      expect(screen.getByText("Hunt East Forest Spiders")).toBeInTheDocument();
+      expect(screen.queryByText("Main Quest 5")).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 
   it("DeathOverlay renders 'You Have Fallen' and revives via Come Back button", async () => {

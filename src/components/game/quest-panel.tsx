@@ -1,13 +1,17 @@
 "use client";
 
+import * as React from "react";
 import {
   CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CoinsIcon,
   LockIcon,
   ScrollTextIcon,
   SparklesIcon,
   XIcon,
 } from "lucide-react";
+import { useIsShortLandscape } from "@/components/layout/use-landscape-enforcement";
 import type { PathwayType, QuestStatus } from "@/generated/prisma/enums";
 import {
   Dialog,
@@ -63,30 +67,77 @@ const STATUS_RIBBON_MAP: Readonly<
   COMPLETED: { label: "Completed", color: "red" },
 };
 
-function QuestCard({ quest }: { quest: QuestPanelEntry }) {
+const MOBILE_QUESTS_PER_PAGE = 4;
+
+function QuestCard({
+  quest,
+  compact = false,
+}: {
+  quest: QuestPanelEntry;
+  compact?: boolean;
+}) {
   const statusInfo = STATUS_RIBBON_MAP[quest.status];
   const isLocked = quest.status === "LOCKED";
   const isCompleted = quest.status === "COMPLETED";
 
   return (
     <li className={cn(isLocked && "opacity-65")}>
-      <GamePanel variant="regular-paper" scale="sm" className="w-full [@media(max-height:500px)]:border-[6px]!">
-        <div className="flex flex-wrap items-start justify-between gap-2 [@media(max-height:500px)]:gap-1">
-          <div className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2 [@media(max-height:500px)]:gap-1">
-              <span className="font-mono text-xs font-bold text-[#7c3e10] [@media(max-height:500px)]:text-[10px]">
+      <GamePanel
+        variant="regular-paper"
+        scale="sm"
+        className={cn(
+          "w-full",
+          compact && "border-[6px]! px-1.5 py-1",
+        )}
+      >
+        <div
+          className={cn(
+            "flex flex-wrap items-start justify-between gap-2",
+            compact && "flex-nowrap items-center gap-1",
+          )}
+        >
+          <div className="min-w-0 space-y-0.5">
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-2",
+                compact && "flex-nowrap gap-1",
+              )}
+            >
+              <span
+                className={cn(
+                  "shrink-0 font-mono text-xs font-bold text-[#7c3e10]",
+                  compact && "text-[10px]",
+                )}
+              >
                 {quest.code}
               </span>
-              <h4 className="font-bold text-[#221409] [@media(max-height:500px)]:text-xs">{quest.title}</h4>
+              <h4
+                className={cn(
+                  "font-bold text-[#221409]",
+                  compact && "truncate text-[11px] leading-tight",
+                )}
+              >
+                {quest.title}
+              </h4>
             </div>
-            <p className="text-xs text-[#4f3416] [@media(max-height:500px)]:text-[10px] [@media(max-height:500px)]:leading-tight">{quest.summary}</p>
+            <p
+              className={cn(
+                "text-xs text-[#4f3416]",
+                compact && "line-clamp-1 text-[10px] leading-tight",
+              )}
+            >
+              {quest.summary}
+            </p>
           </div>
 
           <GameRibbonTitle
             color={statusInfo.color}
             size="tag"
             as="span"
-            className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+            className={cn(
+              "min-h-6 shrink-0 text-[11px]",
+              compact && "min-h-5 text-[9px]",
+            )}
           >
             {isLocked && <LockIcon aria-hidden="true" className="mr-1 size-3" />}
             {isCompleted && (
@@ -97,8 +148,18 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
         </div>
 
         {!isLocked && (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/25 pt-1.5 text-xs [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:pt-1">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-[#5a3b1a]">
+          <div
+            className={cn(
+              "mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a1e]/25 pt-1.5 text-xs",
+              compact && "mt-1 gap-1 pt-0.5 text-[10px]",
+            )}
+          >
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-3 font-mono text-[#5a3b1a]",
+                compact && "gap-1.5",
+              )}
+            >
               <span>
                 Progress:{" "}
                 <strong className="text-[#221409]">
@@ -106,7 +167,9 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
                 </strong>
               </span>
               {quest.targetMap && (
-                <span>Region: {formatMapDisplayName(quest.targetMap)}</span>
+                <span className={cn(compact && "hidden")}>
+                  Region: {formatMapDisplayName(quest.targetMap)}
+                </span>
               )}
               <span>Lv.{quest.minLevel}+</span>
             </div>
@@ -123,7 +186,7 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
                   +{quest.rewardExp} EXP
                 </span>
               )}
-              {quest.rewardTitle && (
+              {quest.rewardTitle && !compact && (
                 <GameRibbonTitle color="yellow" size="tag" as="span" className="min-h-5 text-[10px]">
                   {quest.rewardTitle}
                 </GameRibbonTitle>
@@ -139,6 +202,7 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
 /**
  * Quest panel displaying Main Quests (`MQ1`–`MQ7`) in the upper half and
  * accepted Side Quests (`SQ1`–`SQ4`) automatically synced in the lower half.
+ * On short mobile landscape screens, switches to non-scrolling tabbed pages.
  */
 export function QuestPanel({
   open,
@@ -146,6 +210,10 @@ export function QuestPanel({
   playerPathway,
   onClose,
 }: QuestPanelProps) {
+  const isShortLandscape = useIsShortLandscape();
+  const [mobileTab, setMobileTab] = React.useState<"main" | "side">("main");
+  const [mobilePage, setMobilePage] = React.useState(0);
+
   const orderedQuests = [...quests].sort((a, b) => a.sortOrder - b.sortOrder);
   const mainQuests = orderedQuests.filter((quest) => quest.type === "MAIN");
   const acceptedSideQuests = orderedQuests.filter(
@@ -158,6 +226,21 @@ export function QuestPanel({
   const availableSideCount = orderedQuests.filter(
     (quest) => quest.type === "SIDE" && quest.status === "AVAILABLE",
   ).length;
+  const completedMainCount = mainQuests.filter(
+    (q) => q.status === "COMPLETED",
+  ).length;
+
+  const activeMobileList =
+    mobileTab === "main" ? mainQuests : acceptedSideQuests;
+  const totalMobilePages = Math.max(
+    1,
+    Math.ceil(activeMobileList.length / MOBILE_QUESTS_PER_PAGE),
+  );
+  const safeMobilePage = Math.min(mobilePage, totalMobilePages - 1);
+  const pagedMobileQuests = activeMobileList.slice(
+    safeMobilePage * MOBILE_QUESTS_PER_PAGE,
+    (safeMobilePage + 1) * MOBILE_QUESTS_PER_PAGE,
+  );
 
   return (
     <Dialog
@@ -170,7 +253,7 @@ export function QuestPanel({
     >
       <DialogContent
         showCloseButton={false}
-        className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:w-[min(34rem,78vw)] [@media(max-height:500px)]:max-w-[78vw] [@media(max-height:500px)]:max-h-[78dvh]"
+        className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:max-h-[82dvh] [@media(max-height:500px)]:w-[min(36rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:overflow-hidden"
       >
         <GamePanel
           variant="banner"
@@ -209,88 +292,201 @@ export function QuestPanel({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="ts-quest-scroll max-h-[65vh] space-y-5 overflow-y-auto pr-1 [@media(max-height:500px)]:space-y-2">
-              {/* Upper half: Main Quests */}
-              <section aria-labelledby="main-quests-heading" className="space-y-2.5 [@media(max-height:500px)]:space-y-2">
+            {isShortLandscape ? (
+              <div
+                data-testid="mobile-quest-view"
+                className="space-y-1.5 overflow-hidden"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <GameRibbonTitle
-                    id="main-quests-heading"
-                    color="red"
-                    size="small"
-                    as="h3"
+                  <div
+                    role="tablist"
+                    aria-label="Quest categories"
+                    className="flex items-center gap-1.5"
                   >
-                    Main Quests
-                  </GameRibbonTitle>
-                  <GameRibbonTitle color="black" size="tag" as="span">
-                    {mainQuests.filter((q) => q.status === "COMPLETED").length}/
-                    {mainQuests.length} completed
-                  </GameRibbonTitle>
+                    <GameButton
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileTab === "main"}
+                      variant={mobileTab === "main" ? "red" : "blue"}
+                      size="tiny"
+                      onClick={() => {
+                        setMobileTab("main");
+                        setMobilePage(0);
+                      }}
+                      className="min-h-7 px-2 text-[10px]"
+                    >
+                      Main ({completedMainCount}/{mainQuests.length})
+                    </GameButton>
+                    <GameButton
+                      type="button"
+                      role="tab"
+                      aria-selected={mobileTab === "side"}
+                      variant={mobileTab === "side" ? "red" : "blue"}
+                      size="tiny"
+                      onClick={() => {
+                        setMobileTab("side");
+                        setMobilePage(0);
+                      }}
+                      className="min-h-7 px-2 text-[10px]"
+                    >
+                      Side ({acceptedSideQuests.length})
+                    </GameButton>
+                  </div>
+
+                  {totalMobilePages > 1 && (
+                    <div
+                      role="navigation"
+                      aria-label="Quest pages"
+                      className="flex items-center gap-1"
+                    >
+                      <GameButton
+                        type="button"
+                        variant="blue"
+                        size="tiny"
+                        shape="square"
+                        disabled={safeMobilePage <= 0}
+                        onClick={() =>
+                          setMobilePage((prev) => Math.max(0, prev - 1))
+                        }
+                        aria-label="Previous quest page"
+                        className="size-7"
+                        icon={<ChevronLeftIcon aria-hidden="true" className="size-3.5" />}
+                      />
+                      <span className="min-w-8 text-center font-mono text-[10px] font-bold text-[#3b2511]">
+                        {safeMobilePage + 1}/{totalMobilePages}
+                      </span>
+                      <GameButton
+                        type="button"
+                        variant="blue"
+                        size="tiny"
+                        shape="square"
+                        disabled={safeMobilePage >= totalMobilePages - 1}
+                        onClick={() =>
+                          setMobilePage((prev) =>
+                            Math.min(totalMobilePages - 1, prev + 1),
+                          )
+                        }
+                        aria-label="Next quest page"
+                        className="size-7"
+                        icon={<ChevronRightIcon aria-hidden="true" className="size-3.5" />}
+                      />
+                    </div>
+                  )}
                 </div>
 
-                {playerPathway === "NONE" && (
-                  <GamePanel variant="special-paper" scale="sm" className="w-full">
-                    <div className="flex items-center gap-2 text-xs text-[#f6ecd7]">
+                {mobileTab === "main" && playerPathway === "NONE" && safeMobilePage === 0 && (
+                  <GamePanel variant="special-paper" scale="sm" className="w-full border-[6px]! px-2 py-1">
+                    <div className="flex items-center gap-1.5 text-[10px] text-[#f6ecd7]">
                       <SparklesIcon
                         aria-hidden="true"
-                        className="size-4 shrink-0 text-amber-300"
+                        className="size-3.5 shrink-0 text-amber-300"
                       />
-                      <span>
-                        Speak with the <strong>Village Elder</strong> (under the red
-                        arrow) to awaken your Pathway Spark and unlock{" "}
-                        <strong>MQ1</strong>.
+                      <span className="truncate">
+                        Speak with <strong>Village Elder</strong> to awaken your Pathway Spark (<strong>MQ1</strong>).
                       </span>
                     </div>
                   </GamePanel>
                 )}
 
-                {mainQuests.length === 0 ? (
-                  <p className="rounded-lg border border-[#6e4a1e]/35 bg-[#f8ebc8]/60 p-4 text-center text-sm text-[#5c3d1c]">
-                    No Main Quest entries available.
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {mainQuests.map((quest) => (
-                      <QuestCard key={quest.saveQuestId} quest={quest} />
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              {/* Lower half: Accepted Side Quests */}
-              <section
-                aria-labelledby="side-quests-heading"
-                className="space-y-2.5 border-t border-[#6e4a1e]/30 pt-4 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:pt-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <GameRibbonTitle
-                    id="side-quests-heading"
-                    color="yellow"
-                    size="small"
-                    as="h3"
-                  >
-                    Accepted Side Quests
-                  </GameRibbonTitle>
-                  {availableSideCount > 0 && (
-                    <GameRibbonTitle color="purple" size="tag" as="span">
-                      {availableSideCount} new side quest(s) from NPCs
-                    </GameRibbonTitle>
-                  )}
-                </div>
-
-                {acceptedSideQuests.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-[#6e4a1e]/45 bg-[#f8ebc8]/50 p-4 text-center text-sm text-[#5c3d1c]">
-                    No side quests accepted yet. Talk to villagers to pick up extra
-                    leveling quests.
+                {pagedMobileQuests.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-[#6e4a1e]/45 bg-[#f8ebc8]/50 p-3 text-center text-xs text-[#5c3d1c]">
+                    {mobileTab === "main"
+                      ? "No Main Quest entries available."
+                      : availableSideCount > 0
+                        ? `No side quests accepted yet (${availableSideCount} new available from NPCs).`
+                        : "No side quests accepted yet. Talk to villagers to pick up extra leveling quests."}
                   </div>
                 ) : (
-                  <ul className="space-y-2">
-                    {acceptedSideQuests.map((quest) => (
-                      <QuestCard key={quest.saveQuestId} quest={quest} />
+                  <ul className="grid grid-cols-2 gap-1.5">
+                    {pagedMobileQuests.map((quest) => (
+                      <QuestCard key={quest.saveQuestId} quest={quest} compact />
                     ))}
                   </ul>
                 )}
-              </section>
-            </div>
+              </div>
+            ) : (
+              <div className="ts-quest-scroll max-h-[65vh] space-y-5 overflow-y-auto pr-1">
+                {/* Upper half: Main Quests */}
+                <section aria-labelledby="main-quests-heading" className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <GameRibbonTitle
+                      id="main-quests-heading"
+                      color="red"
+                      size="small"
+                      as="h3"
+                    >
+                      Main Quests
+                    </GameRibbonTitle>
+                    <GameRibbonTitle color="black" size="tag" as="span">
+                      {completedMainCount}/{mainQuests.length} completed
+                    </GameRibbonTitle>
+                  </div>
+
+                  {playerPathway === "NONE" && (
+                    <GamePanel variant="special-paper" scale="sm" className="w-full">
+                      <div className="flex items-center gap-2 text-xs text-[#f6ecd7]">
+                        <SparklesIcon
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-amber-300"
+                        />
+                        <span>
+                          Speak with the <strong>Village Elder</strong> (under the red
+                          arrow) to awaken your Pathway Spark and unlock{" "}
+                          <strong>MQ1</strong>.
+                        </span>
+                      </div>
+                    </GamePanel>
+                  )}
+
+                  {mainQuests.length === 0 ? (
+                    <p className="rounded-lg border border-[#6e4a1e]/35 bg-[#f8ebc8]/60 p-4 text-center text-sm text-[#5c3d1c]">
+                      No Main Quest entries available.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {mainQuests.map((quest) => (
+                        <QuestCard key={quest.saveQuestId} quest={quest} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {/* Lower half: Accepted Side Quests */}
+                <section
+                  aria-labelledby="side-quests-heading"
+                  className="space-y-2.5 border-t border-[#6e4a1e]/30 pt-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <GameRibbonTitle
+                      id="side-quests-heading"
+                      color="yellow"
+                      size="small"
+                      as="h3"
+                    >
+                      Accepted Side Quests
+                    </GameRibbonTitle>
+                    {availableSideCount > 0 && (
+                      <GameRibbonTitle color="purple" size="tag" as="span">
+                        {availableSideCount} new side quest(s) from NPCs
+                      </GameRibbonTitle>
+                    )}
+                  </div>
+
+                  {acceptedSideQuests.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-[#6e4a1e]/45 bg-[#f8ebc8]/50 p-4 text-center text-sm text-[#5c3d1c]">
+                      No side quests accepted yet. Talk to villagers to pick up extra
+                      leveling quests.
+                    </div>
+                  ) : (
+                    <ul className="space-y-2">
+                      {acceptedSideQuests.map((quest) => (
+                        <QuestCard key={quest.saveQuestId} quest={quest} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            )}
           </div>
         </GamePanel>
       </DialogContent>
