@@ -33,7 +33,7 @@
 | Xác thực & Phân quyền | **Better Auth `~1.7.0`** | Email/Password + GitHub OAuth, RBAC `PLAYER`/`GAME_MASTER` |
 | Validation | **Zod `^4.6.7`** (`z.email()`, `z.flattenError()`) | Validate Server Actions & URL `searchParams` |
 | Game Engine | **HTML5 `<canvas>` 2D**, **LDtk JSON parser**, **Web Audio API (`jsfxr`)** | Mô phỏng chiến đấu, AI quái/Boss, đọc map 5 khu vực |
-| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 68 file test (380 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
+| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 68 file test (381 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
 
 ---
 
@@ -69,7 +69,7 @@ Yêu cầu môi trường: **Node.js 24** và kết nối tới PostgreSQL (Neon
 npm run lint
 npm run typecheck
 
-# Chạy toàn bộ Unit Test & Component Test (68 files / 380 tests)
+# Chạy toàn bộ Unit Test & Component Test (68 files / 381 tests)
 npx vitest run
 
 # Chạy bộ E2E Playwright (12 kịch bản trên 5 file spec: Desktop, Mobile Portrait & Mobile Landscape)
@@ -89,7 +89,7 @@ npm run build
 - ✅ **CRUD cho ≥ 2 thực thể chính + Zod 4:** Quản lý `SaveSlot` (kèm `SaveDeletionLog`), và hệ thống GM CRUD cho `Item`, `Quest`, `NpcDialogue`, `Monster`, `CutsceneSlide`, `PathwayProfile`/`PathwaySkill`
 - ✅ **Tìm kiếm / Lọc / Phân trang qua URL `searchParams`:** Trang công khai `/codex` và các trang quản trị `/gm/*`
 - ✅ **Trực quan hóa dữ liệu:** 3 biểu đồ SVG có nhãn Accessibility tại `/gm` (phân bố 3 Pathway, phễu hoàn thành `MQ1`→`MQ7`, phân bố cấp độ & trạng thái Save)
-- ✅ **Kiểm thử & CI:** 380 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main`
+- ✅ **Kiểm thử & CI:** 381 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main`
 - ✅ **Tài liệu quy trình:** `AGENTS.md`, `AI_LOG.md`, `.github/pull_request_template.md`, `docs/ASSET_REPLACEMENT_GUIDE.md`
 
 ---
