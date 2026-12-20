@@ -434,8 +434,9 @@ describe("2D world simulation engine", () => {
     for (let i = 0; i < 35; i += 1) {
       skill2Sounds.push(...stepWorldSimulation(sim, IDLE_INPUT, 0.03).sounds);
     }
-    expect(skill2Sounds).toContain("skill-aquamus");
+    expect(skill2Sounds).toContain("skill-aquamus-2");
     expect(skill2Sounds).not.toContain("skill-aquamus-1");
+    expect(skill2Sounds).not.toContain("skill-aquamus");
     const afterDist = Math.hypot(slime.x - sim.player.x, slime.y - sim.player.y);
     expect(sim.player.activeBuffs.whirlpool).not.toBeNull();
     expect(afterDist).toBeLessThan(initialDist);
@@ -471,6 +472,7 @@ describe("2D world simulation engine", () => {
     }
     expect(skill3Sounds).toContain("skill-aquamus");
     expect(skill3Sounds).not.toContain("skill-aquamus-1");
+    expect(skill3Sounds).not.toContain("skill-aquamus-2");
     expect(glideSim.player.activeBuffs.waterGlide).not.toBeNull();
 
     const startX = glideSim.player.x;
