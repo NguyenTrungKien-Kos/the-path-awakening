@@ -241,4 +241,44 @@ describe("GM Pathway Server Actions & validation", () => {
     expect(revalidatePathMock).toHaveBeenCalledWith("/gm/pathways");
     expect(revalidatePathMock).toHaveBeenCalledWith("/play", "layout");
   });
+
+  it("returns a clean error instead of throwing when pathway tables are not migrated yet (P2021)", async () => {
+    skillFindUniqueMock.mockRejectedValueOnce(
+      Object.assign(new Error("Missing table"), { code: "P2021" }),
+    );
+
+    const res = await updateGmPathwaySkillAction({
+      id: "default-flamus-1",
+      name: "Crimson Energy Slash",
+      description: "Valid description for testing.",
+      effectSummary: "Slash",
+      manaCost: 14,
+      damageMultiplier: 1.55,
+      castTimeSeconds: 0,
+      cooldownSeconds: 1,
+      durationSeconds: 0,
+      tickIntervalSeconds: 0,
+      projectileSpeed: 290,
+      rangePx: 190,
+      radiusPx: 20,
+      knockbackPx: 48,
+      launchDurationSeconds: 0.45,
+      pullStrength: 0,
+      slowFactor: 1,
+      slowDurationSeconds: 0,
+      hpRestorePerTick: 0,
+      manaRestorePerTick: 0,
+      speedMultiplier: 1,
+      skillDamageBoostMultiplier: 1,
+      burnDamageMultiplier: 0,
+      burnDurationSeconds: 0,
+      projectileCount: 1,
+    });
+
+    expect(res).toEqual({
+      ok: false,
+      error:
+        "Pathway database tables are not migrated yet. Please run `npx prisma migrate deploy`.",
+    });
+  });
 });

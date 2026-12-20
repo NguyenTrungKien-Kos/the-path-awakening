@@ -18,8 +18,8 @@ export const metadata: Metadata = {
 async function GmPathwaysContent() {
   await requireGameMaster({ redirectTo: "/saves" });
 
-  const profiles = await getOrSeedGmPathwayProfiles();
-  return <GmPathwaysManager profiles={profiles} />;
+  const { profiles, dbReady } = await getOrSeedGmPathwayProfiles();
+  return <GmPathwaysManager profiles={profiles} dbReady={dbReady} />;
 }
 
 export default function GmPathwaysPage() {
