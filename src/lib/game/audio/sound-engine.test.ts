@@ -12,6 +12,7 @@ import {
   MAX_CACHED_BGM_BUFFERS,
   SLASH_SOUND_KEYS,
   type SoundEffectKey,
+  UI_SOUND_KEYS,
   unlockWebAudio,
 } from "@/lib/game/audio/sound-engine";
 import { MAP_IDS } from "@/lib/game/seed-catalog";
@@ -115,6 +116,14 @@ describe("jsfxr sound engine", () => {
       "/assets/audio/skill-bloomus-3.mp3",
     );
     expect(JSFXR_PRESETS["skill-bloomus-3"].length).toBeGreaterThan(0);
+
+    for (const uiKey of UI_SOUND_KEYS) {
+      expect(AUDIO_MANIFEST[uiKey].externalOverride).toBe(true);
+      expect(AUDIO_MANIFEST[uiKey].externalPath).toBe(
+        `/assets/audio/${uiKey}.wav`,
+      );
+      expect(JSFXR_PRESETS[uiKey].length).toBeGreaterThan(0);
+    }
 
     expect(AUDIO_MANIFEST.bgm.externalPath).toBe("/assets/audio/bgm.ogg");
     expect(MAP_BGM_TRACKS[MAP_IDS.SHIVERING_CANDLE]).toBe(
@@ -752,6 +761,38 @@ describe("jsfxr sound engine", () => {
       "/assets/audio/slash-2.wav",
       "/assets/audio/slash-3.wav",
     ]);
+  });
+
+  it("plays external WAV overrides for UI interaction, confirm, and close SFX unless muted", () => {
+    const uiSrcs: string[] = [];
+    class MockUiAudio {
+      src: string;
+      volume = 1;
+      play = vi.fn(() => Promise.resolve());
+
+      constructor(src: string) {
+        this.src = src;
+        uiSrcs.push(src);
+      }
+    }
+
+    vi.stubGlobal("Audio", MockUiAudio);
+
+    const engine = createSoundEngine(false);
+    engine.playSfx("ui-interact");
+    engine.playSfx("ui-confirm");
+    engine.playSfx("ui-close");
+    expect(uiSrcs).toEqual([
+      "/assets/audio/ui-interact.wav",
+      "/assets/audio/ui-confirm.wav",
+      "/assets/audio/ui-close.wav",
+    ]);
+
+    engine.setMuted(true);
+    engine.playSfx("ui-interact");
+    engine.playSfx("ui-confirm");
+    engine.playSfx("ui-close");
+    expect(uiSrcs).toHaveLength(3);
   });
 
   it("rotates dash-1 through dash-4 sequentially and plays external WAV overrides", () => {

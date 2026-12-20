@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import type {
   CodexItemRecord,
   CodexMonsterRecord,
@@ -324,10 +325,12 @@ function CodexPaginationBar({
   result,
   mode,
   onNavigate,
+  onUiSound,
 }: {
   result: CodexQueryResult;
   mode: "url" | "local";
   onNavigate?: (next: CodexNavigationParams) => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }) {
   if (result.totalPages <= 1) {
     return null;
@@ -335,6 +338,7 @@ function CodexPaginationBar({
 
   const pageNumbers = buildPaginationWindow(result.page, result.totalPages);
   const goTo = (pageNumber: number) => {
+    onUiSound?.("ui-interact");
     onNavigate?.({
       tab: result.tab,
       q: result.q,
@@ -489,6 +493,7 @@ export interface CodexBoardProps {
   result: CodexQueryResult;
   mode?: "url" | "local";
   onNavigate?: (next: CodexNavigationParams) => void;
+  onUiSound?: (key: UiSoundKey) => void;
   /** Optional header slot rendered inside the top wood-table frame (used by modal or web page). */
   header?: React.ReactNode;
 }
@@ -501,12 +506,14 @@ export function CodexBoard({
   result,
   mode = "url",
   onNavigate,
+  onUiSound,
   header,
 }: CodexBoardProps) {
   const [selectedSlug, setSelectedSlug] = React.useState<string | null>(null);
   const detailAsideRef = React.useRef<HTMLElement | null>(null);
 
   const handleSelectEntry = (slug: string) => {
+    onUiSound?.("ui-interact");
     setSelectedSlug(slug);
     if (
       typeof window !== "undefined" &&
@@ -550,6 +557,7 @@ export function CodexBoard({
           tabCounts={result.tabCounts}
           mode={mode}
           onNavigate={onNavigate}
+          onUiSound={onUiSound}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -600,14 +608,15 @@ export function CodexBoard({
                   type="button"
                   variant="blue"
                   size="sm"
-                  onClick={() =>
+                  onClick={() => {
+                    onUiSound?.("ui-interact");
                     onNavigate?.({
                       tab: result.tab,
                       q: "",
                       category: "ALL",
                       page: 1,
-                    })
-                  }
+                    });
+                  }}
                 >
                   Reset Filters
                 </GmActionButton>
@@ -789,6 +798,7 @@ export function CodexBoard({
           result={result}
           mode={mode}
           onNavigate={onNavigate}
+          onUiSound={onUiSound}
         />
       </div>
     </GamePanel>

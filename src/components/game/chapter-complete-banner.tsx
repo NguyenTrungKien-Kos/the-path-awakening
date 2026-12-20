@@ -16,6 +16,7 @@ import {
   GamePanel,
   GameRibbonTitle,
 } from "@/components/ui/tiny-swords";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 
 export interface ChapterCompleteBannerProps {
   open: boolean;
@@ -25,6 +26,7 @@ export interface ChapterCompleteBannerProps {
   level: number;
   coin: number;
   onDismiss: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 /**
@@ -40,6 +42,7 @@ export function ChapterCompleteBanner({
   level,
   coin,
   onDismiss,
+  onUiSound,
 }: ChapterCompleteBannerProps) {
   return (
     <Dialog
@@ -154,7 +157,9 @@ export function ChapterCompleteBanner({
                   size="big"
                   className="min-h-10 text-xs"
                 >
-                  <Link href="/codex">Open Codex (/codex)</Link>
+                  <Link href="/codex" onClick={() => onUiSound?.("ui-interact")}>
+                    Open Codex (/codex)
+                  </Link>
                 </GameButton>
                 <GameButton
                   type="button"

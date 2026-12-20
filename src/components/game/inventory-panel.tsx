@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import { computeEffectiveStats } from "@/lib/game/mechanics";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,7 @@ export interface InventoryPanelProps {
     mana: number;
   }) => void;
   onClose: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 const BAG_GRID_SLOTS = 20;
@@ -138,6 +140,7 @@ function InventoryPanelBody({
   items,
   onItemToggled,
   onItemConsumed,
+  onUiSound,
 }: Omit<InventoryPanelProps, "open" | "onClose" | "level" | "characterName">) {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [isMutating, setIsMutating] = React.useState(false);
@@ -174,6 +177,7 @@ function InventoryPanelBody({
 
   async function handleToggleEquip(item: InventoryItemEntry) {
     if (isMutating) return;
+    onUiSound?.("ui-confirm");
     setStatusMessage(null);
     setIsMutating(true);
     try {
@@ -210,6 +214,7 @@ function InventoryPanelBody({
 
   async function handleConsume(item: InventoryItemEntry) {
     if (isMutating) return;
+    onUiSound?.("ui-confirm");
     setStatusMessage(null);
     setIsMutating(true);
     try {
@@ -328,10 +333,12 @@ function InventoryPanelBody({
                   <button
                     type="button"
                     disabled={!equippedWeapon}
-                    onClick={() =>
-                      equippedWeapon &&
-                      setSelectedId(equippedWeapon.saveInventoryId)
-                    }
+                    onClick={() => {
+                      if (equippedWeapon) {
+                        onUiSound?.("ui-interact");
+                        setSelectedId(equippedWeapon.saveInventoryId);
+                      }
+                    }}
                     aria-label={
                       equippedWeapon
                         ? `Equipped weapon slot: ${equippedWeapon.name}`
@@ -381,10 +388,12 @@ function InventoryPanelBody({
                   <button
                     type="button"
                     disabled={!equippedArmor}
-                    onClick={() =>
-                      equippedArmor &&
-                      setSelectedId(equippedArmor.saveInventoryId)
-                    }
+                    onClick={() => {
+                      if (equippedArmor) {
+                        onUiSound?.("ui-interact");
+                        setSelectedId(equippedArmor.saveInventoryId);
+                      }
+                    }}
                     aria-label={
                       equippedArmor
                         ? `Equipped armor slot: ${equippedArmor.name}`
@@ -477,6 +486,7 @@ function InventoryPanelBody({
                               : undefined
                           }
                           onClick={() => {
+                            onUiSound?.("ui-interact");
                             setSelectedId(slotItem.saveInventoryId);
                             setStatusMessage(null);
                           }}
@@ -675,6 +685,7 @@ export function InventoryPanel({
   onItemToggled,
   onItemConsumed,
   onClose,
+  onUiSound,
 }: InventoryPanelProps) {
   return (
     <Dialog
@@ -697,6 +708,7 @@ export function InventoryPanel({
           items={items}
           onItemToggled={onItemToggled}
           onItemConsumed={onItemConsumed}
+          onUiSound={onUiSound}
         />
       )}
     </Dialog>

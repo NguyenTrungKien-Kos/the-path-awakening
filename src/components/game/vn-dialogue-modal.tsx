@@ -16,6 +16,7 @@ import {
   GameRibbonTitle,
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 
 export interface VnDialogueStep {
   id?: string;
@@ -40,6 +41,7 @@ export interface VnDialogueModalProps {
   onOpenShop?: () => void;
   onComplete: () => void;
   onClose: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 const PORTRAIT_TO_SPRITE: Readonly<Record<string, SpriteKey>> = {
@@ -79,6 +81,7 @@ function VnDialogueContent({
   typingIntervalMs,
   onOpenShop,
   onComplete,
+  onUiSound,
 }: {
   npcCode: string;
   npcName: string;
@@ -89,6 +92,7 @@ function VnDialogueContent({
   typingIntervalMs: number;
   onOpenShop?: () => void;
   onComplete: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }) {
   const [stepIndex, setStepIndex] = React.useState(0);
   const firstStepTextLength = orderedSteps[0]?.text.length ?? 3;
@@ -129,6 +133,7 @@ function VnDialogueContent({
   }, [fullText.length, stepIndex, typingIntervalMs]);
 
   function handleRevealAll() {
+    onUiSound?.("ui-interact");
     setVisibleChars(fullText.length);
   }
 
@@ -138,6 +143,7 @@ function VnDialogueContent({
       return;
     }
     if (!isLastStep) {
+      onUiSound?.("ui-interact");
       const nextIndex = Math.min(stepIndex + 1, totalSteps - 1);
       const nextStepTextLength = orderedSteps[nextIndex]?.text.length ?? 0;
       setVisibleChars(typingIntervalMs <= 0 ? nextStepTextLength : 0);
@@ -280,6 +286,7 @@ export function VnDialogueModal({
   onOpenShop,
   onComplete,
   onClose,
+  onUiSound,
 }: VnDialogueModalProps) {
   const orderedSteps = React.useMemo(
     () => [...steps].sort((a, b) => a.stepOrder - b.stepOrder),
@@ -309,6 +316,7 @@ export function VnDialogueModal({
           typingIntervalMs={typingIntervalMs}
           onOpenShop={onOpenShop}
           onComplete={onComplete}
+          onUiSound={onUiSound}
         />
       )}
     </Dialog>

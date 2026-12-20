@@ -24,6 +24,9 @@ export type SoundEffectKey =
   | "skill-bloomus-3"
   | "coin"
   | "dialogue"
+  | "ui-interact"
+  | "ui-confirm"
+  | "ui-close"
   | "level-up"
   | "hit"
   | "enemy-attack"
@@ -42,6 +45,10 @@ export type SlashSoundKey = (typeof SLASH_SOUND_KEYS)[number];
 export const DASH_SOUND_KEYS = ["dash-1", "dash-2", "dash-3", "dash-4"] as const;
 
 export type DashSoundKey = (typeof DASH_SOUND_KEYS)[number];
+
+export const UI_SOUND_KEYS = ["ui-interact", "ui-confirm", "ui-close"] as const;
+
+export type UiSoundKey = (typeof UI_SOUND_KEYS)[number];
 
 function getNextSoundVariant<T extends string>(
   variants: readonly T[],
@@ -157,6 +164,21 @@ export const AUDIO_MANIFEST: Readonly<
     key: "dialogue",
     externalPath: "/assets/audio/dialogue.wav",
     externalOverride: false,
+  },
+  "ui-interact": {
+    key: "ui-interact",
+    externalPath: "/assets/audio/ui-interact.wav",
+    externalOverride: true,
+  },
+  "ui-confirm": {
+    key: "ui-confirm",
+    externalPath: "/assets/audio/ui-confirm.wav",
+    externalOverride: true,
+  },
+  "ui-close": {
+    key: "ui-close",
+    externalPath: "/assets/audio/ui-close.wav",
+    externalOverride: true,
   },
   "level-up": {
     key: "level-up",
@@ -293,6 +315,16 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
   ],
   dialogue: [
     { waveform: "square", startFreq: 540, endFreq: 480, durationSec: 0.04, volume: 0.07 },
+  ],
+  "ui-interact": [
+    { waveform: "sine", startFreq: 360, endFreq: 520, durationSec: 0.06, volume: 0.09 },
+  ],
+  "ui-confirm": [
+    { waveform: "triangle", startFreq: 660, endFreq: 880, durationSec: 0.08, volume: 0.1 },
+    { waveform: "sine", startFreq: 990, endFreq: 1320, durationSec: 0.14, volume: 0.11, attackSec: 0.06 },
+  ],
+  "ui-close": [
+    { waveform: "triangle", startFreq: 500, endFreq: 260, durationSec: 0.09, volume: 0.09 },
   ],
   "level-up": [
     { waveform: "triangle", startFreq: 440, endFreq: 440, durationSec: 0.1, volume: 0.12 },

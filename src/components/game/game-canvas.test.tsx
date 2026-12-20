@@ -743,9 +743,9 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     fireEvent.click(canvas, { clientX: 600, clientY: 340 });
     expect(onInteractTarget).not.toHaveBeenCalled();
 
-    // Tap on the Elder -> plays dialogue SFX & triggers onInteractTarget
+    // Tap on the Elder -> plays ui-interact SFX & triggers onInteractTarget
     fireEvent.click(canvas, { clientX: tapClientX, clientY: tapClientY });
-    expect(playSfxMock).toHaveBeenCalledWith("dialogue");
+    expect(playSfxMock).toHaveBeenCalledWith("ui-interact");
     expect(onInteractTarget).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: "npc",
@@ -942,5 +942,34 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     });
     expect(stopLoopingSfxMock).toHaveBeenCalledTimes(1);
     expect(stopLoopingSfxMock).toHaveBeenCalledWith("skill-bloomus-3");
+  });
+
+  it("registers a UI sound callback via onUiSoundReady and clears it on unmount", async () => {
+    const onUiSoundReady = vi.fn();
+
+    const { unmount } = render(
+      <GameCanvas
+        initialPlayer={makePlayer()}
+        hideBuiltInHud
+        onUiSoundReady={onUiSoundReady}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(onUiSoundReady).toHaveBeenCalled();
+    });
+
+    const playUiSound = onUiSoundReady.mock.calls[0]?.[0];
+    expect(typeof playUiSound).toBe("function");
+
+    playUiSound("ui-interact");
+    playUiSound("ui-confirm");
+    playUiSound("ui-close");
+    expect(playSfxMock).toHaveBeenNthCalledWith(1, "ui-interact");
+    expect(playSfxMock).toHaveBeenNthCalledWith(2, "ui-confirm");
+    expect(playSfxMock).toHaveBeenNthCalledWith(3, "ui-close");
+
+    unmount();
+    expect(onUiSoundReady).toHaveBeenLastCalledWith(null);
   });
 });

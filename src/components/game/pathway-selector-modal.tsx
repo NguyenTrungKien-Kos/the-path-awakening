@@ -19,6 +19,7 @@ import {
   type GameRibbonColor,
 } from "@/components/ui/tiny-swords";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import type { ActivePathway } from "@/lib/game/mechanics";
 import {
   DEFAULT_PATHWAY_CATALOG,
@@ -91,6 +92,7 @@ export interface PathwaySelectorModalProps {
   pathwayCatalog?: PathwayCatalogMap;
   onAwakened: (pathway: ActivePathway) => void;
   onClose?: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 function PathwaySelectorBody({
@@ -98,11 +100,13 @@ function PathwaySelectorBody({
   pathwayCatalog = DEFAULT_PATHWAY_CATALOG,
   onAwakened,
   onClose,
+  onUiSound,
 }: {
   saveSlotId: string;
   pathwayCatalog?: PathwayCatalogMap;
   onAwakened: (pathway: ActivePathway) => void;
   onClose?: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }) {
   const [selectedPathway, setSelectedPathway] =
     React.useState<ActivePathway | null>(null);
@@ -118,6 +122,7 @@ function PathwaySelectorBody({
 
   async function handleConfirm() {
     if (!selectedPathway || isSubmitting) return;
+    onUiSound?.("ui-confirm");
     setErrorMessage(null);
     setIsSubmitting(true);
 
@@ -198,6 +203,7 @@ function PathwaySelectorBody({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => {
+                    onUiSound?.("ui-interact");
                     setSelectedPathway(pathway);
                     setErrorMessage(null);
                   }}
@@ -373,6 +379,7 @@ export function PathwaySelectorModal({
   pathwayCatalog = DEFAULT_PATHWAY_CATALOG,
   onAwakened,
   onClose,
+  onUiSound,
 }: PathwaySelectorModalProps) {
   return (
     <Dialog
@@ -390,6 +397,7 @@ export function PathwaySelectorModal({
           pathwayCatalog={pathwayCatalog}
           onAwakened={onAwakened}
           onClose={onClose}
+          onUiSound={onUiSound}
         />
       )}
     </Dialog>

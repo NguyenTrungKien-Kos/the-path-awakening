@@ -82,6 +82,7 @@ import {
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
 import {
   DEFAULT_BGM_VOLUME,
+  type UiSoundKey,
   unlockWebAudio,
 } from "@/lib/game/audio/sound-engine";
 import {
@@ -339,6 +340,16 @@ export function GameShell({
   >(undefined);
   const virtualInputRef = React.useRef<VirtualInputState | null>(
     createEmptyVirtualInput(),
+  );
+  const playUiSoundRef = React.useRef<((key: UiSoundKey) => void) | null>(null);
+  const playUiSound = React.useCallback((key: UiSoundKey) => {
+    playUiSoundRef.current?.(key);
+  }, []);
+  const handleUiSoundReady = React.useCallback(
+    (playerFn: ((key: UiSoundKey) => void) | null) => {
+      playUiSoundRef.current = playerFn;
+    },
+    [],
   );
   const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
   const isTouchDevice = useIsTouchDevice();
@@ -898,6 +909,13 @@ export function GameShell({
     if (!activeDialogue) return;
     const action = activeDialogue.actionOnComplete;
     const npcCode = activeDialogue.npcCode;
+    if (action.type === "NONE") {
+      playUiSound("ui-close");
+    } else if (action.type === "OPEN_PATHWAY") {
+      playUiSound("ui-interact");
+    } else {
+      playUiSound("ui-confirm");
+    }
     setActiveDialogue(null);
 
     if (action.type === "OPEN_PATHWAY") {
@@ -1111,6 +1129,7 @@ export function GameShell({
     initialSave.id,
     inventory,
     player,
+    playUiSound,
     pushCanvasPatch,
     pushNotifications,
     quests,
@@ -1447,6 +1466,7 @@ export function GameShell({
     if (exitRequestedRef.current) {
       return;
     }
+    playUiSound("ui-close");
     exitRequestedRef.current = true;
     setIsExiting(true);
     accumulatePlayTime(true);
@@ -1469,7 +1489,7 @@ export function GameShell({
         router.refresh();
       }
     }
-  }, [accumulatePlayTime, flushAutoSave, router]);
+  }, [accumulatePlayTime, flushAutoSave, playUiSound, router]);
 
   return (
     <LandscapeGate
@@ -1507,6 +1527,7 @@ export function GameShell({
           onInteractTarget={(target) => {
             void handleInteractTarget(target);
           }}
+          onUiSoundReady={handleUiSoundReady}
         />
 
         {/* Top HUD Overlay */}
@@ -1528,18 +1549,24 @@ export function GameShell({
           hasMapNotification={notifications.map}
           isMuted={isMuted}
           onOpenQuest={() => {
+            playUiSound("ui-interact");
             pushNotifications({ quest: false });
             setActivePanel("quest");
           }}
           onOpenInventory={() => {
+            playUiSound("ui-interact");
             pushNotifications({ inventory: false });
             setActivePanel("inventory");
           }}
           onOpenMap={() => {
+            playUiSound("ui-interact");
             pushNotifications({ map: false });
             setActivePanel("map");
           }}
-          onOpenCodex={() => setActivePanel("codex")}
+          onOpenCodex={() => {
+            playUiSound("ui-interact");
+            setActivePanel("codex");
+          }}
           onToggleMute={() => setIsMuted((prev) => !prev)}
           onBeforeExit={handleExitToSaves}
           isExiting={isExiting}
@@ -1663,6 +1690,7 @@ export function GameShell({
             activeDialogue.npcCode === "orin" ? "Open Orin's Smithy" : "Open Apothecary"
           }
           onOpenShop={() => {
+            playUiSound("ui-interact");
             const targetShop =
               activeDialogue.npcCode === "orin" ? "orin" : "bloomer";
             setActiveDialogue(null);
@@ -1671,7 +1699,11 @@ export function GameShell({
           onComplete={() => {
             void handleDialogueComplete();
           }}
-          onClose={() => setActiveDialogue(null)}
+          onClose={() => {
+            playUiSound("ui-close");
+            setActiveDialogue(null);
+          }}
+          onUiSound={playUiSound}
         />
       )}
 
@@ -1680,7 +1712,11 @@ export function GameShell({
         saveSlotId={player.id}
         pathwayCatalog={pathwayCatalog}
         onAwakened={handlePathwayAwakened}
-        onClose={() => setActivePanel("none")}
+        onClose={() => {
+          playUiSound("ui-close");
+          setActivePanel("none");
+        }}
+        onUiSound={playUiSound}
       />
 
       {activeShopNpc && (
@@ -1693,7 +1729,11 @@ export function GameShell({
           items={activeShopItems}
           ownedQuantities={ownedQuantities}
           onPurchased={handleShopPurchased}
-          onClose={() => setActiveShopNpc(null)}
+          onClose={() => {
+            playUiSound("ui-close");
+            setActiveShopNpc(null);
+          }}
+          onUiSound={playUiSound}
         />
       )}
 
@@ -1710,7 +1750,11 @@ export function GameShell({
         items={inventory}
         onItemToggled={handleItemToggled}
         onItemConsumed={handleItemConsumed}
-        onClose={() => setActivePanel("none")}
+        onClose={() => {
+          playUiSound("ui-close");
+          setActivePanel("none");
+        }}
+        onUiSound={playUiSound}
       />
 
       <WorldMapPanel
@@ -1718,27 +1762,40 @@ export function GameShell({
         currentMapId={player.currentMap}
         isWorldPurified={player.isWorldPurified}
         playerLevel={player.level}
-        onClose={() => setActivePanel("none")}
+        onClose={() => {
+          playUiSound("ui-close");
+          setActivePanel("none");
+        }}
+        onUiSound={playUiSound}
       />
 
       <CodexPanel
         open={activePanel === "codex"}
         monsters={monsters}
         items={codexItems}
-        onClose={() => setActivePanel("none")}
+        onClose={() => {
+          playUiSound("ui-close");
+          setActivePanel("none");
+        }}
+        onUiSound={playUiSound}
       />
 
       <QuestPanel
         open={activePanel === "quest"}
         quests={quests}
         playerPathway={player.pathway}
-        onClose={() => setActivePanel("none")}
+        onClose={() => {
+          playUiSound("ui-close");
+          setActivePanel("none");
+        }}
+        onUiSound={playUiSound}
       />
 
       <DeathOverlay
         open={isDead}
         saveSlotId={player.id}
         onRevived={handleRevived}
+        onUiSound={playUiSound}
       />
 
       <ChapterCompleteBanner
@@ -1748,7 +1805,11 @@ export function GameShell({
         pathway={player.pathway}
         level={player.level}
         coin={player.coin}
-        onDismiss={() => setShowChapterComplete(false)}
+        onDismiss={() => {
+          playUiSound("ui-close");
+          setShowChapterComplete(false);
+        }}
+        onUiSound={playUiSound}
       />
       </div>
     </LandscapeGate>

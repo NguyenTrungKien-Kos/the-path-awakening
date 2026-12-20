@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { GameButton } from "@/components/ui/tiny-swords";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import {
   queryLocalCodexEntries,
   type LocalCodexQueryParams,
@@ -27,6 +28,7 @@ export interface CodexPanelProps {
   monsters: readonly CodexMonsterRecord[];
   items: readonly CodexItemRecord[];
   onClose: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 const DEFAULT_CODEX_QUERY: LocalCodexQueryParams = {
@@ -39,6 +41,7 @@ const DEFAULT_CODEX_QUERY: LocalCodexQueryParams = {
 function CodexPanelBody({
   monsters,
   items,
+  onUiSound,
 }: Omit<CodexPanelProps, "open" | "onClose">) {
   const [query, setQuery] =
     React.useState<LocalCodexQueryParams>(DEFAULT_CODEX_QUERY);
@@ -67,6 +70,7 @@ function CodexPanelBody({
           result={result}
           mode="local"
           onNavigate={handleNavigate}
+          onUiSound={onUiSound}
           header={
             <DialogHeader>
               <div className="flex flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:flex-nowrap">
@@ -106,7 +110,13 @@ function CodexPanelBody({
 /**
  * In-game World Codex modal sharing the Tiny Swords `CodexBoard` UI with `/codex`.
  */
-export function CodexPanel({ open, monsters, items, onClose }: CodexPanelProps) {
+export function CodexPanel({
+  open,
+  monsters,
+  items,
+  onClose,
+  onUiSound,
+}: CodexPanelProps) {
   return (
     <Dialog
       open={open}
@@ -116,7 +126,13 @@ export function CodexPanel({ open, monsters, items, onClose }: CodexPanelProps) 
         }
       }}
     >
-      {open && <CodexPanelBody monsters={monsters} items={items} />}
+      {open && (
+        <CodexPanelBody
+          monsters={monsters}
+          items={items}
+          onUiSound={onUiSound}
+        />
+      )}
     </Dialog>
   );
 }

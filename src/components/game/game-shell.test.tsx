@@ -1089,4 +1089,155 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       });
     }
   });
+
+  it("plays ui-interact, ui-confirm, and ui-close SFX for in-game HUD and modal interactions while keeping GM toolbar silent", async () => {
+    const uiSoundSpy = vi.fn();
+    acceptQuestActionMock.mockResolvedValue({
+      ok: true,
+      questCode: "MQ1",
+      status: "IN_PROGRESS",
+      grantedItemSlug: null,
+    });
+
+    render(
+      <GameShell
+        initialSave={{ ...BASE_SAVE, currentMap: "shivering_candle", pathway: "FLAMUS" }}
+        initialInventory={[
+          {
+            saveInventoryId: "inv-sword",
+            itemId: "item-sword",
+            slug: "rusty-sword",
+            name: "Rusty Sword",
+            type: "WEAPON",
+            lore: "A worn blade.",
+            iconKey: "item-rusty-sword",
+            quantity: 1,
+            isEquipped: false,
+            infusedPathway: "NONE",
+            atkBonus: 4,
+            defBonus: 0,
+            hpRestore: 0,
+            manaRestore: 0,
+          },
+        ]}
+        initialQuests={[
+          {
+            saveQuestId: "sq-mq1",
+            code: "MQ1",
+            sortOrder: 1,
+            type: "MAIN",
+            title: "Luna's Lost Cat",
+            summary: "Find Luna's cat.",
+            description: "Find Luna's cat.",
+            giverNpcCode: "luna",
+            turnInNpcCode: "luna",
+            minLevel: 1,
+            targetCount: 1,
+            targetMap: "east_late_night",
+            rewardCoin: 20,
+            rewardExp: 50,
+            rewardTitle: null,
+            status: "AVAILABLE",
+            progress: 0,
+          },
+        ]}
+        shopItems={[]}
+        monsters={[]}
+        codexItems={[]}
+        dialogues={[
+          {
+            id: "dlg-luna-1",
+            npcCode: "luna",
+            npcName: "Luna",
+            contextKey: "mq1_start",
+            stepOrder: 1,
+            speaker: "Luna",
+            portraitKey: "portrait-luna",
+            text: "Please find my cat!",
+          },
+          {
+            id: "dlg-gareth-1",
+            npcCode: "gareth",
+            npcName: "Guard Gareth",
+            contextKey: "idle",
+            stepOrder: 1,
+            speaker: "Guard Gareth",
+            portraitKey: "portrait-gareth",
+            text: "Stay safe out there.",
+          },
+        ]}
+        isGameMaster={true}
+      />,
+    );
+
+    act(() => {
+      latestCanvasProps?.onUiSoundReady?.(uiSoundSpy);
+    });
+
+    // GM toolbar button must stay silent
+    fireEvent.click(
+      screen.getByRole("button", { name: /GM Test toolbar/i }),
+    );
+    expect(uiSoundSpy).not.toHaveBeenCalled();
+
+    // Open & close Quest, Inventory, Map, Codex HUD panels
+    const panelButtons = [
+      "Open Quest Log",
+      "Open Equipment and Inventory",
+      "Open World Map",
+      "Open World Codex",
+    ];
+    for (const label of panelButtons) {
+      uiSoundSpy.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      expect(uiSoundSpy).toHaveBeenCalledWith("ui-interact");
+
+      uiSoundSpy.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+      expect(uiSoundSpy).toHaveBeenCalledWith("ui-close");
+    }
+
+    // Interact with Luna -> accept quest plays ui-confirm
+    act(() => {
+      latestCanvasProps?.onInteractTarget?.({
+        kind: "npc",
+        npcCode: "luna",
+        displayName: "Luna",
+        distancePx: 10,
+      });
+    });
+    uiSoundSpy.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+    expect(uiSoundSpy).toHaveBeenCalledWith("ui-interact");
+
+    uiSoundSpy.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Accept MQ1/i }));
+      await Promise.resolve();
+    });
+    expect(uiSoundSpy).toHaveBeenCalledWith("ui-confirm");
+
+    // Interact with Gareth (idle chat) -> finishing chat plays ui-close
+    act(() => {
+      latestCanvasProps?.onInteractTarget?.({
+        kind: "npc",
+        npcCode: "gareth",
+        displayName: "Guard Gareth",
+        distancePx: 10,
+      });
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+    uiSoundSpy.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /Close|Continue/i }));
+    expect(uiSoundSpy).toHaveBeenCalledWith("ui-close");
+
+    // Exit to Save Slots plays ui-close
+    uiSoundSpy.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("link", { name: "Exit to Save Slots" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(uiSoundSpy).toHaveBeenCalledWith("ui-close");
+  });
 });
