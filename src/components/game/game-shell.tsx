@@ -1547,12 +1547,12 @@ export function GameShell({
         <div
           role="region"
           aria-label="Active Boss Health"
-          className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-64 -translate-x-1/2 flex-col items-center sm:w-80 [@media(max-height:500px)]:top-14 [@media(max-height:500px)]:w-52"
+          className="ts-hud-boss-position pointer-events-none absolute top-2.5 left-1/2 z-20 flex w-64 -translate-x-1/2 flex-col items-center sm:w-80 [@media(max-height:500px)]:w-80"
         >
           <GamePanel
             variant="special-paper"
             scale="sm"
-            className="w-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
+            className="ts-hud-boss-scale w-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
           >
             <div className="flex flex-col gap-1">
               <div className="flex justify-center">
@@ -1560,7 +1560,7 @@ export function GameShell({
                   color="red"
                   size="small"
                   as="div"
-                  className="drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
+                  className="max-w-full whitespace-nowrap drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
                 >
                   {activeBoss.name} (Lv.{activeBoss.level})
                 </GameRibbonTitle>
