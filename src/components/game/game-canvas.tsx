@@ -1526,6 +1526,7 @@ export function GameCanvas({
 
       if (!soundEngine.isMuted()) {
         soundEngine.unlock();
+        soundEngine.preloadSfx();
         soundEngine.startBgm(
           simulationRef.current?.currentMapId ?? initialMapRef.current,
         );
@@ -1547,9 +1548,10 @@ export function GameCanvas({
       keysHeldRef.current.delete(event.code);
     };
 
-    const handlePointerDown = () => {
+    const handleUserGestureUnlock = () => {
       soundEngine.unlock();
       if (!soundEngine.isMuted()) {
+        soundEngine.preloadSfx();
         soundEngine.startBgm(
           simulationRef.current?.currentMapId ?? initialMapRef.current,
         );
@@ -1558,9 +1560,21 @@ export function GameCanvas({
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
-    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointerdown", handleUserGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("touchend", handleUserGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("click", handleUserGestureUnlock, {
+      capture: true,
+      passive: true,
+    });
 
     async function bootEngine() {
+      soundEngine.preloadSfx();
       try {
         const [world] = await Promise.all([
           fetchWorldMaps(),
@@ -1682,8 +1696,16 @@ export function GameCanvas({
       cancelAnimationFrame(rafId);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
-      window.removeEventListener("pointerdown", handlePointerDown);
-      soundEngine.dispose();
+      window.removeEventListener("pointerdown", handleUserGestureUnlock, {
+        capture: true,
+      });
+      window.removeEventListener("touchend", handleUserGestureUnlock, {
+        capture: true,
+      });
+      window.removeEventListener("click", handleUserGestureUnlock, {
+        capture: true,
+      });
+      soundEngine.dispose({ keepSharedContext: true });
     };
   }, [initialPlayer, syncHudFromSim]);
 
