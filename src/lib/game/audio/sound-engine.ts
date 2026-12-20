@@ -12,6 +12,7 @@ export type SoundEffectKey =
   | "dash-4"
   | "skill-flamus"
   | "skill-aquamus"
+  | "skill-aquamus-1"
   | "skill-bloomus"
   | "coin"
   | "dialogue"
@@ -92,6 +93,11 @@ export const AUDIO_MANIFEST: Readonly<
     key: "skill-aquamus",
     externalPath: "/assets/audio/skill-aquamus.wav",
     externalOverride: false,
+  },
+  "skill-aquamus-1": {
+    key: "skill-aquamus-1",
+    externalPath: "/assets/audio/skill-aquamus-1.mp3",
+    externalOverride: true,
   },
   "skill-bloomus": {
     key: "skill-bloomus",
@@ -190,6 +196,10 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
     { waveform: "noise", startFreq: 620, endFreq: 110, durationSec: 0.25, volume: 0.18 },
   ],
   "skill-aquamus": [
+    { waveform: "sine", startFreq: 420, endFreq: 840, durationSec: 0.16, volume: 0.14 },
+    { waveform: "triangle", startFreq: 680, endFreq: 320, durationSec: 0.18, volume: 0.12 },
+  ],
+  "skill-aquamus-1": [
     { waveform: "sine", startFreq: 420, endFreq: 840, durationSec: 0.16, volume: 0.14 },
     { waveform: "triangle", startFreq: 680, endFreq: 320, durationSec: 0.18, volume: 0.12 },
   ],

@@ -554,9 +554,14 @@ function resolveFacingFromInput(
   return { vx, vy, facing };
 }
 
-function getSkillSound(pathway: ActivePathway): SoundEffectKey {
+function getSkillSound(
+  pathway: ActivePathway,
+  slotNumber: PathwaySkillSlot,
+): SoundEffectKey {
   if (pathway === "FLAMUS") return "skill-flamus";
-  if (pathway === "AQUAMUS") return "skill-aquamus";
+  if (pathway === "AQUAMUS") {
+    return slotNumber === 1 ? "skill-aquamus-1" : "skill-aquamus";
+  }
   return "skill-bloomus";
 }
 
@@ -819,7 +824,7 @@ function executePathwaySkill(
     skill.effectType === "FLAME_CLOAK" ? 1 : getActiveSkillDamageBoost(player);
   const effectiveMultiplier = skill.damageMultiplier * boost;
 
-  sounds.push(getSkillSound(skill.pathway));
+  sounds.push(getSkillSound(skill.pathway, skill.slotNumber));
 
   if (skill.effectType === "ENERGY_SLASH") {
     const damage = calculateDamage({
