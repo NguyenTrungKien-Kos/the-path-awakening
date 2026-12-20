@@ -1,14 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CoinsIcon,
   HeartIcon,
   MapPinIcon,
   PencilIcon,
-  RotateCcwIcon,
   SearchIcon,
   ShieldIcon,
   SkullIcon,
@@ -345,10 +343,22 @@ export function GmMonstersManager({
   const t = getGmThemeClasses(isLight);
   const [searchInput, setSearchInput] = React.useState(q);
   const [prevQ, setPrevQ] = React.useState(q);
+  const searchDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   if (q !== prevQ) {
     setPrevQ(q);
     setSearchInput(q);
   }
+
+  React.useEffect(
+    () => () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+      }
+    },
+    [],
+  );
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingMonster, setEditingMonster] =
@@ -358,8 +368,25 @@ export function GmMonstersManager({
     text: string;
   } | null>(null);
 
+  const clearSearchTimer = () => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.target.value;
+    setSearchInput(nextValue);
+    clearSearchTimer();
+    searchDebounceRef.current = setTimeout(() => {
+      router.push(buildGmMonstersHref({ q: nextValue, category }));
+    }, 320);
+  };
+
   const handleFilterSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    clearSearchTimer();
     router.push(buildGmMonstersHref({ q: searchInput, category }));
   };
 
@@ -367,8 +394,6 @@ export function GmMonstersManager({
     setFeedback({ kind: "success", text: message });
     router.refresh();
   };
-
-  const hasFilters = q.trim().length > 0 || category !== "ALL";
 
   return (
     <div className="space-y-4">
@@ -386,12 +411,12 @@ export function GmMonstersManager({
           action="/gm/monsters"
           method="get"
           onSubmit={handleFilterSubmit}
-          className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto px-1 pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
+          className="grid grid-cols-[minmax(0,1fr)_120px] items-end gap-2 px-1 md:grid-cols-[1fr_200px] md:gap-3"
         >
-          <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="gm-monsters-search"
-              className={cn(t.labelClass, "whitespace-nowrap")}
+              className={cn(t.labelClass, "truncate")}
             >
               Search Monster / Boss
             </Label>
@@ -399,7 +424,7 @@ export function GmMonstersManager({
               <SearchIcon
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2",
+                  "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 md:left-3",
                   t.searchIconClass,
                 )}
               />
@@ -409,37 +434,38 @@ export function GmMonstersManager({
                 type="search"
                 maxLength={MAX_SEARCH_QUERY_LENGTH}
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                onChange={handleSearchChange}
                 placeholder="Monster name, Boss, or Lore..."
-                className={cn(t.inputClass, "h-9 pl-9")}
+                className={cn(t.inputClass, "h-9 pl-8 md:pl-9")}
               />
             </div>
           </div>
 
-          <div className="flex w-36 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label
               htmlFor="gm-monsters-category"
-              className={cn(t.labelClass, "whitespace-nowrap")}
+              className={cn(t.labelClass, "truncate")}
             >
               Category
             </Label>
             <div>
               <Select
                 value={category}
-                onValueChange={(nextCategory) =>
+                onValueChange={(nextCategory) => {
+                  clearSearchTimer();
                   router.push(
                     buildGmMonstersHref({
                       q: searchInput,
                       category: nextCategory as "ALL" | MonsterCategory,
                     }),
-                  )
-                }
+                  );
+                }}
               >
                 <SelectTrigger
                   id="gm-monsters-category"
                   className={cn(
                     t.selectTriggerClass,
-                    "data-[size=default]:h-9",
+                    "data-[size=default]:h-9 px-2 md:px-3",
                   )}
                 >
                   <SelectValue />
@@ -460,30 +486,6 @@ export function GmMonstersManager({
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div className="flex shrink-0 flex-nowrap items-center gap-2">
-            <GmActionButton
-              type="submit"
-              variant="blue"
-              size="sm"
-              className="h-9 shrink-0 whitespace-nowrap"
-            >
-              Filter
-            </GmActionButton>
-            {hasFilters && (
-              <GmActionButton
-                asChild
-                variant="red"
-                size="sm"
-                className="h-9 shrink-0 whitespace-nowrap"
-              >
-                <Link href="/gm/monsters">
-                  <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                  <span>Reset</span>
-                </Link>
-              </GmActionButton>
-            )}
           </div>
         </form>
       </GamePanel>
