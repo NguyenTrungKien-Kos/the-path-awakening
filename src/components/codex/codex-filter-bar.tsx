@@ -300,15 +300,18 @@ function CodexFilterBarView({
           action={mode === "url" ? "/codex" : undefined}
           method={mode === "url" ? "get" : undefined}
           onSubmit={handleSubmit}
-          className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_auto] md:items-end"
+          className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto pb-0.5 md:grid md:grid-cols-[1fr_220px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
         >
           <input type="hidden" name="tab" value={tab} />
           {category !== "ALL" && (
             <input type="hidden" name="category" value={category} />
           )}
 
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="codex-search" className={GM_PARCHMENT_LABEL_CLASS}>
+          <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+            <Label
+              htmlFor="codex-search"
+              className={cn(GM_PARCHMENT_LABEL_CLASS, "whitespace-nowrap")}
+            >
               Search by name or Lore
             </Label>
             <div className="relative">
@@ -333,10 +336,10 @@ function CodexFilterBarView({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex w-40 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
             <Label
               htmlFor="codex-category"
-              className={GM_PARCHMENT_LABEL_CLASS}
+              className={cn(GM_PARCHMENT_LABEL_CLASS, "whitespace-nowrap")}
             >
               {tab === "monsters" ? "Monster Category" : "Item Type"}
             </Label>
@@ -372,12 +375,12 @@ function CodexFilterBarView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-nowrap items-center gap-2">
             <GmActionButton
               type="submit"
               variant="blue"
               size="sm"
-              className="h-10 min-h-10 flex-1 justify-center sm:flex-none"
+              className="h-10 min-h-10 shrink-0 justify-center whitespace-nowrap"
               disabled={isPending}
             >
               <SearchIcon aria-hidden="true" className="size-3.5" />
@@ -390,7 +393,7 @@ function CodexFilterBarView({
                   asChild
                   variant="red"
                   size="sm"
-                  className="h-10 min-h-10 flex-1 justify-center sm:flex-none"
+                  className="h-10 min-h-10 shrink-0 justify-center whitespace-nowrap"
                 >
                   <Link href={buildCodexHref({ tab })} onClick={handleReset}>
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
@@ -402,7 +405,7 @@ function CodexFilterBarView({
                   type="button"
                   variant="red"
                   size="sm"
-                  className="h-10 min-h-10 flex-1 justify-center sm:flex-none"
+                  className="h-10 min-h-10 shrink-0 justify-center whitespace-nowrap"
                   onClick={handleReset}
                 >
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />

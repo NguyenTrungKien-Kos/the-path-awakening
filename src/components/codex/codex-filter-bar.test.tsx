@@ -63,7 +63,7 @@ describe("CodexFilterBar", () => {
     expect(resetLink).toHaveAttribute("href", "/codex?tab=items");
   });
 
-  it("stacks filter fields cleanly and avoids overflowing Monsters / Items tabs on 360px mobile", () => {
+  it("keeps filter fields on a single horizontally scrollable row on mobile and avoids overflowing tabs", () => {
     const { container } = render(
       <CodexFilterBar
         tab="monsters"
@@ -88,7 +88,10 @@ describe("CodexFilterBar", () => {
     expect(itemsTab.className).toContain("min-w-0");
 
     const form = container.querySelector("form");
-    expect(form?.className).toContain("grid-cols-1");
+    expect(form?.className).toContain("no-scrollbar");
+    expect(form?.className).toContain("flex-nowrap");
+    expect(form?.className).toContain("overflow-x-auto");
+    expect(form?.className).toContain("md:grid");
     expect(form?.className).toContain("md:grid-cols-[1fr_220px_auto]");
   });
 });
