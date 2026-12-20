@@ -238,30 +238,50 @@ function InventoryPanelBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="border-0 bg-transparent p-0 shadow-none sm:max-w-4xl [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-[94vw]"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-4xl [@media(max-height:500px)]:w-[min(38rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:max-h-[78dvh]"
     >
       <GamePanel
         variant="wood-table"
         scale="md"
-        className="ts-mobile-frame ts-modal-zoom w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)] [@media(max-height:500px)]:w-[56rem]"
+        className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-1.5">
           <DialogHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1.5">
               <DialogTitle asChild>
-                <GameRibbonTitle color="yellow" size="small" as="h2">
-                  <BackpackIcon aria-hidden="true" className="mr-1.5 size-4" />
-                  <span>Equipment &amp; Inventory — {characterName}</span>
+                <GameRibbonTitle
+                  color="yellow"
+                  size="small"
+                  as="h2"
+                  className="[@media(max-height:500px)]:min-h-6 [@media(max-height:500px)]:max-w-[14rem] [@media(max-height:500px)]:truncate [@media(max-height:500px)]:text-[11px]"
+                >
+                  <BackpackIcon aria-hidden="true" className="mr-1.5 size-4 shrink-0 [@media(max-height:500px)]:size-3.5" />
+                  <span className="[@media(max-height:500px)]:truncate">Equipment &amp; Inventory — {characterName}</span>
                 </GameRibbonTitle>
               </DialogTitle>
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
-                <GameRibbonTitle color="black" size="tag" as="span">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5 font-mono text-xs [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1">
+                <GameRibbonTitle
+                  color="black"
+                  size="tag"
+                  as="span"
+                  className="[@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                >
                   Lv.{level}
                 </GameRibbonTitle>
-                <GameRibbonTitle color="red" size="tag" as="span">
+                <GameRibbonTitle
+                  color="red"
+                  size="tag"
+                  as="span"
+                  className="[@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                >
                   ATK {effectiveStats.totalAtk}
                 </GameRibbonTitle>
-                <GameRibbonTitle color="blue" size="tag" as="span">
+                <GameRibbonTitle
+                  color="blue"
+                  size="tag"
+                  as="span"
+                  className="[@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                >
                   DEF {effectiveStats.totalDef}
                 </GameRibbonTitle>
                 <DialogClose asChild>
@@ -271,12 +291,13 @@ function InventoryPanelBody({
                     size="tiny"
                     shape="square"
                     aria-label="Close dialog"
+                    className="shrink-0 [@media(max-height:500px)]:size-7"
                     icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
                 </DialogClose>
               </div>
             </div>
-            <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:text-xs">
+            <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:hidden">
               Click an item slot in the bag grid to enlarge its sprite, read its
               Lore, and equip or consume it.
             </DialogDescription>
@@ -295,15 +316,15 @@ function InventoryPanelBody({
             </p>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-[1.1fr_0.9fr] [@media(max-height:500px)]:gap-2.5">
+          <div className="grid gap-4 sm:grid-cols-[1.1fr_0.9fr] [@media(max-height:500px)]:max-h-[56dvh] [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:pr-0.5">
             {/* Left: WoodTable_Slots Equipment + Bag Grid */}
-            <div className="space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:p-2">
+            <div className="space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5 [@media(max-height:500px)]:space-y-1.5 [@media(max-height:500px)]:p-1.5">
               {/* Equipped Gear Slots */}
-              <div className="space-y-2">
-                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase">
+              <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
+                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                   Equipped Gear
                 </p>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 [@media(max-height:500px)]:gap-1.5">
                   <button
                     type="button"
                     disabled={!equippedWeapon}
@@ -420,7 +441,7 @@ function InventoryPanelBody({
                           variant="wood-table"
                           size="md"
                           aria-hidden="true"
-                          className="w-full opacity-55 [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:p-1"
+                          className="w-full opacity-55 [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:p-0.5"
                         />
                       );
                     }
@@ -444,7 +465,7 @@ function InventoryPanelBody({
                           setSelectedId(slotItem.saveInventoryId);
                           setStatusMessage(null);
                         }}
-                        className="w-full [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:p-1"
+                        className="w-full [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:p-0.5"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -452,7 +473,7 @@ function InventoryPanelBody({
                           alt={slotItem.name}
                           width={36}
                           height={36}
-                          className="pixel-art size-9 object-contain [@media(max-height:500px)]:size-7"
+                          className="pixel-art size-9 object-contain [@media(max-height:500px)]:size-5"
                         />
                         {slotItem.isEquipped && (
                           <span
@@ -482,7 +503,7 @@ function InventoryPanelBody({
                       <GameSlotFrame
                         variant="banner"
                         size="lg"
-                        className="size-24 [@media(max-height:500px)]:size-16"
+                        className="size-24 [@media(max-height:500px)]:size-12"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -492,7 +513,7 @@ function InventoryPanelBody({
                           alt={`Enlarged ${selectedItem.name}`}
                           width={72}
                           height={72}
-                          className="pixel-art size-18 object-contain [@media(max-height:500px)]:size-12"
+                          className="pixel-art size-18 object-contain [@media(max-height:500px)]:size-9"
                         />
                       </GameSlotFrame>
                       <div className="space-y-1.5 text-center">

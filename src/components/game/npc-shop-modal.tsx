@@ -166,33 +166,38 @@ function NpcShopBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="border-0 bg-transparent p-0 shadow-none sm:max-w-2xl"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-2xl [@media(max-height:500px)]:w-[min(34rem,78vw)] [@media(max-height:500px)]:max-w-[78vw] [@media(max-height:500px)]:max-h-[78dvh]"
     >
       <GamePanel
         variant="wood-table"
         scale="md"
         className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        <div className="space-y-4 [@media(max-height:500px)]:space-y-2.5">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-1.5">
           <DialogHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3 [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2">
               <div className="space-y-1">
                 <DialogTitle asChild>
-                  <GameRibbonTitle color="red" size="small" as="h2">
-                    <ShoppingBagIcon aria-hidden="true" className="mr-1.5 size-4" />
+                  <GameRibbonTitle
+                    color="red"
+                    size="small"
+                    as="h2"
+                    className="[@media(max-height:500px)]:min-h-6 [@media(max-height:500px)]:text-[11px]"
+                  >
+                    <ShoppingBagIcon aria-hidden="true" className="mr-1.5 size-4 [@media(max-height:500px)]:size-3.5" />
                     <span>{shopTitle}</span>
                   </GameRibbonTitle>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-[#e5d5b5] sm:text-sm">
+                <DialogDescription className="text-xs text-[#e5d5b5] sm:text-sm [@media(max-height:500px)]:hidden">
                   {shopSubtitle}
                 </DialogDescription>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded border border-amber-400/50 bg-black/50 px-2.5 py-1 font-mono text-sm font-bold text-amber-300">
+              <div className="flex shrink-0 items-center gap-2 [@media(max-height:500px)]:gap-1">
+                <span className="inline-flex items-center gap-1.5 rounded border border-amber-400/50 bg-black/50 px-2.5 py-1 font-mono text-sm font-bold text-amber-300 [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]">
                   <span
                     aria-hidden="true"
-                    className="ts-pixelated inline-block size-4 bg-contain bg-center bg-no-repeat"
+                    className="ts-pixelated inline-block size-4 bg-contain bg-center bg-no-repeat [@media(max-height:500px)]:size-3"
                     style={{ backgroundImage: `url(${TINY_SWORDS_ICONS.coin})` }}
                   />
                   <span>{playerCoin} Coin</span>
@@ -204,6 +209,7 @@ function NpcShopBody({
                     size="tiny"
                     shape="square"
                     aria-label="Close dialog"
+                    className="shrink-0 [@media(max-height:500px)]:size-7"
                     icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
                 </DialogClose>
@@ -231,7 +237,7 @@ function NpcShopBody({
               </p>
             </GamePanel>
           ) : (
-            <ul className="max-h-[48dvh] space-y-2.5 overflow-y-auto pr-1 [@media(max-height:500px)]:space-y-2">
+            <ul className="max-h-[48dvh] space-y-2.5 overflow-y-auto pr-1 [@media(max-height:500px)]:max-h-[46dvh] [@media(max-height:500px)]:space-y-1.5">
               {items.map((item) => {
                 const quantity = getQuantity(item.slug);
                 const totalCost = item.buyPrice * quantity;

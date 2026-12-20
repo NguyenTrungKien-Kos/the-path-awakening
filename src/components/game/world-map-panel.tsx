@@ -87,13 +87,13 @@ function UnchartedRegionCell({ label }: { label: string }) {
   return (
     <div
       aria-label={`${label} — Unexplored`}
-      className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/5 bg-[#050508] p-3 text-center text-[#c5c9da]/45 [@media(max-height:500px)]:min-h-16 [@media(max-height:500px)]:gap-0.5 [@media(max-height:500px)]:p-2"
+      className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-white/5 bg-[#050508] p-3 text-center text-[#c5c9da]/45 [@media(max-height:500px)]:min-h-10 [@media(max-height:500px)]:gap-0 [@media(max-height:500px)]:p-1"
     >
-      <LockIcon aria-hidden="true" className="size-4 opacity-50" />
-      <span className="text-[11px] font-medium tracking-wide uppercase">
+      <LockIcon aria-hidden="true" className="size-4 opacity-50 [@media(max-height:500px)]:size-3" />
+      <span className="text-[11px] font-medium tracking-wide uppercase [@media(max-height:500px)]:text-[9px]">
         Unexplored
       </span>
-      <span className="text-[10px] opacity-70">{label}</span>
+      <span className="text-[10px] opacity-70 [@media(max-height:500px)]:hidden">{label}</span>
     </div>
   );
 }
@@ -117,13 +117,13 @@ function ExploredRegionTile({
       onClick={onSelect}
       aria-pressed={isSelected}
       className={cn(
-        "ts-cursor-pointer relative flex min-h-24 flex-col items-start justify-between rounded-xl border p-3 text-left transition-all focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none [@media(max-height:500px)]:min-h-16 [@media(max-height:500px)]:p-2",
+        "ts-cursor-pointer relative flex min-h-24 flex-col items-start justify-between rounded-xl border p-3 text-left transition-all focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none [@media(max-height:500px)]:min-h-11 [@media(max-height:500px)]:p-1.5",
         region.accentClass,
         isSelected ? "ring-2 ring-amber-300 brightness-110" : "hover:brightness-110",
       )}
     >
       <div className="flex w-full items-start justify-between gap-1">
-        <span className="text-xs font-bold text-[#fff8ea] sm:text-sm">
+        <span className="text-xs font-bold text-[#fff8ea] sm:text-sm [@media(max-height:500px)]:text-[10px] [@media(max-height:500px)]:leading-tight">
           {region.name}
         </span>
         {isCurrent && (
@@ -139,7 +139,7 @@ function ExploredRegionTile({
         )}
       </div>
 
-      <p className="text-[11px] text-[#d9ceb8]">{region.subtitle}</p>
+      <p className="text-[11px] text-[#d9ceb8] [@media(max-height:500px)]:hidden">{region.subtitle}</p>
 
       <div className="flex flex-wrap items-center gap-1">
         <span className="rounded border border-amber-200/25 bg-black/45 px-1.5 py-0.5 font-mono text-[10px] text-amber-100">
@@ -193,24 +193,34 @@ export function WorldMapPanel({
     >
       <DialogContent
         showCloseButton={false}
-        className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-[94vw]"
+        className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:w-[min(34rem,78vw)] [@media(max-height:500px)]:max-w-[78vw] [@media(max-height:500px)]:max-h-[78dvh]"
       >
         <GamePanel
           variant="wood-table"
           scale="md"
-          className="ts-mobile-frame ts-modal-zoom w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)] [@media(max-height:500px)]:w-[48rem]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
         >
-          <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+          <div className="space-y-4 [@media(max-height:500px)]:space-y-1.5">
             <DialogHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:flex-nowrap">
                 <DialogTitle asChild>
-                  <GameRibbonTitle color="blue" size="small" as="h2">
-                    <CompassIcon aria-hidden="true" className="mr-1.5 size-4" />
+                  <GameRibbonTitle
+                    color="blue"
+                    size="small"
+                    as="h2"
+                    className="[@media(max-height:500px)]:min-h-6 [@media(max-height:500px)]:text-[11px]"
+                  >
+                    <CompassIcon aria-hidden="true" className="mr-1.5 size-4 [@media(max-height:500px)]:size-3.5" />
                     <span>World Map — Shivering Candle</span>
                   </GameRibbonTitle>
                 </DialogTitle>
-                <div className="flex items-center gap-2">
-                  <GameRibbonTitle color="black" size="tag" as="span">
+                <div className="flex shrink-0 items-center gap-2 [@media(max-height:500px)]:gap-1">
+                  <GameRibbonTitle
+                    color="black"
+                    size="tag"
+                    as="span"
+                    className="[@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                  >
                     Current Level: Lv.{playerLevel}
                   </GameRibbonTitle>
                   <DialogClose asChild>
@@ -220,12 +230,13 @@ export function WorldMapPanel({
                       size="tiny"
                       shape="square"
                       aria-label="Close dialog"
+                      className="shrink-0 [@media(max-height:500px)]:size-7"
                       icon={<XIcon aria-hidden="true" className="size-3.5" />}
                     />
                   </DialogClose>
                 </div>
               </div>
-              <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:text-xs">
+              <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:hidden">
                 Shivering Candle sits at the heart of the explored frontier. Lands
                 beyond its borders remain shrouded in uncharted night.
               </DialogDescription>

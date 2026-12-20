@@ -1407,7 +1407,6 @@ export function GameCanvas({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isMuted, setIsMuted] = useState(Boolean(externalMuted));
-  const [bgmVolume, setBgmVolume] = useState(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
   const [hud, setHud] = useState<GameHudSnapshot>({
     characterName: initialPlayer.characterName,
     pathway: initialPlayer.pathway,
@@ -1721,21 +1720,6 @@ export function GameCanvas({
     setIsMuted(nextMuted);
   };
 
-  const handleChangeBgmVolume = (nextVolume: number) => {
-    const clamped = Math.min(1, Math.max(0, nextVolume));
-    setBgmVolume(clamped);
-    const engine = soundEngineRef.current;
-    if (!engine) return;
-    engine.setBgmVolume(clamped);
-    if (clamped > 0 && engine.isMuted()) {
-      engine.setMuted(false);
-      setIsMuted(false);
-      engine.startBgm(
-        simulationRef.current?.currentMapId ?? initialMapRef.current,
-      );
-    }
-  };
-
   const handleCanvasClick = (event: ReactMouseEvent<HTMLCanvasElement>) => {
     soundEngineRef.current?.unlock();
     if (pausedRef.current) return;
@@ -1851,16 +1835,6 @@ export function GameCanvas({
               )}
               <span>{isMuted ? "Muted" : "Audio"}</span>
             </Button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={Math.round((externalBgmVolume ?? bgmVolume) * 100)}
-              onChange={(event) => handleChangeBgmVolume(Number(event.target.value) / 100)}
-              aria-label="Music volume"
-              className="h-1.5 w-20 cursor-pointer accent-amber-400"
-            />
           </div>
         </div>
         </div>

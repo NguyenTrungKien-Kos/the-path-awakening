@@ -135,19 +135,19 @@ function PathwaySelectorBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:w-[min(36rem,80vw)] [@media(max-height:500px)]:max-w-[80vw] [@media(max-height:500px)]:max-h-[78dvh]"
     >
       <GamePanel
         variant="wood-table"
         scale="md"
         className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
       >
-        <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+        <div className="space-y-4 [@media(max-height:500px)]:space-y-1.5">
           <DialogHeader>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <SparklesIcon aria-hidden="true" className="size-5 text-amber-300" />
-                <DialogTitle className="font-pixel-fantasy text-xl text-[#fff8ea] [@media(max-height:500px)]:text-lg">
+                <SparklesIcon aria-hidden="true" className="size-5 text-amber-300 [@media(max-height:500px)]:size-4" />
+                <DialogTitle className="font-pixel-fantasy text-xl text-[#fff8ea] [@media(max-height:500px)]:text-base">
                   Awaken Your Pathway Spark
                 </DialogTitle>
               </div>
@@ -159,12 +159,13 @@ function PathwaySelectorBody({
                     size="tiny"
                     shape="square"
                     aria-label="Close dialog"
+                    className="shrink-0 [@media(max-height:500px)]:size-7"
                     icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
                 </DialogClose>
               )}
             </div>
-            <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:text-xs">
+            <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:hidden">
               Choose 1 of the 3 ancient elemental sparks. This choice is permanent and
               unlocks your [K] skill and first main quest.
             </DialogDescription>

@@ -1,21 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import {
   BackpackIcon,
   BookOpenIcon,
-  Gamepad2Icon,
   Loader2Icon,
   MapIcon,
   MapPinIcon,
-  MinusIcon,
-  PlusIcon,
   ScrollTextIcon,
-  SlidersHorizontalIcon,
-  Volume2Icon,
 } from "lucide-react";
 import Link from "next/link";
-import { useIsShortLandscape } from "@/components/layout/use-landscape-enforcement";
 import type { PathwayType } from "@/generated/prisma/enums";
 import {
   GameButton,
@@ -25,7 +18,6 @@ import {
   TINY_SWORDS_ICONS,
   type GameRibbonColor,
 } from "@/components/ui/tiny-swords";
-import { DEFAULT_BGM_VOLUME } from "@/lib/game/audio/sound-engine";
 import { cn } from "@/lib/utils";
 import { formatMapDisplayName } from "@/lib/validations/save";
 
@@ -44,20 +36,15 @@ export interface GameHudProps {
   hasInventoryNotification?: boolean;
   hasMapNotification?: boolean;
   isMuted: boolean;
-  bgmVolume?: number;
   onOpenQuest: () => void;
   onOpenInventory: () => void;
   onOpenMap: () => void;
   onOpenCodex: () => void;
   onToggleMute: () => void;
-  onChangeBgmVolume?: (volume: number) => void;
   onBeforeExit?: () => void | Promise<void>;
   isExiting?: boolean;
   exitHref?: string;
   overlay?: boolean;
-  showTouchControlsToggle?: boolean;
-  touchControlsEnabled?: boolean;
-  onToggleTouchControls?: () => void;
 }
 
 const HUD_ACTION_BUTTON_CLASS =
@@ -117,31 +104,17 @@ export function GameHud({
   hasInventoryNotification = false,
   hasMapNotification = false,
   isMuted,
-  bgmVolume = DEFAULT_BGM_VOLUME,
   onOpenQuest,
   onOpenInventory,
   onOpenMap,
   onOpenCodex,
   onToggleMute,
-  onChangeBgmVolume,
   onBeforeExit,
   isExiting = false,
   exitHref = "/saves",
   overlay = false,
-  showTouchControlsToggle = false,
-  touchControlsEnabled = false,
-  onToggleTouchControls,
 }: GameHudProps) {
-  const isShortLandscape = useIsShortLandscape();
-  const [volumePopoverOpen, setVolumePopoverOpen] = useState(false);
-  const showVolumeControls = !isShortLandscape || volumePopoverOpen;
   const pathwayConfig = PATHWAY_RIBBON_CONFIG[pathway];
-  const volumePercent = Math.round(Math.min(1, Math.max(0, bgmVolume)) * 100);
-
-  function adjustVolumeBy(deltaPercent: number) {
-    const nextPercent = Math.min(100, Math.max(0, volumePercent + deltaPercent));
-    onChangeBgmVolume?.(nextPercent / 100);
-  }
 
   return (
     <header
@@ -304,58 +277,6 @@ export function GameHud({
               icon={<BookOpenIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
             />
 
-            {showTouchControlsToggle && onToggleTouchControls ? (
-              <GameButton
-                type="button"
-                variant={touchControlsEnabled ? "blue" : "red"}
-                size="small"
-                shape="square"
-                onClick={onToggleTouchControls}
-                aria-label={
-                  touchControlsEnabled
-                    ? "Hide touch controls"
-                    : "Show touch controls"
-                }
-                aria-pressed={touchControlsEnabled}
-                title={
-                  touchControlsEnabled
-                    ? "Hide Touch Controls"
-                    : "Show Touch Controls"
-                }
-                className={HUD_ACTION_BUTTON_CLASS}
-                icon={
-                  <Gamepad2Icon
-                    aria-hidden="true"
-                    className={HUD_ACTION_ICON_CLASS}
-                  />
-                }
-              />
-            ) : null}
-
-            {isShortLandscape ? (
-              <GameButton
-                type="button"
-                variant="blue"
-                size="small"
-                shape="square"
-                pressed={volumePopoverOpen}
-                onClick={() => setVolumePopoverOpen((prev) => !prev)}
-                aria-label="Toggle music volume controls"
-                aria-expanded={volumePopoverOpen}
-                title="Music Volume"
-                className={cn(
-                  HUD_ACTION_BUTTON_CLASS,
-                  volumePopoverOpen && "ring-1 ring-amber-300/80",
-                )}
-                icon={
-                  <SlidersHorizontalIcon
-                    aria-hidden="true"
-                    className={HUD_ACTION_ICON_CLASS}
-                  />
-                }
-              />
-            ) : null}
-
             <GameButton
               type="button"
               variant={isMuted ? "red" : "blue"}
@@ -428,61 +349,6 @@ export function GameHud({
               </Link>
             </GameButton>
           </div>
-
-          {showVolumeControls ? (
-            <div
-              role="group"
-              aria-label="Music volume controls"
-              className={cn(
-                "flex items-center gap-1.5 rounded border border-[#5a3b22] bg-black/45 px-2 py-0.5",
-                isShortLandscape &&
-                  "border-amber-300/45 bg-[#120e0a]/95 px-2.5 py-1.5 shadow-2xl",
-              )}
-            >
-              <Volume2Icon aria-hidden="true" className="size-3.5 shrink-0 text-amber-200" />
-              <GameButton
-                type="button"
-                variant="blue"
-                size="tiny"
-                shape="square"
-                disabled={!isMuted && volumePercent <= 0}
-                onClick={() => adjustVolumeBy(-10)}
-                aria-label="Decrease music volume"
-                title="Decrease Music Volume"
-                icon={<MinusIcon aria-hidden="true" className="size-3 text-[#fff8ea]" />}
-              />
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={volumePercent}
-                onChange={(event) => onChangeBgmVolume?.(Number(event.target.value) / 100)}
-                aria-label="Music volume"
-                className={cn(
-                  "h-1.5 w-20 cursor-pointer accent-amber-400 sm:w-24",
-                  isMuted && "opacity-60",
-                )}
-              />
-              <GameButton
-                type="button"
-                variant="blue"
-                size="tiny"
-                shape="square"
-                disabled={!isMuted && volumePercent >= 100}
-                onClick={() => adjustVolumeBy(10)}
-                aria-label="Increase music volume"
-                title="Increase Music Volume"
-                icon={<PlusIcon aria-hidden="true" className="size-3 text-[#fff8ea]" />}
-              />
-              <span
-                data-testid="music-volume-value"
-                className="w-9 text-right font-mono text-[11px] font-semibold text-amber-100"
-              >
-                {isMuted ? "Mute" : `${volumePercent}%`}
-              </span>
-            </div>
-          ) : null}
       </div>
     </header>
   );

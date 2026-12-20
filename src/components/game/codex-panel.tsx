@@ -60,21 +60,21 @@ function CodexPanelBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="border-0 bg-transparent p-0 shadow-none sm:max-w-5xl [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-[94vw]"
+      className="border-0 bg-transparent p-0 shadow-none sm:max-w-5xl [@media(max-height:500px)]:w-[min(38rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:max-h-[78dvh]"
     >
-      <div className="ts-modal-zoom w-full [@media(max-height:500px)]:w-[64rem]">
+      <div className="w-full">
         <CodexBoard
           result={result}
           mode="local"
           onNavigate={handleNavigate}
           header={
             <DialogHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:flex-nowrap">
                 <DialogTitle asChild>
-                  <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl [@media(max-height:500px)]:text-lg">
+                  <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-2xl [@media(max-height:500px)]:text-base">
                     <BookOpenIcon
                       aria-hidden="true"
-                      className="size-5 text-amber-300"
+                      className="size-5 text-amber-300 [@media(max-height:500px)]:size-4"
                     />
                     <span>World Codex</span>
                   </h2>
@@ -87,6 +87,7 @@ function CodexPanelBody({
                     size="tiny"
                     shape="square"
                     aria-label="Close dialog"
+                    className="shrink-0 [@media(max-height:500px)]:size-7"
                     icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
                 </DialogClose>

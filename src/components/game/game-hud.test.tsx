@@ -316,45 +316,7 @@ describe("GameHud", () => {
     expect(questBtnWrapper?.querySelector(".bg-amber-400")).toBeNull();
   });
 
-  it("renders music volume buttons and slider and notifies on volume changes", () => {
-    const onChangeBgmVolume = vi.fn();
-    render(
-      <GameHud
-        characterName="Kael"
-        pathway="FLAMUS"
-        level={5}
-        hp={100}
-        maxHp={100}
-        mana={60}
-        maxMana={60}
-        coin={10}
-        currentMapId="shivering_candle"
-        isMuted={false}
-        bgmVolume={0.5}
-        onOpenQuest={vi.fn()}
-        onOpenInventory={vi.fn()}
-        onOpenMap={vi.fn()}
-        onOpenCodex={vi.fn()}
-        onToggleMute={vi.fn()}
-        onChangeBgmVolume={onChangeBgmVolume}
-      />,
-    );
-
-    expect(screen.getByTestId("music-volume-value")).toHaveTextContent("50%");
-
-    fireEvent.click(screen.getByRole("button", { name: "Decrease music volume" }));
-    expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.4);
-
-    fireEvent.click(screen.getByRole("button", { name: "Increase music volume" }));
-    expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.6);
-
-    fireEvent.change(screen.getByRole("slider", { name: "Music volume" }), {
-      target: { value: "85" },
-    });
-    expect(onChangeBgmVolume).toHaveBeenLastCalledWith(0.85);
-  });
-
-  it("collapses volume controls into a toggleable popover on short landscape viewports and renders Touch Controls toggle", () => {
+  it("does not render music volume slider, mobile volume toggle, or touch controls toggle button", () => {
     const originalMatchMedia = window.matchMedia;
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
@@ -372,8 +334,7 @@ describe("GameHud", () => {
     });
 
     try {
-      const onToggleTouchControls = vi.fn();
-      const { rerender } = render(
+      render(
         <GameHud
           characterName="Kael"
           pathway="FLAMUS"
@@ -385,10 +346,6 @@ describe("GameHud", () => {
           coin={10}
           currentMapId="shivering_candle"
           isMuted={false}
-          bgmVolume={0.5}
-          showTouchControlsToggle={true}
-          touchControlsEnabled={true}
-          onToggleTouchControls={onToggleTouchControls}
           onOpenQuest={vi.fn()}
           onOpenInventory={vi.fn()}
           onOpenMap={vi.fn()}
@@ -397,82 +354,21 @@ describe("GameHud", () => {
         />,
       );
 
-      // Volume controls hidden by default on short landscape (<= 500px height)
       expect(
         screen.queryByRole("group", { name: "Music volume controls" }),
       ).not.toBeInTheDocument();
-
-      // Touch controls & volume toggles live in the same horizontal row before Exit
-      const topRightRow = screen.getByTestId("hud-top-right-row");
-      const volumeToggleBtn = screen.getByRole("button", {
-        name: "Toggle music volume controls",
-      });
-      expect(volumeToggleBtn).toHaveAttribute("aria-expanded", "false");
-      expect(volumeToggleBtn).toHaveAttribute("data-size", "small");
-      expect(topRightRow).toContainElement(volumeToggleBtn);
-
-      fireEvent.click(volumeToggleBtn);
-      expect(volumeToggleBtn).toHaveAttribute("aria-expanded", "true");
       expect(
-        screen.getByRole("group", { name: "Music volume controls" }),
+        screen.queryByRole("slider", { name: "Music volume" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Toggle music volume controls" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /touch controls/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Mute game audio" }),
       ).toBeInTheDocument();
-
-      fireEvent.click(volumeToggleBtn);
-      expect(
-        screen.queryByRole("group", { name: "Music volume controls" }),
-      ).not.toBeInTheDocument();
-
-      // Touch controls toggle button
-      const hideTouchBtn = screen.getByRole("button", {
-        name: "Hide touch controls",
-      });
-      expect(hideTouchBtn).toHaveAttribute("aria-pressed", "true");
-      expect(hideTouchBtn).toHaveAttribute("data-size", "small");
-      expect(topRightRow).toContainElement(hideTouchBtn);
-      const exitLink = screen.getByRole("link", { name: "Exit to Save Slots" });
-      expect(
-        Boolean(
-          hideTouchBtn.compareDocumentPosition(exitLink) &
-            Node.DOCUMENT_POSITION_FOLLOWING,
-        ),
-      ).toBe(true);
-      expect(
-        Boolean(
-          volumeToggleBtn.compareDocumentPosition(exitLink) &
-            Node.DOCUMENT_POSITION_FOLLOWING,
-        ),
-      ).toBe(true);
-      fireEvent.click(hideTouchBtn);
-      expect(onToggleTouchControls).toHaveBeenCalledTimes(1);
-
-      rerender(
-        <GameHud
-          characterName="Kael"
-          pathway="FLAMUS"
-          level={5}
-          hp={100}
-          maxHp={100}
-          mana={60}
-          maxMana={60}
-          coin={10}
-          currentMapId="shivering_candle"
-          isMuted={false}
-          bgmVolume={0.5}
-          showTouchControlsToggle={true}
-          touchControlsEnabled={false}
-          onToggleTouchControls={onToggleTouchControls}
-          onOpenQuest={vi.fn()}
-          onOpenInventory={vi.fn()}
-          onOpenMap={vi.fn()}
-          onOpenCodex={vi.fn()}
-          onToggleMute={vi.fn()}
-        />,
-      );
-
-      const showTouchBtn = screen.getByRole("button", {
-        name: "Show touch controls",
-      });
-      expect(showTouchBtn).toHaveAttribute("aria-pressed", "false");
     } finally {
       Object.defineProperty(window, "matchMedia", {
         configurable: true,

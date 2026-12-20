@@ -120,9 +120,13 @@ describe("InventoryPanel", () => {
       .getByRole("dialog")
       .querySelector("[data-slot='game-panel']");
     expect(inventoryPanel).toHaveAttribute("data-variant", "wood-table");
-    expect(inventoryPanel).toHaveClass(
-      "ts-modal-zoom",
-      "[@media(max-height:500px)]:w-[56rem]",
+    expect(inventoryPanel).toHaveClass("ts-mobile-frame");
+    expect(inventoryPanel).not.toHaveClass("ts-modal-zoom");
+    expect(inventoryPanel).not.toHaveClass("[@media(max-height:500px)]:w-[56rem]");
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "[@media(max-height:500px)]:w-[min(38rem,82vw)]",
+      "[@media(max-height:500px)]:max-w-[82vw]",
+      "[@media(max-height:500px)]:max-h-[78dvh]",
     );
     expect(screen.queryByAltText("Kael avatar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
@@ -132,7 +136,7 @@ describe("InventoryPanel", () => {
     });
     expect(longswordSlot).toHaveAttribute("data-slot", "game-slot-frame");
     expect(longswordSlot).toHaveAttribute("data-variant", "wood-table");
-    expect(longswordSlot).toHaveClass("[@media(max-height:500px)]:h-10");
+    expect(longswordSlot).toHaveClass("[@media(max-height:500px)]:h-8");
 
     const gridLayout = screen.getByRole("grid", { name: "Inventory grid" }).closest(".grid.gap-4");
     expect(gridLayout).toHaveClass("sm:grid-cols-[1.1fr_0.9fr]");
@@ -150,7 +154,7 @@ describe("InventoryPanel", () => {
       screen
         .getByAltText("Enlarged Iron Longsword")
         .closest("[data-slot='game-slot-frame']"),
-    ).toHaveClass("size-24", "[@media(max-height:500px)]:size-16");
+    ).toHaveClass("size-24", "[@media(max-height:500px)]:size-12");
     expect(
       screen.getByAltText("Enlarged Iron Longsword"),
     ).toBeInTheDocument();

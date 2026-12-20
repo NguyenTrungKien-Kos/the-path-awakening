@@ -307,15 +307,6 @@ export function GameShell({
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [isMuted, setIsMuted] = React.useState(false);
   const [isExiting, setIsExiting] = React.useState(false);
-  const [bgmVolume, setBgmVolume] = React.useState<number>(DEFAULT_BGM_VOLUME);
-
-  const handleChangeBgmVolume = React.useCallback((nextVolume: number) => {
-    const clamped = Math.min(1, Math.max(0, Math.round(nextVolume * 100) / 100));
-    setBgmVolume(clamped);
-    if (clamped > 0) {
-      setIsMuted(false);
-    }
-  }, []);
   const [activeBoss, setActiveBoss] =
     React.useState<ActiveBossSnapshot | null>(null);
   const [syncPatch, setSyncPatch] = React.useState<
@@ -328,19 +319,7 @@ export function GameShell({
     React.useState<NearbyInteractionTarget | null>(null);
   const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
   const isTouchDevice = useIsTouchDevice();
-  const [touchControlsOverride, setTouchControlsOverride] = React.useState<
-    boolean | null
-  >(null);
-  const touchControlsEnabled = touchControlsOverride ?? isTouchDevice;
-  const handleToggleTouchControls = React.useCallback(() => {
-    setTouchControlsOverride((prev) => {
-      const next = !(prev ?? isTouchDevice);
-      if (!next) {
-        clearVirtualInputState(virtualInputRef.current);
-      }
-      return next;
-    });
-  }, [isTouchDevice]);
+  const touchControlsEnabled = isTouchDevice;
 
   const questsRef = React.useRef(quests);
   React.useEffect(() => {
@@ -1466,7 +1445,7 @@ export function GameShell({
           virtualInputRef={virtualInputRef}
           isTouchMode={touchControlsEnabled}
           externalMuted={isMuted}
-          externalBgmVolume={bgmVolume}
+          externalBgmVolume={DEFAULT_BGM_VOLUME}
           syncPatch={syncPatch}
           onHudUpdate={handleHudUpdate}
           onExpEarned={(amount) => {
@@ -1503,7 +1482,6 @@ export function GameShell({
           hasInventoryNotification={notifications.inventory}
           hasMapNotification={notifications.map}
           isMuted={isMuted}
-          bgmVolume={bgmVolume}
           onOpenQuest={() => {
             pushNotifications({ quest: false });
             setActivePanel("quest");
@@ -1518,12 +1496,8 @@ export function GameShell({
           }}
           onOpenCodex={() => setActivePanel("codex")}
           onToggleMute={() => setIsMuted((prev) => !prev)}
-          onChangeBgmVolume={handleChangeBgmVolume}
           onBeforeExit={handleExitToSaves}
           isExiting={isExiting}
-          showTouchControlsToggle={isTouchDevice}
-          touchControlsEnabled={touchControlsEnabled}
-          onToggleTouchControls={handleToggleTouchControls}
         />
       </div>
 

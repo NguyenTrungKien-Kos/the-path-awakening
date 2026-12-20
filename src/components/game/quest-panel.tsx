@@ -70,23 +70,23 @@ function QuestCard({ quest }: { quest: QuestPanelEntry }) {
 
   return (
     <li className={cn(isLocked && "opacity-65")}>
-      <GamePanel variant="regular-paper" scale="sm" className="w-full">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+      <GamePanel variant="regular-paper" scale="sm" className="w-full [@media(max-height:500px)]:border-[6px]!">
+        <div className="flex flex-wrap items-start justify-between gap-2 [@media(max-height:500px)]:gap-1">
           <div className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-[#7c3e10]">
+            <div className="flex flex-wrap items-center gap-2 [@media(max-height:500px)]:gap-1">
+              <span className="font-mono text-xs font-bold text-[#7c3e10] [@media(max-height:500px)]:text-[10px]">
                 {quest.code}
               </span>
-              <h4 className="font-bold text-[#221409]">{quest.title}</h4>
+              <h4 className="font-bold text-[#221409] [@media(max-height:500px)]:text-xs">{quest.title}</h4>
             </div>
-            <p className="text-xs text-[#4f3416]">{quest.summary}</p>
+            <p className="text-xs text-[#4f3416] [@media(max-height:500px)]:text-[10px] [@media(max-height:500px)]:leading-tight">{quest.summary}</p>
           </div>
 
           <GameRibbonTitle
             color={statusInfo.color}
             size="tag"
             as="span"
-            className="min-h-6 text-[11px]"
+            className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
           >
             {isLocked && <LockIcon aria-hidden="true" className="mr-1 size-3" />}
             {isCompleted && (
@@ -170,19 +170,24 @@ export function QuestPanel({
     >
       <DialogContent
         showCloseButton={false}
-        className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-[94vw]"
+        className="border-0 bg-transparent p-0 shadow-none sm:max-w-3xl [@media(max-height:500px)]:w-[min(34rem,78vw)] [@media(max-height:500px)]:max-w-[78vw] [@media(max-height:500px)]:max-h-[78dvh]"
       >
         <GamePanel
           variant="banner"
           scale="md"
-          className="ts-mobile-frame ts-modal-zoom w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)] [@media(max-height:500px)]:w-[48rem]"
+          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
         >
-          <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+          <div className="space-y-4 [@media(max-height:500px)]:space-y-1.5">
             <DialogHeader>
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <DialogTitle asChild>
-                  <GameRibbonTitle color="blue" size="small" as="h2">
-                    <ScrollTextIcon aria-hidden="true" className="mr-1.5 size-4" />
+                  <GameRibbonTitle
+                    color="blue"
+                    size="small"
+                    as="h2"
+                    className="[@media(max-height:500px)]:min-h-6 [@media(max-height:500px)]:text-[11px]"
+                  >
+                    <ScrollTextIcon aria-hidden="true" className="mr-1.5 size-4 [@media(max-height:500px)]:size-3.5" />
                     <span>Quest Log</span>
                   </GameRibbonTitle>
                 </DialogTitle>
@@ -193,17 +198,18 @@ export function QuestPanel({
                     size="tiny"
                     shape="square"
                     aria-label="Close dialog"
+                    className="shrink-0 [@media(max-height:500px)]:size-7"
                     icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
                 </DialogClose>
               </div>
-              <DialogDescription className="text-sm text-[#4f3416] [@media(max-height:500px)]:text-xs">
+              <DialogDescription className="text-sm text-[#4f3416] [@media(max-height:500px)]:hidden">
                 Track the Shivering Candle main storyline in the upper section and
                 accepted side quests below.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="ts-quest-scroll max-h-[65vh] space-y-5 overflow-y-auto pr-1 [@media(max-height:500px)]:space-y-3">
+            <div className="ts-quest-scroll max-h-[65vh] space-y-5 overflow-y-auto pr-1 [@media(max-height:500px)]:space-y-2">
               {/* Upper half: Main Quests */}
               <section aria-labelledby="main-quests-heading" className="space-y-2.5 [@media(max-height:500px)]:space-y-2">
                 <div className="flex items-center justify-between gap-2">

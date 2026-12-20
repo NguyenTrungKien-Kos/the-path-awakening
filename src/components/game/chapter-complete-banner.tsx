@@ -52,17 +52,22 @@ export function ChapterCompleteBanner({
     >
       <DialogContent
         showCloseButton={false}
-        className="border-0 bg-transparent p-0 shadow-none sm:max-w-xl"
+        className="border-0 bg-transparent p-0 shadow-none sm:max-w-xl [@media(max-height:500px)]:w-[min(32rem,76vw)] [@media(max-height:500px)]:max-w-[76vw] [@media(max-height:500px)]:max-h-[78dvh]"
       >
         <GamePanel
           variant="banner"
           scale="md"
           className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.92)]"
         >
-          <div className="space-y-4 [@media(max-height:500px)]:space-y-2">
+          <div className="space-y-4 [@media(max-height:500px)]:space-y-1.5">
             <DialogHeader>
               <div className="flex items-start justify-between gap-2">
-                <GameRibbonTitle color="yellow" size="small" as="div">
+                <GameRibbonTitle
+                  color="yellow"
+                  size="small"
+                  as="div"
+                  className="[@media(max-height:500px)]:min-h-6 [@media(max-height:500px)]:text-[10px]"
+                >
                   <SparklesIcon aria-hidden="true" className="mr-1.5 size-3.5" />
                   <span>CHAPTER I COMPLETE — SHIVERING CANDLE</span>
                 </GameRibbonTitle>
@@ -73,6 +78,7 @@ export function ChapterCompleteBanner({
                     size="tiny"
                     shape="square"
                     aria-label="Close dialog"
+                    className="shrink-0 [@media(max-height:500px)]:size-7"
                     icon={<XIcon aria-hidden="true" className="size-3.5" />}
                   />
                 </DialogClose>

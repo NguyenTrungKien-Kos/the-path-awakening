@@ -805,7 +805,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     ).toBe("AVAILABLE");
   });
 
-  it("wires HUD music volume controls to GameCanvas and unmutes when raising volume", () => {
+  it("wires HUD mute toggle to GameCanvas without rendering music volume slider", () => {
     render(
       <GameShell
         initialSave={BASE_SAVE}
@@ -818,21 +818,18 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     );
 
     expect(latestCanvasProps?.externalBgmVolume).toBe(0.5);
+    expect(
+      screen.queryByRole("group", { name: "Music volume controls" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("slider", { name: "Music volume" }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Mute game audio" }));
     expect(latestCanvasProps?.externalMuted).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Increase music volume" }));
-    expect(latestCanvasProps?.externalBgmVolume).toBe(0.6);
+    fireEvent.click(screen.getByRole("button", { name: "Unmute game audio" }));
     expect(latestCanvasProps?.externalMuted).toBe(false);
-
-    fireEvent.click(screen.getByRole("button", { name: "Decrease music volume" }));
-    expect(latestCanvasProps?.externalBgmVolume).toBe(0.5);
-
-    fireEvent.change(screen.getByRole("slider", { name: "Music volume" }), {
-      target: { value: "25" },
-    });
-    expect(latestCanvasProps?.externalBgmVolume).toBe(0.25);
   });
 
   it("renders MobileTouchControls on touch landscape, resets virtualInputRef on blur/visibilitychange, and pauses + auto-saves on LandscapeGate portrait block", async () => {
@@ -985,27 +982,19 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         screen.getByRole("group", { name: "Mobile touch controls" }),
       ).toBeInTheDocument();
 
-      // Toggling Touch Controls off hides MobileTouchControls and updates GameCanvas isTouchMode
+      // Touch controls stay active automatically on touch devices without a HUD toggle button
       const gmBarWrapper = screen.getByTestId("gm-ingame-bar-wrapper");
       expect(gmBarWrapper).toHaveClass("left-1/2", "-translate-x-1/2", "items-center");
       expect(gmBarWrapper).not.toHaveClass("right-3");
       expect(
         screen.getByRole("button", { name: "Expand GM Test toolbar" }),
       ).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole("button", { name: "Hide touch controls" }));
       expect(
-        screen.queryByRole("group", { name: "Mobile touch controls" }),
-      ).toBeNull();
-      expect(latestCanvasProps?.isTouchMode).toBe(false);
-      expect(gmBarWrapper).toHaveClass("right-3", "bottom-2.5", "items-end");
-
-      fireEvent.click(screen.getByRole("button", { name: "Show touch controls" }));
+        screen.queryByRole("button", { name: /touch controls/i }),
+      ).not.toBeInTheDocument();
       expect(
-        screen.getByRole("group", { name: "Mobile touch controls" }),
-      ).toBeInTheDocument();
-      expect(latestCanvasProps?.isTouchMode).toBe(true);
-      expect(gmBarWrapper).toHaveClass("left-1/2", "-translate-x-1/2", "items-center");
+        screen.queryByRole("button", { name: "Toggle music volume controls" }),
+      ).not.toBeInTheDocument();
 
       // After unblocking, advancing 4s in landscape + clicking Exit flushes only ~4s (not the 10s spent blocked in portrait)
       await act(async () => {
