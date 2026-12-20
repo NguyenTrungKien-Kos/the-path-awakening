@@ -296,6 +296,10 @@ describe("GM Toolbar alignment and action button rows", () => {
     expect(form).not.toBeNull();
     expect(form).toContainElement(addBtn);
     expect(filterBtn.parentElement).toBe(addBtn.parentElement);
+    expect(form?.className).toContain("no-scrollbar");
+    expect(form?.className).toContain("flex-nowrap");
+    expect(form?.className).toContain("overflow-x-auto");
+    expect(form?.className).toContain("md:grid");
 
     const searchInput = screen.getByLabelText(/Search items/i);
     const typeSelect = screen.getByRole("combobox", { name: /Item Type/i });
@@ -328,8 +332,10 @@ describe("GM Toolbar alignment and action button rows", () => {
     expect(form).not.toBeNull();
     expect(form).toContainElement(createBtn);
     expect(filterBtn.parentElement).toBe(createBtn.parentElement);
-    expect(createBtn.className).toContain("w-full");
-    expect(createBtn.className).toContain("sm:w-auto");
+    expect(createBtn.className).toContain("shrink-0");
+    expect(createBtn.className).toContain("whitespace-nowrap");
+    expect(form?.className).toContain("flex-nowrap");
+    expect(form?.className).toContain("overflow-x-auto");
 
     const typeSelect = screen.getByRole("combobox", { name: /Quest Type/i });
     expect(typeSelect.className).toContain("data-[size=default]:h-9");
@@ -364,6 +370,8 @@ describe("GM Toolbar alignment and action button rows", () => {
     expect(form).toContainElement(charactersSelect);
     expect(form).toContainElement(addBtn);
     expect(searchBtn.parentElement).toBe(addBtn.parentElement);
+    expect(form?.className).toContain("flex-nowrap");
+    expect(form?.className).toContain("overflow-x-auto");
     expect(searchInput.className).toContain("h-9");
     expect(charactersSelect.className).toContain("data-[size=default]:h-9");
     expect(charactersSelect.parentElement?.parentElement?.className).toContain(

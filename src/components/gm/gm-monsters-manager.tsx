@@ -386,10 +386,13 @@ export function GmMonstersManager({
           action="/gm/monsters"
           method="get"
           onSubmit={handleFilterSubmit}
-          className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
+          className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto px-1 pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="gm-monsters-search" className={t.labelClass}>
+          <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+            <Label
+              htmlFor="gm-monsters-search"
+              className={cn(t.labelClass, "whitespace-nowrap")}
+            >
               Search Monster / Boss
             </Label>
             <div className="relative">
@@ -413,8 +416,11 @@ export function GmMonstersManager({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="gm-monsters-category" className={t.labelClass}>
+          <div className="flex w-36 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+            <Label
+              htmlFor="gm-monsters-category"
+              className={cn(t.labelClass, "whitespace-nowrap")}
+            >
               Category
             </Label>
             <div>
@@ -456,12 +462,22 @@ export function GmMonstersManager({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
+          <div className="flex shrink-0 flex-nowrap items-center gap-2">
+            <GmActionButton
+              type="submit"
+              variant="blue"
+              size="sm"
+              className="h-9 shrink-0 whitespace-nowrap"
+            >
               Filter
             </GmActionButton>
             {hasFilters && (
-              <GmActionButton asChild variant="red" size="sm" className="h-9">
+              <GmActionButton
+                asChild
+                variant="red"
+                size="sm"
+                className="h-9 shrink-0 whitespace-nowrap"
+              >
                 <Link href="/gm/monsters">
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                   <span>Reset</span>

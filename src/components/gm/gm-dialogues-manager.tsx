@@ -433,7 +433,7 @@ export function GmDialoguesManager({
         className="ts-mobile-frame drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
         style={t.toolbarStyle}
       >
-        <div className="flex flex-col gap-3.5 px-1">
+        <div className="flex flex-col gap-2 px-1 md:gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={t.toolbarMetaMonoClass}>{dialogues.length} lines</p>
           </div>
@@ -442,12 +442,15 @@ export function GmDialoguesManager({
             action="/gm/dialogues"
             method="get"
             onSubmit={handleFilterSubmit}
-            className="grid gap-3 md:grid-cols-[1fr_200px_auto] md:items-end"
+            className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
           >
             {npc !== "ALL" && <input type="hidden" name="npc" value={npc} />}
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="gm-dialogues-search" className={t.labelClass}>
+            <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+              <Label
+                htmlFor="gm-dialogues-search"
+                className={cn(t.labelClass, "whitespace-nowrap")}
+              >
                 Search by context or dialogue text
               </Label>
               <div className="relative">
@@ -471,8 +474,11 @@ export function GmDialoguesManager({
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="gm-dialogues-npc" className={t.labelClass}>
+            <div className="flex w-40 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+              <Label
+                htmlFor="gm-dialogues-npc"
+                className={cn(t.labelClass, "whitespace-nowrap")}
+              >
                 Characters
               </Label>
               <div>
@@ -514,12 +520,22 @@ export function GmDialoguesManager({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
+            <div className="flex shrink-0 flex-nowrap items-center gap-2">
+              <GmActionButton
+                type="submit"
+                variant="blue"
+                size="sm"
+                className="h-9 shrink-0 whitespace-nowrap"
+              >
                 Search
               </GmActionButton>
               {hasFilters && (
-                <GmActionButton asChild variant="red" size="sm" className="h-9">
+                <GmActionButton
+                  asChild
+                  variant="red"
+                  size="sm"
+                  className="h-9 shrink-0 whitespace-nowrap"
+                >
                   <Link href="/gm/dialogues">
                     <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                     <span>Reset</span>
@@ -530,7 +546,7 @@ export function GmDialoguesManager({
                 type="button"
                 variant="blue"
                 size="sm"
-                className="h-9"
+                className="h-9 shrink-0 whitespace-nowrap"
                 icon={<PlusIcon aria-hidden="true" className="size-3.5" />}
                 onClick={() => {
                   setEditingRow(null);

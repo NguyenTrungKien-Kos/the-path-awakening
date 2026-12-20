@@ -149,10 +149,13 @@ export function GmPlayersManager({
           action="/gm/players"
           method="get"
           onSubmit={handleFilterSubmit}
-          className="grid gap-3 px-1 md:grid-cols-[1fr_200px_auto] md:items-end"
+          className="no-scrollbar flex flex-nowrap items-end gap-2 overflow-x-auto px-1 pb-0.5 md:grid md:grid-cols-[1fr_200px_auto] md:items-end md:gap-3 md:overflow-visible md:pb-0"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="gm-players-search" className={t.labelClass}>
+          <div className="flex min-w-44 shrink-0 flex-1 flex-col gap-1.5 md:min-w-0 md:flex-none">
+            <Label
+              htmlFor="gm-players-search"
+              className={cn(t.labelClass, "whitespace-nowrap")}
+            >
               Search player or character name
             </Label>
             <div className="relative">
@@ -176,8 +179,11 @@ export function GmPlayersManager({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="gm-players-role" className={t.labelClass}>
+          <div className="flex w-36 shrink-0 flex-col gap-1.5 md:w-auto md:min-w-0">
+            <Label
+              htmlFor="gm-players-role"
+              className={cn(t.labelClass, "whitespace-nowrap")}
+            >
               Role
             </Label>
             <div>
@@ -218,12 +224,22 @@ export function GmPlayersManager({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <GmActionButton type="submit" variant="blue" size="sm" className="h-9">
+          <div className="flex shrink-0 flex-nowrap items-center gap-2">
+            <GmActionButton
+              type="submit"
+              variant="blue"
+              size="sm"
+              className="h-9 shrink-0 whitespace-nowrap"
+            >
               Search
             </GmActionButton>
             {hasFilters && (
-              <GmActionButton asChild variant="red" size="sm" className="h-9">
+              <GmActionButton
+                asChild
+                variant="red"
+                size="sm"
+                className="h-9 shrink-0 whitespace-nowrap"
+              >
                 <Link href="/gm/players">
                   <RotateCcwIcon aria-hidden="true" className="size-3.5" />
                   <span>Reset</span>
