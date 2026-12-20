@@ -52,12 +52,11 @@ test.describe("RBAC protection & Game Master console", () => {
       }),
     ).toBeVisible();
 
-    // Navigate to /gm/items and filter for hp-potion
+    // Navigate to /gm/items and live-search for hp-potion (debounced 320ms)
     await page.getByRole("link", { name: "Items" }).click();
     await expect(page).toHaveURL(/\/gm\/items$/, { timeout: 15_000 });
 
     await page.getByLabel("Search items").fill("hp-potion");
-    await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/\/gm\/items\?q=hp-potion/);
 
     const targetRow = page.locator("tbody tr", { hasText: "hp-potion" });

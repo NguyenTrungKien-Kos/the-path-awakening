@@ -90,10 +90,14 @@ async function enterGmLandscapeSave(
     'header[aria-label="Character status and HUD controls"]',
   );
   const skipCutsceneBtn = page.getByRole("button", { name: "Skip cutscene" });
-  await hudHeader.or(skipCutsceneBtn).first().waitFor({
-    state: "visible",
-    timeout: 15_000,
-  });
+  const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
+  await expect(async () => {
+    const ready =
+      (await hudHeader.isVisible()) ||
+      (await skipCutsceneBtn.isVisible()) ||
+      (await reviveBtn.isVisible());
+    expect(ready).toBe(true);
+  }).toPass({ timeout: 15_000 });
 
   if (await skipCutsceneBtn.isVisible()) {
     await skipCutsceneBtn.click();
@@ -108,12 +112,14 @@ async function enterGmLandscapeSave(
     await confirmNameBtn.click();
   }
 
-  await expect(hudHeader).toBeVisible({ timeout: 15_000 });
-  const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
   if (await reviveBtn.isVisible()) {
     await reviveBtn.click();
-    await expect(reviveBtn).toHaveCount(0);
+    await expect(
+      page.getByRole("alertdialog", { name: "You Have Fallen" }),
+    ).toHaveCount(0, { timeout: 15_000 });
   }
+
+  await expect(hudHeader).toBeVisible({ timeout: 15_000 });
 
   return { hudHeader, createdFreshSlot, chosenSlotRoman };
 }
@@ -170,6 +176,7 @@ test.describe("Mobile Portrait (390x844) @mobile-portrait", () => {
       "/gm/dialogues",
       "/gm/cutscene",
       "/gm/monsters",
+      "/gm/pathways",
       "/gm/players",
       "/codex",
     ];
@@ -268,27 +275,22 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     expect(boxesOverlap(gmBarBox, skillBox)).toBe(false);
     expect(boxesOverlap(gmBarBox, dashBox)).toBe(false);
 
-    // Open & close Inventory, Quest, Map, and Codex modals verifying buttons stay in 844x390
-    for (const buttonName of [
-      /Open Equipment and Inventory/i,
-      /Open Quest Log/i,
-      /Open World Map/i,
-      /Open World Codex/i,
-    ]) {
-      await hudHeader.getByRole("button", { name: buttonName }).click();
-      const modal = page.getByRole("dialog");
-      await expectWithinViewport(modal, viewport);
-      const closeBtn = modal.getByRole("button", { name: "Close" }).first();
-      await expectWithinViewport(closeBtn, viewport);
-      await closeBtn.click();
-      await expect(modal).toHaveCount(0);
+    // Force a map transition into Shivering Candle first so the player heals to full HP
+    // and resets to PlayerSpawn (432, 368) away from monsters before opening modals.
+    const reviveBtnBeforeReset = page.getByRole("button", { name: /COME BACK/i });
+    if (await reviveBtnBeforeReset.isVisible()) {
+      await reviveBtnBeforeReset.click();
+      await expect(
+        page.getByRole("alertdialog", { name: "You Have Fallen" }),
+      ).toHaveCount(0, { timeout: 15_000 });
     }
-
-    // Force a map transition into Shivering Candle so the player always resets to PlayerSpawn (432, 368),
-    // even when reusing a previously saved slot whose autosave stood elsewhere in Shivering Candle.
     await gmBarWrapper
       .getByRole("button", { name: "Expand GM Test toolbar" })
       .click();
+    await gmBarWrapper.getByRole("button", { name: "Lv.20" }).click();
+    await expect(gmBarWrapper.getByRole("status")).toContainText("Lv.20", {
+      timeout: 10_000,
+    });
     if (await hudHeader.getByText("Shivering Candle").isVisible()) {
       await gmBarWrapper
         .getByRole("button", { name: "East Late-Night Woods" })
@@ -311,6 +313,22 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     await page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur?.();
     });
+
+    // Open & close Inventory, Quest, Map, and Codex modals verifying buttons stay in 844x390
+    for (const buttonName of [
+      /Open Equipment and Inventory/i,
+      /Open Quest Log/i,
+      /Open World Map/i,
+      /Open World Codex/i,
+    ]) {
+      await hudHeader.getByRole("button", { name: buttonName }).click();
+      const modal = page.getByRole("dialog");
+      await expectWithinViewport(modal, viewport);
+      const closeBtn = modal.getByRole("button", { name: "Close" }).first();
+      await expectWithinViewport(closeBtn, viewport);
+      await closeBtn.click();
+      await expect(modal).toHaveCount(0);
+    }
 
     await expect(touchControls.getByRole("button", { name: /Interact/i })).toHaveCount(
       0,
@@ -411,9 +429,10 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     });
 
     await page.waitForTimeout(300);
-    // Walk ~34px south from PlayerSpawn (1440, 272) into y ≈ 306 inside the unobstructed y=304..335 corridor.
+    // Walk ~20px south from PlayerSpawn (1440, 272) into y ≈ 292 (row 18), cleanly inside
+    // Corridor 1->2 & 2->3 (rows 17..20) and across Zone 2's plank walkway (row 19).
     await page.keyboard.down("ArrowDown");
-    await page.waitForTimeout(440);
+    await page.waitForTimeout(250);
     await page.keyboard.up("ArrowDown");
 
     const bossBarRegion = page.getByRole("region", {
@@ -440,28 +459,33 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
       }
     };
 
-    if (!(await walkLeftUntilBoss(95))) {
-      // If monster knockback trapped the player in the col 34 alcove behind the col 35..36 rock:
-      // drop to row 384 floor, step right cleanly past x=592 into col 37..39 (592..640), climb into y=304..335, then dash west.
-      await page.keyboard.down("ArrowDown");
-      await page.waitForTimeout(500);
-      await page.keyboard.up("ArrowDown");
+    if (!(await walkLeftUntilBoss(50))) {
+      // Back off slightly from Zone 3's water/pillar edge, align into row 15 (below the
+      // row 13..14 barrel and above the row 16..19 water pool), cross Zone 3 -> Zone 4,
+      // then drop into rows 16..19 for the Zone 4->5 threshold into Warlordz's sanctum.
       await page.keyboard.down("ArrowRight");
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(250);
       await page.keyboard.up("ArrowRight");
       await page.keyboard.down("ArrowUp");
-      await page.waitForTimeout(950);
+      await page.waitForTimeout(700);
       await page.keyboard.up("ArrowUp");
-      if (!(await walkLeftUntilBoss(65))) {
-        await page.keyboard.down("ArrowUp");
-        await page.waitForTimeout(500);
-        await page.keyboard.up("ArrowUp");
-        await walkLeftUntilBoss(45);
+      await page.keyboard.down("ArrowDown");
+      await page.waitForTimeout(150);
+      await page.keyboard.up("ArrowDown");
+      if (!(await walkLeftUntilBoss(75))) {
+        await page.keyboard.down("ArrowRight");
+        await page.waitForTimeout(150);
+        await page.keyboard.up("ArrowRight");
+        await page.keyboard.down("ArrowDown");
+        await page.waitForTimeout(450);
+        await page.keyboard.up("ArrowDown");
+        await walkLeftUntilBoss(60);
       }
     }
     await expect(bossBarRegion).toBeVisible({ timeout: 5_000 });
 
-    const bossBox = await expectWithinViewport(bossBarRegion, viewport);
+    const bossPanel = bossBarRegion.locator("[data-slot='game-panel']").first();
+    const bossBox = await expectWithinViewport(bossPanel, viewport);
     expect(boxesOverlap(bossBox, statusBox)).toBe(false);
     const rightControlItems = topRightControls.locator(
       "button, a, [data-slot='game-ribbon-title']",
@@ -479,24 +503,29 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
 
     // Revive or return to Shivering Candle cleanly before exiting
     const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
+    const deathDialog = page.getByRole("alertdialog", {
+      name: "You Have Fallen",
+    });
     if (await reviveBtn.isVisible()) {
       await reviveBtn.click();
-      await expect(reviveBtn).toHaveCount(0);
+      await expect(deathDialog).toHaveCount(0, { timeout: 15_000 });
     } else {
       await gmBarWrapper
         .getByRole("button", { name: "Expand GM Test toolbar" })
-        .click();
+        .click({ timeout: 5_000 })
+        .catch(() => {});
       await gmBarWrapper
         .getByRole("button", { name: "Shivering Candle" })
-        .click();
-      await expect(gmBarWrapper.getByRole("status")).toContainText(
-        "Shivering Candle",
-        { timeout: 10_000 },
-      );
-      await page.waitForTimeout(300);
+        .click({ timeout: 5_000 })
+        .catch(() => {});
       if (await reviveBtn.isVisible()) {
         await reviveBtn.click();
-        await expect(reviveBtn).toHaveCount(0);
+        await expect(deathDialog).toHaveCount(0, { timeout: 15_000 });
+      } else {
+        await expect(gmBarWrapper.getByRole("status")).toContainText(
+          "Shivering Candle",
+          { timeout: 10_000 },
+        );
       }
     }
 

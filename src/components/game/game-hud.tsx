@@ -121,7 +121,7 @@ export function GameHud({
       aria-label="Character status and HUD controls"
       className={cn(
         overlay
-          ? "pointer-events-none relative flex items-start justify-between gap-2"
+          ? "pointer-events-none relative flex items-start justify-between gap-2 [@media(max-height:500px)]:min-h-14"
           : "flex flex-col justify-between gap-3 lg:flex-row lg:items-start",
       )}
     >
