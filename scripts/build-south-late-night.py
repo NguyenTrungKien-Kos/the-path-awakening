@@ -565,6 +565,7 @@ def build_south_late_night_level() -> dict:
 
     # Monster zones: ZERO monsters in rows 0..46 (y < 736) so player explores quietly first!
     # Every monster zone keeps generous walkable surroundings for fair combat and tests.
+    # Existing packs are preserved intact; new monsters are scattered along the forest trails (30 total).
     monster_zones = [
         ("spider", 2, 56, False, 10 * GRID, 51 * GRID),   # y = 816 (~784 px from spawn)
         ("snake", 3, 56, False, 31 * GRID, 57 * GRID),    # y = 912
@@ -572,6 +573,15 @@ def build_south_late_night_level() -> dict:
         ("snake", 3, 64, False, 28 * GRID, 90 * GRID),    # y = 1440
         ("spider", 2, 56, False, 13 * GRID, 103 * GRID),  # y = 1648
         ("snake", 3, 64, False, 21 * GRID, 115 * GRID),   # y = 1840
+        ("snake", 2, 48, False, 31 * GRID, 48 * GRID),    # y = 768
+        ("spider", 1, 44, False, 18 * GRID, 57 * GRID),   # y = 912
+        ("snake", 2, 48, False, 10 * GRID, 66 * GRID),    # y = 1056
+        ("snake", 2, 48, False, 31 * GRID, 72 * GRID),    # y = 1152
+        ("spider", 2, 48, False, 21 * GRID, 80 * GRID),   # y = 1280
+        ("snake", 2, 48, False, 21 * GRID, 94 * GRID),    # y = 1504
+        ("spider", 1, 44, False, 20 * GRID, 105 * GRID),  # y = 1680
+        ("snake", 2, 48, False, 10 * GRID, 101 * GRID),   # y = 1616
+        ("snake", 1, 44, False, 21 * GRID, 121 * GRID),   # y = 1936
     ]
 
     # Reserve clear zones around entities, roads, ridge, and the open riverbank

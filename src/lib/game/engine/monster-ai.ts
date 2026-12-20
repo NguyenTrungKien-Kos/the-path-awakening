@@ -218,7 +218,10 @@ function findWalkableSpawnNear(
   return { x: map.playerSpawn.x, y: map.playerSpawn.y };
 }
 
-function createMonsterInstance(
+/**
+ * Instantiates a live monster entity from a template at `(x, y)` with its initial home/patrol metadata.
+ */
+export function createMonsterInstance(
   id: number,
   template: MonsterTemplate,
   x: number,

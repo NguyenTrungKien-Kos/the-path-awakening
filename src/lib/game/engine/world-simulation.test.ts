@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   createWorldSimulation,
   type InitialSimulationPlayer,
+  MONSTER_RESPAWN_SECONDS,
   type SimulationInput,
   spawnCoinDrop,
   stepWorldSimulation,
@@ -685,5 +686,129 @@ describe("2D world simulation engine", () => {
     expect(enterEast.mapChangedTo).toBe("east_late_night");
     expect(sim.player.hp).toBe(80);
     expect(sim.player.mana).toBeLessThan(21);
+  });
+
+  it("respawns defeated regular monsters in-map at their original home position after 25s without respawning bosses or minions", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "FLAMUS",
+        currentMap: "east_late_night",
+        baseAtk: 9999,
+        hp: 200,
+        maxHp: 200,
+      }),
+    );
+
+    const spider = sim.monsters.find((m) => m.slug === "spider");
+    expect(spider).toBeDefined();
+    if (!spider) return;
+
+    // Move spider away from its home position before killing it to verify it respawns at homeX/homeY
+    const originalHomeX = spider.homeX;
+    const originalHomeY = spider.homeY;
+    const originalPatrolRadius = spider.patrolRadiusPx;
+    spider.x = originalHomeX + 36;
+    spider.y = originalHomeY + 18;
+
+    // Isolate spider, boss, and boss minion so only our target deaths occur
+    const boss = sim.monsters.find((m) => m.slug === "the-big-wrecker");
+    const minion = sim.monsters.find((m) => m.isBossMinion);
+    expect(boss).toBeDefined();
+    expect(minion).toBeDefined();
+    if (!boss || !minion) return;
+
+    sim.monsters = [spider, boss, minion];
+    sim.player.x = spider.x - 16;
+    sim.player.y = spider.y;
+    sim.player.facing = "right";
+
+    const killSpider = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, right: true, attackPressed: true },
+      0.016,
+    );
+    expect(killSpider.defeatedMonsters.some((m) => m.slug === "spider")).toBe(true);
+    expect(sim.pendingMonsterRespawns).toHaveLength(1);
+    expect(sim.monsters.some((m) => m.slug === "spider")).toBe(false);
+
+    // Defeat the boss and boss minion too — neither should queue a 25s in-map respawn
+    sim.player.swingCooldown = 0;
+    sim.player.x = boss.x - 16;
+    sim.player.y = boss.y;
+    sim.player.facing = "right";
+    stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, attackPressed: true }, 0.016);
+
+    sim.player.swingCooldown = 0;
+    sim.player.x = minion.x - 16;
+    sim.player.y = minion.y;
+    sim.player.facing = "right";
+    stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, attackPressed: true }, 0.016);
+
+    expect(sim.pendingMonsterRespawns).toHaveLength(1);
+
+    // Keep player far away from spider's home so it stays in patrol state when respawning
+    sim.player.x = world.mapsById.east_late_night.playerSpawn.x;
+    sim.player.y = world.mapsById.east_late_night.playerSpawn.y;
+
+    // Advance 24.9s (498 * 0.05s) -> still not respawned yet
+    for (let i = 0; i < 498; i += 1) {
+      stepWorldSimulation(sim, IDLE_INPUT, 0.05);
+    }
+    expect(sim.monsters.some((m) => m.slug === "spider")).toBe(false);
+    expect(sim.pendingMonsterRespawns).toHaveLength(1);
+
+    // Advance remaining 0.1s to hit MONSTER_RESPAWN_SECONDS (25s) -> spider respawns at (homeX, homeY)
+    expect(MONSTER_RESPAWN_SECONDS).toBe(25);
+    stepWorldSimulation(sim, IDLE_INPUT, 0.05);
+    stepWorldSimulation(sim, IDLE_INPUT, 0.05);
+
+    expect(sim.pendingMonsterRespawns).toHaveLength(0);
+    const respawnedSpider = sim.monsters.find((m) => m.slug === "spider");
+    expect(respawnedSpider).toBeDefined();
+    expect(respawnedSpider?.homeX).toBe(originalHomeX);
+    expect(respawnedSpider?.homeY).toBe(originalHomeY);
+    expect(respawnedSpider?.patrolRadiusPx).toBe(originalPatrolRadius);
+    expect(respawnedSpider?.hp).toBe(respawnedSpider?.maxHp);
+    expect(Math.hypot((respawnedSpider?.x ?? 0) - originalHomeX, (respawnedSpider?.y ?? 0) - originalHomeY)).toBeLessThanOrEqual(8);
+    expect(sim.monsters.some((m) => m.isBoss)).toBe(false);
+    expect(sim.monsters.some((m) => m.isBossMinion)).toBe(false);
+  });
+
+  it("clears pending in-map respawns when transitioning maps via portal", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        pathway: "FLAMUS",
+        currentMap: "east_late_night",
+        baseAtk: 9999,
+      }),
+    );
+
+    const spider = sim.monsters.find((m) => m.slug === "spider");
+    expect(spider).toBeDefined();
+    if (!spider) return;
+
+    sim.monsters = [spider];
+    sim.player.x = spider.x - 16;
+    sim.player.y = spider.y;
+    sim.player.facing = "right";
+    stepWorldSimulation(sim, { ...IDLE_INPUT, right: true, attackPressed: true }, 0.016);
+    expect(sim.pendingMonsterRespawns).toHaveLength(1);
+
+    const toVillagePortal = world.mapsById.east_late_night.portals.find(
+      (p) => p.targetMap === "shivering_candle",
+    );
+    expect(toVillagePortal).toBeDefined();
+    if (!toVillagePortal) return;
+
+    sim.player.x = toVillagePortal.x;
+    sim.player.y = toVillagePortal.y;
+    stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+
+    expect(sim.currentMapId).toBe("shivering_candle");
+    expect(sim.pendingMonsterRespawns).toHaveLength(0);
   });
 });
