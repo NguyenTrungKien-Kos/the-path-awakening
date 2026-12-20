@@ -79,6 +79,10 @@ describe("GameHud", () => {
     expect(questBtn).toHaveAttribute("data-slot", "game-button");
     expect(questBtn).toHaveAttribute("data-size", "small");
     expect(questBtn).toHaveAttribute("data-variant", "blue");
+    expect(questBtn).toHaveClass(
+      "[@media(max-height:500px)]:h-[56px]",
+      "[@media(max-height:500px)]:w-[58px]",
+    );
     expect(questBtn).not.toHaveClass("[@media(max-height:500px)]:size-9");
 
     const muteBtn = screen.getByRole("button", { name: "Mute game audio" });

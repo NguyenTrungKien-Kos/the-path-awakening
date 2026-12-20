@@ -60,6 +60,12 @@ export interface GameHudProps {
   onToggleTouchControls?: () => void;
 }
 
+const HUD_ACTION_BUTTON_CLASS =
+  "[@media(max-height:500px)]:h-[56px] [@media(max-height:500px)]:w-[58px]";
+
+const HUD_ACTION_ICON_CLASS =
+  "size-4 text-[#fff8ea] [@media(max-height:500px)]:size-[19px]";
+
 const PATHWAY_RIBBON_CONFIG: Readonly<
   Record<PathwayType, { label: string; ribbonColor: GameRibbonColor }>
 > = {
@@ -244,7 +250,8 @@ export function GameHud({
                 onClick={onOpenQuest}
                 aria-label="Open Quest Log"
                 title="Quest Log"
-                icon={<ScrollTextIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+                className={HUD_ACTION_BUTTON_CLASS}
+                icon={<ScrollTextIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
               />
               {hasQuestNotification ? (
                 <HudNotificationDot label="New quest notification" />
@@ -260,7 +267,8 @@ export function GameHud({
                 onClick={onOpenInventory}
                 aria-label="Open Equipment and Inventory"
                 title="Equipment & Inventory"
-                icon={<BackpackIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+                className={HUD_ACTION_BUTTON_CLASS}
+                icon={<BackpackIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
               />
               {hasInventoryNotification ? (
                 <HudNotificationDot label="New inventory notification" />
@@ -276,7 +284,8 @@ export function GameHud({
                 onClick={onOpenMap}
                 aria-label="Open World Map"
                 title="World Map"
-                icon={<MapIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+                className={HUD_ACTION_BUTTON_CLASS}
+                icon={<MapIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
               />
               {hasMapNotification ? (
                 <HudNotificationDot label="New world map notification" />
@@ -291,7 +300,8 @@ export function GameHud({
               onClick={onOpenCodex}
               aria-label="Open World Codex"
               title="World Codex"
-              icon={<BookOpenIcon aria-hidden="true" className="size-4 text-[#fff8ea]" />}
+              className={HUD_ACTION_BUTTON_CLASS}
+              icon={<BookOpenIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
             />
 
             {showTouchControlsToggle && onToggleTouchControls ? (
@@ -312,10 +322,11 @@ export function GameHud({
                     ? "Hide Touch Controls"
                     : "Show Touch Controls"
                 }
+                className={HUD_ACTION_BUTTON_CLASS}
                 icon={
                   <Gamepad2Icon
                     aria-hidden="true"
-                    className="size-4 text-[#fff8ea]"
+                    className={HUD_ACTION_ICON_CLASS}
                   />
                 }
               />
@@ -333,12 +344,13 @@ export function GameHud({
                 aria-expanded={volumePopoverOpen}
                 title="Music Volume"
                 className={cn(
+                  HUD_ACTION_BUTTON_CLASS,
                   volumePopoverOpen && "ring-1 ring-amber-300/80",
                 )}
                 icon={
                   <SlidersHorizontalIcon
                     aria-hidden="true"
-                    className="size-4 text-[#fff8ea]"
+                    className={HUD_ACTION_ICON_CLASS}
                   />
                 }
               />
@@ -352,6 +364,7 @@ export function GameHud({
               onClick={onToggleMute}
               aria-label={isMuted ? "Unmute game audio" : "Mute game audio"}
               title={isMuted ? "Unmute Audio" : "Mute Audio"}
+              className={HUD_ACTION_BUTTON_CLASS}
               icon={
                 <span className="relative inline-flex items-center justify-center">
                   <SpriteIcon src={TINY_SWORDS_ICONS.audio} />
@@ -371,6 +384,7 @@ export function GameHud({
               size="small"
               shape="square"
               disabled={isExiting}
+              className={HUD_ACTION_BUTTON_CLASS}
             >
               <Link
                 href={exitHref}
