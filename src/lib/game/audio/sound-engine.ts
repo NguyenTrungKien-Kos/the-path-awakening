@@ -120,6 +120,12 @@ export const AUDIO_MANIFEST: Readonly<
 };
 
 export const DEFAULT_BGM_VOLUME = 0.5;
+export const DEFAULT_SFX_VOLUME = 0.45;
+/**
+ * Caps decoded PCM BGM buffers held in memory so switching across all 5 maps
+ * does not balloon RAM on mobile Safari / Android browsers.
+ */
+export const MAX_CACHED_BGM_BUFFERS = 2;
 
 /**
  * Per-map external background music tracks (looped while on the map,
@@ -219,8 +225,13 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
 // Dark Fantasy D-minor ambient progression (D3, F3, A3, C4, Bb3, A3)
 const BGM_ARPEGGIO_HZ = [146.83, 174.61, 220.0, 261.63, 233.08, 220.0, 174.61, 164.81] as const;
 
+export interface SoundEngineDisposeOptions {
+  keepSharedContext?: boolean;
+}
+
 export interface SoundEngine {
   unlock: () => void;
+  preloadSfx: () => void;
   playSfx: (key: SoundEffectKey) => void;
   startBgm: (mapId?: string) => void;
   stopBgm: () => void;
@@ -231,10 +242,13 @@ export interface SoundEngine {
   setBgmVolume: (volume: number) => void;
   getCurrentBgmMapId: () => string | null;
   isBgmPlaying: () => boolean;
-  dispose: () => void;
+  dispose: (options?: SoundEngineDisposeOptions) => void;
 }
 
+type ExtendedAudioContextState = AudioContextState | "interrupted";
+
 let sharedUnlockedAudioContext: AudioContext | null = null;
+const warmedUpContexts = new WeakSet<AudioContext>();
 
 function getAudioContextConstructor(): typeof AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -245,30 +259,89 @@ function getAudioContextConstructor(): typeof AudioContext | null {
   return win.AudioContext ?? win.webkitAudioContext ?? null;
 }
 
+function isContextSuspendedLike(audioCtx: AudioContext): boolean {
+  const state = audioCtx.state as ExtendedAudioContextState;
+  return state === "suspended" || state === "interrupted";
+}
+
+function configureAudioSession(): void {
+  if (typeof navigator === "undefined") return;
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (nav.audioSession && nav.audioSession.type !== "playback") {
+    try {
+      nav.audioSession.type = "playback";
+    } catch {
+      // Ignore on browsers where audioSession is unavailable or read-only.
+    }
+  }
+}
+
+function safeResumeContext(audioCtx: AudioContext): void {
+  if (isContextSuspendedLike(audioCtx) && typeof audioCtx.resume === "function") {
+    try {
+      const resumeResult = audioCtx.resume();
+      if (resumeResult && typeof resumeResult.catch === "function") {
+        void resumeResult.catch(() => {});
+      }
+    } catch {
+      // Ignore resume failures outside user gestures.
+    }
+  }
+}
+
+function safeSuspendContext(audioCtx: AudioContext): void {
+  if (audioCtx.state === "running" && typeof audioCtx.suspend === "function") {
+    try {
+      const suspendResult = audioCtx.suspend();
+      if (suspendResult && typeof suspendResult.catch === "function") {
+        void suspendResult.catch(() => {});
+      }
+    } catch {
+      // Ignore suspend errors.
+    }
+  }
+}
+
 /**
- * Synchronously creates and resumes a Web Audio `AudioContext` inside a user gesture
- * (such as `GAME START`, `SKIP`, canvas tap, or touch controls) for iOS Safari & Android.
+ * Plays a 1-sample silent buffer once per AudioContext inside a user gesture
+ * to reliably unlock hardware audio output on iOS Safari.
+ */
+function warmUpAudioContext(audioCtx: AudioContext): void {
+  if (
+    warmedUpContexts.has(audioCtx) ||
+    typeof audioCtx.createBuffer !== "function" ||
+    typeof audioCtx.createBufferSource !== "function"
+  ) {
+    return;
+  }
+  try {
+    const sampleRate = Math.min(22050, audioCtx.sampleRate || 22050);
+    const silentBuffer = audioCtx.createBuffer(1, 1, sampleRate);
+    const source = audioCtx.createBufferSource();
+    source.buffer = silentBuffer;
+    source.connect(audioCtx.destination);
+    source.start(0);
+    warmedUpContexts.add(audioCtx);
+  } catch {
+    // Ignore warm-up failures on mocked or restricted contexts.
+  }
+}
+
+/**
+ * Synchronously creates, configures, resumes, and warms up a Web Audio `AudioContext`
+ * inside a user gesture (such as `GAME START`, `SKIP`, canvas tap, or touch controls)
+ * for iOS Safari & Android.
  */
 export function unlockWebAudio(): AudioContext | null {
+  configureAudioSession();
   const Ctor = getAudioContextConstructor();
   if (!Ctor) return null;
 
   if (!sharedUnlockedAudioContext || sharedUnlockedAudioContext.state === "closed") {
     sharedUnlockedAudioContext = new Ctor();
   }
-  if (
-    sharedUnlockedAudioContext.state === "suspended" &&
-    typeof sharedUnlockedAudioContext.resume === "function"
-  ) {
-    try {
-      const result = sharedUnlockedAudioContext.resume();
-      if (result && typeof result.catch === "function") {
-        void result.catch(() => {});
-      }
-    } catch {
-      // Ignore resume failures outside user gestures.
-    }
-  }
+  safeResumeContext(sharedUnlockedAudioContext);
+  warmUpAudioContext(sharedUnlockedAudioContext);
   return sharedUnlockedAudioContext;
 }
 
@@ -300,9 +373,20 @@ function safePlayAudio(audio: HTMLAudioElement, onError?: () => void): void {
   }
 }
 
+function canUseWebAudioBuffers(audioCtx: AudioContext | null): audioCtx is AudioContext {
+  return Boolean(
+    audioCtx &&
+      typeof fetch === "function" &&
+      typeof audioCtx.decodeAudioData === "function" &&
+      typeof audioCtx.createGain === "function" &&
+      typeof audioCtx.createBufferSource === "function",
+  );
+}
+
 /**
- * Creates a Web Audio synthesizer emulating jsfxr sound effects and Dark Fantasy BGM,
- * automatically preferring per-map or external audio assets when configured.
+ * Creates a Web Audio engine combining preloaded `AudioBuffer` SFX playback
+ * (zero per-trigger HTMLAudioElement allocation), jsfxr synth fallbacks, and
+ * GainNode-routed BGM with deduplicated loading and bounded LRU buffer caching.
  */
 export function createSoundEngine(
   initialMuted = false,
@@ -311,17 +395,74 @@ export function createSoundEngine(
   let muted = initialMuted;
   let bgmVolume = clampVolume(initialBgmVolume);
   let ctx: AudioContext | null = null;
+  let attachedStateChangeCtx: AudioContext | null = null;
   let bgmTimer: ReturnType<typeof setInterval> | null = null;
   let bgmAudioEl: HTMLAudioElement | null = null;
   let bgmGainNode: GainNode | null = null;
+  let bgmGainNodeCtx: AudioContext | null = null;
   let bgmBufferSource: AudioBufferSourceNode | null = null;
+  let sfxGainNode: GainNode | null = null;
+  let sfxGainNodeCtx: AudioContext | null = null;
+  let cachedNoiseBuffer: { ctx: AudioContext; buffer: AudioBuffer } | null = null;
   const bgmBufferCache = new Map<string, AudioBuffer>();
+  const bgmInFlightLoads = new Map<string, Promise<AudioBuffer>>();
+  const sfxBufferCache = new Map<SoundEffectKey, AudioBuffer>();
+  const sfxInFlightLoads = new Map<SoundEffectKey, Promise<AudioBuffer | null>>();
+  const sfxFailedKeys = new Set<SoundEffectKey>();
   let bgmRequestToken = 0;
+  let bgmLoadingMapId: string | null = null;
   let bgmStep = 0;
   let bgmActive = false;
   let currentBgmMapId: string | null = null;
   let pausedByVisibility = false;
   let disposed = false;
+
+  const handleContextStateChange = () => {
+    if (disposed || muted || pausedByVisibility || !ctx) return;
+    if (ctx.state === "running" && bgmActive) {
+      if (bgmAudioEl && bgmAudioEl.paused) {
+        bgmAudioEl.volume = bgmVolume;
+        safePlayAudio(bgmAudioEl);
+      } else if (
+        !bgmAudioEl &&
+        !bgmBufferSource &&
+        !bgmTimer &&
+        bgmLoadingMapId !== currentBgmMapId
+      ) {
+        beginActiveTrack();
+      }
+    }
+  };
+
+  function attachContextStateListener(audioCtx: AudioContext): void {
+    if (attachedStateChangeCtx === audioCtx) return;
+    detachContextStateListener();
+    if (typeof audioCtx.addEventListener === "function") {
+      try {
+        audioCtx.addEventListener("statechange", handleContextStateChange);
+        attachedStateChangeCtx = audioCtx;
+      } catch {
+        // Ignore on partial AudioContext mocks.
+      }
+    }
+  }
+
+  function detachContextStateListener(): void {
+    if (
+      attachedStateChangeCtx &&
+      typeof attachedStateChangeCtx.removeEventListener === "function"
+    ) {
+      try {
+        attachedStateChangeCtx.removeEventListener(
+          "statechange",
+          handleContextStateChange,
+        );
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    attachedStateChangeCtx = null;
+  }
 
   function ensureContext(allowWhenMuted = false): AudioContext | null {
     if (disposed || (muted && !allowWhenMuted)) return null;
@@ -338,31 +479,167 @@ export function createSoundEngine(
         sharedUnlockedAudioContext = ctx;
       }
     }
-    if (ctx.state === "suspended" && typeof ctx.resume === "function") {
-      try {
-        const resumeResult = ctx.resume();
-        if (resumeResult && typeof resumeResult.catch === "function") {
-          void resumeResult.catch(() => {});
-        }
-      } catch {
-        // Ignore resume rejections outside gesture context.
-      }
-    }
+    attachContextStateListener(ctx);
+    safeResumeContext(ctx);
     return ctx;
   }
 
   function unlock(): void {
+    configureAudioSession();
     const audioCtx = ensureContext(true);
-    if (audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
-      try {
-        const resumeResult = audioCtx.resume();
-        if (resumeResult && typeof resumeResult.catch === "function") {
-          void resumeResult.catch(() => {});
-        }
-      } catch {
-        // Ignore resume rejections.
+    if (!audioCtx) return;
+    safeResumeContext(audioCtx);
+    warmUpAudioContext(audioCtx);
+
+    if (bgmActive && !muted && !pausedByVisibility) {
+      if (bgmAudioEl && bgmAudioEl.paused) {
+        bgmAudioEl.volume = bgmVolume;
+        safePlayAudio(bgmAudioEl);
+      } else if (
+        !bgmAudioEl &&
+        !bgmBufferSource &&
+        !bgmTimer &&
+        bgmLoadingMapId !== currentBgmMapId
+      ) {
+        beginActiveTrack();
       }
     }
+  }
+
+  function getNoiseBuffer(audioCtx: AudioContext, durationSec: number): AudioBuffer {
+    const targetDuration = Math.max(1, durationSec);
+    if (
+      cachedNoiseBuffer &&
+      cachedNoiseBuffer.ctx === audioCtx &&
+      cachedNoiseBuffer.buffer.duration >= targetDuration
+    ) {
+      return cachedNoiseBuffer.buffer;
+    }
+    const buffer = createNoiseBuffer(audioCtx, targetDuration);
+    cachedNoiseBuffer = { ctx: audioCtx, buffer };
+    return buffer;
+  }
+
+  function ensureBgmGainNode(audioCtx: AudioContext): GainNode {
+    if (!bgmGainNode || bgmGainNodeCtx !== audioCtx) {
+      if (bgmGainNode) {
+        try {
+          bgmGainNode.disconnect();
+        } catch {
+          // Ignore disconnect errors.
+        }
+      }
+      bgmGainNode = audioCtx.createGain();
+      bgmGainNode.connect(audioCtx.destination);
+      bgmGainNodeCtx = audioCtx;
+    }
+    return bgmGainNode;
+  }
+
+  function ensureSfxGainNode(audioCtx: AudioContext): GainNode {
+    if (!sfxGainNode || sfxGainNodeCtx !== audioCtx) {
+      if (sfxGainNode) {
+        try {
+          sfxGainNode.disconnect();
+        } catch {
+          // Ignore disconnect errors.
+        }
+      }
+      sfxGainNode = audioCtx.createGain();
+      sfxGainNode.gain.value = DEFAULT_SFX_VOLUME;
+      sfxGainNode.connect(audioCtx.destination);
+      sfxGainNodeCtx = audioCtx;
+    }
+    return sfxGainNode;
+  }
+
+  function getCachedBgmBuffer(mapId: string): AudioBuffer | undefined {
+    const existing = bgmBufferCache.get(mapId);
+    if (existing) {
+      // Refresh LRU recency.
+      bgmBufferCache.delete(mapId);
+      bgmBufferCache.set(mapId, existing);
+    }
+    return existing;
+  }
+
+  function setCachedBgmBuffer(mapId: string, buffer: AudioBuffer): void {
+    if (bgmBufferCache.has(mapId)) {
+      bgmBufferCache.delete(mapId);
+    }
+    bgmBufferCache.set(mapId, buffer);
+    while (bgmBufferCache.size > MAX_CACHED_BGM_BUFFERS) {
+      const oldestKey = bgmBufferCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      bgmBufferCache.delete(oldestKey);
+    }
+  }
+
+  function loadSfxBuffer(
+    audioCtx: AudioContext,
+    key: SoundEffectKey,
+    externalPath: string,
+  ): Promise<AudioBuffer | null> {
+    const cached = sfxBufferCache.get(key);
+    if (cached) return Promise.resolve(cached);
+    if (sfxFailedKeys.has(key)) return Promise.resolve(null);
+
+    const existingPromise = sfxInFlightLoads.get(key);
+    if (existingPromise) return existingPromise;
+
+    const promise = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const response = await fetch(externalPath);
+        if (!response.ok) {
+          throw new Error(`SFX fetch failed (${response.status})`);
+        }
+        const rawBuffer = await response.arrayBuffer();
+        const decoded = await audioCtx.decodeAudioData(rawBuffer);
+        if (!disposed) {
+          sfxBufferCache.set(key, decoded);
+        }
+        return decoded;
+      } catch {
+        sfxFailedKeys.add(key);
+        return null;
+      } finally {
+        sfxInFlightLoads.delete(key);
+      }
+    })();
+
+    sfxInFlightLoads.set(key, promise);
+    return promise;
+  }
+
+  function preloadSfx(): void {
+    if (disposed) return;
+    const audioCtx = ensureContext(true);
+    if (!canUseWebAudioBuffers(audioCtx)) return;
+
+    for (const entry of Object.values(AUDIO_MANIFEST)) {
+      if (entry.externalOverride && entry.key !== "bgm") {
+        void loadSfxBuffer(audioCtx, entry.key, entry.externalPath);
+      }
+    }
+  }
+
+  function playWebAudioSfxBuffer(
+    audioCtx: AudioContext,
+    buffer: AudioBuffer,
+  ): void {
+    const gainNode = ensureSfxGainNode(audioCtx);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = false;
+    source.connect(gainNode);
+    source.onended = () => {
+      try {
+        source.disconnect();
+      } catch {
+        // Ignore disconnect errors after playback completes.
+      }
+    };
+    source.start(0);
   }
 
   function playTone(audioCtx: AudioContext, params: JsfxrToneParams): void {
@@ -377,7 +654,7 @@ export function createSoundEngine(
 
     if (params.waveform === "noise") {
       const source = audioCtx.createBufferSource();
-      source.buffer = createNoiseBuffer(audioCtx, params.durationSec);
+      source.buffer = getNoiseBuffer(audioCtx, params.durationSec);
 
       const filter = audioCtx.createBiquadFilter();
       filter.type = "bandpass";
@@ -406,15 +683,15 @@ export function createSoundEngine(
     osc.stop(endTime);
   }
 
-  function tryPlayExternalSfx(entry: AudioManifestEntry): boolean {
+  function tryPlayExternalHtmlSfx(entry: AudioManifestEntry): boolean {
     if (!entry.externalOverride || typeof Audio === "undefined") {
       return false;
     }
     try {
       const audio = new Audio(entry.externalPath);
-      audio.volume = 0.45;
+      audio.volume = DEFAULT_SFX_VOLUME;
       void audio.play().catch(() => {
-        // Fallback silently to synth if browser blocks or file is missing
+        if (disposed || muted || pausedByVisibility) return;
         const audioCtx = ensureContext();
         if (audioCtx && entry.key !== "bgm") {
           for (const tone of JSFXR_PRESETS[entry.key]) {
@@ -429,11 +706,31 @@ export function createSoundEngine(
   }
 
   function playSfx(key: SoundEffectKey): void {
-    if (muted) return;
+    if (muted || disposed || pausedByVisibility) return;
     const entry = AUDIO_MANIFEST[key];
-    if (tryPlayExternalSfx(entry)) return;
-
     const audioCtx = ensureContext();
+
+    if (entry.externalOverride) {
+      if (canUseWebAudioBuffers(audioCtx)) {
+        const cachedBuffer = sfxBufferCache.get(key);
+        if (cachedBuffer) {
+          playWebAudioSfxBuffer(audioCtx, cachedBuffer);
+          return;
+        }
+        // Fetch & decode into Web Audio cache in the background while
+        // playing the instant synth preset so there is no delay or silence.
+        void loadSfxBuffer(audioCtx, key, entry.externalPath);
+        if (typeof audioCtx.createOscillator === "function") {
+          for (const tone of JSFXR_PRESETS[key]) {
+            playTone(audioCtx, tone);
+          }
+        }
+        return;
+      }
+
+      if (tryPlayExternalHtmlSfx(entry)) return;
+    }
+
     if (!audioCtx) return;
 
     for (const tone of JSFXR_PRESETS[key]) {
@@ -442,7 +739,7 @@ export function createSoundEngine(
   }
 
   function tickBgmNote(): void {
-    if (muted || !bgmActive || bgmVolume <= 0) return;
+    if (muted || !bgmActive || pausedByVisibility || bgmVolume <= 0) return;
     const audioCtx = ensureContext();
     if (!audioCtx) return;
 
@@ -495,16 +792,6 @@ export function createSoundEngine(
     }
   }
 
-  function canUseWebAudioBgm(audioCtx: AudioContext | null): audioCtx is AudioContext {
-    return Boolean(
-      audioCtx &&
-        typeof fetch === "function" &&
-        typeof audioCtx.decodeAudioData === "function" &&
-        typeof audioCtx.createGain === "function" &&
-        typeof audioCtx.createBufferSource === "function",
-    );
-  }
-
   function startHtmlAudioBgm(externalPath: string): void {
     if (typeof Audio === "undefined") return;
     bgmAudioEl = new Audio(externalPath);
@@ -519,16 +806,13 @@ export function createSoundEngine(
     buffer: AudioBuffer,
   ): void {
     stopWebAudioBgmSource();
-    if (!bgmGainNode) {
-      bgmGainNode = audioCtx.createGain();
-      bgmGainNode.connect(audioCtx.destination);
-    }
-    bgmGainNode.gain.value = muted ? 0 : bgmVolume;
+    const gainNode = ensureBgmGainNode(audioCtx);
+    gainNode.gain.value = muted ? 0 : bgmVolume;
 
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.connect(bgmGainNode);
+    source.connect(gainNode);
     source.start(0);
     bgmBufferSource = source;
   }
@@ -539,34 +823,58 @@ export function createSoundEngine(
     externalPath: string,
     token: number,
   ): Promise<void> {
+    let loadPromise = bgmInFlightLoads.get(trackMapId);
+    if (!loadPromise) {
+      loadPromise = (async () => {
+        const response = await fetch(externalPath);
+        if (!response.ok) {
+          throw new Error(`Audio fetch failed (${response.status})`);
+        }
+        const rawBuffer = await response.arrayBuffer();
+        return audioCtx.decodeAudioData(rawBuffer);
+      })();
+      bgmInFlightLoads.set(trackMapId, loadPromise);
+    }
+
     try {
-      const response = await fetch(externalPath);
-      if (!response.ok) {
-        throw new Error(`Audio fetch failed (${response.status})`);
+      const decoded = await loadPromise;
+      if (bgmInFlightLoads.get(trackMapId) === loadPromise) {
+        bgmInFlightLoads.delete(trackMapId);
       }
-      const rawBuffer = await response.arrayBuffer();
-      const decoded = await audioCtx.decodeAudioData(rawBuffer);
-      bgmBufferCache.set(trackMapId, decoded);
-
-      if (
-        disposed ||
-        token !== bgmRequestToken ||
-        !bgmActive ||
-        currentBgmMapId !== trackMapId
-      ) {
-        return;
+      if (!disposed) {
+        setCachedBgmBuffer(trackMapId, decoded);
+      }
+      if (token === bgmRequestToken) {
+        bgmLoadingMapId = null;
       }
 
-      if (!muted) {
-        playWebAudioBgmBuffer(audioCtx, decoded);
-      }
-    } catch {
       if (
         disposed ||
         token !== bgmRequestToken ||
         !bgmActive ||
         currentBgmMapId !== trackMapId ||
-        muted
+        muted ||
+        pausedByVisibility
+      ) {
+        return;
+      }
+
+      safeResumeContext(audioCtx);
+      playWebAudioBgmBuffer(audioCtx, decoded);
+    } catch {
+      if (bgmInFlightLoads.get(trackMapId) === loadPromise) {
+        bgmInFlightLoads.delete(trackMapId);
+      }
+      if (token === bgmRequestToken) {
+        bgmLoadingMapId = null;
+      }
+      if (
+        disposed ||
+        token !== bgmRequestToken ||
+        !bgmActive ||
+        currentBgmMapId !== trackMapId ||
+        muted ||
+        pausedByVisibility
       ) {
         return;
       }
@@ -579,23 +887,27 @@ export function createSoundEngine(
     if (externalPath) {
       const audioCtx = ensureContext();
       const trackMapId = currentBgmMapId ?? "default";
-      if (canUseWebAudioBgm(audioCtx)) {
-        const cachedBuffer = bgmBufferCache.get(trackMapId);
+      if (canUseWebAudioBuffers(audioCtx)) {
+        const cachedBuffer = getCachedBgmBuffer(trackMapId);
         if (cachedBuffer) {
+          bgmLoadingMapId = null;
           playWebAudioBgmBuffer(audioCtx, cachedBuffer);
           return;
         }
+        bgmLoadingMapId = trackMapId;
         const token = ++bgmRequestToken;
         void loadAndPlayWebAudioBgm(audioCtx, trackMapId, externalPath, token);
         return;
       }
 
       if (typeof Audio !== "undefined") {
+        bgmLoadingMapId = null;
         startHtmlAudioBgm(externalPath);
         return;
       }
     }
 
+    bgmLoadingMapId = null;
     tickBgmNote();
     bgmTimer = setInterval(tickBgmNote, 750);
   }
@@ -603,14 +915,14 @@ export function createSoundEngine(
   function startBgm(mapId?: string): void {
     const nextMapId = mapId ?? currentBgmMapId ?? "default";
     if (bgmActive && currentBgmMapId === nextMapId) {
-      if (!muted) {
+      if (!muted && !pausedByVisibility) {
         if (bgmAudioEl && bgmAudioEl.paused) {
           safePlayAudio(bgmAudioEl);
         } else if (
           !bgmAudioEl &&
           !bgmBufferSource &&
           !bgmTimer &&
-          !pausedByVisibility
+          bgmLoadingMapId !== nextMapId
         ) {
           beginActiveTrack();
         }
@@ -621,7 +933,7 @@ export function createSoundEngine(
     stopBgm();
     currentBgmMapId = nextMapId;
     bgmActive = true;
-    if (muted) return;
+    if (muted || pausedByVisibility) return;
 
     beginActiveTrack();
   }
@@ -629,6 +941,7 @@ export function createSoundEngine(
   function stopBgm(): void {
     bgmActive = false;
     currentBgmMapId = null;
+    bgmLoadingMapId = null;
     bgmRequestToken += 1;
     if (bgmTimer) {
       clearInterval(bgmTimer);
@@ -645,6 +958,7 @@ export function createSoundEngine(
   function setMuted(nextMuted: boolean): void {
     muted = nextMuted;
     if (muted) {
+      bgmLoadingMapId = null;
       bgmRequestToken += 1;
       if (bgmTimer) {
         clearInterval(bgmTimer);
@@ -664,7 +978,11 @@ export function createSoundEngine(
       if (bgmAudioEl) {
         bgmAudioEl.volume = bgmVolume;
         safePlayAudio(bgmAudioEl);
-      } else if (!bgmBufferSource && !bgmTimer) {
+      } else if (
+        !bgmBufferSource &&
+        !bgmTimer &&
+        bgmLoadingMapId !== currentBgmMapId
+      ) {
         beginActiveTrack();
       }
     }
@@ -685,54 +1003,60 @@ export function createSoundEngine(
     return muted;
   }
 
-  const handleVisibilityChange = () => {
-    if (typeof document === "undefined") return;
-    if (document.visibilityState === "hidden") {
-      pausedByVisibility = true;
-      if (bgmTimer) {
-        clearInterval(bgmTimer);
-        bgmTimer = null;
-      }
-      if (bgmAudioEl && !bgmAudioEl.paused) {
-        bgmAudioEl.pause();
-      }
-      if (ctx && ctx.state === "running" && typeof ctx.suspend === "function") {
-        try {
-          const suspendResult = ctx.suspend();
-          if (suspendResult && typeof suspendResult.catch === "function") {
-            void suspendResult.catch(() => {});
-          }
-        } catch {
-          // Ignore suspend errors.
-        }
-      }
-      return;
+  function pauseForBackground(): void {
+    pausedByVisibility = true;
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
     }
+    if (bgmAudioEl && !bgmAudioEl.paused) {
+      bgmAudioEl.pause();
+    }
+    if (ctx) {
+      safeSuspendContext(ctx);
+    }
+  }
 
+  function resumeFromBackground(): void {
     if (!pausedByVisibility) return;
     pausedByVisibility = false;
 
     if (muted) return;
 
-    if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
-      try {
-        const resumeResult = ctx.resume();
-        if (resumeResult && typeof resumeResult.catch === "function") {
-          void resumeResult.catch(() => {});
-        }
-      } catch {
-        // Ignore resume errors.
-      }
+    if (ctx) {
+      safeResumeContext(ctx);
     }
 
     if (bgmActive) {
       if (bgmAudioEl && bgmAudioEl.paused) {
         bgmAudioEl.volume = bgmVolume;
         safePlayAudio(bgmAudioEl);
-      } else if (!bgmAudioEl && !bgmBufferSource && !bgmTimer) {
+      } else if (
+        !bgmAudioEl &&
+        !bgmBufferSource &&
+        !bgmTimer &&
+        bgmLoadingMapId !== currentBgmMapId
+      ) {
         beginActiveTrack();
       }
     }
+  }
+
+  const handleVisibilityChange = () => {
+    if (typeof document === "undefined") return;
+    if (document.visibilityState === "hidden") {
+      pauseForBackground();
+      return;
+    }
+    resumeFromBackground();
+  };
+
+  const handlePageHide = () => {
+    pauseForBackground();
+  };
+
+  const handlePageShow = () => {
+    resumeFromBackground();
   };
 
   if (
@@ -741,8 +1065,15 @@ export function createSoundEngine(
   ) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
   }
+  if (
+    typeof window !== "undefined" &&
+    typeof window.addEventListener === "function"
+  ) {
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pageshow", handlePageShow);
+  }
 
-  function dispose(): void {
+  function dispose(options?: SoundEngineDisposeOptions): void {
     disposed = true;
     pausedByVisibility = false;
     if (
@@ -751,6 +1082,14 @@ export function createSoundEngine(
     ) {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     }
+    if (
+      typeof window !== "undefined" &&
+      typeof window.removeEventListener === "function"
+    ) {
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pageshow", handlePageShow);
+    }
+    detachContextStateListener();
     stopBgm();
     if (bgmGainNode) {
       try {
@@ -759,8 +1098,33 @@ export function createSoundEngine(
         // Ignore disconnect errors.
       }
       bgmGainNode = null;
+      bgmGainNodeCtx = null;
     }
+    if (sfxGainNode) {
+      try {
+        sfxGainNode.disconnect();
+      } catch {
+        // Ignore disconnect errors.
+      }
+      sfxGainNode = null;
+      sfxGainNodeCtx = null;
+    }
+    cachedNoiseBuffer = null;
     bgmBufferCache.clear();
+    bgmInFlightLoads.clear();
+    sfxBufferCache.clear();
+    sfxInFlightLoads.clear();
+    sfxFailedKeys.clear();
+
+    const shouldKeepShared = Boolean(
+      options?.keepSharedContext && ctx && ctx === sharedUnlockedAudioContext,
+    );
+    if (shouldKeepShared && ctx) {
+      safeSuspendContext(ctx);
+      ctx = null;
+      return;
+    }
+
     if (ctx && typeof ctx.close === "function") {
       try {
         const closeResult = ctx.close();
@@ -779,6 +1143,7 @@ export function createSoundEngine(
 
   return {
     unlock,
+    preloadSfx,
     playSfx,
     startBgm,
     stopBgm,

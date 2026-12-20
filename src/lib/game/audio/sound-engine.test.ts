@@ -4,10 +4,12 @@ import {
   createSoundEngine,
   DASH_SOUND_KEYS,
   DEFAULT_BGM_VOLUME,
+  DEFAULT_SFX_VOLUME,
   getNextDashSound,
   getNextSlashSound,
   JSFXR_PRESETS,
   MAP_BGM_TRACKS,
+  MAX_CACHED_BGM_BUFFERS,
   SLASH_SOUND_KEYS,
   type SoundEffectKey,
   unlockWebAudio,
@@ -667,6 +669,433 @@ describe("jsfxr sound engine", () => {
       visibilityState = "visible";
       document.dispatchEvent(new Event("visibilitychange"));
       expect(track.play).toHaveBeenCalledTimes(2);
+
+      engine.dispose();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(document, "visibilityState", originalDescriptor);
+      } else {
+        delete (document as { visibilityState?: DocumentVisibilityState })
+          .visibilityState;
+      }
+    }
+  });
+
+  it("preloads external SFX into Web Audio buffers and plays without creating HTMLAudioElement", async () => {
+    const bufferSources: Array<{
+      buffer: unknown;
+      loop: boolean;
+      connect: ReturnType<typeof vi.fn>;
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+      onended: (() => void) | null;
+    }> = [];
+    const gainNodes: Array<{
+      gain: {
+        value: number;
+        setValueAtTime: ReturnType<typeof vi.fn>;
+        exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
+      };
+      connect: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+    const oscStarts: ReturnType<typeof vi.fn>[] = [];
+    const htmlAudioSpy = vi.fn();
+
+    class MockHtmlAudioShouldNotRun {
+      constructor() {
+        htmlAudioSpy();
+      }
+    }
+
+    class MockSfxWebAudioContext {
+      state = "running";
+      currentTime = 0;
+      sampleRate = 48000;
+      destination = { kind: "destination" };
+      resume = vi.fn(() => Promise.resolve());
+      suspend = vi.fn(() => Promise.resolve());
+      close = vi.fn(() => Promise.resolve());
+      decodeAudioData = vi.fn(async () => ({ duration: 0.4 }));
+      createGain = vi.fn(() => {
+        const node = {
+          gain: {
+            value: 1,
+            setValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        gainNodes.push(node);
+        return node;
+      });
+      createBufferSource = vi.fn(() => {
+        const src = {
+          buffer: null as unknown,
+          loop: false,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          disconnect: vi.fn(),
+          onended: null as (() => void) | null,
+        };
+        bufferSources.push(src);
+        return src;
+      });
+      createOscillator = vi.fn(() => {
+        const start = vi.fn();
+        oscStarts.push(start);
+        return {
+          type: "sine",
+          frequency: {
+            setValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+          start,
+          stop: vi.fn(),
+        };
+      });
+      createBiquadFilter = vi.fn(() => ({
+        type: "bandpass",
+        frequency: {
+          setValueAtTime: vi.fn(),
+          exponentialRampToValueAtTime: vi.fn(),
+        },
+        connect: vi.fn(),
+      }));
+      createBuffer = vi.fn(() => ({
+        duration: 1,
+        getChannelData: () => new Float32Array(48000),
+      }));
+    }
+
+    const deferredSlash1: { resolve: ((value: unknown) => void) | null } = {
+      resolve: null,
+    };
+    const fetchMock = vi.fn((url: string) => {
+      if (url === "/assets/audio/slash-1.wav") {
+        return new Promise((resolve) => {
+          deferredSlash1.resolve = resolve;
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8),
+      });
+    });
+
+    vi.stubGlobal("Audio", MockHtmlAudioShouldNotRun);
+    vi.stubGlobal("AudioContext", MockSfxWebAudioContext);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const engine = createSoundEngine(false);
+
+    // Before slash-1 finishes decoding, playSfx falls back immediately to synth (0ms delay)
+    engine.playSfx("slash-1");
+    expect(htmlAudioSpy).not.toHaveBeenCalled();
+    expect(oscStarts.length).toBeGreaterThan(0);
+
+    // Calling preloadSfx loads all external override SFX once (deduplicating in-flight slash-1)
+    engine.preloadSfx();
+    const slash1Calls = fetchMock.mock.calls.filter(
+      (call) => call[0] === "/assets/audio/slash-1.wav",
+    );
+    expect(slash1Calls).toHaveLength(1);
+
+    deferredSlash1.resolve?.({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    });
+
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/assets/audio/enemy-attack.mp3");
+    });
+    // Allow decodeAudioData microtasks to settle
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const bufferCountBefore = bufferSources.length;
+    const oscCountBefore = oscStarts.length;
+
+    // Once cached, playback uses AudioBufferSourceNode + shared GainNode with zero HTMLAudioElement
+    engine.playSfx("slash-1");
+    engine.playSfx("enemy-attack");
+    expect(htmlAudioSpy).not.toHaveBeenCalled();
+    expect(bufferSources.length).toBe(bufferCountBefore + 2);
+    expect(oscStarts.length).toBe(oscCountBefore);
+    expect(gainNodes.some((n) => n.gain.value === DEFAULT_SFX_VOLUME)).toBe(true);
+
+    engine.dispose();
+  });
+
+  it("does not re-fetch BGM on repeated startBgm calls while loading and enforces LRU buffer limit", async () => {
+    const createdSources: Array<{
+      buffer: { tag: string } | null;
+      start: ReturnType<typeof vi.fn>;
+    }> = [];
+    const pendingResolvers = new Map<string, (res: unknown) => void>();
+    const fetchCounts = new Map<string, number>();
+
+    class MockLruAudioContext {
+      state = "running";
+      destination = {};
+      resume = vi.fn(() => Promise.resolve());
+      suspend = vi.fn(() => Promise.resolve());
+      close = vi.fn(() => Promise.resolve());
+      decodeAudioData = vi.fn(async (buf: ArrayBuffer) => {
+        const view = new Uint8Array(buf);
+        return { tag: `map-${view[0]}` };
+      });
+      createGain = vi.fn(() => ({
+        gain: { value: 1 },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }));
+      createBufferSource = vi.fn(() => {
+        const src = {
+          buffer: null as { tag: string } | null,
+          loop: false,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        createdSources.push(src);
+        return src;
+      });
+    }
+
+    const fetchMock = vi.fn((url: string) => {
+      fetchCounts.set(url, (fetchCounts.get(url) ?? 0) + 1);
+      if (url === "/assets/audio/village-bgm.mp3") {
+        return new Promise((resolve) => {
+          pendingResolvers.set(url, resolve);
+        });
+      }
+      const id =
+        url === "/assets/audio/east-woods-bgm.mp3"
+          ? 2
+          : url === "/assets/audio/south-woods-bgm.mp3"
+            ? 3
+            : 1;
+      const bytes = new Uint8Array([id]);
+      return Promise.resolve({
+        ok: true,
+        arrayBuffer: async () => bytes.buffer,
+      });
+    });
+
+    vi.stubGlobal("AudioContext", MockLruAudioContext);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const engine = createSoundEngine(false, 0.5);
+    // Simulate rapid mobile taps/keydowns calling startBgm while village MP3 is still downloading
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    expect(fetchCounts.get("/assets/audio/village-bgm.mp3")).toBe(1);
+
+    pendingResolvers.get("/assets/audio/village-bgm.mp3")?.({
+      ok: true,
+      arrayBuffer: async () => new Uint8Array([1]).buffer,
+    });
+    await vi.waitFor(() => {
+      expect(createdSources).toHaveLength(1);
+    });
+
+    // Load 2 more maps -> exceeds MAX_CACHED_BGM_BUFFERS (2), evicting oldest (village)
+    expect(MAX_CACHED_BGM_BUFFERS).toBe(2);
+    engine.startBgm(MAP_IDS.EAST_LATE_NIGHT);
+    await vi.waitFor(() => {
+      expect(createdSources).toHaveLength(2);
+    });
+    engine.startBgm(MAP_IDS.SOUTH_LATE_NIGHT);
+    await vi.waitFor(() => {
+      expect(createdSources).toHaveLength(3);
+    });
+
+    // Returning to east_late_night hits cache (no extra fetch)
+    engine.startBgm(MAP_IDS.EAST_LATE_NIGHT);
+    expect(createdSources).toHaveLength(4);
+    expect(fetchCounts.get("/assets/audio/east-woods-bgm.mp3")).toBe(1);
+
+    // Returning to village re-fetches because it was LRU-evicted
+    engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+    expect(fetchCounts.get("/assets/audio/village-bgm.mp3")).toBe(2);
+
+    pendingResolvers.get("/assets/audio/village-bgm.mp3")?.({
+      ok: true,
+      arrayBuffer: async () => new Uint8Array([1]).buffer,
+    });
+    await vi.waitFor(() => {
+      expect(createdSources).toHaveLength(5);
+    });
+
+    engine.dispose();
+  });
+
+  it("handles iOS interrupted state, audioSession playback, 1-sample warm-up, and keepSharedContext", () => {
+    const resumeMock = vi.fn(function (this: { state: string }) {
+      this.state = "running";
+      return Promise.resolve();
+    });
+    const suspendMock = vi.fn(function (this: { state: string }) {
+      this.state = "suspended";
+      return Promise.resolve();
+    });
+    const closeMock = vi.fn(() => Promise.resolve());
+    const silentStartMock = vi.fn();
+    let createdCount = 0;
+
+    class MockIosAudioContext {
+      state = "interrupted";
+      sampleRate = 48000;
+      destination = {};
+      resume = resumeMock;
+      suspend = suspendMock;
+      close = closeMock;
+      createBuffer = vi.fn(() => ({ duration: 1 / 22050 }));
+      createBufferSource = vi.fn(() => ({
+        buffer: null as unknown,
+        connect: vi.fn(),
+        start: silentStartMock,
+      }));
+    }
+
+    const audioSession = { type: "ambient" };
+    const originalAudioSession = Object.getOwnPropertyDescriptor(
+      navigator,
+      "audioSession",
+    );
+    Object.defineProperty(navigator, "audioSession", {
+      configurable: true,
+      value: audioSession,
+    });
+
+    vi.stubGlobal("AudioContext", function () {
+      createdCount += 1;
+      return new MockIosAudioContext();
+    });
+
+    try {
+      const unlocked = unlockWebAudio();
+      expect(unlocked).not.toBeNull();
+      expect(audioSession.type).toBe("playback");
+      expect(resumeMock).toHaveBeenCalledTimes(1);
+      expect(silentStartMock).toHaveBeenCalledTimes(1);
+
+      // Re-unlocking same context must NOT spam extra silent warm-up buffers
+      unlockWebAudio();
+      expect(silentStartMock).toHaveBeenCalledTimes(1);
+
+      // Disposing with keepSharedContext suspends instead of closing
+      const engine1 = createSoundEngine(false);
+      engine1.unlock();
+      engine1.dispose({ keepSharedContext: true });
+      expect(closeMock).not.toHaveBeenCalled();
+      expect(suspendMock).toHaveBeenCalledTimes(1);
+
+      // Next engine adopts the preserved unlocked context
+      const engine2 = createSoundEngine(false);
+      engine2.unlock();
+      expect(createdCount).toBe(1);
+      expect(resumeMock).toHaveBeenCalledTimes(2);
+
+      engine2.dispose();
+      expect(closeMock).toHaveBeenCalledTimes(1);
+    } finally {
+      if (originalAudioSession) {
+        Object.defineProperty(navigator, "audioSession", originalAudioSession);
+      } else {
+        delete (navigator as { audioSession?: unknown }).audioSession;
+      }
+    }
+  });
+
+  it("does not start BGM after async load if tab became hidden, then resumes cleanly on visible", async () => {
+    const createdSources: Array<{ start: ReturnType<typeof vi.fn> }> = [];
+    const deferredFetch: { resolve: ((value: unknown) => void) | null } = {
+      resolve: null,
+    };
+
+    class MockHiddenAudioContext {
+      state = "running";
+      destination = {};
+      resume = vi.fn(() => Promise.resolve());
+      suspend = vi.fn(() => {
+        this.state = "suspended";
+        return Promise.resolve();
+      });
+      close = vi.fn(() => Promise.resolve());
+      decodeAudioData = vi.fn(async () => ({ duration: 10 }));
+      createGain = vi.fn(() => ({
+        gain: { value: 1 },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }));
+      createBufferSource = vi.fn(() => {
+        const src = {
+          buffer: null as unknown,
+          loop: false,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          disconnect: vi.fn(),
+        };
+        createdSources.push(src);
+        return src;
+      });
+    }
+
+    vi.stubGlobal("AudioContext", MockHiddenAudioContext);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            deferredFetch.resolve = resolve;
+          }),
+      ),
+    );
+
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      document,
+      "visibilityState",
+    );
+    let visibilityState: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => visibilityState,
+    });
+
+    try {
+      const engine = createSoundEngine(false, 0.5);
+      engine.startBgm(MAP_IDS.SHIVERING_CANDLE);
+
+      // Hide tab while BGM is still downloading
+      visibilityState = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      deferredFetch.resolve?.({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8),
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      // Must NOT start audio while tab is hidden
+      expect(createdSources).toHaveLength(0);
+
+      // Returning to visible plays instantaneously from cache
+      visibilityState = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.waitFor(() => {
+        expect(createdSources).toHaveLength(1);
+      });
 
       engine.dispose();
     } finally {

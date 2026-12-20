@@ -90,6 +90,7 @@ vi.mock("@/lib/game/audio/sound-engine", async (importOriginal) => {
     ...actual,
     createSoundEngine: () => ({
       unlock: vi.fn(),
+      preloadSfx: vi.fn(),
       playSfx: playSfxMock,
       startBgm: startBgmMock,
       stopBgm: vi.fn(),
