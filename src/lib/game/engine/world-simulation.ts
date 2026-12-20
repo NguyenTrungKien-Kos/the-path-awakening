@@ -568,7 +568,7 @@ function getSkillSound(
     if (slotNumber === 2) return "skill-aquamus-2";
     return "skill-aquamus-3";
   }
-  return "skill-bloomus";
+  return slotNumber === 1 ? "skill-bloomus-1" : "skill-bloomus";
 }
 
 function pushEffect(

@@ -301,11 +301,12 @@ describe("2D world simulation engine", () => {
     sim.player.y = target.y;
     sim.player.facing = "right";
 
-    stepWorldSimulation(
+    const skill1Step = stepWorldSimulation(
       sim,
       { ...IDLE_INPUT, right: true, skillPressed: true },
       0.016,
     );
+    expect(skill1Step.sounds).toContain("skill-bloomus-1");
     for (let i = 0; i < 12; i += 1) {
       stepWorldSimulation(sim, IDLE_INPUT, 0.02);
     }
@@ -511,11 +512,16 @@ describe("2D world simulation engine", () => {
       }),
     );
 
-    stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02);
+    const skill2Sounds: string[] = [];
+    skill2Sounds.push(
+      ...stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02).sounds,
+    );
     const manaAfterCast = sim.player.mana;
     for (let i = 0; i < 35; i += 1) {
-      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+      skill2Sounds.push(...stepWorldSimulation(sim, IDLE_INPUT, 0.03).sounds);
     }
+    expect(skill2Sounds).toContain("skill-bloomus");
+    expect(skill2Sounds).not.toContain("skill-bloomus-1");
     expect(sim.player.activeBuffs.regen).not.toBeNull();
     expect(sim.player.hp).toBeGreaterThan(40);
     // Passive regen alone over ~1.05s is ~9.45; regen aura ticks add extra Mana restoration
@@ -528,7 +534,9 @@ describe("2D world simulation engine", () => {
     custom.BLOOMUS.skills[2].castTimeSeconds = 0;
     sim.pathwayCatalog = custom;
 
-    stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    const skill3Step = stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    expect(skill3Step.sounds).toContain("skill-bloomus");
+    expect(skill3Step.sounds).not.toContain("skill-bloomus-1");
     stepWorldSimulation(sim, IDLE_INPUT, 0.02);
     expect(sim.player.activeBuffs.thornBarrage).not.toBeNull();
     const thorns = sim.projectiles.filter((p) => p.kind === "thorn");
