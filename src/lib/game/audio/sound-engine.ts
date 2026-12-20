@@ -14,6 +14,7 @@ export type SoundEffectKey =
   | "skill-aquamus"
   | "skill-aquamus-1"
   | "skill-aquamus-2"
+  | "skill-aquamus-3"
   | "skill-bloomus"
   | "coin"
   | "dialogue"
@@ -103,6 +104,11 @@ export const AUDIO_MANIFEST: Readonly<
   "skill-aquamus-2": {
     key: "skill-aquamus-2",
     externalPath: "/assets/audio/skill-aquamus-2.mp3",
+    externalOverride: true,
+  },
+  "skill-aquamus-3": {
+    key: "skill-aquamus-3",
+    externalPath: "/assets/audio/skill-aquamus-3.mp3",
     externalOverride: true,
   },
   "skill-bloomus": {
@@ -213,6 +219,10 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
     { waveform: "sine", startFreq: 420, endFreq: 840, durationSec: 0.16, volume: 0.14 },
     { waveform: "triangle", startFreq: 680, endFreq: 320, durationSec: 0.18, volume: 0.12 },
   ],
+  "skill-aquamus-3": [
+    { waveform: "sine", startFreq: 420, endFreq: 840, durationSec: 0.16, volume: 0.14 },
+    { waveform: "triangle", startFreq: 680, endFreq: 320, durationSec: 0.18, volume: 0.12 },
+  ],
   "skill-bloomus": [
     { waveform: "triangle", startFreq: 180, endFreq: 420, durationSec: 0.2, volume: 0.15 },
     { waveform: "sine", startFreq: 540, endFreq: 720, durationSec: 0.15, volume: 0.1 },
@@ -253,6 +263,8 @@ export interface SoundEngine {
   unlock: () => void;
   preloadSfx: () => void;
   playSfx: (key: SoundEffectKey) => void;
+  startLoopingSfx: (key: SoundEffectKey) => void;
+  stopLoopingSfx: (key: SoundEffectKey) => void;
   startBgm: (mapId?: string) => void;
   stopBgm: () => void;
   isMuted: () => boolean;
@@ -429,6 +441,12 @@ export function createSoundEngine(
   const sfxBufferCache = new Map<SoundEffectKey, AudioBuffer>();
   const sfxInFlightLoads = new Map<SoundEffectKey, Promise<AudioBuffer | null>>();
   const sfxFailedKeys = new Set<SoundEffectKey>();
+  const desiredLoopingKeys = new Set<SoundEffectKey>();
+  const loopingLoadTokens = new Map<SoundEffectKey, number>();
+  const playingLoopingSources = new Map<
+    SoundEffectKey,
+    { bufferSource?: AudioBufferSourceNode; htmlAudio?: HTMLAudioElement }
+  >();
   let bgmRequestToken = 0;
   let bgmLoadingMapId: string | null = null;
   let bgmStep = 0;
@@ -439,18 +457,21 @@ export function createSoundEngine(
 
   const handleContextStateChange = () => {
     if (disposed || muted || pausedByVisibility || !ctx) return;
-    if (ctx.state === "running" && bgmActive) {
-      if (bgmAudioEl && bgmAudioEl.paused) {
-        bgmAudioEl.volume = bgmVolume;
-        safePlayAudio(bgmAudioEl);
-      } else if (
-        !bgmAudioEl &&
-        !bgmBufferSource &&
-        !bgmTimer &&
-        bgmLoadingMapId !== currentBgmMapId
-      ) {
-        beginActiveTrack();
+    if (ctx.state === "running") {
+      if (bgmActive) {
+        if (bgmAudioEl && bgmAudioEl.paused) {
+          bgmAudioEl.volume = bgmVolume;
+          safePlayAudio(bgmAudioEl);
+        } else if (
+          !bgmAudioEl &&
+          !bgmBufferSource &&
+          !bgmTimer &&
+          bgmLoadingMapId !== currentBgmMapId
+        ) {
+          beginActiveTrack();
+        }
       }
+      resumeDesiredLoopingSfx();
     }
   };
 
@@ -523,6 +544,9 @@ export function createSoundEngine(
       ) {
         beginActiveTrack();
       }
+    }
+    if (!muted && !pausedByVisibility) {
+      resumeDesiredLoopingSfx();
     }
   }
 
@@ -758,6 +782,151 @@ export function createSoundEngine(
     }
   }
 
+  function stopPlayingLoopingSource(key: SoundEffectKey): void {
+    const active = playingLoopingSources.get(key);
+    if (!active) return;
+    playingLoopingSources.delete(key);
+    if (active.bufferSource) {
+      try {
+        active.bufferSource.stop();
+      } catch {
+        // Ignore stop errors if source already ended.
+      }
+      try {
+        active.bufferSource.disconnect();
+      } catch {
+        // Ignore disconnect errors.
+      }
+    }
+    if (active.htmlAudio) {
+      active.htmlAudio.pause();
+      active.htmlAudio.currentTime = 0;
+    }
+  }
+
+  function stopAllLoopingSfx(clearDesired: boolean): void {
+    for (const key of Array.from(playingLoopingSources.keys())) {
+      stopPlayingLoopingSource(key);
+    }
+    if (clearDesired) {
+      desiredLoopingKeys.clear();
+    }
+    for (const key of Array.from(loopingLoadTokens.keys())) {
+      loopingLoadTokens.set(key, (loopingLoadTokens.get(key) ?? 0) + 1);
+    }
+  }
+
+  function startLoopingWebAudioBuffer(
+    audioCtx: AudioContext,
+    key: SoundEffectKey,
+    buffer: AudioBuffer,
+  ): void {
+    stopPlayingLoopingSource(key);
+    const gainNode = ensureSfxGainNode(audioCtx);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gainNode);
+    source.start(0);
+    playingLoopingSources.set(key, { bufferSource: source });
+  }
+
+  function startLoopingHtmlSfx(
+    key: SoundEffectKey,
+    entry: AudioManifestEntry,
+  ): boolean {
+    if (!entry.externalOverride || typeof Audio === "undefined") {
+      return false;
+    }
+    try {
+      stopPlayingLoopingSource(key);
+      const audio = new Audio(entry.externalPath);
+      audio.loop = true;
+      audio.currentTime = 0;
+      audio.volume = DEFAULT_SFX_VOLUME;
+      playingLoopingSources.set(key, { htmlAudio: audio });
+      safePlayAudio(audio, () => {
+        if (playingLoopingSources.get(key)?.htmlAudio === audio) {
+          playingLoopingSources.delete(key);
+        }
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function beginLoopingSfx(key: SoundEffectKey): void {
+    if (disposed || muted || pausedByVisibility || !desiredLoopingKeys.has(key)) {
+      return;
+    }
+    const existing = playingLoopingSources.get(key);
+    if (existing?.bufferSource) return;
+    if (existing?.htmlAudio) {
+      if (existing.htmlAudio.paused) {
+        existing.htmlAudio.volume = DEFAULT_SFX_VOLUME;
+        safePlayAudio(existing.htmlAudio);
+      }
+      return;
+    }
+
+    const entry = AUDIO_MANIFEST[key];
+    if (!entry.externalOverride) return;
+
+    const audioCtx = ensureContext();
+    if (canUseWebAudioBuffers(audioCtx)) {
+      const cachedBuffer = sfxBufferCache.get(key);
+      if (cachedBuffer) {
+        startLoopingWebAudioBuffer(audioCtx, key, cachedBuffer);
+        return;
+      }
+
+      const token = (loopingLoadTokens.get(key) ?? 0) + 1;
+      loopingLoadTokens.set(key, token);
+      void loadSfxBuffer(audioCtx, key, entry.externalPath).then((decoded) => {
+        if (
+          disposed ||
+          muted ||
+          pausedByVisibility ||
+          !desiredLoopingKeys.has(key) ||
+          loopingLoadTokens.get(key) !== token ||
+          playingLoopingSources.has(key)
+        ) {
+          return;
+        }
+        if (decoded) {
+          safeResumeContext(audioCtx);
+          startLoopingWebAudioBuffer(audioCtx, key, decoded);
+          return;
+        }
+        startLoopingHtmlSfx(key, entry);
+      });
+      return;
+    }
+
+    startLoopingHtmlSfx(key, entry);
+  }
+
+  function resumeDesiredLoopingSfx(): void {
+    if (disposed || muted || pausedByVisibility) return;
+    for (const key of desiredLoopingKeys) {
+      beginLoopingSfx(key);
+    }
+  }
+
+  function startLoopingSfx(key: SoundEffectKey): void {
+    if (disposed) return;
+    desiredLoopingKeys.add(key);
+    if (muted || pausedByVisibility) return;
+    beginLoopingSfx(key);
+  }
+
+  function stopLoopingSfx(key: SoundEffectKey): void {
+    desiredLoopingKeys.delete(key);
+    loopingLoadTokens.set(key, (loopingLoadTokens.get(key) ?? 0) + 1);
+    stopPlayingLoopingSource(key);
+  }
+
   function tickBgmNote(): void {
     if (muted || !bgmActive || pausedByVisibility || bgmVolume <= 0) return;
     const audioCtx = ensureContext();
@@ -991,20 +1160,24 @@ export function createSoundEngine(
       if (bgmAudioEl) {
         bgmAudioEl.pause();
       }
-    } else if (bgmActive && !pausedByVisibility) {
-      if (bgmGainNode) {
-        bgmGainNode.gain.value = bgmVolume;
+      stopAllLoopingSfx(false);
+    } else if (!pausedByVisibility) {
+      if (bgmActive) {
+        if (bgmGainNode) {
+          bgmGainNode.gain.value = bgmVolume;
+        }
+        if (bgmAudioEl) {
+          bgmAudioEl.volume = bgmVolume;
+          safePlayAudio(bgmAudioEl);
+        } else if (
+          !bgmBufferSource &&
+          !bgmTimer &&
+          bgmLoadingMapId !== currentBgmMapId
+        ) {
+          beginActiveTrack();
+        }
       }
-      if (bgmAudioEl) {
-        bgmAudioEl.volume = bgmVolume;
-        safePlayAudio(bgmAudioEl);
-      } else if (
-        !bgmBufferSource &&
-        !bgmTimer &&
-        bgmLoadingMapId !== currentBgmMapId
-      ) {
-        beginActiveTrack();
-      }
+      resumeDesiredLoopingSfx();
     }
   }
 
@@ -1031,6 +1204,11 @@ export function createSoundEngine(
     }
     if (bgmAudioEl && !bgmAudioEl.paused) {
       bgmAudioEl.pause();
+    }
+    for (const active of playingLoopingSources.values()) {
+      if (active.htmlAudio && !active.htmlAudio.paused) {
+        active.htmlAudio.pause();
+      }
     }
     if (ctx) {
       safeSuspendContext(ctx);
@@ -1060,6 +1238,7 @@ export function createSoundEngine(
         beginActiveTrack();
       }
     }
+    resumeDesiredLoopingSfx();
   }
 
   const handleVisibilityChange = () => {
@@ -1111,6 +1290,7 @@ export function createSoundEngine(
     }
     detachContextStateListener();
     stopBgm();
+    stopAllLoopingSfx(true);
     if (bgmGainNode) {
       try {
         bgmGainNode.disconnect();
@@ -1165,6 +1345,8 @@ export function createSoundEngine(
     unlock,
     preloadSfx,
     playSfx,
+    startLoopingSfx,
+    stopLoopingSfx,
     startBgm,
     stopBgm,
     isMuted: () => muted,

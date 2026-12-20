@@ -1726,6 +1726,8 @@ export function GameCanvas({
         syncHudFromSim(sim);
         setIsLoading(false);
 
+        let isWaterGlideSoundActive = false;
+
         const loop = (now: number) => {
           if (cancelled) return;
           const dt = (now - lastTimestamp) / 1000;
@@ -1743,6 +1745,7 @@ export function GameCanvas({
               soundEngine.startBgm(stepResult.mapChangedTo);
             }
             for (const sound of stepResult.sounds) {
+              if (sound === "skill-aquamus-3") continue;
               soundEngine.playSfx(sound);
             }
             if (stepResult.expEarned > 0) {
@@ -1755,6 +1758,21 @@ export function GameCanvas({
             keysHeldRef.current.clear();
             clearPendingActions(pendingActionRef.current);
             clearVirtualInputState(externalVirtualInputRef.current?.current);
+          }
+
+          const shouldPlayWaterGlideSound =
+            !pausedRef.current &&
+            sim.player.hp > 0 &&
+            Boolean(
+              sim.player.activeBuffs.waterGlide &&
+                sim.player.activeBuffs.waterGlide.remaining > 0,
+            );
+          if (shouldPlayWaterGlideSound && !isWaterGlideSoundActive) {
+            soundEngine.startLoopingSfx("skill-aquamus-3");
+            isWaterGlideSoundActive = true;
+          } else if (!shouldPlayWaterGlideSound && isWaterGlideSoundActive) {
+            soundEngine.stopLoopingSfx("skill-aquamus-3");
+            isWaterGlideSoundActive = false;
           }
 
           const currentMap = sim.world.mapsById[sim.currentMapId];

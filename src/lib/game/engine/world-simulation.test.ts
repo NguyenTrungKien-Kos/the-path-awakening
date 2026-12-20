@@ -470,7 +470,7 @@ describe("2D world simulation engine", () => {
     for (let i = 0; i < 8; i += 1) {
       skill3Sounds.push(...stepWorldSimulation(glideSim, IDLE_INPUT, 0.02).sounds);
     }
-    expect(skill3Sounds).toContain("skill-aquamus");
+    expect(skill3Sounds).toContain("skill-aquamus-3");
     expect(skill3Sounds).not.toContain("skill-aquamus-1");
     expect(skill3Sounds).not.toContain("skill-aquamus-2");
     expect(glideSim.player.activeBuffs.waterGlide).not.toBeNull();
