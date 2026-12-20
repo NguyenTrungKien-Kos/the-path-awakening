@@ -131,7 +131,7 @@ describe("InventoryPanel", () => {
       "overflow-y-hidden",
       "[@media(max-height:500px)]:w-[min(38rem,82vw)]",
       "[@media(max-height:500px)]:max-w-[82vw]",
-      "[@media(max-height:500px)]:max-h-[88dvh]",
+      "[@media(max-height:500px)]:max-h-[90dvh]",
     );
     expect(screen.queryByAltText("Kael avatar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
@@ -191,7 +191,7 @@ describe("InventoryPanel", () => {
       screen
         .getByAltText("Enlarged Iron Longsword")
         .closest("[data-slot='game-slot-frame']"),
-    ).toHaveClass("size-24", "[@media(max-height:500px)]:size-11");
+    ).toHaveClass("size-20", "[@media(max-height:500px)]:size-10");
     expect(screen.getByAltText("Enlarged Iron Longsword")).toHaveClass(
       "size-full",
       "object-contain",
@@ -236,5 +236,51 @@ describe("InventoryPanel", () => {
       hp: 100,
       mana: 60,
     });
+  });
+
+  it("keeps the Equip/Unequip footer shrink-0 and unclipped for stat-rich infused items like Pathway Blade", () => {
+    const pathwayBlade: InventoryItemEntry = {
+      saveInventoryId: "inv-pathway-blade",
+      itemId: "item-pathway-blade",
+      slug: "pathway-blade",
+      name: "Pathway Blade",
+      type: "WEAPON",
+      lore: "A Knight's Blade fused with a purified crystal holding a Mythic Spark, glowing with the elemental resonance of its wielder.",
+      iconKey: "item-pathway-blade",
+      quantity: 1,
+      isEquipped: true,
+      infusedPathway: "FLAMUS",
+      atkBonus: 38,
+      defBonus: 4,
+      hpRestore: 0,
+      manaRestore: 0,
+    };
+
+    render(
+      <InventoryPanel
+        open={true}
+        saveSlotId="save-1"
+        characterName="Kael"
+        pathway="FLAMUS"
+        baseAtk={16}
+        baseDef={9}
+        maxHp={136}
+        maxMana={76}
+        items={[pathwayBlade]}
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Pathway Blade" }));
+
+    expect(screen.getByText("+38 ATK")).toBeInTheDocument();
+    expect(screen.getByText("+4 DEF")).toBeInTheDocument();
+    expect(screen.getByText("Infused Flamus (+Fire)")).toBeInTheDocument();
+
+    const actionFooter = screen.getByTestId("inspector-action-footer");
+    expect(actionFooter).toHaveClass("shrink-0");
+    const unequipBtn = screen.getByRole("button", { name: "Unequip" });
+    expect(actionFooter).toContainElement(unequipBtn);
+    expect(unequipBtn).toHaveClass("min-h-9", "[@media(max-height:500px)]:min-h-7");
   });
 });

@@ -246,14 +246,14 @@ function InventoryPanelBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="flex flex-col overflow-x-hidden overflow-y-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-4xl [@media(max-height:500px)]:w-[min(38rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:max-h-[88dvh]"
+      className="flex flex-col overflow-x-hidden overflow-y-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-4xl [@media(max-height:500px)]:w-[min(38rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:max-h-[90dvh]"
     >
       <GamePanel
         variant="wood-table"
         scale="md"
-        className="ts-mobile-frame flex max-h-[90dvh] w-full min-w-0 flex-col overflow-hidden drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)] [@media(max-height:500px)]:max-h-[88dvh]"
+        className="ts-mobile-frame flex max-h-[90dvh] w-full min-w-0 flex-col overflow-hidden drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)] [@media(max-height:500px)]:max-h-[90dvh]"
       >
-        <div className="flex min-h-0 flex-1 min-w-0 flex-col space-y-4 [@media(max-height:500px)]:space-y-1.5">
+        <div className="flex min-h-0 flex-1 min-w-0 flex-col space-y-3 [@media(max-height:500px)]:space-y-1">
           <DialogHeader className="shrink-0">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1.5">
               <DialogTitle asChild>
@@ -511,13 +511,13 @@ function InventoryPanelBody({
                 className="flex h-full w-full min-w-0 flex-col justify-between overflow-hidden"
               >
                 {selectedItem ? (
-                  <div className="min-w-0 space-y-4 [@media(max-height:500px)]:space-y-1">
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200/15 bg-black/25 p-4 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-1">
+                  <div className="min-h-0 min-w-0 flex-1 space-y-2.5 overflow-hidden [@media(max-height:500px)]:space-y-1">
+                    <div className="flex flex-col items-center gap-2.5 rounded-lg border border-amber-200/15 bg-black/25 p-2.5 sm:flex-row sm:items-center sm:gap-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-1">
                       <GameSlotFrame
                         variant="banner"
                         size="lg"
                         style={INSPECTOR_SLOT_BORDER_STYLE}
-                        className="size-24 p-1 [@media(max-height:500px)]:size-11 [@media(max-height:500px)]:p-0.5"
+                        className="size-20 p-1 [@media(max-height:500px)]:size-10 [@media(max-height:500px)]:p-0.5"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -525,21 +525,21 @@ function InventoryPanelBody({
                             resolveItemSprite(selectedItem.iconKey),
                           )}
                           alt={`Enlarged ${selectedItem.name}`}
-                          width={84}
-                          height={84}
+                          width={72}
+                          height={72}
                           className="pixel-art size-full object-contain"
                         />
                       </GameSlotFrame>
-                      <div className="min-w-0 space-y-1.5 text-center [@media(max-height:500px)]:space-y-1 [@media(max-height:500px)]:text-left">
+                      <div className="min-w-0 flex-1 space-y-1 text-center sm:text-left [@media(max-height:500px)]:space-y-0.5 [@media(max-height:500px)]:text-left">
                         <h3 className="truncate text-base font-bold text-[#fff8ea] [@media(max-height:500px)]:text-xs">
                           {selectedItem.name}
                         </h3>
-                        <div className="flex flex-wrap items-center justify-center gap-1.5 [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-1">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-1">
                           <GameRibbonTitle
                             color="black"
                             size="tag"
                             as="span"
-                            className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                            className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-4 [@media(max-height:500px)]:text-[9.5px]"
                           >
                             {ITEM_TYPE_LABELS[selectedItem.type]}
                           </GameRibbonTitle>
@@ -548,7 +548,7 @@ function InventoryPanelBody({
                               color="yellow"
                               size="tag"
                               as="span"
-                              className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                              className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-4 [@media(max-height:500px)]:text-[9.5px]"
                             >
                               Equipped
                             </GameRibbonTitle>
@@ -558,11 +558,11 @@ function InventoryPanelBody({
                               color="purple"
                               size="tag"
                               as="span"
-                              className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-5 [@media(max-height:500px)]:text-[10px]"
+                              className="min-h-6 text-[11px] [@media(max-height:500px)]:min-h-4 [@media(max-height:500px)]:text-[9.5px]"
                             >
                               <SparklesIcon
                                 aria-hidden="true"
-                                className="mr-1 size-3"
+                                className="mr-1 size-3 [@media(max-height:500px)]:size-2.5"
                               />
                               <span>{selectedItem.infusedPathway}</span>
                             </GameRibbonTitle>
@@ -575,23 +575,23 @@ function InventoryPanelBody({
                       <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                         Lore
                       </p>
-                      <p className="text-sm leading-relaxed break-words text-[#f6ecd7] [@media(max-height:500px)]:text-[10.5px] [@media(max-height:500px)]:leading-tight">
+                      <p className="text-sm leading-snug break-words text-[#f6ecd7] [@media(max-height:500px)]:text-[10px] [@media(max-height:500px)]:leading-tight">
                         {selectedItem.lore}
                       </p>
                     </div>
 
-                    <div className="min-w-0 space-y-2 [@media(max-height:500px)]:space-y-0.5">
+                    <div className="min-w-0 space-y-1.5 [@media(max-height:500px)]:space-y-0.5">
                       <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                         Detailed Stats
                       </p>
-                      <dl className="grid grid-cols-2 gap-2 text-xs [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:text-[10px]">
+                      <dl className="grid grid-cols-2 gap-1.5 text-xs [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:text-[9.5px]">
                         {formatDetailedStats(selectedItem).map((stat) => (
                           <div
                             key={stat.label}
-                            className="min-w-0 rounded border border-amber-200/15 bg-black/30 px-2.5 py-2 [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0.5"
+                            className="min-w-0 rounded border border-amber-200/15 bg-black/30 px-2.5 py-1.5 [@media(max-height:500px)]:px-1.5 [@media(max-height:500px)]:py-0.5"
                           >
-                            <dt className="text-[#d9ceb8]">{stat.label}</dt>
-                            <dd className="truncate font-mono font-semibold text-amber-300">
+                            <dt className="text-[#d9ceb8] [@media(max-height:500px)]:leading-tight">{stat.label}</dt>
+                            <dd className="truncate font-mono font-semibold text-amber-300 [@media(max-height:500px)]:leading-tight">
                               {stat.value}
                             </dd>
                           </div>
@@ -618,7 +618,10 @@ function InventoryPanelBody({
                   (selectedItem.type === "WEAPON" ||
                     selectedItem.type === "ARMOR" ||
                     selectedItem.type === "POTION") && (
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3 [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:pt-1">
+                    <div
+                      data-testid="inspector-action-footer"
+                      className="mt-2.5 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-2.5 [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:pt-1"
+                    >
                       {(selectedItem.type === "WEAPON" ||
                         selectedItem.type === "ARMOR") && (
                         <GameButton
@@ -627,7 +630,7 @@ function InventoryPanelBody({
                           size="big"
                           disabled={isMutating}
                           onClick={() => handleToggleEquip(selectedItem)}
-                          className="min-h-10 text-xs [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]"
+                          className="min-h-9 text-xs [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]"
                         >
                           {selectedItem.isEquipped ? "Unequip" : "Equip"}
                         </GameButton>
@@ -640,7 +643,7 @@ function InventoryPanelBody({
                           size="big"
                           disabled={isMutating}
                           onClick={() => handleConsume(selectedItem)}
-                          className="min-h-10 text-xs [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]"
+                          className="min-h-9 text-xs [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]"
                         >
                           Use
                         </GameButton>
