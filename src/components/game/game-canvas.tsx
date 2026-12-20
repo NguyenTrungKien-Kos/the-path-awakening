@@ -32,6 +32,7 @@ import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-
 import {
   createSoundEngine,
   DEFAULT_BGM_VOLUME,
+  type SoundEffectKey,
   type SoundEngine,
 } from "@/lib/game/audio/sound-engine";
 import {
@@ -77,6 +78,11 @@ import { formatMapDisplayName } from "@/lib/validations/save";
 export const VIEWPORT_WIDTH = 640;
 export const VIEWPORT_HEIGHT = 360;
 export const CAMERA_ZOOM = 2;
+
+const LOOPING_SKILL_SOUNDS: ReadonlySet<SoundEffectKey> = new Set<SoundEffectKey>([
+  "skill-aquamus-3",
+  "skill-flamus-3",
+]);
 
 const PROMPT_TAP_RADIUS_WORLD_PX = 26;
 const ENTITY_TAP_MARGIN_WORLD_PX = 16;
@@ -1726,7 +1732,17 @@ export function GameCanvas({
         syncHudFromSim(sim);
         setIsLoading(false);
 
-        let isWaterGlideSoundActive = false;
+        const activeLoopingSkills = new Set<SoundEffectKey>();
+        const syncLoopingSkillSound = (key: SoundEffectKey, shouldPlay: boolean) => {
+          const isActive = activeLoopingSkills.has(key);
+          if (shouldPlay && !isActive) {
+            soundEngine.startLoopingSfx(key);
+            activeLoopingSkills.add(key);
+          } else if (!shouldPlay && isActive) {
+            soundEngine.stopLoopingSfx(key);
+            activeLoopingSkills.delete(key);
+          }
+        };
 
         const loop = (now: number) => {
           if (cancelled) return;
@@ -1745,7 +1761,7 @@ export function GameCanvas({
               soundEngine.startBgm(stepResult.mapChangedTo);
             }
             for (const sound of stepResult.sounds) {
-              if (sound === "skill-aquamus-3") continue;
+              if (LOOPING_SKILL_SOUNDS.has(sound)) continue;
               soundEngine.playSfx(sound);
             }
             if (stepResult.expEarned > 0) {
@@ -1760,20 +1776,23 @@ export function GameCanvas({
             clearVirtualInputState(externalVirtualInputRef.current?.current);
           }
 
-          const shouldPlayWaterGlideSound =
-            !pausedRef.current &&
-            sim.player.hp > 0 &&
-            Boolean(
-              sim.player.activeBuffs.waterGlide &&
-                sim.player.activeBuffs.waterGlide.remaining > 0,
-            );
-          if (shouldPlayWaterGlideSound && !isWaterGlideSoundActive) {
-            soundEngine.startLoopingSfx("skill-aquamus-3");
-            isWaterGlideSoundActive = true;
-          } else if (!shouldPlayWaterGlideSound && isWaterGlideSoundActive) {
-            soundEngine.stopLoopingSfx("skill-aquamus-3");
-            isWaterGlideSoundActive = false;
-          }
+          const canPlayBuffLoops = !pausedRef.current && sim.player.hp > 0;
+          syncLoopingSkillSound(
+            "skill-aquamus-3",
+            canPlayBuffLoops &&
+              Boolean(
+                sim.player.activeBuffs.waterGlide &&
+                  sim.player.activeBuffs.waterGlide.remaining > 0,
+              ),
+          );
+          syncLoopingSkillSound(
+            "skill-flamus-3",
+            canPlayBuffLoops &&
+              Boolean(
+                sim.player.activeBuffs.flameCloak &&
+                  sim.player.activeBuffs.flameCloak.remaining > 0,
+              ),
+          );
 
           const currentMap = sim.world.mapsById[sim.currentMapId];
           const nearestTarget = findNearestInteractable(
