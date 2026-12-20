@@ -50,9 +50,17 @@ describe("VnDialogueModal", () => {
     expect(
       screen.queryByRole("img", { name: "Village Elder" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
-    ).toHaveAttribute("data-variant", "banner");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass(
+      "[@media(max-height:500px)]:w-fit",
+      "[@media(max-height:500px)]:max-w-[94vw]",
+    );
+    const outerPanel = dialog.querySelector("[data-slot='game-panel']");
+    expect(outerPanel).toHaveAttribute("data-variant", "banner");
+    expect(outerPanel).toHaveClass(
+      "ts-modal-zoom",
+      "[@media(max-height:500px)]:w-[42rem]",
+    );
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
 
