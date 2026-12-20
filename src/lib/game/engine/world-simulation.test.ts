@@ -167,7 +167,7 @@ describe("2D world simulation engine", () => {
       { ...IDLE_INPUT, skillPressed: true },
       0.016,
     );
-    expect(skillStep.sounds).toContain("skill-flamus");
+    expect(skillStep.sounds).toContain("skill-flamus-1");
     expect(sim.projectiles).toHaveLength(1);
     expect(sim.projectiles[0]?.kind).toBe("energy-slash");
     expect(sim.player.mana).toBeLessThan(manaBeforeSkill);
@@ -346,17 +346,23 @@ describe("2D world simulation engine", () => {
     slime.homeY = slime.y;
 
     // Cast Skill 2 (U) and advance through cast time + travel distance to detonation
-    stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02);
+    const skill2Sounds: string[] = [];
+    skill2Sounds.push(
+      ...stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02).sounds,
+    );
     expect(sim.player.activeCast).not.toBeNull();
     let sawFireballExplosion = false;
     for (let i = 0; i < 60; i += 1) {
-      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+      const step = stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+      skill2Sounds.push(...step.sounds);
       if (sim.effects.some((e) => e.kind === "fireball-explosion")) {
         sawFireballExplosion = true;
         break;
       }
     }
     expect(sawFireballExplosion).toBe(true);
+    expect(skill2Sounds).toContain("skill-flamus");
+    expect(skill2Sounds).not.toContain("skill-flamus-1");
     expect(slime.hp).toBeLessThan(500);
 
     // Cast Skill 3 (I): Inferno Shroud for 7s, aura tick + sword burn + skill damage boost
@@ -367,10 +373,15 @@ describe("2D world simulation engine", () => {
     sim.player.mana = 120;
     sim.player.skillCooldowns = [0, 0, 0];
 
-    stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    const skill3Sounds: string[] = [];
+    skill3Sounds.push(
+      ...stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02).sounds,
+    );
     for (let i = 0; i < 30; i += 1) {
-      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+      skill3Sounds.push(...stepWorldSimulation(sim, IDLE_INPUT, 0.03).sounds);
     }
+    expect(skill3Sounds).toContain("skill-flamus");
+    expect(skill3Sounds).not.toContain("skill-flamus-1");
     expect(sim.player.activeBuffs.flameCloak).not.toBeNull();
     expect(slime.hp).toBeLessThan(hpBeforeCloak);
     expect(slime.burnTimer).toBeGreaterThan(0);
