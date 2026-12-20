@@ -570,4 +570,32 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
     }
     expect(unreachableWalkable).toEqual([]);
   });
+
+  it("doubles regular monster counts across all 4 combat maps while preserving existing packs and spreading new zones", () => {
+    const world = parseLdtkWorld(loadWorldJsonFromPublic());
+
+    const countRegular = (mapId: string) =>
+      world.mapsById[mapId].monsterZones
+        .filter((z) => !z.isBoss)
+        .reduce((sum, z) => sum + z.count, 0);
+
+    expect(world.mapsById[MAP_IDS.SHIVERING_CANDLE].monsterZones).toHaveLength(0);
+    expect(countRegular(MAP_IDS.EAST_LATE_NIGHT)).toBe(40);
+    expect(countRegular(MAP_IDS.WEST_LATE_NIGHT)).toBe(42);
+    expect(countRegular(MAP_IDS.SOUTH_LATE_NIGHT)).toBe(30);
+    expect(countRegular(MAP_IDS.ANCIENT_TEMPLE)).toBe(46);
+
+    // Ensure new zones are distributed across distinct coordinates rather than stacked on a single tile
+    for (const mapId of [
+      MAP_IDS.EAST_LATE_NIGHT,
+      MAP_IDS.WEST_LATE_NIGHT,
+      MAP_IDS.SOUTH_LATE_NIGHT,
+      MAP_IDS.ANCIENT_TEMPLE,
+    ]) {
+      const zones = world.mapsById[mapId].monsterZones;
+      const uniqueCoords = new Set(zones.map((z) => `${z.x},${z.y}`));
+      expect(uniqueCoords.size).toBe(zones.length);
+      expect(zones.length).toBeGreaterThanOrEqual(15);
+    }
+  });
 });

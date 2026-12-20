@@ -581,6 +581,7 @@ def build_east_late_night_level() -> dict:
 
     # Monster zones: NO monsters in cols 0..45 so player explores the quiet woods first!
     # Every zone keeps open walkable space to the left & around for fair combat/tests.
+    # Existing packs are preserved intact; new monsters are scattered across trails & clearings (40 regular + 1 boss).
     monster_zones = [
         ("spider", 3, 56, False, 50 * GRID, 12 * GRID),
         ("spider", 3, 56, False, 88 * GRID, 30 * GRID),
@@ -588,6 +589,18 @@ def build_east_late_night_level() -> dict:
         ("spider", 3, 56, False, 172 * GRID, 30 * GRID),
         ("green-slime", 4, 64, False, 208 * GRID, 29 * GRID),
         ("spider", 4, 64, False, 222 * GRID, 11 * GRID),
+        ("spider", 2, 48, False, 75 * GRID, 20 * GRID),
+        ("green-slime", 1, 44, False, 92 * GRID, 12 * GRID),
+        ("spider", 2, 48, False, 102 * GRID, 24 * GRID),
+        ("green-slime", 2, 48, False, 128 * GRID, 12 * GRID),
+        ("spider", 2, 48, False, 148 * GRID, 21 * GRID),
+        ("green-slime", 1, 44, False, 160 * GRID, 12 * GRID),
+        ("spider", 2, 48, False, 173 * GRID, 20 * GRID),
+        ("spider", 2, 48, False, 184 * GRID, 20 * GRID),
+        ("green-slime", 2, 48, False, 198 * GRID, 16 * GRID),
+        ("spider", 1, 44, False, 228 * GRID, 21 * GRID),
+        ("green-slime", 1, 44, False, 232 * GRID, 30 * GRID),
+        ("spider", 2, 48, False, 244 * GRID, 20 * GRID),
         ("the-big-wrecker", 1, 64, True, 274 * GRID, 20 * GRID),
     ]
 

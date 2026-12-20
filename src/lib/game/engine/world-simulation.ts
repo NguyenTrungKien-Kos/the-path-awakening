@@ -9,6 +9,7 @@ import {
   applyMonsterBurn,
   applyMonsterCrowdControl,
   buildMonsterTemplateLookup,
+  createMonsterInstance,
   type EnemyProjectile,
   type MonsterInstance,
   type MonsterTemplate,
@@ -52,6 +53,7 @@ export const PLAYER_DASH_SPEED = 240;
 export const PLAYER_DASH_DURATION_SECONDS = 0.14;
 export const PLAYER_SWING_DURATION_SECONDS = 0.22;
 export const PORTAL_COOLDOWN_SECONDS = 0.4;
+export const MONSTER_RESPAWN_SECONDS = 25;
 
 export interface SimulationInput {
   up: boolean;
@@ -260,6 +262,15 @@ export interface DefeatedMonsterEvent {
   droppedItemSlug: string | null;
 }
 
+export interface PendingMonsterRespawn {
+  slug: string;
+  homeX: number;
+  homeY: number;
+  patrolRadiusPx: number;
+  patrolAngle: number;
+  remainingSeconds: number;
+}
+
 export interface WorldSimulationState {
   world: ParsedWorldMaps;
   currentMapId: string;
@@ -267,6 +278,7 @@ export interface WorldSimulationState {
   pathwayCatalog: PathwayCatalogMap;
   player: PlayerSimulationState;
   monsters: MonsterInstance[];
+  pendingMonsterRespawns: PendingMonsterRespawn[];
   enemyProjectiles: EnemyProjectile[];
   telegraphs: TelegraphZone[];
   projectiles: SkillProjectile[];
@@ -403,6 +415,7 @@ export function createWorldSimulation(
       portalCooldown: 0,
     },
     monsters: initialSpawn.monsters,
+    pendingMonsterRespawns: [],
     enemyProjectiles: [],
     telegraphs: [],
     projectiles: [],
@@ -422,15 +435,60 @@ export function respawnMonstersForCurrentMap(state: WorldSimulationState): void 
   const map = state.world.mapsById[state.currentMapId];
   if (!map) {
     state.monsters = [];
+    state.pendingMonsterRespawns = [];
     state.enemyProjectiles = [];
     state.telegraphs = [];
     return;
   }
   const spawned = spawnMonstersForMap(map, state.monsterTemplates, state.nextEntityId);
   state.monsters = spawned.monsters;
+  state.pendingMonsterRespawns = [];
   state.nextEntityId = spawned.nextEntityId;
   state.enemyProjectiles = [];
   state.telegraphs = [];
+}
+
+function processPendingMonsterRespawns(
+  state: WorldSimulationState,
+  dt: number,
+): void {
+  if (state.pendingMonsterRespawns.length === 0 || dt <= 0) return;
+
+  const remaining: PendingMonsterRespawn[] = [];
+  for (const entry of state.pendingMonsterRespawns) {
+    const nextRemaining = entry.remainingSeconds - dt;
+    if (nextRemaining > 1e-6) {
+      remaining.push({ ...entry, remainingSeconds: nextRemaining });
+      continue;
+    }
+
+    const template = state.monsterTemplates[entry.slug];
+    if (!template) continue;
+
+    const respawned = createMonsterInstance(
+      state.nextEntityId,
+      template,
+      entry.homeX,
+      entry.homeY,
+      entry.patrolRadiusPx,
+      entry.patrolAngle,
+      false,
+    );
+    state.nextEntityId += 1;
+    state.monsters.push(respawned);
+
+    pushEffect(state, {
+      kind: "dash",
+      x: respawned.x + respawned.width / 2,
+      y: respawned.y + respawned.height / 2,
+      radius: 12,
+      color: "#c084fc",
+      ttl: 0.28,
+      maxTtl: 0.28,
+    });
+  }
+
+  state.pendingMonsterRespawns = remaining;
 }
 
 /**
@@ -578,6 +636,17 @@ function finalizeMonsterDeathIfNeeded(
     expReward: monster.expReward,
     droppedItemSlug: loot.droppedItemSlug,
   });
+
+  if (!monster.isBoss && !monster.isBossMinion) {
+    state.pendingMonsterRespawns.push({
+      slug: monster.slug,
+      homeX: monster.homeX,
+      homeY: monster.homeY,
+      patrolRadiusPx: monster.patrolRadiusPx,
+      patrolAngle: monster.patrolAngle,
+      remainingSeconds: MONSTER_RESPAWN_SECONDS,
+    });
+  }
 
   const levelResult = applyExpGain(
     {
@@ -1040,6 +1109,9 @@ export function stepWorldSimulation(
       playerDied,
     };
   }
+
+  // Respawn any defeated regular monsters whose 25s in-map cooldown has elapsed
+  processPendingMonsterRespawns(state, dt);
 
   // Tick cooldowns & passive Mana regen
   player.dashTimer = Math.max(0, player.dashTimer - dt);

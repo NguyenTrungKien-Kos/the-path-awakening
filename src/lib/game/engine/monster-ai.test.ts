@@ -11,7 +11,7 @@ import {
   WARLORDZ_DASH_DURATION_SECONDS,
   WARLORDZ_DASH_WINDUP_SECONDS,
 } from "@/lib/game/engine/monster-ai";
-import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+import { isRectWalkable, parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
 
 function loadWorld() {
   const filePath = path.resolve(
@@ -44,6 +44,25 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     expect(wrecker?.isBoss).toBe(true);
     expect(escorts.length).toBeGreaterThanOrEqual(2);
     expect(escorts.every((m) => m.slug === "green-slime")).toBe(true);
+
+    for (const mapId of [
+      "east_late_night",
+      "west_late_night",
+      "south_late_night",
+      "ancient_temple",
+    ] as const) {
+      const map = world.mapsById[mapId];
+      const spawned = spawnMonstersForMap(map, templates, 1);
+      expect(spawned.monsters.length).toBeGreaterThanOrEqual(30);
+      for (const m of spawned.monsters) {
+        expect(isRectWalkable(map, m.x, m.y, m.width, m.height)).toBe(true);
+        const distFromSpawn = Math.hypot(
+          m.x - map.playerSpawn.x,
+          m.y - map.playerSpawn.y,
+        );
+        expect(distFromSpawn).toBeGreaterThan(32);
+      }
+    }
   });
 
   it("patrols when player is far, chases when close, and deals melee damage in reach", () => {
