@@ -560,7 +560,9 @@ function getSkillSound(
 ): SoundEffectKey {
   if (pathway === "FLAMUS") return "skill-flamus";
   if (pathway === "AQUAMUS") {
-    return slotNumber === 1 ? "skill-aquamus-1" : "skill-aquamus";
+    if (slotNumber === 1) return "skill-aquamus-1";
+    if (slotNumber === 2) return "skill-aquamus-2";
+    return "skill-aquamus";
   }
   return "skill-bloomus";
 }
