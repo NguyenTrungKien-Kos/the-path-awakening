@@ -116,4 +116,28 @@ describe("GmPathwaysManager", () => {
       "Restored all 3 Pathways and 9 skills to default balance.",
     );
   });
+
+  it("renders read-only fallback with migration alert and disabled controls when dbReady is false", () => {
+    render(
+      <GmThemeProvider serverTheme="light">
+        <GmPathwaysManager
+          profiles={getDefaultPathwayProfilesList()}
+          dbReady={false}
+        />
+      </GmThemeProvider>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /npx prisma migrate deploy/i,
+    );
+    expect(screen.getByText("Crimson Energy Slash")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Restore Defaults" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: /Edit Flamus Skill 1 Crimson Energy Slash/i,
+      }),
+    ).toBeDisabled();
+  });
 });

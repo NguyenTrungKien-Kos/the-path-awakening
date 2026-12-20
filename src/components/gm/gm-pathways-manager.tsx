@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 
 export interface GmPathwaysManagerProps {
   profiles: readonly PathwayProfileSpec[];
+  dbReady?: boolean;
 }
 
 function PathwayIcon({
@@ -794,7 +795,10 @@ function PathwaySkillEditorDialog({
  * Game Master console manager for viewing and tuning all 3 Pathways (`Flamus`,
  * `Aquamus`, `Bloomus`) and their 9 skills (`[K]`, `[U]`, `[I]`).
  */
-export function GmPathwaysManager({ profiles }: GmPathwaysManagerProps) {
+export function GmPathwaysManager({
+  profiles,
+  dbReady = true,
+}: GmPathwaysManagerProps) {
   const router = useRouter();
   const { isLight } = useGmTheme();
   const t = getGmThemeClasses(isLight);
@@ -839,6 +843,13 @@ export function GmPathwaysManager({ profiles }: GmPathwaysManagerProps) {
 
   return (
     <div className="space-y-5">
+      {!dbReady && (
+        <GmFeedbackBanner
+          kind="error"
+          text="Pathway database tables are not initialized yet (read-only fallback active). Run `npx prisma migrate deploy` to enable saving edits."
+        />
+      )}
+
       {feedback && (
         <GmFeedbackBanner kind={feedback.kind} text={feedback.text} />
       )}
@@ -859,7 +870,7 @@ export function GmPathwaysManager({ profiles }: GmPathwaysManagerProps) {
             type="button"
             variant="red"
             size="sm"
-            disabled={isResetting}
+            disabled={!dbReady || isResetting}
             icon={<RotateCcwIcon aria-hidden="true" className="size-3.5" />}
             onClick={() => setConfirmResetOpen(true)}
           >
@@ -925,6 +936,7 @@ export function GmPathwaysManager({ profiles }: GmPathwaysManagerProps) {
                     type="button"
                     variant="blue"
                     size="xs"
+                    disabled={!dbReady}
                     icon={<PencilIcon aria-hidden="true" className="size-3" />}
                     onClick={() => setEditingProfile(profile)}
                   >
@@ -1049,6 +1061,7 @@ export function GmPathwaysManager({ profiles }: GmPathwaysManagerProps) {
                             type="button"
                             variant="blue"
                             size="xs"
+                            disabled={!dbReady}
                             aria-label={`Edit ${profile.title} Skill ${skill.slotNumber} ${skill.name}`}
                             icon={
                               <PencilIcon aria-hidden="true" className="size-3" />

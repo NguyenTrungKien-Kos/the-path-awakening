@@ -218,75 +218,90 @@ export async function getPathwayCatalog(): Promise<PathwayCatalogMap> {
   }
 }
 
+export interface GmPathwayProfilesResult {
+  profiles: PathwayProfileSpec[];
+  dbReady: boolean;
+}
+
 /**
  * Ensures the `pathway_profile` and `pathway_skill` tables contain all 3 default
  * pathways and 9 skills when the Game Master visits `/gm/pathways`.
+ * Falls back gracefully to read-only defaults if the DB tables are not migrated yet.
  */
-export async function getOrSeedGmPathwayProfiles(): Promise<
-  PathwayProfileSpec[]
-> {
-  const defaults = getDefaultPathwayProfilesList();
+export async function getOrSeedGmPathwayProfiles(): Promise<GmPathwayProfilesResult> {
+  try {
+    const defaults = getDefaultPathwayProfilesList();
 
-  for (const profile of defaults) {
-    const record = await prisma.pathwayProfile.upsert({
-      where: { pathway: profile.pathway },
-      update: {},
-      create: {
-        pathway: profile.pathway,
-        title: profile.title,
-        subtitle: profile.subtitle,
-        lore: profile.lore,
-      },
-      select: { id: true },
-    });
-
-    for (const skill of profile.skills) {
-      await prisma.pathwaySkill.upsert({
-        where: {
-          pathway_slotNumber: {
-            pathway: skill.pathway,
-            slotNumber: skill.slotNumber,
-          },
-        },
+    for (const profile of defaults) {
+      const record = await prisma.pathwayProfile.upsert({
+        where: { pathway: profile.pathway },
         update: {},
         create: {
-          pathwayProfileId: record.id,
-          pathway: skill.pathway,
-          slotNumber: skill.slotNumber,
-          name: skill.name,
-          description: skill.description,
-          effectType: skill.effectType,
-          effectSummary: skill.effectSummary,
-          manaCost: skill.manaCost,
-          damageMultiplier: skill.damageMultiplier,
-          castTimeSeconds: skill.castTimeSeconds,
-          cooldownSeconds: skill.cooldownSeconds,
-          durationSeconds: skill.durationSeconds,
-          tickIntervalSeconds: skill.tickIntervalSeconds,
-          projectileSpeed: skill.projectileSpeed,
-          rangePx: skill.rangePx,
-          radiusPx: skill.radiusPx,
-          knockbackPx: skill.knockbackPx,
-          launchDurationSeconds: skill.launchDurationSeconds,
-          pullStrength: skill.pullStrength,
-          slowFactor: skill.slowFactor,
-          slowDurationSeconds: skill.slowDurationSeconds,
-          hpRestorePerTick: skill.hpRestorePerTick,
-          manaRestorePerTick: skill.manaRestorePerTick,
-          speedMultiplier: skill.speedMultiplier,
-          skillDamageBoostMultiplier: skill.skillDamageBoostMultiplier,
-          burnDamageMultiplier: skill.burnDamageMultiplier,
-          burnDurationSeconds: skill.burnDurationSeconds,
-          projectileCount: skill.projectileCount,
-          spriteKey: skill.spriteKey,
+          pathway: profile.pathway,
+          title: profile.title,
+          subtitle: profile.subtitle,
+          lore: profile.lore,
         },
+        select: { id: true },
       });
+
+      for (const skill of profile.skills) {
+        await prisma.pathwaySkill.upsert({
+          where: {
+            pathway_slotNumber: {
+              pathway: skill.pathway,
+              slotNumber: skill.slotNumber,
+            },
+          },
+          update: {},
+          create: {
+            pathwayProfileId: record.id,
+            pathway: skill.pathway,
+            slotNumber: skill.slotNumber,
+            name: skill.name,
+            description: skill.description,
+            effectType: skill.effectType,
+            effectSummary: skill.effectSummary,
+            manaCost: skill.manaCost,
+            damageMultiplier: skill.damageMultiplier,
+            castTimeSeconds: skill.castTimeSeconds,
+            cooldownSeconds: skill.cooldownSeconds,
+            durationSeconds: skill.durationSeconds,
+            tickIntervalSeconds: skill.tickIntervalSeconds,
+            projectileSpeed: skill.projectileSpeed,
+            rangePx: skill.rangePx,
+            radiusPx: skill.radiusPx,
+            knockbackPx: skill.knockbackPx,
+            launchDurationSeconds: skill.launchDurationSeconds,
+            pullStrength: skill.pullStrength,
+            slowFactor: skill.slowFactor,
+            slowDurationSeconds: skill.slowDurationSeconds,
+            hpRestorePerTick: skill.hpRestorePerTick,
+            manaRestorePerTick: skill.manaRestorePerTick,
+            speedMultiplier: skill.speedMultiplier,
+            skillDamageBoostMultiplier: skill.skillDamageBoostMultiplier,
+            burnDamageMultiplier: skill.burnDamageMultiplier,
+            burnDurationSeconds: skill.burnDurationSeconds,
+            projectileCount: skill.projectileCount,
+            spriteKey: skill.spriteKey,
+          },
+        });
+      }
     }
+
+    const rows = await prisma.pathwayProfile.findMany({
+      select: PROFILE_SELECT,
+    });
+
+    return {
+      profiles: mapRowsToProfiles(rows),
+      dbReady: true,
+    };
+  } catch (error) {
+    console.error("Failed to load/seed GM pathway profiles:", error);
+    return {
+      profiles: getDefaultPathwayProfilesList(),
+      dbReady: false,
+    };
   }
-
-  const rows = await prisma.pathwayProfile.findMany({
-    select: PROFILE_SELECT,
-  });
-
-  return mapRowsToProfiles(rows);
 }
