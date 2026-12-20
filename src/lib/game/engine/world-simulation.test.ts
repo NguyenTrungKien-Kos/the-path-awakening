@@ -536,7 +536,7 @@ describe("2D world simulation engine", () => {
     sim.pathwayCatalog = custom;
 
     const skill3Step = stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
-    expect(skill3Step.sounds).toContain("skill-bloomus");
+    expect(skill3Step.sounds).toContain("skill-bloomus-3");
     expect(skill3Step.sounds).not.toContain("skill-bloomus-1");
     expect(skill3Step.sounds).not.toContain("skill-bloomus-2");
     stepWorldSimulation(sim, IDLE_INPUT, 0.02);

@@ -82,6 +82,7 @@ export const CAMERA_ZOOM = 2;
 const LOOPING_SKILL_SOUNDS: ReadonlySet<SoundEffectKey> = new Set<SoundEffectKey>([
   "skill-aquamus-3",
   "skill-flamus-3",
+  "skill-bloomus-3",
 ]);
 
 const PROMPT_TAP_RADIUS_WORLD_PX = 26;
@@ -1791,6 +1792,14 @@ export function GameCanvas({
               Boolean(
                 sim.player.activeBuffs.flameCloak &&
                   sim.player.activeBuffs.flameCloak.remaining > 0,
+              ),
+          );
+          syncLoopingSkillSound(
+            "skill-bloomus-3",
+            canPlayBuffLoops &&
+              Boolean(
+                sim.player.activeBuffs.thornBarrage &&
+                  sim.player.activeBuffs.thornBarrage.remaining > 0,
               ),
           );
 

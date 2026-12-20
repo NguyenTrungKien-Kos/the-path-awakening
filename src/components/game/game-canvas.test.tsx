@@ -885,4 +885,62 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     expect(stopLoopingSfxMock).toHaveBeenCalledTimes(1);
     expect(stopLoopingSfxMock).toHaveBeenCalledWith("skill-flamus-3");
   });
+
+  it("loops skill-bloomus-3 continuously while Bloomus Thorn Tempest is active and stops it on timeout", async () => {
+    const customCatalog = clonePathwayCatalog(DEFAULT_PATHWAY_CATALOG);
+    customCatalog.BLOOMUS.skills[2].castTimeSeconds = 0;
+    customCatalog.BLOOMUS.skills[2].durationSeconds = 0.5;
+
+    const bloomusPlayer = makePlayer({
+      pathway: "BLOOMUS",
+      mana: 100,
+      maxMana: 100,
+    });
+
+    render(
+      <GameCanvas
+        initialPlayer={bloomusPlayer}
+        pathwayCatalog={customCatalog}
+        hideBuiltInHud
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("2D Shivering Candle Map Viewport").className,
+      ).not.toContain("hidden");
+    });
+
+    const baseTime = Math.ceil(performance.now()) + 100;
+
+    // Trigger Bloomus Skill 3 (I)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyI" }));
+      flushAnimationFrame(baseTime);
+    });
+
+    expect(startLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(startLoopingSfxMock).toHaveBeenCalledWith("skill-bloomus-3");
+    expect(playSfxMock).not.toHaveBeenCalledWith("skill-bloomus-3");
+    expect(stopLoopingSfxMock).not.toHaveBeenCalled();
+
+    // Advance while Thorn Tempest is still active -> stays looping without restarting
+    for (let offset = 50; offset <= 450; offset += 50) {
+      act(() => {
+        flushAnimationFrame(baseTime + offset);
+      });
+    }
+    expect(startLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(stopLoopingSfxMock).not.toHaveBeenCalled();
+
+    // Advance past 0.5s timeout -> stops skill-bloomus-3 cleanly
+    act(() => {
+      flushAnimationFrame(baseTime + 500);
+    });
+    act(() => {
+      flushAnimationFrame(baseTime + 550);
+    });
+    expect(stopLoopingSfxMock).toHaveBeenCalledTimes(1);
+    expect(stopLoopingSfxMock).toHaveBeenCalledWith("skill-bloomus-3");
+  });
 });
