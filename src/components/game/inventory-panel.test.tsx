@@ -116,9 +116,14 @@ describe("InventoryPanel", () => {
     // Effective stats reflect equipped rusty-sword (16 + 6 = 22 ATK)
     expect(screen.getByText("ATK 22")).toBeInTheDocument();
     expect(screen.getByText("DEF 9")).toBeInTheDocument();
-    expect(
-      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
-    ).toHaveAttribute("data-variant", "wood-table");
+    const inventoryPanel = screen
+      .getByRole("dialog")
+      .querySelector("[data-slot='game-panel']");
+    expect(inventoryPanel).toHaveAttribute("data-variant", "wood-table");
+    expect(inventoryPanel).toHaveClass(
+      "ts-modal-zoom",
+      "[@media(max-height:500px)]:w-[56rem]",
+    );
     expect(screen.queryByAltText("Kael avatar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();

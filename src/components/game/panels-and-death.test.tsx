@@ -196,8 +196,13 @@ describe("Task 4.4 panels and DeathOverlay", () => {
         "overflow-y-auto",
         "overscroll-contain",
         "sm:max-w-5xl",
+        "[@media(max-height:500px)]:w-fit",
+        "[@media(max-height:500px)]:max-w-[94vw]",
       ]),
     );
+    expect(
+      screen.getByRole("dialog").querySelector(".ts-modal-zoom"),
+    ).toHaveClass("[@media(max-height:500px)]:w-[64rem]");
     expect(dialogClasses).not.toContain("max-h-[92vh]");
     expect(
       screen
@@ -228,7 +233,10 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
     expect(
       screen.getByText("Main Quests").closest(".overflow-y-auto"),
-    ).toHaveClass("[@media(max-height:500px)]:max-h-[52dvh]");
+    ).toHaveClass("ts-quest-scroll");
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot='game-panel']"),
+    ).toHaveClass("ts-modal-zoom", "[@media(max-height:500px)]:w-[48rem]");
   });
 
   it("DeathOverlay renders 'You Have Fallen' and revives via Come Back button", async () => {
