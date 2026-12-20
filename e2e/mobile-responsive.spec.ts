@@ -312,9 +312,11 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
       (document.activeElement as HTMLElement | null)?.blur?.();
     });
 
-    const interactBtn = touchControls.getByRole("button", {
-      name: /Interact with Healer Bloomer \(E\)/i,
-    });
+    await expect(touchControls.getByRole("button", { name: /Interact/i })).toHaveCount(
+      0,
+    );
+
+    const dialogueDialog = page.getByRole("dialog");
 
     // Walk south on the open stone road to Healer Bloomer's Y (480px vs 368px spawn),
     // stopping X travel around her column (368px) before adjusting Y/X so any FPS jitter still finds her.
@@ -322,30 +324,28 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     await page.waitForTimeout(1_500);
     await page.keyboard.up("ArrowDown");
 
-    const walkUntilInteract = async (key: string, maxSteps: number) => {
+    const walkUntilDialogue = async (key: string, maxSteps: number) => {
       await page.keyboard.down(key);
       try {
         for (let step = 0; step < maxSteps; step++) {
-          if (await interactBtn.isVisible()) {
+          await page.keyboard.press("e");
+          if (await dialogueDialog.isVisible()) {
             return true;
           }
           await page.waitForTimeout(150);
         }
-        return await interactBtn.isVisible();
+        await page.keyboard.press("e");
+        return await dialogueDialog.isVisible();
       } finally {
         await page.keyboard.up(key);
       }
     };
 
-    if (!(await walkUntilInteract("ArrowLeft", 7))) {
-      if (!(await walkUntilInteract("ArrowDown", 10))) {
-        await walkUntilInteract("ArrowLeft", 8);
+    if (!(await walkUntilDialogue("ArrowLeft", 7))) {
+      if (!(await walkUntilDialogue("ArrowDown", 10))) {
+        await walkUntilDialogue("ArrowLeft", 8);
       }
     }
-    await expectWithinViewport(interactBtn, viewport);
-    await interactBtn.click();
-
-    const dialogueDialog = page.getByRole("dialog");
     await expectWithinViewport(dialogueDialog, viewport);
     const skipTypingBtn = dialogueDialog.getByRole("button", {
       name: /Skip Typing/i,

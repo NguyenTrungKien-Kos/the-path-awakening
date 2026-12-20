@@ -117,6 +117,8 @@ describe("InventoryPanel", () => {
     expect(screen.getByText("ATK 22")).toBeInTheDocument();
     expect(screen.getByText("DEF 9")).toBeInTheDocument();
     expect(screen.queryByText("Lv.3")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Equipment & Inventory" })).toBeInTheDocument();
+    expect(screen.queryByText(/Kael/)).not.toBeInTheDocument();
     const inventoryPanel = screen
       .getByRole("dialog")
       .querySelector("[data-slot='game-panel']");
@@ -126,13 +128,19 @@ describe("InventoryPanel", () => {
     expect(inventoryPanel).not.toHaveClass("[@media(max-height:500px)]:w-[56rem]");
     expect(screen.getByRole("dialog")).toHaveClass(
       "overflow-x-hidden",
+      "overflow-y-hidden",
       "[@media(max-height:500px)]:w-[min(38rem,82vw)]",
       "[@media(max-height:500px)]:max-w-[82vw]",
-      "[@media(max-height:500px)]:max-h-[78dvh]",
+      "[@media(max-height:500px)]:max-h-[88dvh]",
     );
     expect(screen.queryByAltText("Kael avatar")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
+    expect(screen.queryByTitle("Equipped")).not.toBeInTheDocument();
+    const rustySlot = screen.getByRole("button", {
+      name: "Select Rusty Sword",
+    });
+    expect(rustySlot).not.toHaveTextContent("E");
     const longswordSlot = screen.getByRole("button", {
       name: "Select Iron Longsword",
     });
@@ -144,15 +152,31 @@ describe("InventoryPanel", () => {
       "[@media(max-height:500px)]:size-8",
     );
     expect(longswordSlot).not.toHaveClass("[@media(max-height:500px)]:h-8");
+    expect(longswordSlot.querySelector("img")).toHaveClass("size-full", "object-contain");
 
     const bagGrid = screen.getByRole("grid", { name: "Inventory grid" });
     expect(bagGrid).toHaveClass("[@media(max-height:500px)]:w-fit");
+    const bagGridScroll = screen.getByTestId("bag-grid-scroll");
+    expect(bagGridScroll).toContainElement(bagGrid);
+    expect(bagGridScroll).toHaveClass(
+      "overflow-x-hidden",
+      "overflow-y-auto",
+      "overscroll-contain",
+    );
     const gridLayout = bagGrid.closest(".grid.gap-4");
     expect(gridLayout).toHaveClass(
       "sm:grid-cols-[1.1fr_0.9fr]",
       "[@media(max-height:500px)]:grid-cols-[auto_minmax(0,1fr)]",
-      "[@media(max-height:500px)]:overflow-x-hidden",
+      "overflow-x-hidden",
+      "overflow-y-hidden",
     );
+    expect(gridLayout).not.toHaveClass("[@media(max-height:500px)]:overflow-y-auto");
+    const inspectorAside = screen.getByLabelText("Selected item details");
+    expect(inspectorAside).toHaveClass("overflow-hidden");
+    expect(inspectorAside).not.toHaveClass("overflow-y-auto");
+    expect(
+      inspectorAside.querySelector("[data-slot='game-panel']"),
+    ).toHaveClass("overflow-hidden");
 
     // Adjacent inspector panel starts empty
     expect(
@@ -168,9 +192,10 @@ describe("InventoryPanel", () => {
         .getByAltText("Enlarged Iron Longsword")
         .closest("[data-slot='game-slot-frame']"),
     ).toHaveClass("size-24", "[@media(max-height:500px)]:size-11");
-    expect(
-      screen.getByAltText("Enlarged Iron Longsword"),
-    ).toBeInTheDocument();
+    expect(screen.getByAltText("Enlarged Iron Longsword")).toHaveClass(
+      "size-full",
+      "object-contain",
+    );
     expect(
       screen.getByText("Re-forged by blacksmith Orin from northern iron ore."),
     ).toBeInTheDocument();

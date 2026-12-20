@@ -52,7 +52,7 @@ export interface InventoryItemEntry {
 export interface InventoryPanelProps {
   open: boolean;
   saveSlotId: string;
-  characterName: string;
+  characterName?: string;
   pathway: PathwayType;
   level?: number;
   baseAtk: number;
@@ -75,6 +75,16 @@ export interface InventoryPanelProps {
 }
 
 const BAG_GRID_SLOTS = 20;
+
+const INVENTORY_SLOT_BORDER_STYLE: React.CSSProperties = {
+  borderWidth: "3px",
+  borderImageWidth: "4px",
+};
+
+const INSPECTOR_SLOT_BORDER_STYLE: React.CSSProperties = {
+  borderWidth: "4px",
+  borderImageWidth: "4px",
+};
 
 const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
   WEAPON: "Weapon",
@@ -120,7 +130,6 @@ function formatDetailedStats(item: InventoryItemEntry): Array<{
 
 function InventoryPanelBody({
   saveSlotId,
-  characterName,
   pathway,
   baseAtk,
   baseDef,
@@ -129,7 +138,7 @@ function InventoryPanelBody({
   items,
   onItemToggled,
   onItemConsumed,
-}: Omit<InventoryPanelProps, "open" | "onClose" | "level">) {
+}: Omit<InventoryPanelProps, "open" | "onClose" | "level" | "characterName">) {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [isMutating, setIsMutating] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<{
@@ -237,15 +246,15 @@ function InventoryPanelBody({
   return (
     <DialogContent
       showCloseButton={false}
-      className="overflow-x-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-4xl [@media(max-height:500px)]:w-[min(38rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:max-h-[78dvh]"
+      className="flex flex-col overflow-x-hidden overflow-y-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-4xl [@media(max-height:500px)]:w-[min(38rem,82vw)] [@media(max-height:500px)]:max-w-[82vw] [@media(max-height:500px)]:max-h-[88dvh]"
     >
       <GamePanel
         variant="wood-table"
         scale="md"
-        className="ts-mobile-frame w-full min-w-0 overflow-hidden drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+        className="ts-mobile-frame flex max-h-[90dvh] w-full min-w-0 flex-col overflow-hidden drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)] [@media(max-height:500px)]:max-h-[88dvh]"
       >
-        <div className="min-w-0 space-y-4 [@media(max-height:500px)]:space-y-1.5">
-          <DialogHeader>
+        <div className="flex min-h-0 flex-1 min-w-0 flex-col space-y-4 [@media(max-height:500px)]:space-y-1.5">
+          <DialogHeader className="shrink-0">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1.5">
               <DialogTitle asChild>
                 <GameRibbonTitle
@@ -255,7 +264,7 @@ function InventoryPanelBody({
                   className="min-w-0 [@media(max-height:500px)]:min-h-6 [@media(max-height:500px)]:flex-1 [@media(max-height:500px)]:text-[11px]"
                 >
                   <BackpackIcon aria-hidden="true" className="mr-1.5 size-4 shrink-0 [@media(max-height:500px)]:size-3.5" />
-                  <span className="truncate">Equipment &amp; Inventory — {characterName}</span>
+                  <span className="truncate">Equipment &amp; Inventory</span>
                 </GameRibbonTitle>
               </DialogTitle>
               <div className="flex shrink-0 flex-wrap items-center gap-1.5 font-mono text-xs [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:gap-1">
@@ -299,19 +308,19 @@ function InventoryPanelBody({
               role={statusMessage.kind === "error" ? "alert" : "status"}
               className={
                 statusMessage.kind === "error"
-                  ? "rounded-lg border-2 border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-200"
-                  : "rounded-lg border-2 border-emerald-400/50 bg-emerald-950/75 px-3 py-2 text-sm text-emerald-200"
+                  ? "shrink-0 rounded-lg border-2 border-red-400/60 bg-red-950/75 px-3 py-2 text-sm text-red-200"
+                  : "shrink-0 rounded-lg border-2 border-emerald-400/50 bg-emerald-950/75 px-3 py-2 text-sm text-emerald-200"
               }
             >
               {statusMessage.text}
             </p>
           )}
 
-          <div className="grid min-w-0 gap-4 sm:grid-cols-[1.1fr_0.9fr] [@media(max-height:500px)]:max-h-[58dvh] [@media(max-height:500px)]:grid-cols-[auto_minmax(0,1fr)] [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:overflow-x-hidden [@media(max-height:500px)]:overflow-y-auto [@media(max-height:500px)]:pr-0.5">
+          <div className="grid min-h-0 flex-1 min-w-0 gap-4 overflow-x-hidden overflow-y-hidden sm:grid-cols-[1.1fr_0.9fr] sm:grid-rows-[minmax(0,1fr)] [@media(max-height:500px)]:grid-cols-[auto_minmax(0,1fr)] [@media(max-height:500px)]:grid-rows-[minmax(0,1fr)] [@media(max-height:500px)]:gap-2">
             {/* Left: WoodTable_Slots Equipment + Bag Grid */}
-            <div className="min-w-0 space-y-4 rounded-xl border border-amber-200/15 bg-black/25 p-3.5 [@media(max-height:500px)]:space-y-1.5 [@media(max-height:500px)]:p-1.5">
+            <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden rounded-xl border border-amber-200/15 bg-black/25 p-3.5 [@media(max-height:500px)]:gap-1.5 [@media(max-height:500px)]:p-1.5">
               {/* Equipped Gear Slots */}
-              <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
+              <div className="shrink-0 space-y-2 [@media(max-height:500px)]:space-y-1">
                 <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                   Equipped Gear
                 </p>
@@ -338,7 +347,8 @@ function InventoryPanelBody({
                     <GameSlotFrame
                       variant="wood-table"
                       size="sm"
-                      className="[@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
+                      style={INVENTORY_SLOT_BORDER_STYLE}
+                      className="p-0.5 [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0"
                     >
                       {equippedWeapon ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -347,9 +357,9 @@ function InventoryPanelBody({
                             resolveItemSprite(equippedWeapon.iconKey),
                           )}
                           alt={equippedWeapon.name}
-                          width={28}
-                          height={28}
-                          className="pixel-art size-7 object-contain [@media(max-height:500px)]:size-5"
+                          width={40}
+                          height={40}
+                          className="pixel-art size-full object-contain"
                         />
                       ) : (
                         <SwordIcon
@@ -390,7 +400,8 @@ function InventoryPanelBody({
                     <GameSlotFrame
                       variant="wood-table"
                       size="sm"
-                      className="[@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
+                      style={INVENTORY_SLOT_BORDER_STYLE}
+                      className="p-0.5 [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0"
                     >
                       {equippedArmor ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -399,9 +410,9 @@ function InventoryPanelBody({
                             resolveItemSprite(equippedArmor.iconKey),
                           )}
                           alt={equippedArmor.name}
-                          width={28}
-                          height={28}
-                          className="pixel-art size-7 object-contain [@media(max-height:500px)]:size-5"
+                          width={40}
+                          height={40}
+                          className="pixel-art size-full object-contain"
                         />
                       ) : (
                         <ShieldIcon
@@ -423,68 +434,67 @@ function InventoryPanelBody({
               </div>
 
               {/* WoodTable_Slots Bag Grid */}
-              <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
-                <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
+              <div className="flex min-h-0 flex-1 flex-col gap-2 [@media(max-height:500px)]:gap-1">
+                <p className="shrink-0 text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                   Bag Grid ({items.length}/{BAG_GRID_SLOTS})
                 </p>
                 <div
-                  role="grid"
-                  aria-label="Inventory grid"
-                  className="grid grid-cols-4 gap-2 sm:grid-cols-5 [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:grid-cols-5 [@media(max-height:500px)]:gap-1"
+                  data-testid="bag-grid-scroll"
+                  className="min-h-0 flex-1 max-h-[14rem] overflow-x-hidden overflow-y-auto overscroll-contain pr-1 sm:max-h-[min(22rem,52dvh)] [@media(max-height:500px)]:max-h-[34dvh] [@media(max-height:500px)]:pr-0.5"
                 >
-                  {bagSlots.map((slotItem, index) => {
-                    if (!slotItem) {
+                  <div
+                    role="grid"
+                    aria-label="Inventory grid"
+                    className="grid grid-cols-4 gap-2 sm:grid-cols-5 [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:grid-cols-5 [@media(max-height:500px)]:gap-1"
+                  >
+                    {bagSlots.map((slotItem, index) => {
+                      if (!slotItem) {
+                        return (
+                          <GameSlotFrame
+                            key={`empty-slot-${index}`}
+                            variant="wood-table"
+                            size="md"
+                            aria-hidden="true"
+                            style={INVENTORY_SLOT_BORDER_STYLE}
+                            className="aspect-square h-auto w-full p-0.5 opacity-55 [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0"
+                          />
+                        );
+                      }
+
+                      const isSelected =
+                        selectedItem?.saveInventoryId === slotItem.saveInventoryId;
+
                       return (
                         <GameSlotFrame
-                          key={`empty-slot-${index}`}
+                          key={slotItem.saveInventoryId}
                           variant="wood-table"
                           size="md"
-                          aria-hidden="true"
-                          className="aspect-square h-auto w-full opacity-55 [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
-                        />
+                          selected={isSelected}
+                          aria-label={`Select ${slotItem.name}`}
+                          badge={
+                            slotItem.quantity > 1
+                              ? `×${slotItem.quantity}`
+                              : undefined
+                          }
+                          onClick={() => {
+                            setSelectedId(slotItem.saveInventoryId);
+                            setStatusMessage(null);
+                          }}
+                          style={INVENTORY_SLOT_BORDER_STYLE}
+                          className="aspect-square h-auto w-full p-0.5 [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getSpriteSrc(resolveItemSprite(slotItem.iconKey))}
+                            alt={slotItem.name}
+                            width={56}
+                            height={56}
+                            className="pixel-art size-full object-contain"
+                          />
+                        </GameSlotFrame>
                       );
-                    }
-
-                    const isSelected =
-                      selectedItem?.saveInventoryId === slotItem.saveInventoryId;
-
-                    return (
-                      <GameSlotFrame
-                        key={slotItem.saveInventoryId}
-                        variant="wood-table"
-                        size="md"
-                        selected={isSelected}
-                        aria-label={`Select ${slotItem.name}`}
-                        badge={
-                          slotItem.quantity > 1
-                            ? `×${slotItem.quantity}`
-                            : undefined
-                        }
-                        onClick={() => {
-                          setSelectedId(slotItem.saveInventoryId);
-                          setStatusMessage(null);
-                        }}
-                        className="aspect-square h-auto w-full [@media(max-height:500px)]:size-8 [@media(max-height:500px)]:p-0.5"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={getSpriteSrc(resolveItemSprite(slotItem.iconKey))}
-                          alt={slotItem.name}
-                          width={36}
-                          height={36}
-                          className="pixel-art size-9 object-contain [@media(max-height:500px)]:size-5"
-                        />
-                        {slotItem.isEquipped && (
-                          <span
-                            title="Equipped"
-                            className="absolute top-0.5 left-0.5 rounded bg-amber-400 px-1 font-mono text-[10px] font-bold text-[#1b1109]"
-                          >
-                            E
-                          </span>
-                        )}
-                      </GameSlotFrame>
-                    );
-                  })}
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -493,7 +503,7 @@ function InventoryPanelBody({
             <aside
               aria-label="Selected item details"
               aria-live="polite"
-              className="min-w-0"
+              className="min-h-0 min-w-0 overflow-hidden"
             >
               <GamePanel
                 variant="special-paper"
@@ -501,12 +511,13 @@ function InventoryPanelBody({
                 className="flex h-full w-full min-w-0 flex-col justify-between overflow-hidden"
               >
                 {selectedItem ? (
-                  <div className="min-w-0 space-y-4 [@media(max-height:500px)]:space-y-1.5">
-                    <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200/15 bg-black/25 p-4 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-1.5">
+                  <div className="min-w-0 space-y-4 [@media(max-height:500px)]:space-y-1">
+                    <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200/15 bg-black/25 p-4 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-1">
                       <GameSlotFrame
                         variant="banner"
                         size="lg"
-                        className="size-24 [@media(max-height:500px)]:size-11"
+                        style={INSPECTOR_SLOT_BORDER_STYLE}
+                        className="size-24 p-1 [@media(max-height:500px)]:size-11 [@media(max-height:500px)]:p-0.5"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -514,9 +525,9 @@ function InventoryPanelBody({
                             resolveItemSprite(selectedItem.iconKey),
                           )}
                           alt={`Enlarged ${selectedItem.name}`}
-                          width={72}
-                          height={72}
-                          className="pixel-art size-18 object-contain [@media(max-height:500px)]:size-8"
+                          width={84}
+                          height={84}
+                          className="pixel-art size-full object-contain"
                         />
                       </GameSlotFrame>
                       <div className="min-w-0 space-y-1.5 text-center [@media(max-height:500px)]:space-y-1 [@media(max-height:500px)]:text-left">
@@ -564,7 +575,7 @@ function InventoryPanelBody({
                       <p className="text-xs font-bold tracking-wide text-amber-200 uppercase [@media(max-height:500px)]:text-[10px]">
                         Lore
                       </p>
-                      <p className="text-sm leading-relaxed break-words text-[#f6ecd7] [@media(max-height:500px)]:text-[11px] [@media(max-height:500px)]:leading-snug">
+                      <p className="text-sm leading-relaxed break-words text-[#f6ecd7] [@media(max-height:500px)]:text-[10.5px] [@media(max-height:500px)]:leading-tight">
                         {selectedItem.lore}
                       </p>
                     </div>
@@ -607,7 +618,7 @@ function InventoryPanelBody({
                   (selectedItem.type === "WEAPON" ||
                     selectedItem.type === "ARMOR" ||
                     selectedItem.type === "POTION") && (
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3 [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:pt-1.5">
+                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-amber-200/15 pt-3 [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:pt-1">
                       {(selectedItem.type === "WEAPON" ||
                         selectedItem.type === "ARMOR") && (
                         <GameButton
@@ -616,7 +627,7 @@ function InventoryPanelBody({
                           size="big"
                           disabled={isMutating}
                           onClick={() => handleToggleEquip(selectedItem)}
-                          className="min-h-10 text-xs [@media(max-height:500px)]:min-h-8 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:text-[11px]"
+                          className="min-h-10 text-xs [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]"
                         >
                           {selectedItem.isEquipped ? "Unequip" : "Equip"}
                         </GameButton>
@@ -629,7 +640,7 @@ function InventoryPanelBody({
                           size="big"
                           disabled={isMutating}
                           onClick={() => handleConsume(selectedItem)}
-                          className="min-h-10 text-xs [@media(max-height:500px)]:min-h-8 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:text-[11px]"
+                          className="min-h-10 text-xs [@media(max-height:500px)]:min-h-7 [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[11px]"
                         >
                           Use
                         </GameButton>
@@ -652,7 +663,6 @@ function InventoryPanelBody({
 export function InventoryPanel({
   open,
   saveSlotId,
-  characterName,
   pathway,
   baseAtk,
   baseDef,
@@ -676,7 +686,6 @@ export function InventoryPanel({
         <InventoryPanelBody
           key={saveSlotId}
           saveSlotId={saveSlotId}
-          characterName={characterName}
           pathway={pathway}
           baseAtk={baseAtk}
           baseDef={baseDef}

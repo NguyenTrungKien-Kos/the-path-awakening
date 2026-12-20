@@ -354,7 +354,7 @@ describe("resolveInteractPromptAnchor", () => {
     expect(mockCtx.fill).toHaveBeenCalled();
   });
 
-  it("renders a TAP hint next to [E] in drawInteractKeyPrompt only when isTouchMode is true", () => {
+  it("renders only TAP (without E) in drawInteractKeyPrompt when isTouchMode is true, and keeps E on desktop", () => {
     const fillText = vi.fn();
     const mockCtx = {
       save: vi.fn(),
@@ -373,8 +373,8 @@ describe("resolveInteractPromptAnchor", () => {
 
     fillText.mockClear();
     drawInteractKeyPrompt(mockCtx, 80, 40, 0, true);
-    expect(fillText).toHaveBeenCalledTimes(2);
-    expect(fillText.mock.calls.map((c) => c[0])).toEqual(["E", "TAP"]);
+    expect(fillText).toHaveBeenCalledTimes(1);
+    expect(fillText.mock.calls.map((c) => c[0])).toEqual(["TAP"]);
   });
 
   it("merges keyboard and VirtualInputState, resets *Pressed flags, and clears on clearVirtualInputState", () => {
@@ -640,9 +640,11 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     expect(virtualInputRef.current!.attackPressed).toBe(false);
     expect(virtualInputRef.current!.right).toBe(true);
 
-    // isTouchMode renders TAP hint alongside E
+    // isTouchMode renders only TAP hint (without E)
     const fillTextMock = mockCtx.fillText as unknown as ReturnType<typeof vi.fn>;
-    expect(fillTextMock.mock.calls.map((c) => c[0])).toContain("TAP");
+    const renderedTexts = fillTextMock.mock.calls.map((c) => c[0]);
+    expect(renderedTexts).toContain("TAP");
+    expect(renderedTexts).not.toContain("E");
 
     // Pausing clears both keyboard held keys and virtualInputRef.current
     rerender(
