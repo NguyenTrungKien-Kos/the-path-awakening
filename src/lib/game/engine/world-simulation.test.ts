@@ -520,8 +520,9 @@ describe("2D world simulation engine", () => {
     for (let i = 0; i < 35; i += 1) {
       skill2Sounds.push(...stepWorldSimulation(sim, IDLE_INPUT, 0.03).sounds);
     }
-    expect(skill2Sounds).toContain("skill-bloomus");
+    expect(skill2Sounds).toContain("skill-bloomus-2");
     expect(skill2Sounds).not.toContain("skill-bloomus-1");
+    expect(skill2Sounds).not.toContain("skill-bloomus");
     expect(sim.player.activeBuffs.regen).not.toBeNull();
     expect(sim.player.hp).toBeGreaterThan(40);
     // Passive regen alone over ~1.05s is ~9.45; regen aura ticks add extra Mana restoration
@@ -537,6 +538,7 @@ describe("2D world simulation engine", () => {
     const skill3Step = stepWorldSimulation(sim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
     expect(skill3Step.sounds).toContain("skill-bloomus");
     expect(skill3Step.sounds).not.toContain("skill-bloomus-1");
+    expect(skill3Step.sounds).not.toContain("skill-bloomus-2");
     stepWorldSimulation(sim, IDLE_INPUT, 0.02);
     expect(sim.player.activeBuffs.thornBarrage).not.toBeNull();
     const thorns = sim.projectiles.filter((p) => p.kind === "thorn");
