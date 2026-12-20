@@ -153,11 +153,13 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
 
     const bossRegion = screen.getByRole("region", { name: "Active Boss Health" });
     expect(bossRegion).toHaveClass(
+      "ts-hud-boss-position",
       "w-64",
       "sm:w-80",
-      "[@media(max-height:500px)]:top-14",
-      "[@media(max-height:500px)]:w-52",
+      "[@media(max-height:500px)]:w-80",
     );
+    expect(bossRegion).not.toHaveClass("[@media(max-height:500px)]:top-14");
+    expect(bossRegion).not.toHaveClass("[@media(max-height:500px)]:w-52");
     expect(bossRegion).toHaveTextContent("The Big Wrecker (Lv.10)");
     expect(bossRegion).toHaveTextContent("320/500");
     expect(bossRegion.querySelector("img")).toBeNull();
@@ -167,7 +169,9 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       .getByText("The Big Wrecker (Lv.10)")
       .closest("[data-slot='game-ribbon-title']");
     expect(bossPanel).not.toBeNull();
+    expect(bossPanel).toHaveClass("ts-hud-boss-scale");
     expect(bossRibbon).not.toBeNull();
+    expect(bossRibbon).toHaveClass("whitespace-nowrap");
     expect(bossPanel).toContainElement(bossRibbon as HTMLElement);
     expect(bossRibbon?.parentElement).toHaveClass("flex", "justify-center");
 
