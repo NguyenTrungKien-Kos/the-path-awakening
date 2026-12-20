@@ -903,9 +903,10 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         screen.getByRole("group", { name: "Mobile touch controls" }),
       ).toBeInTheDocument();
 
-      // Report nearby target -> touch Interact button appears and triggers dialogue
+      // Circular E interact button is removed on mobile; canvas tap-to-interact triggers dialogue
+      expect(screen.queryByRole("button", { name: /Interact/i })).toBeNull();
       act(() => {
-        latestCanvasProps?.onNearbyTargetChange?.({
+        latestCanvasProps?.onInteractTarget?.({
           kind: "npc",
           npcCode: "elder",
           displayName: "Village Elder",
@@ -913,10 +914,6 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
         });
       });
 
-      const interactBtn = screen.getByRole("button", {
-        name: "Interact with Village Elder (E)",
-      });
-      fireEvent.click(interactBtn);
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(latestCanvasProps?.paused).toBe(true);
 

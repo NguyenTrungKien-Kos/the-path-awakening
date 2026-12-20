@@ -9,7 +9,6 @@ import {
   JOYSTICK_RADIUS_PX,
   MobileTouchControls,
 } from "@/components/game/mobile-touch-controls";
-import type { NearbyInteractionTarget } from "@/lib/game/engine/interaction-handler";
 
 function mockJoystickRect(el: HTMLElement) {
   vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
@@ -101,7 +100,6 @@ describe("MobileTouchControls", () => {
     render(
       <MobileTouchControls
         virtualInputRef={virtualInputRef}
-        nearbyTarget={null}
         pathway="FLAMUS"
         mana={60}
         skillManaCost={20}
@@ -192,72 +190,32 @@ describe("MobileTouchControls", () => {
     expect(onUnlockAudio).toHaveBeenCalled();
   });
 
-  it("shows Interact button only when nearbyTarget is present and triggers onInteract once per tap", () => {
+  it("omits the circular Interact (E) button on mobile and renders only combat & movement controls", () => {
     const virtualInputRef: { current: VirtualInputState | null } = {
       current: createEmptyVirtualInput(),
     };
-    const onInteract = vi.fn();
-    const elderTarget: NearbyInteractionTarget = {
-      kind: "npc",
-      npcCode: "elder",
-      displayName: "Village Elder",
-      distancePx: 12,
-    };
 
-    const { rerender } = render(
+    render(
       <MobileTouchControls
         virtualInputRef={virtualInputRef}
-        nearbyTarget={null}
         pathway="AQUAMUS"
         mana={50}
-        onInteract={onInteract}
       />,
     );
 
     expect(screen.queryByRole("button", { name: /Interact/i })).toBeNull();
-
-    rerender(
-      <MobileTouchControls
-        virtualInputRef={virtualInputRef}
-        nearbyTarget={elderTarget}
-        pathway="AQUAMUS"
-        mana={50}
-        onInteract={onInteract}
-      />,
-    );
-
-    const interactBtn = screen.getByRole("button", {
-      name: "Interact with Village Elder (E)",
-    });
-
-    // Simulate full browser tap sequence: pointerDown -> pointerUp -> click
-    fireEvent.pointerDown(interactBtn, { pointerId: 5 });
-    fireEvent.pointerUp(interactBtn, { pointerId: 5 });
-    fireEvent.click(interactBtn);
-
-    expect(onInteract).toHaveBeenCalledTimes(1);
-    expect(onInteract).toHaveBeenCalledWith(elderTarget);
-
-    const herbTarget: NearbyInteractionTarget = {
-      kind: "quest-object",
-      objectKey: "east_late_night:forest-herb:100:100",
-      objectCode: "forest-herb",
-      questCode: "MQ2",
-      label: "Forest Herb",
-      mapId: "east_late_night",
-      distancePx: 8,
-    };
-    rerender(
-      <MobileTouchControls
-        virtualInputRef={virtualInputRef}
-        nearbyTarget={herbTarget}
-        pathway="AQUAMUS"
-        mana={50}
-        onInteract={onInteract}
-      />,
-    );
+    expect(screen.queryByText("E")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Interact with Forest Herb (E)" }),
+      screen.getByRole("application", { name: "Movement joystick" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Attack (J)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pathway Skill (K)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Dash (Space)" }),
     ).toBeInTheDocument();
   });
 
@@ -269,7 +227,6 @@ describe("MobileTouchControls", () => {
     const { rerender } = render(
       <MobileTouchControls
         virtualInputRef={virtualInputRef}
-        nearbyTarget={null}
         pathway="NONE"
         mana={5}
         skillManaCost={18}
@@ -293,7 +250,6 @@ describe("MobileTouchControls", () => {
     rerender(
       <MobileTouchControls
         virtualInputRef={virtualInputRef}
-        nearbyTarget={null}
         pathway="BLOOMUS"
         mana={40}
         skillManaCost={18}
@@ -315,7 +271,6 @@ describe("MobileTouchControls", () => {
     const { rerender } = render(
       <MobileTouchControls
         virtualInputRef={virtualInputRef}
-        nearbyTarget={null}
         pathway="FLAMUS"
         mana={60}
         visible={true}
@@ -415,7 +370,6 @@ describe("MobileTouchControls", () => {
     rerender(
       <MobileTouchControls
         virtualInputRef={virtualInputRef}
-        nearbyTarget={null}
         pathway="FLAMUS"
         mana={60}
         visible={false}

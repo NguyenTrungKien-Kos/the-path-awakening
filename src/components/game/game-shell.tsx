@@ -315,8 +315,6 @@ export function GameShell({
   const virtualInputRef = React.useRef<VirtualInputState | null>(
     createEmptyVirtualInput(),
   );
-  const [nearbyTarget, setNearbyTarget] =
-    React.useState<NearbyInteractionTarget | null>(null);
   const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
   const isTouchDevice = useIsTouchDevice();
   const touchControlsEnabled = isTouchDevice;
@@ -1458,7 +1456,6 @@ export function GameShell({
           onMonstersDefeated={(events) => {
             void handleMonstersDefeated(events);
           }}
-          onNearbyTargetChange={setNearbyTarget}
           onInteractTarget={(target) => {
             void handleInteractTarget(target);
           }}
@@ -1556,13 +1553,9 @@ export function GameShell({
       {touchControlsEnabled && (
         <MobileTouchControls
           virtualInputRef={virtualInputRef}
-          nearbyTarget={nearbyTarget}
           pathway={player.pathway}
           mana={player.mana}
           visible={!isPaused && !isDead && !isPortraitBlocked}
-          onInteract={(target) => {
-            void handleInteractTarget(target);
-          }}
           onUnlockAudio={() => {
             unlockWebAudio();
           }}

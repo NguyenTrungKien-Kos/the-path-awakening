@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
   useCallback,
@@ -12,7 +11,6 @@ import {
 import {
   DropletsIcon,
   FlameIcon,
-  HandIcon,
   LeafIcon,
   SwordIcon,
   WindIcon,
@@ -22,7 +20,6 @@ import {
   clearVirtualInputState,
   type VirtualInputState,
 } from "@/components/game/game-canvas";
-import type { NearbyInteractionTarget } from "@/lib/game/engine/interaction-handler";
 import { DASH_MANA_COST, getPathwaySkill } from "@/lib/game/mechanics";
 import { cn } from "@/lib/utils";
 
@@ -76,17 +73,15 @@ export function computeJoystickDirection(
   };
 }
 
-type ActionButtonKey = "attack" | "skill" | "dash" | "interact";
+type ActionButtonKey = "attack" | "skill" | "dash";
 
 export interface MobileTouchControlsProps {
   virtualInputRef: RefObject<VirtualInputState | null>;
-  nearbyTarget: NearbyInteractionTarget | null;
   pathway: PathwayType;
   mana: number;
   skillManaCost?: number;
   dashManaCost?: number;
   visible?: boolean;
-  onInteract?: (target: NearbyInteractionTarget) => void;
   onUnlockAudio?: () => void;
 }
 
@@ -143,12 +138,10 @@ export function MobileTouchControls(props: MobileTouchControlsProps) {
 
 function MobileTouchControlsOverlay({
   virtualInputRef,
-  nearbyTarget,
   pathway,
   mana,
   skillManaCost,
   dashManaCost = DASH_MANA_COST,
-  onInteract,
   onUnlockAudio,
 }: MobileTouchControlsProps) {
   const joystickPointerIdRef = useRef<number | null>(null);
@@ -156,10 +149,7 @@ function MobileTouchControlsOverlay({
     attack: null,
     skill: null,
     dash: null,
-    interact: null,
   });
-  const interactHandledByPointerRef = useRef(false);
-  const interactClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const knobRef = useRef<HTMLDivElement | null>(null);
 
   const [joystickActive, setJoystickActive] = useState(false);
@@ -169,7 +159,6 @@ function MobileTouchControlsOverlay({
     attack: false,
     skill: false,
     dash: false,
-    interact: false,
   });
 
   const resolvedSkillManaCost =
@@ -189,20 +178,13 @@ function MobileTouchControlsOverlay({
       attack: null,
       skill: null,
       dash: null,
-      interact: null,
     };
-    interactHandledByPointerRef.current = false;
-    if (interactClearTimerRef.current) {
-      clearTimeout(interactClearTimerRef.current);
-      interactClearTimerRef.current = null;
-    }
     setKnobTransform(0, 0);
     setJoystickActive(false);
     setPressedAction({
       attack: false,
       skill: false,
       dash: false,
-      interact: false,
     });
     clearVirtualInputState(virtualInputRef.current);
   }, [setKnobTransform, virtualInputRef]);
@@ -222,10 +204,6 @@ function MobileTouchControlsOverlay({
     return () => {
       window.removeEventListener("blur", handleWindowBlur);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      if (interactClearTimerRef.current) {
-        clearTimeout(interactClearTimerRef.current);
-        interactClearTimerRef.current = null;
-      }
     };
   }, [resetAllControls]);
 
@@ -319,13 +297,6 @@ function MobileTouchControlsOverlay({
       virtualInput.skillPressed = true;
     } else if (key === "dash" && !isDashUnavailable && virtualInput) {
       virtualInput.dashPressed = true;
-    } else if (key === "interact" && nearbyTarget) {
-      interactHandledByPointerRef.current = true;
-      if (interactClearTimerRef.current) {
-        clearTimeout(interactClearTimerRef.current);
-        interactClearTimerRef.current = null;
-      }
-      onInteract?.(nearbyTarget);
     }
   };
 
@@ -339,38 +310,7 @@ function MobileTouchControlsOverlay({
     safeReleasePointerCapture(event.currentTarget, event.pointerId);
     actionPointersRef.current[key] = null;
     setPressedAction((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
-
-    if (key === "interact" && interactHandledByPointerRef.current) {
-      interactClearTimerRef.current = setTimeout(() => {
-        interactHandledByPointerRef.current = false;
-        interactClearTimerRef.current = null;
-      }, 0);
-    }
   };
-
-  const handleInteractClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    if (interactHandledByPointerRef.current) {
-      interactHandledByPointerRef.current = false;
-      if (interactClearTimerRef.current) {
-        clearTimeout(interactClearTimerRef.current);
-        interactClearTimerRef.current = null;
-      }
-      return;
-    }
-    event.preventDefault();
-    onUnlockAudio?.();
-    if (nearbyTarget) {
-      onInteract?.(nearbyTarget);
-    }
-  };
-
-  const interactLabel = nearbyTarget
-    ? `Interact with ${
-        nearbyTarget.kind === "npc"
-          ? nearbyTarget.displayName
-          : nearbyTarget.label
-      } (E)`
-    : "Interact (E)";
 
   return (
     <div
@@ -417,7 +357,7 @@ function MobileTouchControlsOverlay({
         </div>
       </div>
 
-      {/* Right Cluster: Interact (when nearby) + Dash + Skill + Attack */}
+      {/* Right Cluster: Dash + Skill + Attack */}
       <div
         style={{
           right: "max(0.75rem, env(safe-area-inset-right, 0px))",
@@ -425,30 +365,6 @@ function MobileTouchControlsOverlay({
         }}
         className="pointer-events-auto fixed flex flex-col items-end gap-2.5"
       >
-        {nearbyTarget !== null && (
-          <button
-            type="button"
-            aria-label={interactLabel}
-            onContextMenu={(event) => event.preventDefault()}
-            onPointerDown={(event) => handleActionPointerDown("interact", event)}
-            onPointerUp={(event) => handleActionPointerRelease("interact", event)}
-            onPointerCancel={(event) => handleActionPointerRelease("interact", event)}
-            onLostPointerCapture={(event) =>
-              handleActionPointerRelease("interact", event)
-            }
-            onClick={handleInteractClick}
-            className={cn(
-              "touch-game-control relative flex size-14 items-center justify-center rounded-full border-2 border-amber-200 bg-amber-500/90 text-[#1c120b] shadow-[0_4px_16px_rgba(245,158,11,0.5)] transition-transform",
-              pressedAction.interact && "scale-95 bg-amber-400",
-            )}
-          >
-            <HandIcon aria-hidden="true" className="size-6" />
-            <span className="absolute -bottom-1 rounded bg-[#0b0c14] px-1 text-[9px] font-bold tracking-wider text-amber-200">
-              E
-            </span>
-          </button>
-        )}
-
         <div className="flex items-end gap-2.5">
           {/* Dash (Space) — 52x52px */}
           <button

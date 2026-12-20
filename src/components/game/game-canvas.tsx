@@ -719,26 +719,15 @@ export function drawInteractKeyPrompt(
   const cx = Math.floor(x);
   const cy = Math.floor(y + bob);
   const boxSize = 11;
-  const left = Math.floor(cx - boxSize / 2);
   const top = Math.floor(cy - boxSize / 2);
 
   ctx.save();
-  ctx.fillStyle = "#0b0c14";
-  ctx.fillRect(left - 1, top - 1, boxSize + 2, boxSize + 2);
-  ctx.fillStyle = "#fbbf24";
-  ctx.fillRect(left, top, boxSize, boxSize);
-  ctx.fillStyle = "#1c120b";
-  ctx.fillRect(left + 1, top + 1, boxSize - 2, boxSize - 2);
-
-  ctx.font = "bold 7px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#fef3c7";
-  ctx.fillText("E", cx, cy + 0.5);
 
   if (isTouchMode) {
     const badgeWidth = 18;
-    const badgeLeft = left + boxSize + 2;
+    const badgeLeft = Math.floor(cx - badgeWidth / 2);
     ctx.fillStyle = "#0b0c14";
     ctx.fillRect(badgeLeft - 1, top - 1, badgeWidth + 2, boxSize + 2);
     ctx.fillStyle = "#fbbf24";
@@ -748,8 +737,22 @@ export function drawInteractKeyPrompt(
 
     ctx.font = "bold 6px monospace";
     ctx.fillStyle = "#fde68a";
-    ctx.fillText("TAP", badgeLeft + badgeWidth / 2, cy + 0.5);
+    ctx.fillText("TAP", cx, cy + 0.5);
+    ctx.restore();
+    return;
   }
+
+  const left = Math.floor(cx - boxSize / 2);
+  ctx.fillStyle = "#0b0c14";
+  ctx.fillRect(left - 1, top - 1, boxSize + 2, boxSize + 2);
+  ctx.fillStyle = "#fbbf24";
+  ctx.fillRect(left, top, boxSize, boxSize);
+  ctx.fillStyle = "#1c120b";
+  ctx.fillRect(left + 1, top + 1, boxSize - 2, boxSize - 2);
+
+  ctx.font = "bold 7px monospace";
+  ctx.fillStyle = "#fef3c7";
+  ctx.fillText("E", cx, cy + 0.5);
   ctx.restore();
 }
 
