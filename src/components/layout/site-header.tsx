@@ -95,7 +95,7 @@ export function SiteHeader({
   return (
     <SiteHeaderShell>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-2">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
           <Link
             href="/"
             className="ts-cursor-pointer flex min-w-0 items-center gap-2 rounded-md font-bold tracking-wide text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] transition-colors hover:text-[#ffe399] focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:outline-none sm:gap-2.5 group-data-[gm-theme=light]/header:text-[#2d1b0e] group-data-[gm-theme=light]/header:[text-shadow:none] group-data-[gm-theme=light]/header:hover:text-[#7c4c12]"
@@ -113,7 +113,7 @@ export function SiteHeader({
           </Link>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <GmThemeToggle />
 
           <Suspense fallback={<HeaderSessionFallback />}>

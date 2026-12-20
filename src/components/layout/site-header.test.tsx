@@ -49,6 +49,12 @@ describe("SiteHeader", () => {
     expect(headerRow?.className).toContain("sm:px-6");
     expect(headerRow?.className).toContain("sm:py-2");
 
+    const brandWrapper = brandLink.parentElement;
+    expect(brandWrapper).toHaveClass("min-w-0", "flex-1");
+
+    const actionsWrapper = headerRow?.lastElementChild;
+    expect(actionsWrapper).toHaveClass("ml-auto", "justify-end", "shrink-0");
+
     expect(
       screen.queryByRole("link", { name: /^Codex$/i }),
     ).not.toBeInTheDocument();
