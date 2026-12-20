@@ -13,10 +13,9 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
       page.getByRole("heading", { name: /Monsters & Bosses/i }),
     ).toBeVisible();
 
-    // Search for Boss Warlordz on the default monsters tab
+    // Live-search for Boss Warlordz on the default monsters tab (debounced 320ms)
     const searchInput = page.getByLabel("Search by name or Lore");
     await searchInput.fill("Warlordz");
-    await page.getByRole("button", { name: "Search" }).click();
 
     await expect(page).toHaveURL(/\/codex\?(?:tab=monsters&)?q=Warlordz/);
     await expect(
@@ -24,8 +23,8 @@ test.describe("Codex search, filtering, and pagination via URL searchParams", ()
     ).toHaveCount(1);
     await expect(page.getByText("Warlordz").first()).toBeVisible();
 
-    // Clear filter, switch to Items tab, and filter by POTION category
-    await page.getByRole("link", { name: "Clear Filters" }).click();
+    // Clear search, switch to Items tab, and filter by POTION category
+    await searchInput.fill("");
     await expect(page).toHaveURL(/\/codex(?:\?tab=monsters)?$/);
 
     await page.getByRole("link", { name: /Items/i }).click();

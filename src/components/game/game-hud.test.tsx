@@ -186,6 +186,7 @@ describe("GameHud", () => {
     });
     expect(header.className).toContain("pointer-events-none");
     expect(header.className).toContain("relative");
+    expect(header.className).toContain("[@media(max-height:500px)]:min-h-14");
     expect(screen.getByText("Aquamus")).toBeInTheDocument();
 
     const panels = header.querySelectorAll(":scope > [data-slot='game-panel']");
