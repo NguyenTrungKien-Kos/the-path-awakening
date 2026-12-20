@@ -16,6 +16,7 @@ import {
   GameRibbonTitle,
 } from "@/components/ui/tiny-swords";
 import { MAP_IDS } from "@/lib/game/seed-catalog";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import { cn } from "@/lib/utils";
 
 export interface WorldMapPanelProps {
@@ -24,6 +25,7 @@ export interface WorldMapPanelProps {
   isWorldPurified?: boolean;
   playerLevel?: number;
   onClose: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 interface ExploredRegionMeta {
@@ -174,8 +176,14 @@ export function WorldMapPanel({
   isWorldPurified = false,
   playerLevel = 1,
   onClose,
+  onUiSound,
 }: WorldMapPanelProps) {
   const [selectedMapId, setSelectedMapId] = React.useState<string>(currentMapId);
+
+  const selectRegion = (mapId: string) => {
+    onUiSound?.("ui-interact");
+    setSelectedMapId(mapId);
+  };
 
   const activeRegion =
     EXPLORED_REGIONS[selectedMapId] ??
@@ -258,25 +266,25 @@ export function WorldMapPanel({
                   isCurrent={currentMapId === MAP_IDS.ANCIENT_TEMPLE}
                   isSelected={activeRegion.id === MAP_IDS.ANCIENT_TEMPLE}
                   isPurifiedTorch={isWorldPurified}
-                  onSelect={() => setSelectedMapId(MAP_IDS.ANCIENT_TEMPLE)}
+                  onSelect={() => selectRegion(MAP_IDS.ANCIENT_TEMPLE)}
                 />
                 <ExploredRegionTile
                   region={EXPLORED_REGIONS[MAP_IDS.WEST_LATE_NIGHT]}
                   isCurrent={currentMapId === MAP_IDS.WEST_LATE_NIGHT}
                   isSelected={activeRegion.id === MAP_IDS.WEST_LATE_NIGHT}
-                  onSelect={() => setSelectedMapId(MAP_IDS.WEST_LATE_NIGHT)}
+                  onSelect={() => selectRegion(MAP_IDS.WEST_LATE_NIGHT)}
                 />
                 <ExploredRegionTile
                   region={EXPLORED_REGIONS[MAP_IDS.SHIVERING_CANDLE]}
                   isCurrent={currentMapId === MAP_IDS.SHIVERING_CANDLE}
                   isSelected={activeRegion.id === MAP_IDS.SHIVERING_CANDLE}
-                  onSelect={() => setSelectedMapId(MAP_IDS.SHIVERING_CANDLE)}
+                  onSelect={() => selectRegion(MAP_IDS.SHIVERING_CANDLE)}
                 />
                 <ExploredRegionTile
                   region={EXPLORED_REGIONS[MAP_IDS.EAST_LATE_NIGHT]}
                   isCurrent={currentMapId === MAP_IDS.EAST_LATE_NIGHT}
                   isSelected={activeRegion.id === MAP_IDS.EAST_LATE_NIGHT}
-                  onSelect={() => setSelectedMapId(MAP_IDS.EAST_LATE_NIGHT)}
+                  onSelect={() => selectRegion(MAP_IDS.EAST_LATE_NIGHT)}
                 />
 
                 <UnchartedRegionCell label="Western Abyss" />
@@ -285,7 +293,7 @@ export function WorldMapPanel({
                   region={EXPLORED_REGIONS[MAP_IDS.SOUTH_LATE_NIGHT]}
                   isCurrent={currentMapId === MAP_IDS.SOUTH_LATE_NIGHT}
                   isSelected={activeRegion.id === MAP_IDS.SOUTH_LATE_NIGHT}
-                  onSelect={() => setSelectedMapId(MAP_IDS.SOUTH_LATE_NIGHT)}
+                  onSelect={() => selectRegion(MAP_IDS.SOUTH_LATE_NIGHT)}
                 />
                 <UnchartedRegionCell label="Southeast" />
               </div>

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 
 export interface ShopItemData {
   id: string;
@@ -56,6 +57,7 @@ export interface NpcShopModalProps {
   ownedQuantities?: Readonly<Record<string, number>>;
   onPurchased: (summary: NpcShopPurchaseSummary) => void;
   onClose: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
@@ -91,6 +93,7 @@ function NpcShopBody({
   items,
   ownedQuantities,
   onPurchased,
+  onUiSound,
 }: Omit<NpcShopModalProps, "open" | "onClose">) {
   const [quantities, setQuantities] = React.useState<Record<string, number>>(
     {},
@@ -113,6 +116,7 @@ function NpcShopBody({
   }
 
   function adjustQuantity(slug: string, delta: number) {
+    onUiSound?.("ui-interact");
     setQuantities((prev) => {
       const current = prev[slug] ?? 1;
       const next = Math.min(99, Math.max(1, current + delta));
@@ -122,6 +126,7 @@ function NpcShopBody({
 
   async function handleBuy(item: ShopItemData) {
     if (pendingSlug) return;
+    onUiSound?.("ui-confirm");
     const quantity = getQuantity(item.slug);
     setStatusMessage(null);
     setPendingSlug(item.slug);
@@ -374,6 +379,7 @@ export function NpcShopModal({
   ownedQuantities,
   onPurchased,
   onClose,
+  onUiSound,
 }: NpcShopModalProps) {
   return (
     <Dialog
@@ -394,6 +400,7 @@ export function NpcShopModal({
           items={items}
           ownedQuantities={ownedQuantities}
           onPurchased={onPurchased}
+          onUiSound={onUiSound}
         />
       )}
     </Dialog>

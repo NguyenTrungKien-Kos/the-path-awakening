@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { GamePanel, TINY_SWORDS_ICONS } from "@/components/ui/tiny-swords";
 import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import { cn } from "@/lib/utils";
 import {
   buildCodexHref,
@@ -52,6 +53,7 @@ export interface CodexFilterBarProps {
   /** `"url"` syncs via Next.js router/searchParams (`/codex`), `"local"` invokes `onNavigate` in-memory. */
   mode?: "url" | "local";
   onNavigate?: (next: CodexNavigationParams) => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 interface CodexFilterBarViewProps extends CodexFilterBarProps {
@@ -66,6 +68,7 @@ function CodexFilterBarView({
   tabCounts,
   mode,
   onDispatchNavigate,
+  onUiSound,
 }: CodexFilterBarViewProps) {
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
   const [prevQ, setPrevQ] = React.useState(q);
@@ -125,6 +128,7 @@ function CodexFilterBarView({
   };
 
   const handleCategoryChange = (nextCategory: string) => {
+    onUiSound?.("ui-interact");
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
@@ -220,6 +224,7 @@ function CodexFilterBarView({
                   type="button"
                   aria-pressed={tab === "monsters"}
                   onClick={() => {
+                    onUiSound?.("ui-interact");
                     if (debounceRef.current) {
                       clearTimeout(debounceRef.current);
                     }
@@ -251,6 +256,7 @@ function CodexFilterBarView({
                   type="button"
                   aria-pressed={tab === "items"}
                   onClick={() => {
+                    onUiSound?.("ui-interact");
                     if (debounceRef.current) {
                       clearTimeout(debounceRef.current);
                     }
@@ -391,6 +397,7 @@ function UrlCodexFilterBar(props: CodexFilterBarProps) {
 export function CodexFilterBar({
   mode = "url",
   onNavigate,
+  onUiSound,
   ...rest
 }: CodexFilterBarProps) {
   if (mode === "local") {
@@ -399,10 +406,18 @@ export function CodexFilterBar({
         {...rest}
         mode="local"
         onNavigate={onNavigate}
+        onUiSound={onUiSound}
         onDispatchNavigate={(next) => onNavigate?.(next)}
       />
     );
   }
 
-  return <UrlCodexFilterBar {...rest} mode="url" onNavigate={onNavigate} />;
+  return (
+    <UrlCodexFilterBar
+      {...rest}
+      mode="url"
+      onNavigate={onNavigate}
+      onUiSound={onUiSound}
+    />
+  );
 }

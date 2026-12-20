@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useIsShortLandscape } from "@/components/layout/use-landscape-enforcement";
 import type { PathwayType, QuestStatus } from "@/generated/prisma/enums";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import {
   Dialog,
   DialogClose,
@@ -55,6 +56,7 @@ export interface QuestPanelProps {
   quests: readonly QuestPanelEntry[];
   playerPathway: PathwayType;
   onClose: () => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 const STATUS_RIBBON_MAP: Readonly<
@@ -209,6 +211,7 @@ export function QuestPanel({
   quests,
   playerPathway,
   onClose,
+  onUiSound,
 }: QuestPanelProps) {
   const isShortLandscape = useIsShortLandscape();
   const [mobileTab, setMobileTab] = React.useState<"main" | "side">("main");
@@ -310,6 +313,7 @@ export function QuestPanel({
                       variant={mobileTab === "main" ? "red" : "blue"}
                       size="tiny"
                       onClick={() => {
+                        onUiSound?.("ui-interact");
                         setMobileTab("main");
                         setMobilePage(0);
                       }}
@@ -324,6 +328,7 @@ export function QuestPanel({
                       variant={mobileTab === "side" ? "red" : "blue"}
                       size="tiny"
                       onClick={() => {
+                        onUiSound?.("ui-interact");
                         setMobileTab("side");
                         setMobilePage(0);
                       }}
@@ -345,9 +350,10 @@ export function QuestPanel({
                         size="tiny"
                         shape="square"
                         disabled={safeMobilePage <= 0}
-                        onClick={() =>
-                          setMobilePage((prev) => Math.max(0, prev - 1))
-                        }
+                        onClick={() => {
+                          onUiSound?.("ui-interact");
+                          setMobilePage((prev) => Math.max(0, prev - 1));
+                        }}
                         aria-label="Previous quest page"
                         className="size-7"
                         icon={<ChevronLeftIcon aria-hidden="true" className="size-3.5" />}
@@ -361,11 +367,12 @@ export function QuestPanel({
                         size="tiny"
                         shape="square"
                         disabled={safeMobilePage >= totalMobilePages - 1}
-                        onClick={() =>
+                        onClick={() => {
+                          onUiSound?.("ui-interact");
                           setMobilePage((prev) =>
                             Math.min(totalMobilePages - 1, prev + 1),
-                          )
-                        }
+                          );
+                        }}
                         aria-label="Next quest page"
                         className="size-7"
                         icon={<ChevronRightIcon aria-hidden="true" className="size-3.5" />}

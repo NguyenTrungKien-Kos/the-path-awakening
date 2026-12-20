@@ -34,6 +34,7 @@ import {
   DEFAULT_BGM_VOLUME,
   type SoundEffectKey,
   type SoundEngine,
+  type UiSoundKey,
 } from "@/lib/game/audio/sound-engine";
 import {
   buildQuestObjectKey,
@@ -258,6 +259,7 @@ export interface GameCanvasProps {
   onInteractNpc?: (npc: NearbyNpcInfo) => void;
   onNearbyTargetChange?: (target: NearbyInteractionTarget | null) => void;
   onInteractTarget?: (target: NearbyInteractionTarget) => void;
+  onUiSoundReady?: (playUiSound: ((key: UiSoundKey) => void) | null) => void;
 }
 
 const LIGHT_A_FRAMES = [
@@ -1302,6 +1304,7 @@ export function GameCanvas({
   onInteractNpc,
   onNearbyTargetChange,
   onInteractTarget,
+  onUiSoundReady,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simulationRef = useRef<WorldSimulationState | null>(null);
@@ -1325,6 +1328,7 @@ export function GameCanvas({
   const onInteractNpcRef = useRef(onInteractNpc);
   const onNearbyTargetChangeRef = useRef(onNearbyTargetChange);
   const onInteractTargetRef = useRef(onInteractTarget);
+  const onUiSoundReadyRef = useRef(onUiSoundReady);
   const onHudUpdateRef = useRef(onHudUpdate);
   const onExpEarnedRef = useRef(onExpEarned);
   const onMonstersDefeatedRef = useRef(onMonstersDefeated);
@@ -1358,7 +1362,8 @@ export function GameCanvas({
   }, [paused, virtualInputRef]);
 
   const triggerTargetInteraction = useCallback((target: NearbyInteractionTarget) => {
-    soundEngineRef.current?.playSfx("dialogue");
+    soundEngineRef.current?.unlock();
+    soundEngineRef.current?.playSfx("ui-interact");
     onInteractTargetRef.current?.(target);
     if (target.kind === "npc") {
       onInteractNpcRef.current?.({
@@ -1396,6 +1401,10 @@ export function GameCanvas({
   useEffect(() => {
     onInteractTargetRef.current = onInteractTarget;
   }, [onInteractTarget]);
+
+  useEffect(() => {
+    onUiSoundReadyRef.current = onUiSoundReady;
+  }, [onUiSoundReady]);
 
   useEffect(() => {
     onHudUpdateRef.current = onHudUpdate;
@@ -1629,6 +1638,11 @@ export function GameCanvas({
     );
     spriteLoaderRef.current = spriteLoader;
     soundEngineRef.current = soundEngine;
+    onUiSoundReadyRef.current?.((key) => {
+      if (soundEngine.isMuted()) return;
+      soundEngine.unlock();
+      soundEngine.playSfx(key);
+    });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (pausedRef.current) {
@@ -1879,6 +1893,7 @@ export function GameCanvas({
       window.removeEventListener("click", handleUserGestureUnlock, {
         capture: true,
       });
+      onUiSoundReadyRef.current?.(null);
       soundEngine.dispose({ keepSharedContext: true });
     };
   }, [initialPlayer, syncHudFromSim]);

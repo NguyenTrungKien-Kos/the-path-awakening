@@ -8,6 +8,7 @@ import {
   GamePanel,
   GameRibbonTitle,
 } from "@/components/ui/tiny-swords";
+import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 
 export interface DeathOverlayProps {
   open: boolean;
@@ -19,6 +20,7 @@ export interface DeathOverlayProps {
     posX: number;
     posY: number;
   }) => void;
+  onUiSound?: (key: UiSoundKey) => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export function DeathOverlay({
   open,
   saveSlotId,
   onRevived,
+  onUiSound,
 }: DeathOverlayProps) {
   const [isReviving, setIsReviving] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -39,6 +42,7 @@ export function DeathOverlay({
 
   async function handleComeBack() {
     if (isReviving) return;
+    onUiSound?.("ui-confirm");
     setErrorMessage(null);
     setIsReviving(true);
 
