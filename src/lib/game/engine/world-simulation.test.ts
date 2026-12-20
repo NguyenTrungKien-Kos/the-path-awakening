@@ -418,10 +418,24 @@ describe("2D world simulation engine", () => {
     sim.player.y = slime.y;
 
     const initialDist = Math.hypot(slime.x - sim.player.x, slime.y - sim.player.y);
-    stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02);
+    const skill1Step = stepWorldSimulation(
+      sim,
+      { ...IDLE_INPUT, skillPressed: true },
+      0.016,
+    );
+    expect(skill1Step.sounds).toContain("skill-aquamus-1");
+
+    sim.player.skillCooldowns = [0, 0, 0];
+    sim.player.mana = 120;
+    const skill2Sounds: string[] = [];
+    skill2Sounds.push(
+      ...stepWorldSimulation(sim, { ...IDLE_INPUT, skill2Pressed: true }, 0.02).sounds,
+    );
     for (let i = 0; i < 35; i += 1) {
-      stepWorldSimulation(sim, IDLE_INPUT, 0.03);
+      skill2Sounds.push(...stepWorldSimulation(sim, IDLE_INPUT, 0.03).sounds);
     }
+    expect(skill2Sounds).toContain("skill-aquamus");
+    expect(skill2Sounds).not.toContain("skill-aquamus-1");
     const afterDist = Math.hypot(slime.x - sim.player.x, slime.y - sim.player.y);
     expect(sim.player.activeBuffs.whirlpool).not.toBeNull();
     expect(afterDist).toBeLessThan(initialDist);
@@ -447,10 +461,16 @@ describe("2D world simulation engine", () => {
       }),
     );
 
-    stepWorldSimulation(glideSim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02);
+    const skill3Sounds: string[] = [];
+    skill3Sounds.push(
+      ...stepWorldSimulation(glideSim, { ...IDLE_INPUT, skill3Pressed: true }, 0.02)
+        .sounds,
+    );
     for (let i = 0; i < 8; i += 1) {
-      stepWorldSimulation(glideSim, IDLE_INPUT, 0.02);
+      skill3Sounds.push(...stepWorldSimulation(glideSim, IDLE_INPUT, 0.02).sounds);
     }
+    expect(skill3Sounds).toContain("skill-aquamus");
+    expect(skill3Sounds).not.toContain("skill-aquamus-1");
     expect(glideSim.player.activeBuffs.waterGlide).not.toBeNull();
 
     const startX = glideSim.player.x;
