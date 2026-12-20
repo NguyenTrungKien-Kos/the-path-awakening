@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
-import { SwordsIcon } from "lucide-react";
 import { CodexBoard } from "@/components/codex/codex-board";
-import { GmActionButton } from "@/components/gm/gm-ui";
 import { SiteHeader } from "@/components/layout/site-header";
 import { GamePanel } from "@/components/ui/tiny-swords";
 import { queryCodexEntries } from "@/lib/queries/codex-queries";
@@ -20,25 +17,16 @@ export const metadata: Metadata = {
 
 function CodexPageHeader() {
   return (
-    <div className="flex flex-col gap-4 border-b border-[#d4aa5d]/30 pb-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-3xl">
-          World Encyclopedia (Codex)
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[#e5d5b5] sm:text-base">
-          Browse monster stats, Bosses, gear, potions, and crystals in the
-          world of{" "}
-          <strong className="text-[#fff8ea]">The Path Awakening</strong>. All
-          Game Master updates sync directly from the database.
-        </p>
-      </div>
-
-      <GmActionButton asChild variant="blue" size="sm" className="w-fit shrink-0">
-        <Link href="/saves">
-          <SwordsIcon aria-hidden="true" className="size-3.5" />
-          <span>Go to Save Slots</span>
-        </Link>
-      </GmActionButton>
+    <div className="space-y-2 border-b border-[#d4aa5d]/30 pb-4">
+      <h1 className="text-2xl font-bold tracking-tight text-[#fff8ea] [text-shadow:0_2px_0_rgba(16,12,22,0.85)] sm:text-3xl">
+        World Encyclopedia (Codex)
+      </h1>
+      <p className="max-w-2xl text-sm leading-relaxed text-[#e5d5b5] sm:text-base">
+        Browse monster stats, Bosses, gear, potions, and crystals in the
+        world of{" "}
+        <strong className="text-[#fff8ea]">The Path Awakening</strong>. All
+        Game Master updates sync directly from the database.
+      </p>
     </div>
   );
 }

@@ -34,6 +34,10 @@ describe("CodexPage responsive shell", () => {
     expect(shell?.className).toContain("overflow-hidden");
     expect(shell?.className).not.toContain("min-h-dvh");
 
+    expect(
+      screen.queryByRole("link", { name: /Go to Save Slots/i }),
+    ).not.toBeInTheDocument();
+
     const main = screen.getByRole("main");
     expect(main.className).toContain("overflow-y-auto");
     expect(main.className).toContain("overscroll-y-contain");
