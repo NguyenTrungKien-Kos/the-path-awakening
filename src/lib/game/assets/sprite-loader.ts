@@ -1,5 +1,6 @@
 import {
   ASSET_MANIFEST,
+  isValidSpriteKey,
   type PixelSpriteMatrix,
   SPRITE_KEYS,
   type SpriteKey,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/game/assets/manifest";
 import { PLAYER_AND_ITEM_SPRITES } from "@/lib/game/assets/sprites-player-and-items";
 import { WORLD_AND_ENEMY_SPRITES } from "@/lib/game/assets/sprites-world-and-enemies";
+import { isValidItemSpriteImageSource } from "@/lib/validations/item-sprite";
 
 export type SpriteDrawable = HTMLCanvasElement | HTMLImageElement;
 
@@ -85,6 +87,25 @@ export function getSpriteSrc(
   const dataUrl = pixelMatrixToDataUrl(SPRITE_MATRICES[key]);
   svgDataUrlCache.set(key, dataUrl);
   return dataUrl;
+}
+
+/**
+ * Resolves an item's `iconKey` (either a built-in SpriteKey or an uploaded
+ * square transparent sprite data URL / local asset path) to a safe `<img>` src.
+ */
+export function resolveItemSpriteSrc(
+  iconKey: string,
+  fallback: SpriteKey = "item-rusty-sword",
+  overrides?: SpriteManifestOverrides,
+): string {
+  const trimmed = iconKey.trim();
+  if (isValidSpriteKey(trimmed)) {
+    return getSpriteSrc(trimmed, overrides);
+  }
+  if (isValidItemSpriteImageSource(trimmed)) {
+    return trimmed;
+  }
+  return getSpriteSrc(fallback, overrides);
 }
 
 /**

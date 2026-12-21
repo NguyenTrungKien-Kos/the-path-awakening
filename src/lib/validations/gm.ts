@@ -1,12 +1,12 @@
 import { z } from "zod";
 import type { ItemType, QuestType } from "@/generated/prisma/enums";
-import {
-  ASSET_MANIFEST,
-  isValidSpriteKey,
-  type SpriteKey,
-} from "@/lib/game/assets/manifest";
 import { CUTSCENE_ARTWORK_KEYS } from "@/lib/game/cutscene-slides";
 import { PATHWAY_ORDER } from "@/lib/game/pathway-catalog";
+import {
+  inspectItemSpriteDataUrl,
+  isValidItemIconValue,
+  MAX_ITEM_SPRITE_DATA_URL_LENGTH,
+} from "@/lib/validations/item-sprite";
 import { SHOP_NPC_CODES, VALID_MAP_IDS } from "@/lib/validations/gameplay";
 import {
   clampPage,
@@ -47,15 +47,6 @@ export const GM_NPC_LABELS: Readonly<
   orin: "Blacksmith Orin",
 };
 
-export const GM_ITEM_SPRITE_OPTIONS = (
-  Object.keys(ASSET_MANIFEST) as SpriteKey[]
-)
-  .filter((key) => ASSET_MANIFEST[key].category === "item")
-  .map((key) => ({
-    key,
-    label: ASSET_MANIFEST[key].label,
-  }));
-
 export const gmShopFilterSchema = z.enum(["ALL", "SHOP", "NON_SHOP"]);
 export type GmShopFilter = z.infer<typeof gmShopFilterSchema>;
 
@@ -79,8 +70,31 @@ const itemBaseFields = {
   iconKey: z
     .string()
     .trim()
-    .refine((value) => isValidSpriteKey(value), {
-      error: "Invalid item sprite key.",
+    .min(1, {
+      error: "Please upload a square, transparent-background sprite image.",
+    })
+    .max(MAX_ITEM_SPRITE_DATA_URL_LENGTH, {
+      error: "Uploaded sprite image exceeds the 2 MB storage limit.",
+    })
+    .superRefine((value, ctx) => {
+      if (isValidItemIconValue(value)) {
+        return;
+      }
+      if (value.startsWith("data:image/")) {
+        const inspection = inspectItemSpriteDataUrl(value);
+        if (!inspection.ok) {
+          ctx.addIssue({
+            code: "custom",
+            message: inspection.error,
+          });
+          return;
+        }
+      }
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "Invalid item sprite. Please upload a square PNG or WebP with a transparent background.",
+      });
     }),
   buyPrice: z.coerce
     .number({ error: "Buy price must be an integer." })

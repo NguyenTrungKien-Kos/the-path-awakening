@@ -27,8 +27,7 @@ import {
   GameRibbonTitle,
   GameSlotFrame,
 } from "@/components/ui/tiny-swords";
-import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
-import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import { resolveItemSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import { computeEffectiveStats } from "@/lib/game/mechanics";
 import { cn } from "@/lib/utils";
@@ -103,13 +102,6 @@ const INFUSION_LABELS: Readonly<Record<PathwayType, string>> = {
   AQUAMUS: "Infused Aquamus (+Water)",
   BLOOMUS: "Infused Bloomus (+Nature)",
 };
-
-function resolveItemSprite(iconKey: string): SpriteKey {
-  if (isValidSpriteKey(iconKey)) {
-    return iconKey;
-  }
-  return "item-rusty-sword";
-}
 
 function formatDetailedStats(item: InventoryItemEntry): Array<{
   label: string;
@@ -360,9 +352,7 @@ function InventoryPanelBody({
                       {equippedWeapon ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={getSpriteSrc(
-                            resolveItemSprite(equippedWeapon.iconKey),
-                          )}
+                          src={resolveItemSpriteSrc(equippedWeapon.iconKey)}
                           alt={equippedWeapon.name}
                           width={40}
                           height={40}
@@ -415,9 +405,7 @@ function InventoryPanelBody({
                       {equippedArmor ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={getSpriteSrc(
-                            resolveItemSprite(equippedArmor.iconKey),
-                          )}
+                          src={resolveItemSpriteSrc(equippedArmor.iconKey)}
                           alt={equippedArmor.name}
                           width={40}
                           height={40}
@@ -495,7 +483,7 @@ function InventoryPanelBody({
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={getSpriteSrc(resolveItemSprite(slotItem.iconKey))}
+                            src={resolveItemSpriteSrc(slotItem.iconKey)}
                             alt={slotItem.name}
                             width={56}
                             height={56}
@@ -531,9 +519,7 @@ function InventoryPanelBody({
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={getSpriteSrc(
-                            resolveItemSprite(selectedItem.iconKey),
-                          )}
+                          src={resolveItemSpriteSrc(selectedItem.iconKey)}
                           alt={`Enlarged ${selectedItem.name}`}
                           width={72}
                           height={72}

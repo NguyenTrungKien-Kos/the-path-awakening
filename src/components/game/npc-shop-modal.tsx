@@ -19,8 +19,7 @@ import {
   GameSlotFrame,
   TINY_SWORDS_ICONS,
 } from "@/components/ui/tiny-swords";
-import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
-import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import { resolveItemSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 
 export interface ShopItemData {
@@ -68,13 +67,6 @@ const ITEM_TYPE_LABELS: Readonly<Record<ItemType, string>> = {
   QUEST_ITEM: "Quest Item",
   CRYSTAL: "Crystal",
 };
-
-function resolveItemSprite(iconKey: string): SpriteKey {
-  if (isValidSpriteKey(iconKey)) {
-    return iconKey;
-  }
-  return "item-hp-potion";
-}
 
 function formatItemStats(item: ShopItemData): string[] {
   const stats: string[] = [];
@@ -259,7 +251,10 @@ function NpcShopBody({
                           <GameSlotFrame variant="wood-table" size="md">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={getSpriteSrc(resolveItemSprite(item.iconKey))}
+                              src={resolveItemSpriteSrc(
+                                item.iconKey,
+                                "item-hp-potion",
+                              )}
                               alt={item.name}
                               width={36}
                               height={36}
