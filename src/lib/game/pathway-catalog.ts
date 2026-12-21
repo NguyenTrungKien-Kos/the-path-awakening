@@ -164,7 +164,7 @@ const FLAMUS_DEFAULT_SKILLS: [
     slotNumber: 1,
     name: "Crimson Energy Slash",
     description:
-      "Unleashes a blazing white energy crescent edged in crimson flame, slicing distant foes and launching them into the air.",
+      "Fires a bright red fire slash forward that cuts through enemies in its path and knocks them into the air.",
     effectType: "ENERGY_SLASH",
     effectSummary: "Ranged Slash & Launch",
     manaCost: 14,
@@ -198,7 +198,7 @@ const FLAMUS_DEFAULT_SKILLS: [
     slotNumber: 2,
     name: "First Flame",
     description:
-      "Hurls a massive fireball that detonates automatically upon hitting an enemy or reaching maximum range, dealing circular area damage.",
+      "Throws a big fireball that explodes when it hits an enemy or reaches max range, damaging all nearby monsters.",
     effectType: "FIREBALL_AOE",
     effectSummary: "Large AoE Blast (56px)",
     manaCost: 24,
@@ -232,7 +232,7 @@ const FLAMUS_DEFAULT_SKILLS: [
     slotNumber: 3,
     name: "Inferno Shroud",
     description:
-      "Cloaks yourself in roaring fire for 7s, scorching nearby enemies, infusing basic sword attacks with burn tick damage, and amplifying your other skills.",
+      "Wraps you in fire for 7s, burning nearby enemies, adding burn damage to normal sword hits, and boosting your other skills.",
     effectType: "FLAME_CLOAK",
     effectSummary: "7s Burn Aura & +30% Skill DMG",
     manaCost: 32,
@@ -273,7 +273,7 @@ const AQUAMUS_DEFAULT_SKILLS: [
     slotNumber: 1,
     name: "Azure Energy Slash",
     description:
-      "Slashes forward a luminous white energy wave bordered in ocean blue, piercing distant enemies and launching them upward.",
+      "Fires a glowing blue water wave forward that passes through enemies and knocks them upward.",
     effectType: "ENERGY_SLASH",
     effectSummary: "Ranged Slash & Launch",
     manaCost: 13,
@@ -307,7 +307,7 @@ const AQUAMUS_DEFAULT_SKILLS: [
     slotNumber: 2,
     name: "High Flow",
     description:
-      "Summons a spinning circular whirlpool around you for 5s, dealing continuous tick damage while pulling nearby monsters inward.",
+      "Creates a spinning whirlpool around you for 5s that damages nearby enemies and pulls them toward the center.",
     effectType: "WHIRLPOOL_AURA",
     effectSummary: "5s Vortex (Tick DMG & Pull)",
     manaCost: 24,
@@ -341,7 +341,7 @@ const AQUAMUS_DEFAULT_SKILLS: [
     slotNumber: 3,
     name: "Tide Step",
     description:
-      "Calls forth a rushing stream beneath your feet for 7s, letting you glide freely at high speed without dealing damage.",
+      "Summons rushing water under your feet for 7s so you can move much faster across the map (deals no damage).",
     effectType: "WATER_GLIDE",
     effectSummary: "7s Free Glide (+85% Speed)",
     manaCost: 22,
@@ -382,7 +382,7 @@ const BLOOMUS_DEFAULT_SKILLS: [
     slotNumber: 1,
     name: "Verdant Energy Slash",
     description:
-      "Sends forth a radiant white energy slash rimmed in vivid emerald light, striking foes from afar and launching them skyward.",
+      "Fires a bright green energy slash forward that hits enemies from afar, slows them down, and knocks them up.",
     effectType: "ENERGY_SLASH",
     effectSummary: "Ranged Slash & Launch",
     manaCost: 14,
@@ -416,7 +416,7 @@ const BLOOMUS_DEFAULT_SKILLS: [
     slotNumber: 2,
     name: "Seed Grow",
     description:
-      "Bathes yourself in rejuvenating botanical light for 5s, continuously restoring HP and Mana over time.",
+      "Surrounds you with healing green light for 5s, slowly restoring your HP and Mana.",
     effectType: "REGEN_AURA",
     effectSummary: "5s HP & Mana Regen",
     manaCost: 18,
@@ -450,7 +450,7 @@ const BLOOMUS_DEFAULT_SKILLS: [
     slotNumber: 3,
     name: "Thorn Tempest",
     description:
-      "Continuously fires sharp thorns outward in every direction around you in a circle for 7s, shredding approaching enemies.",
+      "Shoots sharp thorns in all directions around you for 7s, hitting and slowing enemies that come close.",
     effectType: "THORN_BARRAGE",
     effectSummary: "7s 360° Thorn Barrage",
     manaCost: 30,
@@ -485,24 +485,24 @@ export const DEFAULT_PATHWAY_CATALOG: PathwayCatalogMap = {
     id: "default-pathway-flamus",
     pathway: "FLAMUS",
     title: "Flamus",
-    subtitle: "The Primordial Flame",
-    lore: "The spark of Fire God Flamus — the eternal torch that once kept humanity warm through the long night. Those who awaken Flamus command radiant crimson energy slashes, explosive fireballs, and an inferno cloak that amplifies every strike.",
+    subtitle: "The Fire Spark",
+    lore: "The power of the Fire God Flamus — the warm flame that protects people from the dark night. Choosing Flamus gives you fiery energy slashes, exploding fireballs, and a fire cloak that burns nearby monsters.",
     skills: FLAMUS_DEFAULT_SKILLS,
   },
   AQUAMUS: {
     id: "default-pathway-aquamus",
     pathway: "AQUAMUS",
     title: "Aquamus",
-    subtitle: "The Abyssal Current",
-    lore: "The spark of Water God Aquamus — the sacred spring that purifies all dark corruption. Those who awaken Aquamus unleash azure energy waves, dragging whirlpools, and torrential currents beneath their feet.",
+    subtitle: "The Water Spark",
+    lore: "The power of the Water God Aquamus — the clean spring water that washes away dark corruption. Choosing Aquamus gives you water energy waves, spinning whirlpools, and fast water-glide movement.",
     skills: AQUAMUS_DEFAULT_SKILLS,
   },
   BLOOMUS: {
     id: "default-pathway-bloomus",
     pathway: "BLOOMUS",
     title: "Bloomus",
-    subtitle: "The Undying Sprout",
-    lore: "The spark of Growth God Bloomus — resilient life blooming amid the Late-Night Woods. Those who awaken Bloomus release emerald energy arcs, restorative sanctuaries, and storms of razor-sharp thorns.",
+    subtitle: "The Nature Spark",
+    lore: "The power of the Nature God Bloomus — strong plant life that keeps growing even in the dark woods. Choosing Bloomus gives you green energy slashes, healing light, and storms of sharp thorns.",
     skills: BLOOMUS_DEFAULT_SKILLS,
   },
 };
