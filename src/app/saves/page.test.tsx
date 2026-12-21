@@ -1,8 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SavesPage from "@/app/saves/page";
-import { LandscapeGate } from "@/components/layout/landscape-gate";
-import { SavesLandscapeBoundary } from "@/components/saves/saves-landscape-boundary";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -75,7 +73,7 @@ describe("SavesPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("blocks portrait mobile skeleton via LandscapeGate before auth resolves without exposing GM button", () => {
+  it("blocks portrait mobile skeleton via unified LandscapeGate with Back to login button", () => {
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
       writable: true,
@@ -112,62 +110,16 @@ describe("SavesPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("landscape-gate-content")).toHaveAttribute("inert");
     expect(
-      screen.queryByRole("link", { name: "Back to GM Console" }),
+      screen.getByRole("button", { name: "Back to login" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Switch to Landscape" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("enables Back to GM Console on the outer LandscapeGate via SavesLandscapeBoundary only for GAME_MASTER", () => {
-    Object.defineProperty(window, "innerWidth", {
-      configurable: true,
-      writable: true,
-      value: 390,
-    });
-    Object.defineProperty(window, "innerHeight", {
-      configurable: true,
-      writable: true,
-      value: 844,
-    });
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      writable: true,
-      value: vi.fn((query: string) => ({
-        matches:
-          query === "(orientation: portrait)" ||
-          query === "(pointer: coarse)" ||
-          query === "(hover: none)" ||
-          query === "(max-width: 1023px)",
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
-
-    const { rerender } = render(
-      <LandscapeGate>
-        <SavesLandscapeBoundary isGameMaster={false} />
-      </LandscapeGate>,
-    );
-
+    expect(
+      screen.queryByText(/Portrait mode is locked/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Back to GM Console" }),
     ).not.toBeInTheDocument();
-
-    rerender(
-      <LandscapeGate>
-        <SavesLandscapeBoundary isGameMaster />
-      </LandscapeGate>,
-    );
-
-    const gmBackLink = screen.getByRole("link", {
-      name: "Back to GM Console",
-    });
-    expect(gmBackLink).toHaveAttribute("href", "/gm");
-    expect(screen.getByTestId("landscape-gate-content")).not.toContainElement(
-      gmBackLink,
-    );
   });
 });

@@ -1459,12 +1459,7 @@ export function GameShell({
   }, [accumulatePlayTime, flushAutoSave, playUiSound, router]);
 
   return (
-    <LandscapeGate
-      isGameMaster={isGameMaster}
-      backHref="/gm"
-      backLabel="Back to GM Console"
-      onBlockedChange={setIsPortraitBlocked}
-    >
+    <LandscapeGate onBlockedChange={setIsPortraitBlocked}>
       <div className="ts-cursor-default relative h-full w-full overflow-hidden bg-[#0b0c14] select-none">
         {/* Full-Stage 16:9 Game Canvas */}
         <GameCanvas

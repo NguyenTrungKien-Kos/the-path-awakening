@@ -1018,8 +1018,11 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
 
       expect(screen.getByTestId("landscape-gate-overlay")).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: /Back to GM Console/i }),
-      ).toHaveAttribute("href", "/gm");
+        screen.getByRole("button", { name: "Back to login" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: /Back to GM Console/i }),
+      ).not.toBeInTheDocument();
       expect(latestCanvasProps?.paused).toBe(true);
       expect(latestCanvasProps!.virtualInputRef!.current!.up).toBe(false);
       expect(

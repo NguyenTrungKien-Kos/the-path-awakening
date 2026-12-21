@@ -4,6 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LandscapeGate } from "@/components/layout/landscape-gate";
 import * as orientationModule from "@/lib/mobile/orientation";
 
+const pushMock = vi.fn();
+const refreshMock = vi.fn();
+const signOutMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: pushMock,
+    refresh: refreshMock,
+  }),
+}));
+
+vi.mock("@/lib/auth-client", () => ({
+  signOut: (...args: unknown[]) => signOutMock(...args),
+}));
+
 type MediaMatchMap = Record<string, boolean>;
 
 function createMatchMediaController(initialMatches: MediaMatchMap) {
@@ -69,6 +84,10 @@ describe("LandscapeGate", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    pushMock.mockReset();
+    refreshMock.mockReset();
+    signOutMock.mockReset();
+    signOutMock.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -93,7 +112,7 @@ describe("LandscapeGate", () => {
     });
   });
 
-  it("blocks portrait touch devices, marks content inert, and calls onBlockedChange", () => {
+  it("blocks portrait touch devices with a single unified prompt and Back to login button", () => {
     const controller = createMatchMediaController({
       "(orientation: portrait)": true,
       "(pointer: coarse)": true,
@@ -123,11 +142,19 @@ describe("LandscapeGate", () => {
       screen.getByRole("dialog", { name: "Rotate Your Device to Landscape" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Switch to Landscape" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Back to GM Console" }),
+      screen.queryByRole("button", { name: "Switch to Landscape" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Portrait mode is locked/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Back to GM Console/i }),
+    ).not.toBeInTheDocument();
+
+    const backToLoginButton = screen.getByRole("button", {
+      name: "Back to login",
+    });
+    expect(backToLoginButton).toHaveAttribute("data-variant", "red");
 
     const content = screen.getByTestId("landscape-gate-content");
     expect(content).toHaveAttribute("inert");
@@ -218,40 +245,7 @@ describe("LandscapeGate", () => {
     expect(onBlockedChange).toHaveBeenCalledWith(false);
   });
 
-  it("shows Back to GM Console link only when isGameMaster or backHref is passed", () => {
-    const controller = createMatchMediaController({
-      "(orientation: portrait)": true,
-      "(pointer: coarse)": true,
-      "(hover: none)": true,
-      "(max-width: 1023px)": true,
-    });
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      writable: true,
-      value: controller.matchMediaMock,
-    });
-    setViewportSize(390, 844);
-
-    const { rerender } = render(
-      <LandscapeGate isGameMaster>
-        <div>Protected content</div>
-      </LandscapeGate>,
-    );
-
-    const gmLink = screen.getByRole("link", { name: "Back to GM Console" });
-    expect(gmLink).toHaveAttribute("href", "/gm");
-
-    rerender(
-      <LandscapeGate backHref="/gm/players" backLabel="Return to Players">
-        <div>Protected content</div>
-      </LandscapeGate>,
-    );
-
-    const customLink = screen.getByRole("link", { name: "Return to Players" });
-    expect(customLink).toHaveAttribute("href", "/gm/players");
-  });
-
-  it("calls tryLockLandscape on button click and displays manual hint when unsupported", async () => {
+  it("signs out, unlocks orientation, and redirects to /login when Back to login is clicked", async () => {
     const user = userEvent.setup();
     const controller = createMatchMediaController({
       "(orientation: portrait)": true,
@@ -266,10 +260,9 @@ describe("LandscapeGate", () => {
     });
     setViewportSize(390, 844);
 
-    const lockSpy = vi
-      .spyOn(orientationModule, "tryLockLandscape")
-      .mockResolvedValueOnce({ locked: false, fullscreen: false })
-      .mockResolvedValueOnce({ locked: true, fullscreen: true });
+    const unlockSpy = vi
+      .spyOn(orientationModule, "tryUnlockOrientation")
+      .mockResolvedValueOnce(undefined);
 
     render(
       <LandscapeGate>
@@ -277,22 +270,13 @@ describe("LandscapeGate", () => {
       </LandscapeGate>,
     );
 
-    const switchButton = screen.getByRole("button", {
-      name: "Switch to Landscape",
-    });
-
-    await user.click(switchButton);
+    await user.click(screen.getByRole("button", { name: "Back to login" }));
 
     await waitFor(() => {
-      expect(lockSpy).toHaveBeenCalledTimes(1);
-    });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /Portrait Orientation Lock/i,
-    );
-
-    await user.click(switchButton);
-    await waitFor(() => {
-      expect(lockSpy).toHaveBeenCalledTimes(2);
+      expect(signOutMock).toHaveBeenCalledTimes(1);
+      expect(unlockSpy).toHaveBeenCalledTimes(1);
+      expect(pushMock).toHaveBeenCalledWith("/login");
+      expect(refreshMock).toHaveBeenCalledTimes(1);
     });
   });
 });

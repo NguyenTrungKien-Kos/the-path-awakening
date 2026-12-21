@@ -29,11 +29,7 @@ async function PlaySaveLoader({
   if (!saveSlot.hasCompletedIntro) {
     const cutsceneSlides = await getIntroCutsceneSlides();
     return (
-      <LandscapeGate
-        isGameMaster={user.role === "GAME_MASTER"}
-        backHref="/gm"
-        backLabel="Back to GM Console"
-      >
+      <LandscapeGate>
         <IntroCutscene
           saveSlotId={saveSlot.id}
           slotNumber={saveSlot.slotNumber}
