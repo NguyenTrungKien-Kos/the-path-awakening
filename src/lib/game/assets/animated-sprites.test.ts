@@ -85,7 +85,6 @@ function makeSampleGoblin(
     dashDirY: 0,
     dashHitApplied: false,
     minionsSummoned: false,
-    moveSfxTimer: 0,
     ...overrides,
   };
 }

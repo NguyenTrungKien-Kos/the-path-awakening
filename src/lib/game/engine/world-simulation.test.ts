@@ -647,7 +647,7 @@ describe("2D world simulation engine", () => {
     const goblinStep3 = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
     expect(goblinStep3.sounds).toContain("slash-3");
 
-    // Big Wrecker emits big-wrecker-move on movement, enemy-attack on melee, and slime-slam-explosion on circular slam
+    // Big Wrecker emits enemy-attack on melee and slime-slam-explosion on circular slam without movement SFX
     const wreckerSim = createWorldSimulation(
       world,
       makeBasePlayer({ currentMap: "east_late_night", baseDef: 1 }),
@@ -663,7 +663,7 @@ describe("2D world simulation engine", () => {
     wreckerSim.player.y = wrecker.y + wrecker.height / 2;
 
     const wreckerMoveStep = stepWorldSimulation(wreckerSim, IDLE_INPUT, 0.05);
-    expect(wreckerMoveStep.sounds).toContain("big-wrecker-move");
+    expect(wreckerMoveStep.sounds).toEqual([]);
 
     wrecker.attackCooldown = 0;
     wreckerSim.player.x = wrecker.x + wrecker.width / 2 + 8;

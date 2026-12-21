@@ -1794,10 +1794,6 @@ export function stepWorldSimulation(
   state.nextEntityId = aiResult.nextEntityId;
   state.slashSoundIndex = aiResult.nextSlashSoundIndex;
 
-  if (aiResult.monsterMoveSounds.length > 0) {
-    sounds.push(...aiResult.monsterMoveSounds);
-  }
-
   for (const slam of aiResult.slamDetonations) {
     sounds.push("hit");
     pushEffect(state, {

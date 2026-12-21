@@ -30,7 +30,6 @@ export type SoundEffectKey =
   | "level-up"
   | "hit"
   | "enemy-attack"
-  | "big-wrecker-move"
   | "death";
 
 export interface AudioManifestEntry {
@@ -192,11 +191,6 @@ export const AUDIO_MANIFEST: Readonly<
     externalPath: "/assets/audio/enemy-attack.mp3",
     externalOverride: true,
   },
-  "big-wrecker-move": {
-    key: "big-wrecker-move",
-    externalPath: "/assets/audio/big-wrecker-move.wav",
-    externalOverride: true,
-  },
   death: { key: "death", externalPath: "/assets/audio/death.wav", externalOverride: false },
   bgm: { key: "bgm", externalPath: "/assets/audio/bgm.ogg", externalOverride: false },
 };
@@ -346,10 +340,6 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
   ],
   "enemy-attack": [
     { waveform: "sawtooth", startFreq: 190, endFreq: 65, durationSec: 0.11, volume: 0.16 },
-  ],
-  "big-wrecker-move": [
-    { waveform: "sawtooth", startFreq: 95, endFreq: 42, durationSec: 0.22, volume: 0.16 },
-    { waveform: "noise", startFreq: 240, endFreq: 80, durationSec: 0.24, volume: 0.14 },
   ],
   death: [
     { waveform: "sawtooth", startFreq: 260, endFreq: 110, durationSec: 0.42, volume: 0.16 },
