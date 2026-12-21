@@ -121,17 +121,11 @@ export function isQuestObjectHidden(
 }
 
 function isQuestObjectActiveForPlayer(
-  objectCode: string,
   questCode: string,
   quests: readonly InteractableQuestSummary[],
 ): boolean {
   const matched = quests.find((q) => q.code === questCode);
-  if (!matched) return false;
-  if (matched.status === "IN_PROGRESS") return true;
-  if (objectCode === "guard-post-ruin" && matched.status === "AVAILABLE") {
-    return true;
-  }
-  return false;
+  return matched?.status === "IN_PROGRESS";
 }
 
 /**
@@ -188,13 +182,12 @@ export function findNearestInteractable(
     }
     const objectKey = buildQuestObjectKey(map.id, obj.objectCode, obj.x, obj.y);
 
-    // Prioritize objects whose quest is currently active or guard-post-ruin inspection
+    // Prioritize objects whose quest is currently active
     const isActive = isQuestObjectActiveForPlayer(
-      obj.objectCode,
       obj.questCode,
       quests,
     );
-    if (!isActive && obj.objectCode !== "guard-post-ruin") {
+    if (!isActive) {
       continue;
     }
 
@@ -477,60 +470,6 @@ export function resolveWorldObjectInteraction(
       mapId: target.mapId,
       consumeObjectNode: false,
       feedbackMessage: "The cat is trembling in the woods. Accept MQ1 from Luna first.",
-    };
-  }
-
-  if (target.objectCode === "forest-herb") {
-    if (quest?.status === "IN_PROGRESS") {
-      return {
-        shouldReportProgress: true,
-        eventKind: "INTERACT",
-        targetSlug: "forest-herb",
-        mapId: target.mapId,
-        consumeObjectNode: true,
-        feedbackMessage: "Gathered 1 Nightwood Herb (MQ2).",
-      };
-    }
-    return {
-      shouldReportProgress: false,
-      eventKind: "INTERACT",
-      targetSlug: "forest-herb",
-      mapId: target.mapId,
-      consumeObjectNode: false,
-      feedbackMessage: "A clump of Nightwood Herbs. Healer Bloomer will need these for MQ2.",
-    };
-  }
-
-  if (target.objectCode === "guard-post-ruin") {
-    return {
-      shouldReportProgress: false,
-      eventKind: "INTERACT",
-      targetSlug: "guard-post-ruin",
-      mapId: target.mapId,
-      consumeObjectNode: false,
-      feedbackMessage:
-        "The western watchpost was smashed by Corrupted Goblins! Defeat Goblins to recover a Phantomite Crystal (MQ3).",
-    };
-  }
-
-  if (target.objectCode === "iron-wood") {
-    if (quest?.status === "IN_PROGRESS") {
-      return {
-        shouldReportProgress: true,
-        eventKind: "INTERACT",
-        targetSlug: "iron-wood",
-        mapId: target.mapId,
-        consumeObjectNode: true,
-        feedbackMessage: "Collected 1 Ironwood log to fortify Shivering Candle (MQ4).",
-      };
-    }
-    return {
-      shouldReportProgress: false,
-      eventKind: "INTERACT",
-      targetSlug: "iron-wood",
-      mapId: target.mapId,
-      consumeObjectNode: false,
-      feedbackMessage: "Sturdy Ironwood timber. The Village Elder will need it for MQ4.",
     };
   }
 

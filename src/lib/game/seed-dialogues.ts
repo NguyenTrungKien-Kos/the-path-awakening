@@ -120,7 +120,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Bring the crystal to Blacksmith Orin to study, and chop 5 Ironwood in the eastern woods to reinforce our walls!",
+    text: "Bring the crystal to Blacksmith Orin to study, and defeat 100 Green Slimes in the East Late-Night Woods to collect 100 Ironwood for reinforcing our walls!",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -129,7 +129,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Have you delivered the crystal to Orin and gathered 5 Ironwood from the eastern woods?",
+    text: "Have you delivered the crystal to Orin and defeated 100 Green Slimes in the eastern woods to gather 100 Ironwood?",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -290,7 +290,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "If they reach our wells, disaster will follow. Head into the eastern woods, clear out Slimes, and gather 4 Nightwood Herbs for an antidote.",
+    text: "If they reach our wells, disaster will follow. Head into the East Late-Night Woods and defeat 50 Green Slimes—each slain Slime yields 1 Nightwood Herb so I can brew the antidote!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -299,7 +299,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "I still need 4 Nightwood Herbs from the eastern woods to finish brewing the antidote.",
+    text: "I need 50 Nightwood Herbs to finish brewing the antidote. Defeat 50 Green Slimes in the East Late-Night Woods!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -348,7 +348,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Trouble in the west! Our forward watchpost has been torn apart by Corrupted Goblins.",
+    text: "Trouble in the west! Swarms of Corrupted Goblins have overrun the West Late-Night Woods on the road to the Ancient Temple.",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -357,7 +357,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Even stranger, the Eternal Torch outside the Ancient Temple—once blazing crimson—now burns with an eerie violet flame!",
+    text: "Dark Phantomite energy has driven them into a frenzy, and their vanguard carries a cursed violet shard.",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -366,7 +366,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Scout the western woods to the Ancient Temple entrance, push back the Goblins, and bring back 1 Phantomite Crystal as proof.",
+    text: "Head into the West Late-Night Woods, defeat 50 Corrupted Goblins, and bring back the Phantomite Crystal dropped by the 50th goblin!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -375,7 +375,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Watch yourself around the Goblins near the western temple gate. Make sure to bring back at least 1 Phantomite Crystal!",
+    text: "Keep pushing back the Corrupted Goblins in the West Late-Night Woods. Defeat all 50 to claim their Phantomite Crystal!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -469,7 +469,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Leave this sample with me so I can study how to purify it. Meanwhile, gather the Ironwood for the Elder!",
+    text: "Leave this sample with me so I can study how to purify it. Meanwhile, defeat the eastern Slimes and gather 100 Ironwood for the Elder!",
   },
   {
     npcCode: NPC_CODES.ORIN,

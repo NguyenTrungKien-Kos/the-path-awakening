@@ -223,6 +223,7 @@ describe("Task 4.4 panels and DeathOverlay", () => {
     );
 
     expect(screen.getByText("Luna's Lost Kitten")).toBeInTheDocument();
+    expect(screen.getByText("Find Luna's kitten.")).toBeInTheDocument();
     expect(screen.getByText("Hunt East Forest Spiders")).toBeInTheDocument();
     expect(screen.getByText("2/5")).toBeInTheDocument();
     // Unaccepted AVAILABLE side quest is not listed as accepted yet

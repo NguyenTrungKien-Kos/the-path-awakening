@@ -16,7 +16,7 @@ const SAMPLE_ANALYTICS: GmAnalyticsData = {
   questFunnel: [
     { code: "MQ1", title: "Luna's Lost Kitten", completedCount: 9 },
     { code: "MQ2", title: "Mysterious Slime & Herbs", completedCount: 8 },
-    { code: "MQ3", title: "Purple Torch at the Ancient Temple", completedCount: 6 },
+    { code: "MQ3", title: "Corrupted Goblins in the West", completedCount: 6 },
     { code: "MQ4", title: "Fortifying Shivering Candle", completedCount: 5 },
     { code: "MQ5", title: "Slaying the Wrecker", completedCount: 4 },
     { code: "MQ6", title: "Purification & Forging the Pathway Blade", completedCount: 2 },

@@ -295,10 +295,10 @@ export function getTurnInConsumedItems(
   questCode: string,
 ): Array<{ itemSlug: string; quantity: number }> {
   if (questCode === "MQ2") {
-    return [{ itemSlug: "forest-herb", quantity: 4 }];
+    return [{ itemSlug: "forest-herb", quantity: 50 }];
   }
   if (questCode === "MQ4") {
-    return [{ itemSlug: "iron-wood", quantity: 5 }];
+    return [{ itemSlug: "iron-wood", quantity: 100 }];
   }
   if (questCode === "MQ6") {
     return [
@@ -310,26 +310,55 @@ export function getTurnInConsumedItems(
 }
 
 /**
- * Returns whether an `INTERACT` or `COLLECT` event should also grant a collectable item into `SaveInventory`.
+ * Returns whether an `INTERACT`, `COLLECT`, or `KILL` quest event should also grant an item into `SaveInventory`.
+ * - `MQ2`: 1 `forest-herb` per slain `green-slime` in `east_late_night` (only while `MQ2` is `IN_PROGRESS`).
+ * - `MQ3`: 1 `phantomite-crystal` when defeating the 50th `corrupted-goblin` in `west_late_night`.
+ * - `MQ4`: 1 `iron-wood` per slain `green-slime` in `east_late_night` (only while `MQ4` is `IN_PROGRESS`).
  */
 export function getGrantedItemFromQuestEvent(
   quests: readonly QuestStateSnapshot[],
   event: QuestProgressEvent,
 ): { itemSlug: string; quantity: number } | null {
-  const matched = quests.find(
-    (q) =>
-      q.status === "IN_PROGRESS" &&
-      q.objectiveType === "COLLECT" &&
-      doesQuestMatchEvent(q, event),
-  );
-  if (!matched || !matched.targetSlug) {
-    return null;
+  const delta = Math.max(1, Math.floor(event.amount ?? 1));
+
+  for (const quest of quests) {
+    if (quest.status !== "IN_PROGRESS" || !doesQuestMatchEvent(quest, event)) {
+      continue;
+    }
+
+    if (quest.code === "MQ2") {
+      const gained = Math.min(Math.max(0, quest.targetCount - quest.progress), delta);
+      if (gained > 0) {
+        return { itemSlug: "forest-herb", quantity: gained };
+      }
+      continue;
+    }
+
+    if (quest.code === "MQ3") {
+      const nextProgress = Math.min(quest.targetCount, quest.progress + delta);
+      if (quest.progress < quest.targetCount && nextProgress >= quest.targetCount) {
+        return { itemSlug: "phantomite-crystal", quantity: 1 };
+      }
+      continue;
+    }
+
+    if (quest.code === "MQ4") {
+      const gained = Math.min(Math.max(0, quest.targetCount - quest.progress), delta);
+      if (gained > 0) {
+        return { itemSlug: "iron-wood", quantity: gained };
+      }
+      continue;
+    }
+
+    if (quest.objectiveType === "COLLECT" && quest.targetSlug) {
+      return {
+        itemSlug: quest.targetSlug,
+        quantity: delta,
+      };
+    }
   }
 
-  return {
-    itemSlug: matched.targetSlug,
-    quantity: Math.max(1, Math.floor(event.amount ?? 1)),
-  };
+  return null;
 }
 
 export interface Mq6PathwayForgingPlan {

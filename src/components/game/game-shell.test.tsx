@@ -766,12 +766,12 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
             sortOrder: 2,
             type: "MAIN",
             title: "Mysterious Slime & Herbs",
-            summary: "Gather herbs.",
-            description: "Gather herbs.",
+            summary: "Defeat 50 Green Slimes.",
+            description: "Defeat 50 Green Slimes.",
             giverNpcCode: "bloomer",
             turnInNpcCode: "bloomer",
             minLevel: 2,
-            targetCount: 4,
+            targetCount: 50,
             targetMap: "east_late_night",
             rewardCoin: 40,
             rewardExp: 240,
@@ -1239,5 +1239,76 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       await Promise.resolve();
     });
     expect(uiSoundSpy).toHaveBeenCalledWith("ui-close");
+  });
+
+  it("reports KILL once for MQ2 green-slime defeats and syncs granted Nightwood Herb into inventory", async () => {
+    reportQuestProgressActionMock.mockReset();
+    reportQuestProgressActionMock.mockResolvedValue({
+      ok: true,
+      updatedQuests: [
+        { code: "MQ2", progress: 1, status: "IN_PROGRESS" },
+      ],
+      grantedItem: { itemSlug: "forest-herb", quantity: 1 },
+    });
+
+    render(
+      <GameShell
+        initialSave={{ ...BASE_SAVE, currentMap: "east_late_night" }}
+        initialInventory={[]}
+        initialQuests={[
+          {
+            saveQuestId: "sq-mq2",
+            code: "MQ2",
+            sortOrder: 2,
+            type: "MAIN",
+            title: "Mysterious Slime & Herbs",
+            summary: "Defeat 50 Green Slimes.",
+            description: "Defeat 50 Green Slimes.",
+            giverNpcCode: "bloomer",
+            turnInNpcCode: "bloomer",
+            minLevel: 2,
+            targetCount: 50,
+            targetMap: "east_late_night",
+            rewardCoin: 40,
+            rewardExp: 240,
+            rewardTitle: null,
+            status: "IN_PROGRESS",
+            progress: 0,
+          },
+        ]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    await act(async () => {
+      await latestCanvasProps?.onMonstersDefeated?.([
+        {
+          slug: "green-slime",
+          name: "Green Slime",
+          category: "SLIME",
+          isBoss: false,
+          expReward: 38,
+          droppedItemSlug: null,
+        },
+      ]);
+    });
+
+    expect(reportQuestProgressActionMock).toHaveBeenCalledTimes(1);
+    expect(reportQuestProgressActionMock).toHaveBeenCalledWith({
+      saveSlotId: "save-1",
+      eventKind: "KILL",
+      targetSlug: "green-slime",
+      mapId: "east_late_night",
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Equipment and Inventory" }),
+    );
+    const herbSlot = screen.getByRole("button", { name: "Select Nightwood Herb" });
+    expect(herbSlot).toBeInTheDocument();
+    fireEvent.click(herbSlot);
+    expect(screen.getByText("Nightwood Herb")).toBeInTheDocument();
   });
 });

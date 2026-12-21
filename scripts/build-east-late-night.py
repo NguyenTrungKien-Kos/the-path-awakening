@@ -567,16 +567,9 @@ def build_east_late_night_level() -> dict:
         ),
     ]
 
-    # Quest objects matching SEED_QUESTS (1 luna-cat in middle, 4 forest-herb, 3 iron-wood)
+    # Quest objects matching SEED_QUESTS (1 luna-cat in middle; herbs & ironwood now come from Slimes in MQ2/MQ4)
     quest_objects = [
         ("luna-cat", "MQ1", "object-luna-cat", "Luna's Cat", 155 * GRID, 19 * GRID),  # Near center (2480, 304)
-        ("forest-herb", "MQ2", "object-herb-node", "Nightwood Herb", 64 * GRID, 31 * GRID),
-        ("forest-herb", "MQ2", "object-herb-node", "Nightwood Herb", 132 * GRID, 10 * GRID),
-        ("forest-herb", "MQ2", "object-herb-node", "Nightwood Herb", 208 * GRID, 20 * GRID),
-        ("forest-herb", "MQ2", "object-herb-node", "Nightwood Herb", 242 * GRID, 10 * GRID),
-        ("iron-wood", "MQ4", "object-ironwood-node", "Ironwood", 100 * GRID, 20 * GRID),
-        ("iron-wood", "MQ4", "object-ironwood-node", "Ironwood", 188 * GRID, 10 * GRID),
-        ("iron-wood", "MQ4", "object-ironwood-node", "Ironwood", 236 * GRID, 32 * GRID),
     ]
 
     # Monster zones: NO monsters in cols 0..45 so player explores the quiet woods first!

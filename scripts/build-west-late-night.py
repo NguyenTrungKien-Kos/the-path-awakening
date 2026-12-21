@@ -560,10 +560,6 @@ def build_west_late_night_level() -> dict:
         if solid:
             set_solid_rect(dest_col, dest_row, dest_col + w_cells - 1, dest_row + h_cells - 1)
 
-    # Zone 4: Guard Gareth's Smashed Western Watchpost (Tower_Destroyed + House_Destroyed + dropped tools)
-    place_structure("tower_destroyed", 141, 15, solid_top_offset=1, solid_rows=3)
-    place_structure("house_destroyed", 152, 15, solid_top_offset=1, solid_rows=3)
-
     # Zone 5: Corrupted Goblin Camp Ruins
     place_structure("goblin_house_ruin", 88, 15, solid_top_offset=1, solid_rows=3)
     place_structure("wood_tower_ruin", 89, 24, solid_top_offset=1, solid_rows=3)
@@ -600,9 +596,8 @@ def build_west_late_night_level() -> dict:
     ]:
         place_deco(name, c, r, solid=True)
 
-    # Walkable dropped guard watchpost tools & ground flora
+    # Walkable ground flora
     walkable_decors = [
-        ("tool1", 144, 19), ("tool3", 152, 22), ("tool4", 146, 23),
         ("mushroom1", 292, 19), ("fern1", 284, 24), ("shrub1", 276, 19), ("mushroom2", 264, 14),
         ("stone1", 258, 30), ("fern2", 249, 27), ("mushroom2", 230, 8), ("fern1", 238, 8),
         ("mushroom3", 225, 22), ("shrub2", 215, 29), ("fern1", 196, 15), ("stone2", 192, 27),
@@ -657,22 +652,8 @@ def build_west_late_night_level() -> dict:
         ),
     ]
 
-    # Guard Gareth's Smashed Western Watchpost QuestObject (MQ3) near center of map
-    quest_objects = [
-        (
-            "guard-post-ruin",
-            "MQ3",
-            "object-guard-post-ruin",
-            "Ruined Watchpost",
-            148 * GRID,
-            20 * GRID,
-            24,
-            24,
-        ),
-    ]
-
-    # Violet Eternal Torch right outside the Ancient Temple Gate (purified after Warlordz / MQ7)
-    eternal_torch = ("temple-gate-torch", "MQ7", "purple", 10 * GRID, 18 * GRID)
+    # No QuestObjects or EternalTorch in west_late_night (MQ3 now tracks 50 Corrupted Goblin kills)
+    quest_objects: list[tuple[str, str, str, str, int, int, int, int]] = []
 
     # Monster zones: ZERO monsters in cols 246..299 (y-independent >850px from spawn) so player explores quietly first!
     # Also ZERO monsters inside Temple Forecourt (cols 0..44) so returning from Ancient Temple is safe.
@@ -739,8 +720,6 @@ def build_west_late_night_level() -> dict:
         qc0, qr0 = qx // GRID, qy // GRID
         qc1, qr1 = (qx + qw - 1) // GRID, (qy + qh - 1) // GRID
         reserve_rect(qc0 - 2, qr0 - 2, qc1 + 2, qr1 + 2)
-    tc_et, tr_et = eternal_torch[3] // GRID, eternal_torch[4] // GRID
-    reserve_rect(tc_et - 2, tr_et - 2, tc_et + 2, tr_et + 2)
     for _, _, _, _, mx, my in monster_zones:
         mc, mr = mx // GRID, my // GRID
         reserve_rect(mc - 4, mr - 3, mc + 4, mr + 3)
@@ -911,7 +890,6 @@ def build_west_late_night_level() -> dict:
         qc0, qr0 = qx // GRID, qy // GRID
         qc1, qr1 = (qx + qw - 1) // GRID, (qy + qh - 1) // GRID
         set_walk_rect(qc0, qr0, qc1, qr1)
-    set_walk_rect(tc_et, tr_et, tc_et, tr_et)
     for _, _, _, _, mx, my in monster_zones:
         mc, mr = mx // GRID, my // GRID
         set_walk_rect(mc - 3, mr - 2, mc + 3, mr + 2)
@@ -935,7 +913,6 @@ def build_west_late_night_level() -> dict:
         assert (lx // GRID, ly // GRID) in visited, f"Portal {pid} landing unreachable!"
     for obj_code, _, _, _, qx, qy, _, _ in quest_objects:
         assert (qx // GRID, qy // GRID) in visited, f"QuestObject {obj_code} unreachable!"
-    assert (tc_et, tr_et) in visited, "EternalTorch unreachable!"
     for slug, _, _, _, mx, my in monster_zones:
         assert (mx // GRID, my // GRID) in visited, f"MonsterZone {slug} unreachable!"
         dist_spawn = ((mx - player_spawn[0]) ** 2 + (my - player_spawn[1]) ** 2) ** 0.5
@@ -1003,18 +980,7 @@ def build_west_late_night_level() -> dict:
                 {"__identifier": "label", "__type": "String", "__value": label},
             ],
         })
-    entities.append({
-        "__identifier": "EternalTorch",
-        "__grid": [eternal_torch[3] // GRID, eternal_torch[4] // GRID],
-        "px": [eternal_torch[3], eternal_torch[4]],
-        "width": 16,
-        "height": 16,
-        "fieldInstances": [
-            {"__identifier": "torchId", "__type": "String", "__value": eternal_torch[0]},
-            {"__identifier": "purifiedByQuest", "__type": "String", "__value": eternal_torch[1]},
-            {"__identifier": "defaultColor", "__type": "String", "__value": eternal_torch[2]},
-        ],
-    })
+    # No EternalTorch entity placed in west_late_night
 
     def tile_layer(name: str, tileset_uid: int | None, tiles: list[dict]) -> dict:
         return {

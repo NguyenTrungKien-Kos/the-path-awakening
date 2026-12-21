@@ -78,13 +78,13 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
 
     const east = world.mapsById[MAP_IDS.EAST_LATE_NIGHT];
     expect(east.questObjects.some((o) => o.objectCode === "luna-cat")).toBe(true);
-    expect(east.questObjects.filter((o) => o.objectCode === "forest-herb")).toHaveLength(4);
-    expect(east.questObjects.filter((o) => o.objectCode === "iron-wood")).toHaveLength(3);
+    expect(east.questObjects.filter((o) => o.objectCode === "forest-herb")).toHaveLength(0);
+    expect(east.questObjects.filter((o) => o.objectCode === "iron-wood")).toHaveLength(0);
     expect(east.monsterZones.some((m) => m.monsterSlug === "the-big-wrecker" && m.isBoss)).toBe(true);
 
     const west = world.mapsById[MAP_IDS.WEST_LATE_NIGHT];
-    expect(west.questObjects.some((o) => o.objectCode === "guard-post-ruin")).toBe(true);
-    expect(west.eternalTorches.some((t) => t.defaultColor === "purple")).toBe(true);
+    expect(west.questObjects.some((o) => o.objectCode === "guard-post-ruin")).toBe(false);
+    expect(west.eternalTorches).toHaveLength(0);
 
     const south = world.mapsById[MAP_IDS.SOUTH_LATE_NIGHT];
     expect(south.questObjects.some((o) => o.objectCode === "sacred-spring")).toBe(true);
@@ -495,7 +495,7 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
     expect(unreachableWalkable).toEqual([]);
   });
 
-  it("renders west_late_night as an expansive Tiny Swords forest matching east_late_night, with delayed monster spawns, ruined watchpost, and a path into ancient_temple", () => {
+  it("renders west_late_night as an expansive Tiny Swords forest matching east_late_night, with delayed monster spawns and a path into ancient_temple", () => {
     const world = parseLdtkWorld(loadWorldJsonFromPublic());
     const west = world.mapsById[MAP_IDS.WEST_LATE_NIGHT];
     const temple = world.mapsById[MAP_IDS.ANCIENT_TEMPLE];
@@ -517,15 +517,9 @@ describe("LDtk world map parser and 5-area world.ldtk.json", () => {
     expect(getCollisionAtTile(west, 13, 12)).toBe(0);
     expect(getCollisionAtTile(west, 27, 12)).toBe(0);
 
-    // Smashed Western Watchpost (MQ3) sits near the middle, and Violet Eternal Torch sits at the Temple Gate
-    const watchpost = west.questObjects.find((o) => o.objectCode === "guard-post-ruin");
-    const gateTorch = west.eternalTorches.find((t) => t.torchId === "temple-gate-torch");
-    expect(watchpost).toBeDefined();
-    expect(gateTorch).toBeDefined();
-    if (!watchpost || !gateTorch) return;
-    expect(Math.abs(watchpost.x - west.widthPx / 2)).toBeLessThanOrEqual(200);
-    expect(gateTorch.defaultColor).toBe("purple");
-    expect(gateTorch.x).toBeLessThan(west.widthPx * 0.15);
+    // Ruined watchpost & purple gate torch have been removed from west_late_night (MQ3 tracks Corrupted Goblin kills)
+    expect(west.questObjects.find((o) => o.objectCode === "guard-post-ruin")).toBeUndefined();
+    expect(west.eternalTorches.find((t) => t.torchId === "temple-gate-torch")).toBeUndefined();
 
     // East portal returns to shivering_candle, and West portal leads into ancient_temple
     const villagePortal = west.portals.find((p) => p.portalId === "to_village");

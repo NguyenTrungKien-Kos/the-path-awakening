@@ -213,6 +213,9 @@ describe("Tiny Swords GM Confirm Dialog", () => {
 
     render(<GmQuestsManager quests={SAMPLE_QUESTS} q="" type="ALL" />);
 
+    expect(screen.getByText("KILL_MONSTER ×4")).toBeInTheDocument();
+    expect(screen.getByText(/spider · South Late-Night Woods/i)).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: /^Delete$/i }));
     expect(confirmSpy).not.toHaveBeenCalled();
 

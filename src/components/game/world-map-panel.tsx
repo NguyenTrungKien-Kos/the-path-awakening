@@ -52,7 +52,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "East Late-Night Woods",
     subtitle: "Eastern Forest",
     description:
-      "Lair of Spiders, Green Slimes, Nightwood Herbs, Ironwood trees, and the Boss The Big Wrecker.",
+      "Lair of Spiders, Green Slimes, and the Boss The Big Wrecker.",
     dangerLevel: "Lv.1 – Lv.9",
     accentClass: "border-emerald-400/50 bg-emerald-950/45",
   },
@@ -61,7 +61,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "West Late-Night Woods",
     subtitle: "Western Forest",
     description:
-      "A perilous road holding the Ruined Watchpost, patrolling Corrupted Goblins, and the gateway leading to the Ancient Temple.",
+      "A perilous road overrun by patrolling Corrupted Goblins, leading to the gateway of the Ancient Temple.",
     dangerLevel: "Lv.4 – Lv.12",
     accentClass: "border-amber-400/50 bg-amber-950/45",
   },

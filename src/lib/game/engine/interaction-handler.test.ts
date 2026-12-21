@@ -61,35 +61,35 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
       expect(npcTarget.npcCode).toBe("elder");
     }
 
-    // Active MQ2 forest-herb node in east_late_night
+    // Active MQ1 luna-cat in east_late_night
     const east = world.mapsById.east_late_night;
-    const herbObj = east.questObjects.find((o) => o.objectCode === "forest-herb")!;
-    const activeQuests = makeQuests({ MQ2: { status: "IN_PROGRESS", progress: 0 } });
+    const catObj = east.questObjects.find((o) => o.objectCode === "luna-cat")!;
+    const activeQuests = makeQuests({ MQ1: { status: "IN_PROGRESS", progress: 0 } });
 
-    const herbTarget = findNearestInteractable(
+    const catTarget = findNearestInteractable(
       east,
-      herbObj.x,
-      herbObj.y,
+      catObj.x,
+      catObj.y,
       14,
       14,
       activeQuests,
       new Set(),
       false,
     );
-    expect(herbTarget?.kind).toBe("quest-object");
-    if (herbTarget?.kind === "quest-object") {
-      expect(herbTarget.objectCode).toBe("forest-herb");
-      expect(herbTarget.questCode).toBe("MQ2");
+    expect(catTarget?.kind).toBe("quest-object");
+    if (catTarget?.kind === "quest-object") {
+      expect(catTarget.objectCode).toBe("luna-cat");
+      expect(catTarget.questCode).toBe("MQ1");
     }
 
-    // Once collected, the same herb node is skipped
+    // Once collected, the same quest object node is skipped
     const collected = new Set([
-      buildQuestObjectKey(east.id, herbObj.objectCode, herbObj.x, herbObj.y),
+      buildQuestObjectKey(east.id, catObj.objectCode, catObj.x, catObj.y),
     ]);
     const afterCollect = findNearestInteractable(
       east,
-      herbObj.x,
-      herbObj.y,
+      catObj.x,
+      catObj.y,
       14,
       14,
       activeQuests,
@@ -176,7 +176,7 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
     });
   });
 
-  it("handles world object [E] interactions for luna-cat, iron-wood, and sacred-spring", () => {
+  it("handles world object [E] interactions for luna-cat and sacred-spring", () => {
     const catOutcome = resolveWorldObjectInteraction(
       {
         kind: "quest-object",
@@ -410,39 +410,26 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
       ),
     ).toBeNull();
 
-    // Ruined Watchpost & Temple Gate Eternal Torch in redesigned west_late_night
+    // Ruined Watchpost & Temple Gate Torch removed from west_late_night; Ancient Temple Altar Eternal Torch remains
     const west = world.mapsById.west_late_night;
-    const watchpost = west.questObjects.find((o) => o.objectCode === "guard-post-ruin")!;
-    const gateTorch = west.eternalTorches.find((t) => t.torchId === "temple-gate-torch")!;
+    expect(west.questObjects).toHaveLength(0);
+    expect(west.eternalTorches).toHaveLength(0);
 
-    const ruinTarget = findNearestInteractable(
-      west,
-      watchpost.x,
-      watchpost.y,
-      14,
-      14,
-      makeQuests({ MQ3: { status: "IN_PROGRESS" } }),
-      emptyCollected,
-      false,
-    );
-    expect(ruinTarget?.kind).toBe("quest-object");
-    if (ruinTarget?.kind === "quest-object") {
-      expect(ruinTarget.objectCode).toBe("guard-post-ruin");
-    }
-
+    const temple = world.mapsById.ancient_temple;
+    const altarTorch = temple.eternalTorches.find((t) => t.torchId === "eternal-torch-altar")!;
     const torchTarget = findNearestInteractable(
-      west,
-      gateTorch.x,
-      gateTorch.y,
+      temple,
+      altarTorch.x,
+      altarTorch.y,
       14,
       14,
-      makeQuests({ MQ3: { status: "IN_PROGRESS" } }),
+      makeQuests({ MQ7: { status: "IN_PROGRESS" } }),
       emptyCollected,
       false,
     );
     expect(torchTarget?.kind).toBe("eternal-torch");
     if (torchTarget?.kind === "eternal-torch") {
-      expect(torchTarget.torchId).toBe("temple-gate-torch");
+      expect(torchTarget.torchId).toBe("eternal-torch-altar");
     }
   });
 

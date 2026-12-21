@@ -833,11 +833,13 @@ export function GameShell({
   const handleMonstersDefeated = React.useCallback(
     async (events: DefeatedMonsterEvent[]) => {
       for (const defeated of events) {
-
         const hasKillOrBossQuest = quests.some(
           (q) =>
             q.status === "IN_PROGRESS" &&
-            ((q.code === "MQ5" && defeated.slug === "the-big-wrecker") ||
+            (((q.code === "MQ2" || q.code === "MQ4") &&
+              defeated.slug === "green-slime") ||
+              (q.code === "MQ3" && defeated.slug === "corrupted-goblin") ||
+              (q.code === "MQ5" && defeated.slug === "the-big-wrecker") ||
               (q.code === "MQ7" && defeated.slug === "warlordz") ||
               (q.code === "SQ1" && defeated.slug === "spider") ||
               (q.code === "SQ2" && defeated.slug === "green-slime") ||
@@ -854,42 +856,6 @@ export function GameShell({
           });
           if (res.ok) {
             syncQuestUpdatesFromServer(res.updatedQuests, res.grantedItem);
-          }
-        }
-
-        // Slimes in MQ2/MQ4 and Goblins in MQ3 can yield quest collection materials
-        let collectSlug: string | null = defeated.droppedItemSlug;
-        if (
-          !collectSlug &&
-          defeated.slug === "green-slime" &&
-          quests.some((q) => q.code === "MQ2" && q.status === "IN_PROGRESS")
-        ) {
-          collectSlug = "forest-herb";
-        } else if (
-          (defeated.slug === "corrupted-goblin" ||
-            defeated.slug === "goblin-stalker") &&
-          quests.some((q) => q.code === "MQ3" && q.status === "IN_PROGRESS")
-        ) {
-          collectSlug = "phantomite-crystal";
-        } else if (
-          defeated.slug === "green-slime" &&
-          quests.some((q) => q.code === "MQ4" && q.status === "IN_PROGRESS")
-        ) {
-          collectSlug = "iron-wood";
-        }
-
-        if (collectSlug) {
-          const collectRes = await reportQuestProgressAction({
-            saveSlotId: initialSave.id,
-            eventKind: "COLLECT",
-            targetSlug: collectSlug,
-            mapId: latestPosRef.current.currentMap,
-          });
-          if (collectRes.ok) {
-            syncQuestUpdatesFromServer(
-              collectRes.updatedQuests,
-              collectRes.grantedItem,
-            );
           }
         }
       }
