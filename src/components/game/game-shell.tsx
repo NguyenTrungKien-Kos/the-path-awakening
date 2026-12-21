@@ -837,7 +837,8 @@ export function GameShell({
           (q) =>
             q.status === "IN_PROGRESS" &&
             (((q.code === "MQ2" || q.code === "MQ4") &&
-              defeated.slug === "green-slime") ||
+              (defeated.slug === "green-slime" ||
+                defeated.slug === "spider")) ||
               (q.code === "MQ3" && defeated.slug === "corrupted-goblin") ||
               (q.code === "MQ5" && defeated.slug === "the-big-wrecker") ||
               (q.code === "MQ7" && defeated.slug === "warlordz") ||

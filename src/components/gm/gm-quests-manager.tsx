@@ -943,7 +943,13 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                     </dd>
                     {(quest.targetSlug || quest.targetMap) && (
                       <p className={cn("mt-0.5 truncate text-[11px]", t.mutedTextClass)}>
-                        {quest.targetSlug ?? "—"}
+                        {quest.targetSlug
+                          ? quest.targetSlug
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                              .join(", ")
+                          : "—"}
                         {quest.targetMap ? ` · ${formatMapDisplayName(quest.targetMap)}` : ""}
                       </p>
                     )}

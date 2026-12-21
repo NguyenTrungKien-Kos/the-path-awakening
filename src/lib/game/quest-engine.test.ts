@@ -98,22 +98,23 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.unlockedQuestCodes).toContain("MQ2");
   });
 
-  it("progresses MQ2 by defeating 50 Green Slimes (1 herb each, only in MQ2) and grants Bloomer potion rewards", () => {
+  it("progresses MQ2 by defeating 50 Green Slimes or Spiders (1 herb each, only in MQ2) and grants Bloomer potion rewards", () => {
     let quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
       MQ2: { status: "IN_PROGRESS", progress: 0 },
     });
 
     for (let i = 0; i < 50; i += 1) {
+      const targetSlug = i % 2 === 0 ? "green-slime" : "spider";
       const grant = getGrantedItemFromQuestEvent(quests, {
         kind: "KILL",
-        targetSlug: "green-slime",
+        targetSlug,
         mapId: "east_late_night",
       });
       expect(grant).toEqual({ itemSlug: "forest-herb", quantity: 1 });
       quests = applyQuestProgressEvent(quests, {
         kind: "KILL",
-        targetSlug: "green-slime",
+        targetSlug,
         mapId: "east_late_night",
       }).nextQuests;
     }
@@ -122,11 +123,11 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(mq2Ready.status).toBe("READY_TO_TURN_IN");
     expect(mq2Ready.progress).toBe(50);
 
-    // Extra slime kills after MQ2 is READY_TO_TURN_IN or when only SQ2 is active do NOT grant forest-herb
+    // Extra slime/spider kills after MQ2 is READY_TO_TURN_IN or when only SQ1/SQ2 is active do NOT grant forest-herb
     expect(
       getGrantedItemFromQuestEvent(quests, {
         kind: "KILL",
-        targetSlug: "green-slime",
+        targetSlug: "spider",
         mapId: "east_late_night",
       }),
     ).toBeNull();
@@ -135,11 +136,12 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
         buildTestQuests({
           MQ1: { status: "COMPLETED", progress: 1 },
           MQ2: { status: "COMPLETED", progress: 50 },
+          SQ1: { status: "IN_PROGRESS", progress: 0 },
           SQ2: { status: "IN_PROGRESS", progress: 0 },
         }),
         {
           kind: "KILL",
-          targetSlug: "green-slime",
+          targetSlug: "spider",
           mapId: "east_late_night",
         },
       ),
@@ -216,7 +218,7 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.unlockedQuestCodes).toContain("MQ4");
   });
 
-  it("defeats 100 Green Slimes in MQ4 (1 iron-wood each, only in MQ4) and unlocks MQ5 on Elder turn-in", () => {
+  it("defeats 100 Green Slimes or Spiders in MQ4 (1 iron-wood each, only in MQ4) and unlocks MQ5 on Elder turn-in", () => {
     let quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
       MQ2: { status: "COMPLETED", progress: 50 },
@@ -225,15 +227,16 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     });
 
     for (let i = 0; i < 100; i += 1) {
+      const targetSlug = i % 2 === 0 ? "green-slime" : "spider";
       const grant = getGrantedItemFromQuestEvent(quests, {
         kind: "KILL",
-        targetSlug: "green-slime",
+        targetSlug,
         mapId: "east_late_night",
       });
       expect(grant).toEqual({ itemSlug: "iron-wood", quantity: 1 });
       quests = applyQuestProgressEvent(quests, {
         kind: "KILL",
-        targetSlug: "green-slime",
+        targetSlug,
         mapId: "east_late_night",
       }).nextQuests;
     }
@@ -246,7 +249,7 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(
       getGrantedItemFromQuestEvent(quests, {
         kind: "KILL",
-        targetSlug: "green-slime",
+        targetSlug: "spider",
         mapId: "east_late_night",
       }),
     ).toBeNull();
