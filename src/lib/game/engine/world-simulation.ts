@@ -276,6 +276,7 @@ export interface WorldSimulationState {
   currentMapId: string;
   monsterTemplates: Readonly<Record<string, MonsterTemplate>>;
   pathwayCatalog: PathwayCatalogMap;
+  suppressEastMonsters: boolean;
   player: PlayerSimulationState;
   monsters: MonsterInstance[];
   pendingMonsterRespawns: PendingMonsterRespawn[];
@@ -288,6 +289,10 @@ export interface WorldSimulationState {
   nextEntityId: number;
   slashSoundIndex: number;
   dashSoundIndex: number;
+}
+
+export interface CreateWorldSimulationOptions {
+  suppressEastMonsters?: boolean;
 }
 
 export interface SimulationStepResult {
@@ -354,6 +359,23 @@ function resolveInitialSpawn(
 }
 
 /**
+ * Returns whether monsters and bosses are currently removed from `mapId` (e.g. `east_late_night` before `MQ1` is turned in).
+ */
+export function isMapMonstersSuppressed(
+  state: Pick<WorldSimulationState, "suppressEastMonsters">,
+  mapId: string,
+): boolean {
+  return state.suppressEastMonsters && mapId === MAP_IDS.EAST_LATE_NIGHT;
+}
+
+function clearActiveMapMonsters(state: WorldSimulationState): void {
+  state.monsters = [];
+  state.pendingMonsterRespawns = [];
+  state.enemyProjectiles = [];
+  state.telegraphs = [];
+}
+
+/**
  * Initializes the 2D simulation state from persisted SaveSlot fields and parsed LDtk world maps.
  */
 export function createWorldSimulation(
@@ -361,6 +383,7 @@ export function createWorldSimulation(
   initialPlayer: InitialSimulationPlayer,
   monsterDefinitions?: readonly MonsterTemplateInput[],
   pathwayCatalog: PathwayCatalogMap = DEFAULT_PATHWAY_CATALOG,
+  options?: CreateWorldSimulationOptions,
 ): WorldSimulationState {
   const spawn = resolveInitialSpawn(
     world,
@@ -369,13 +392,18 @@ export function createWorldSimulation(
     initialPlayer.posY,
   );
   const monsterTemplates = buildMonsterTemplateLookup(monsterDefinitions);
-  const initialSpawn = spawnMonstersForMap(spawn.map, monsterTemplates, 1);
+  const suppressEastMonsters = Boolean(options?.suppressEastMonsters);
+  const initialSpawn =
+    suppressEastMonsters && spawn.map.id === MAP_IDS.EAST_LATE_NIGHT
+      ? { monsters: [], nextEntityId: 1 }
+      : spawnMonstersForMap(spawn.map, monsterTemplates, 1);
 
   return {
     world,
     currentMapId: spawn.map.id,
     monsterTemplates,
     pathwayCatalog,
+    suppressEastMonsters,
     player: {
       characterName: initialPlayer.characterName,
       pathway: initialPlayer.pathway,
@@ -430,14 +458,12 @@ export function createWorldSimulation(
 
 /**
  * Respawns all monsters for the current active map (used on area transition or revive).
+ * Leaves the map completely empty when its monsters are suppressed (e.g. `east_late_night` during `MQ1`).
  */
 export function respawnMonstersForCurrentMap(state: WorldSimulationState): void {
   const map = state.world.mapsById[state.currentMapId];
-  if (!map) {
-    state.monsters = [];
-    state.pendingMonsterRespawns = [];
-    state.enemyProjectiles = [];
-    state.telegraphs = [];
+  if (!map || isMapMonstersSuppressed(state, state.currentMapId)) {
+    clearActiveMapMonsters(state);
     return;
   }
   const spawned = spawnMonstersForMap(map, state.monsterTemplates, state.nextEntityId);
@@ -448,10 +474,36 @@ export function respawnMonstersForCurrentMap(state: WorldSimulationState): void 
   state.telegraphs = [];
 }
 
+/**
+ * Updates whether `east_late_night` monsters and boss are removed from the simulation.
+ * Immediately clears active entities or spawns them back when toggled inside `east_late_night`.
+ */
+export function setEastMonstersSuppressed(
+  state: WorldSimulationState,
+  suppressed: boolean,
+): void {
+  if (state.suppressEastMonsters === suppressed) {
+    return;
+  }
+  state.suppressEastMonsters = suppressed;
+  if (state.currentMapId !== MAP_IDS.EAST_LATE_NIGHT) {
+    return;
+  }
+  if (suppressed) {
+    clearActiveMapMonsters(state);
+  } else {
+    respawnMonstersForCurrentMap(state);
+  }
+}
+
 function processPendingMonsterRespawns(
   state: WorldSimulationState,
   dt: number,
 ): void {
+  if (isMapMonstersSuppressed(state, state.currentMapId)) {
+    state.pendingMonsterRespawns = [];
+    return;
+  }
   if (state.pendingMonsterRespawns.length === 0 || dt <= 0) return;
 
   const remaining: PendingMonsterRespawn[] = [];

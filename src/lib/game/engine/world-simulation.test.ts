@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   createWorldSimulation,
   type InitialSimulationPlayer,
+  isMapMonstersSuppressed,
   MONSTER_RESPAWN_SECONDS,
+  respawnMonstersForCurrentMap,
+  setEastMonstersSuppressed,
   type SimulationInput,
   spawnCoinDrop,
   stepWorldSimulation,
@@ -854,5 +857,118 @@ describe("2D world simulation engine", () => {
 
     expect(sim.currentMapId).toBe("shivering_candle");
     expect(sim.pendingMonsterRespawns).toHaveLength(0);
+  });
+
+  it("completely removes east_late_night monsters and boss while suppressed (MQ1 incomplete) without affecting other maps, and restores them after MQ1 turn-in", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({
+        currentMap: "east_late_night",
+        hp: 100,
+        maxHp: 100,
+        baseDef: 1,
+      }),
+      undefined,
+      DEFAULT_PATHWAY_CATALOG,
+      { suppressEastMonsters: true },
+    );
+
+    expect(isMapMonstersSuppressed(sim, "east_late_night")).toBe(true);
+    expect(isMapMonstersSuppressed(sim, "west_late_night")).toBe(false);
+    expect(sim.monsters).toHaveLength(0);
+    expect(sim.pendingMonsterRespawns).toHaveLength(0);
+    expect(sim.enemyProjectiles).toHaveLength(0);
+    expect(sim.telegraphs).toHaveLength(0);
+
+    // Standing right on top of a monster zone and The Big Wrecker's boss arena deals 0 damage and spawns nothing
+    const eastBossZone = world.mapsById.east_late_night.monsterZones.find(
+      (z) => z.isBoss,
+    )!;
+    sim.player.x = eastBossZone.x;
+    sim.player.y = eastBossZone.y;
+    for (let i = 0; i < 10; i += 1) {
+      const step = stepWorldSimulation(sim, { ...IDLE_INPUT, attackPressed: true }, 0.05);
+      expect(step.defeatedMonsters).toHaveLength(0);
+      expect(step.expEarned).toBe(0);
+    }
+    expect(sim.player.hp).toBe(100);
+    expect(sim.monsters).toHaveLength(0);
+
+    // Even explicit respawn while suppressed keeps east_late_night empty
+    respawnMonstersForCurrentMap(sim);
+    expect(sim.monsters).toHaveLength(0);
+
+    // Portal into east_late_night from shivering_candle keeps it empty while suppressed
+    const villageSim = createWorldSimulation(
+      world,
+      makeBasePlayer({ currentMap: "shivering_candle" }),
+      undefined,
+      DEFAULT_PATHWAY_CATALOG,
+      { suppressEastMonsters: true },
+    );
+    const toEastPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "east_late_night",
+    )!;
+    villageSim.player.x = toEastPortal.x;
+    villageSim.player.y = toEastPortal.y;
+    stepWorldSimulation(villageSim, IDLE_INPUT, 0.016);
+    expect(villageSim.currentMapId).toBe("east_late_night");
+    expect(villageSim.monsters).toHaveLength(0);
+
+    // Other combat maps still spawn all their monsters normally while MQ1 is incomplete
+    const toWestSim = createWorldSimulation(
+      world,
+      makeBasePlayer({ currentMap: "west_late_night" }),
+      undefined,
+      DEFAULT_PATHWAY_CATALOG,
+      { suppressEastMonsters: true },
+    );
+    expect(toWestSim.monsters.length).toBe(84);
+
+    // Completing MQ1 restores all 80 regular monsters + The Big Wrecker + 2 Slime escorts
+    setEastMonstersSuppressed(sim, false);
+    expect(sim.monsters.some((m) => m.slug === "the-big-wrecker" && m.isBoss)).toBe(true);
+    expect(sim.monsters.filter((m) => !m.isBoss && !m.isBossMinion)).toHaveLength(80);
+    expect(sim.monsters.filter((m) => m.isBossMinion)).toHaveLength(2);
+
+    // Re-suppressing clears active entities, pending respawns, projectiles, and telegraphs immediately
+    sim.pendingMonsterRespawns.push({
+      slug: "spider",
+      homeX: 800,
+      homeY: 192,
+      patrolRadiusPx: 48,
+      patrolAngle: 0,
+      remainingSeconds: 1,
+    });
+    sim.enemyProjectiles.push({
+      id: 99999,
+      kind: "phantomite-beam",
+      x: 800,
+      y: 192,
+      vx: 10,
+      vy: 0,
+      radius: 6,
+      damage: 10,
+      distanceTraveled: 0,
+      maxRange: 100,
+      color: "#a855f7",
+    });
+    sim.telegraphs.push({
+      id: 99998,
+      kind: "slam-warning",
+      x: 800,
+      y: 192,
+      radius: 40,
+      remaining: 0.5,
+      duration: 0.9,
+      damage: 20,
+      sourceMonsterId: 1,
+    });
+    setEastMonstersSuppressed(sim, true);
+    expect(sim.monsters).toHaveLength(0);
+    expect(sim.pendingMonsterRespawns).toHaveLength(0);
+    expect(sim.enemyProjectiles).toHaveLength(0);
+    expect(sim.telegraphs).toHaveLength(0);
   });
 });

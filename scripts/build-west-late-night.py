@@ -676,7 +676,7 @@ def build_west_late_night_level() -> dict:
 
     # Monster zones: ZERO monsters in cols 246..299 (y-independent >850px from spawn) so player explores quietly first!
     # Also ZERO monsters inside Temple Forecourt (cols 0..44) so returning from Ancient Temple is safe.
-    # Existing packs are preserved intact; new monsters are scattered across trails & clearings (42 total).
+    # Existing packs are preserved intact; new monsters are scattered across trails & clearings (84 total).
     monster_zones = [
         ("green-slime", 3, 56, False, 242 * GRID, 14 * GRID),
         ("spider", 3, 56, False, 205 * GRID, 26 * GRID),
@@ -696,6 +696,27 @@ def build_west_late_night_level() -> dict:
         ("corrupted-goblin", 2, 48, False, 82 * GRID, 13 * GRID),
         ("corrupted-goblin", 2, 48, False, 78 * GRID, 25 * GRID),
         ("corrupted-goblin", 1, 44, False, 52 * GRID, 13 * GRID),
+        ("green-slime", 2, 48, False, 211 * GRID, 12 * GRID),
+        ("spider", 2, 48, False, 183 * GRID, 30 * GRID),
+        ("green-slime", 2, 48, False, 217 * GRID, 30 * GRID),
+        ("spider", 2, 48, False, 183 * GRID, 12 * GRID),
+        ("green-slime", 2, 48, False, 231 * GRID, 12 * GRID),
+        ("spider", 2, 48, False, 194 * GRID, 28 * GRID),
+        ("corrupted-goblin", 2, 48, False, 46 * GRID, 30 * GRID),
+        ("corrupted-goblin", 2, 48, False, 123 * GRID, 30 * GRID),
+        ("corrupted-goblin", 2, 48, False, 68 * GRID, 12 * GRID),
+        ("corrupted-goblin", 2, 48, False, 102 * GRID, 12 * GRID),
+        ("corrupted-goblin", 2, 48, False, 67 * GRID, 30 * GRID),
+        ("corrupted-goblin", 2, 48, False, 155 * GRID, 19 * GRID),
+        ("corrupted-goblin", 2, 48, False, 88 * GRID, 30 * GRID),
+        ("corrupted-goblin", 2, 48, False, 135 * GRID, 30 * GRID),
+        ("corrupted-goblin", 2, 48, False, 46 * GRID, 20 * GRID),
+        ("corrupted-goblin", 2, 48, False, 56 * GRID, 30 * GRID),
+        ("corrupted-goblin", 2, 48, False, 69 * GRID, 21 * GRID),
+        ("corrupted-goblin", 2, 48, False, 125 * GRID, 21 * GRID),
+        ("corrupted-goblin", 2, 48, False, 129 * GRID, 12 * GRID),
+        ("corrupted-goblin", 2, 48, False, 111 * GRID, 12 * GRID),
+        ("corrupted-goblin", 2, 48, False, 114 * GRID, 30 * GRID),
     ]
 
     # Reserve clear zones around entities, portals, stairs, ruins, and combat pockets

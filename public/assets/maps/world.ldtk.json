@@ -60847,6 +60847,741 @@
             {
               "__identifier": "MonsterZone",
               "__grid": [
+                57,
+                31
+              ],
+              "px": [
+                912,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                112,
+                11
+              ],
+              "px": [
+                1792,
+                176
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                193,
+                31
+              ],
+              "px": [
+                3088,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                64,
+                11
+              ],
+              "px": [
+                1024,
+                176
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                158,
+                31
+              ],
+              "px": [
+                2528,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                119,
+                31
+              ],
+              "px": [
+                1904,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                235,
+                10
+              ],
+              "px": [
+                3760,
+                160
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                209,
+                10
+              ],
+              "px": [
+                3344,
+                160
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                141,
+                11
+              ],
+              "px": [
+                2256,
+                176
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                70,
+                31
+              ],
+              "px": [
+                1120,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                220,
+                31
+              ],
+              "px": [
+                3520,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                248,
+                31
+              ],
+              "px": [
+                3968,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                46,
+                29
+              ],
+              "px": [
+                736,
+                464
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                143,
+                31
+              ],
+              "px": [
+                2288,
+                496
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                178,
+                10
+              ],
+              "px": [
+                2848,
+                160
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                81,
+                11
+              ],
+              "px": [
+                1296,
+                176
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 1
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 44
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                189,
+                10
+              ],
+              "px": [
+                3024,
+                160
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                248,
+                10
+              ],
+              "px": [
+                3968,
+                160
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                213,
+                20
+              ],
+              "px": [
+                3408,
+                320
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                163,
+                22
+              ],
+              "px": [
+                2608,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                102,
+                13
+              ],
+              "px": [
+                1632,
+                208
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 1
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 44
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
                 274,
                 20
               ],
@@ -400233,6 +400968,741 @@
               ]
             },
             {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                211,
+                12
+              ],
+              "px": [
+                3376,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                183,
+                30
+              ],
+              "px": [
+                2928,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                217,
+                30
+              ],
+              "px": [
+                3472,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                183,
+                12
+              ],
+              "px": [
+                2928,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                231,
+                12
+              ],
+              "px": [
+                3696,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "green-slime"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                194,
+                28
+              ],
+              "px": [
+                3104,
+                448
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                46,
+                30
+              ],
+              "px": [
+                736,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                123,
+                30
+              ],
+              "px": [
+                1968,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                68,
+                12
+              ],
+              "px": [
+                1088,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                102,
+                12
+              ],
+              "px": [
+                1632,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                67,
+                30
+              ],
+              "px": [
+                1072,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                155,
+                19
+              ],
+              "px": [
+                2480,
+                304
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                88,
+                30
+              ],
+              "px": [
+                1408,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                135,
+                30
+              ],
+              "px": [
+                2160,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                46,
+                20
+              ],
+              "px": [
+                736,
+                320
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                56,
+                30
+              ],
+              "px": [
+                896,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                69,
+                21
+              ],
+              "px": [
+                1104,
+                336
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                125,
+                21
+              ],
+              "px": [
+                2000,
+                336
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                129,
+                12
+              ],
+              "px": [
+                2064,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                111,
+                12
+              ],
+              "px": [
+                1776,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                114,
+                30
+              ],
+              "px": [
+                1824,
+                480
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
               "__identifier": "QuestObject",
               "__grid": [
                 148,
@@ -729165,6 +730635,531 @@
               ]
             },
             {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                19,
+                42
+              ],
+              "px": [
+                304,
+                672
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                13,
+                75
+              ],
+              "px": [
+                208,
+                1200
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                9,
+                42
+              ],
+              "px": [
+                144,
+                672
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                19,
+                87
+              ],
+              "px": [
+                304,
+                1392
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                27,
+                42
+              ],
+              "px": [
+                432,
+                672
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                9,
+                58
+              ],
+              "px": [
+                144,
+                928
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                30,
+                64
+              ],
+              "px": [
+                480,
+                1024
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                15,
+                112
+              ],
+              "px": [
+                240,
+                1792
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                23,
+                62
+              ],
+              "px": [
+                368,
+                992
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                24,
+                74
+              ],
+              "px": [
+                384,
+                1184
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                24,
+                56
+              ],
+              "px": [
+                384,
+                896
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                15,
+                118
+              ],
+              "px": [
+                240,
+                1888
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                26,
+                112
+              ],
+              "px": [
+                416,
+                1792
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                26,
+                118
+              ],
+              "px": [
+                416,
+                1888
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                18,
+                73
+              ],
+              "px": [
+                288,
+                1168
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "snake"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 48
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
               "__identifier": "QuestObject",
               "__grid": [
                 7,
@@ -880775,6 +882770,811 @@
                   "__identifier": "radiusPx",
                   "__type": "Int",
                   "__value": 36
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                93,
+                22
+              ],
+              "px": [
+                1488,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                16,
+                25
+              ],
+              "px": [
+                256,
+                400
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                45,
+                24
+              ],
+              "px": [
+                720,
+                384
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                66,
+                24
+              ],
+              "px": [
+                1056,
+                384
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                15,
+                12
+              ],
+              "px": [
+                240,
+                192
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                63,
+                14
+              ],
+              "px": [
+                1008,
+                224
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                54,
+                24
+              ],
+              "px": [
+                864,
+                384
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                63,
+                19
+              ],
+              "px": [
+                1008,
+                304
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                49,
+                22
+              ],
+              "px": [
+                784,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                87,
+                22
+              ],
+              "px": [
+                1392,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                13,
+                22
+              ],
+              "px": [
+                208,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                73,
+                24
+              ],
+              "px": [
+                1168,
+                384
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "spider"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                43,
+                20
+              ],
+              "px": [
+                688,
+                320
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                57,
+                10
+              ],
+              "px": [
+                912,
+                160
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                78,
+                22
+              ],
+              "px": [
+                1248,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                18,
+                14
+              ],
+              "px": [
+                288,
+                224
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                34,
+                24
+              ],
+              "px": [
+                544,
+                384
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                18,
+                22
+              ],
+              "px": [
+                288,
+                352
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                41,
+                24
+              ],
+              "px": [
+                656,
+                384
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                54,
+                20
+              ],
+              "px": [
+                864,
+                320
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                61,
+                11
+              ],
+              "px": [
+                976,
+                176
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "corrupted-goblin"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                62,
+                25
+              ],
+              "px": [
+                992,
+                400
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
+                },
+                {
+                  "__identifier": "isBoss",
+                  "__type": "Bool",
+                  "__value": false
+                }
+              ]
+            },
+            {
+              "__identifier": "MonsterZone",
+              "__grid": [
+                66,
+                11
+              ],
+              "px": [
+                1056,
+                176
+              ],
+              "width": 32,
+              "height": 32,
+              "fieldInstances": [
+                {
+                  "__identifier": "monsterSlug",
+                  "__type": "String",
+                  "__value": "goblin-stalker"
+                },
+                {
+                  "__identifier": "count",
+                  "__type": "Int",
+                  "__value": 2
+                },
+                {
+                  "__identifier": "radiusPx",
+                  "__type": "Int",
+                  "__value": 32
                 },
                 {
                   "__identifier": "isBoss",

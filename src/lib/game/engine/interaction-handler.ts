@@ -72,6 +72,24 @@ export function buildQuestObjectKey(
 }
 
 /**
+ * Returns whether all monsters and the boss in `east_late_night` must be removed
+ * from the map until Luna's lost cat quest (`MQ1`) has been turned in (`COMPLETED`).
+ * When `quests` is omitted or does not contain `MQ1`, defaults to `false`.
+ */
+export function shouldHideEastLateNightMonsters(
+  quests?: readonly Pick<InteractableQuestSummary, "code" | "status">[],
+): boolean {
+  if (!quests || quests.length === 0) {
+    return false;
+  }
+  const mq1 = quests.find((quest) => quest.code === "MQ1");
+  if (!mq1) {
+    return false;
+  }
+  return mq1.status !== "COMPLETED";
+}
+
+/**
  * Returns whether a world QuestObject should be hidden from rendering and interaction
  * (harvested during the current map visit, or permanently resolved like Luna's Cat).
  */

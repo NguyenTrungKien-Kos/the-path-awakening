@@ -43,6 +43,7 @@ import {
   isQuestObjectHidden,
   type NearbyInteractionTarget,
   resolveQuestArrowNpcCode,
+  shouldHideEastLateNightMonsters,
   shouldShowNpcQuestArrow,
 } from "@/lib/game/engine/interaction-handler";
 import {
@@ -62,6 +63,7 @@ import {
   type DefeatedMonsterEvent,
   type InitialSimulationPlayer,
   respawnMonstersForCurrentMap,
+  setEastMonstersSuppressed,
   type SimulationInput,
   stepWorldSimulation,
   type WorldSimulationState,
@@ -1378,9 +1380,13 @@ export function GameCanvas({
     triggerTargetInteractionRef.current = triggerTargetInteraction;
   }, [triggerTargetInteraction]);
 
+  const suppressEastMonsters = shouldHideEastLateNightMonsters(quests);
   useLayoutEffect(() => {
     questsRef.current = quests;
-  }, [quests]);
+    if (simulationRef.current) {
+      setEastMonstersSuppressed(simulationRef.current, suppressEastMonsters);
+    }
+  }, [quests, suppressEastMonsters]);
 
   useEffect(() => {
     collectedObjectKeysRef.current = new Set(collectedObjectKeys);
@@ -1740,6 +1746,11 @@ export function GameCanvas({
           initialPlayer,
           monsterDefinitionsRef.current,
           pathwayCatalogRef.current,
+          {
+            suppressEastMonsters: shouldHideEastLateNightMonsters(
+              questsRef.current,
+            ),
+          },
         );
 
         simulationRef.current = sim;

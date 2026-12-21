@@ -53,7 +53,7 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     ] as const) {
       const map = world.mapsById[mapId];
       const spawned = spawnMonstersForMap(map, templates, 1);
-      expect(spawned.monsters.length).toBeGreaterThanOrEqual(30);
+      expect(spawned.monsters.length).toBeGreaterThanOrEqual(60);
       for (const m of spawned.monsters) {
         expect(isRectWalkable(map, m.x, m.y, m.width, m.height)).toBe(true);
         const distFromSpawn = Math.hypot(

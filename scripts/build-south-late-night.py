@@ -565,7 +565,7 @@ def build_south_late_night_level() -> dict:
 
     # Monster zones: ZERO monsters in rows 0..46 (y < 736) so player explores quietly first!
     # Every monster zone keeps generous walkable surroundings for fair combat and tests.
-    # Existing packs are preserved intact; new monsters are scattered along the forest trails (30 total).
+    # Existing packs are preserved intact; new monsters are scattered along the forest trails (60 total).
     monster_zones = [
         ("spider", 2, 56, False, 10 * GRID, 51 * GRID),   # y = 816 (~784 px from spawn)
         ("snake", 3, 56, False, 31 * GRID, 57 * GRID),    # y = 912
@@ -582,6 +582,21 @@ def build_south_late_night_level() -> dict:
         ("spider", 1, 44, False, 20 * GRID, 105 * GRID),  # y = 1680
         ("snake", 2, 48, False, 10 * GRID, 101 * GRID),   # y = 1616
         ("snake", 1, 44, False, 21 * GRID, 121 * GRID),   # y = 1936
+        ("snake", 2, 48, False, 19 * GRID, 42 * GRID),    # y = 672
+        ("snake", 2, 48, False, 13 * GRID, 75 * GRID),    # y = 1200
+        ("spider", 2, 48, False, 9 * GRID, 42 * GRID),    # y = 672
+        ("snake", 2, 48, False, 19 * GRID, 87 * GRID),    # y = 1392
+        ("snake", 2, 48, False, 27 * GRID, 42 * GRID),    # y = 672
+        ("spider", 2, 48, False, 9 * GRID, 58 * GRID),    # y = 928
+        ("snake", 2, 48, False, 30 * GRID, 64 * GRID),    # y = 1024
+        ("snake", 2, 48, False, 15 * GRID, 112 * GRID),   # y = 1792
+        ("spider", 2, 48, False, 23 * GRID, 62 * GRID),   # y = 992
+        ("snake", 2, 48, False, 24 * GRID, 74 * GRID),    # y = 1184
+        ("snake", 2, 48, False, 24 * GRID, 56 * GRID),    # y = 896
+        ("spider", 2, 48, False, 15 * GRID, 118 * GRID),  # y = 1888
+        ("snake", 2, 48, False, 26 * GRID, 112 * GRID),   # y = 1792
+        ("snake", 2, 48, False, 26 * GRID, 118 * GRID),   # y = 1888
+        ("snake", 2, 48, False, 18 * GRID, 73 * GRID),    # y = 1168
     ]
 
     # Reserve clear zones around entities, roads, ridge, and the open riverbank
