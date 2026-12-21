@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LandscapeGate } from "@/components/layout/landscape-gate";
 import { SignOutButton } from "@/components/layout/sign-out-button";
-import { SavesLandscapeBoundary } from "@/components/saves/saves-landscape-boundary";
 import {
   SaveSlotList,
   type SaveSlotSummary,
@@ -77,12 +76,7 @@ async function SaveSlotsLoader() {
     };
   });
 
-  return (
-    <>
-      <SavesLandscapeBoundary isGameMaster={user.role === "GAME_MASTER"} />
-      <SaveSlotList slots={slots} userRole={user.role ?? "PLAYER"} />
-    </>
-  );
+  return <SaveSlotList slots={slots} userRole={user.role ?? "PLAYER"} />;
 }
 
 function SaveSlotsSkeleton() {

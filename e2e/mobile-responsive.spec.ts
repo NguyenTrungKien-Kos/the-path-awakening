@@ -155,15 +155,23 @@ test.describe("Mobile Portrait (390x844) @mobile-portrait", () => {
       gate.getByRole("heading", { name: "Rotate Your Device to Landscape" }),
     ).toBeVisible();
     await expect(
-      gate.getByRole("link", { name: "Back to GM Console" }),
+      gate.getByRole("button", { name: "Switch to Landscape" }),
     ).toHaveCount(0);
+    await expect(
+      gate.getByText(/Portrait mode is locked/i),
+    ).toHaveCount(0);
+    const backToLoginBtn = gate.getByRole("button", { name: "Back to login" });
+    await expect(backToLoginBtn).toBeVisible();
 
     const content = page.getByTestId("landscape-gate-content");
     await expect(content).toHaveAttribute("inert", "");
     await expect(content).toHaveAttribute("aria-hidden", "true");
+
+    await backToLoginBtn.click();
+    await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
   });
 
-  test("keeps /gm/* and /codex unblocked in portrait, fits 390px cleanly, opens GM modals, and supports Open Save Slots <-> Back to GM Console", async ({
+  test("keeps /gm/* and /codex unblocked in portrait, fits 390px cleanly, opens GM modals, and supports Open Save Slots -> Back to login", async ({
     page,
   }) => {
     await loginAs(page, "gm@pathawakening.demo", "Master1234!");
@@ -206,18 +214,24 @@ test.describe("Mobile Portrait (390x844) @mobile-portrait", () => {
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
 
-    // From /gm, click Open Save Slots -> LandscapeGate activates with Back to GM Console
+    // From /gm, click Open Save Slots -> unified LandscapeGate activates with Back to login
     await page.goto("/gm");
     await page.getByRole("link", { name: "Open Save Slots" }).click();
     await expect(page).toHaveURL(/\/saves$/, { timeout: 15_000 });
 
     const gate = page.getByTestId("landscape-gate-overlay");
     await expect(gate).toBeVisible();
-    const backToGmLink = gate.getByRole("link", { name: "Back to GM Console" });
-    await expect(backToGmLink).toBeVisible();
+    await expect(
+      gate.getByRole("button", { name: "Switch to Landscape" }),
+    ).toHaveCount(0);
+    await expect(
+      gate.getByText(/Portrait mode is locked/i),
+    ).toHaveCount(0);
+    const backToLoginBtn = gate.getByRole("button", { name: "Back to login" });
+    await expect(backToLoginBtn).toBeVisible();
 
-    await backToGmLink.click();
-    await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
+    await backToLoginBtn.click();
+    await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
     await expect(page.getByTestId("landscape-gate-overlay")).toBeHidden();
   });
 });
