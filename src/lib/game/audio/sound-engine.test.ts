@@ -65,6 +65,12 @@ describe("jsfxr sound engine", () => {
     );
     expect(JSFXR_PRESETS["enemy-attack"].length).toBeGreaterThan(0);
 
+    expect(AUDIO_MANIFEST["big-wrecker-move"].externalOverride).toBe(true);
+    expect(AUDIO_MANIFEST["big-wrecker-move"].externalPath).toBe(
+      "/assets/audio/big-wrecker-move.wav",
+    );
+    expect(JSFXR_PRESETS["big-wrecker-move"].length).toBeGreaterThan(0);
+
     expect(AUDIO_MANIFEST["skill-aquamus-1"].externalOverride).toBe(true);
     expect(AUDIO_MANIFEST["skill-aquamus-1"].externalPath).toBe(
       "/assets/audio/skill-aquamus-1.wav",
@@ -1555,6 +1561,7 @@ describe("jsfxr sound engine", () => {
       "skill-aquamus-1",
       "skill-bloomus-1",
       "skill-bloomus-2",
+      "big-wrecker-move",
     ];
 
     for (const key of trimmedKeys) {

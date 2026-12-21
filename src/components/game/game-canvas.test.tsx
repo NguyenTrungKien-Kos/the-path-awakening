@@ -85,6 +85,7 @@ vi.mock("@/lib/game/assets/animated-sprites", async (importOriginal) => {
       drawAnimatedMonster: vi.fn(() => true),
       drawMonsterDeathEffect: vi.fn(() => true),
       drawBossExplosion: vi.fn(() => true),
+      drawFallingGiantSlime: vi.fn(() => true),
     }),
   };
 });

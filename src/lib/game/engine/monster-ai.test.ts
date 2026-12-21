@@ -2,11 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BOSS_HUD_VISIBILITY_RANGE_PX,
   buildMonsterTemplateLookup,
   findActiveBoss,
   getMonsterAttackSound,
   spawnMonstersForMap,
   stepMonstersAndBosses,
+  THE_BIG_WRECKER_MOVE_SFX_INTERVAL_SECONDS,
   THE_BIG_WRECKER_SLAM_WINDUP_SECONDS,
   WARLORDZ_DASH_DURATION_SECONDS,
   WARLORDZ_DASH_WINDUP_SECONDS,
@@ -118,7 +120,7 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     expect(closeResult.playerHitSounds).toEqual(["enemy-attack"]);
   });
 
-  it("assigns enemy-attack SFX to snake, spider, and slime, rotating slash-1..3 for goblins, and hit for bosses", () => {
+  it("assigns enemy-attack SFX to snake, spider, slime, and The Big Wrecker normal melee, rotating slash-1..3 for goblins, and hit for Warlordz", () => {
     expect(getMonsterAttackSound({ slug: "snake", category: "WILD_BEAST" })).toBe(
       "enemy-attack",
     );
@@ -139,7 +141,86 @@ describe("monster AI & 2 Boss combat mechanics", () => {
     ).toBe("slash-3");
     expect(
       getMonsterAttackSound({ slug: "the-big-wrecker", category: "BOSS" }),
+    ).toBe("enemy-attack");
+    expect(
+      getMonsterAttackSound({ slug: "warlordz", category: "BOSS" }),
     ).toBe("hit");
+  });
+
+  it("emits overlapping big-wrecker-move rumble SFX continuously while The Big Wrecker moves nearby and enemy-attack on its normal melee hit", () => {
+    const world = loadWorld();
+    const templates = buildMonsterTemplateLookup();
+    const eastMap = world.mapsById.east_late_night;
+    const { monsters, nextEntityId } = spawnMonstersForMap(eastMap, templates, 1);
+
+    const wrecker = monsters.find((m) => m.slug === "the-big-wrecker");
+    expect(wrecker).toBeDefined();
+    if (!wrecker) return;
+
+    // Keep special slam on cooldown so normal chase/melee behavior is exercised
+    wrecker.specialCooldown = 10;
+    wrecker.patrolWaitTimer = 0;
+
+    // Far away (> BOSS_HUD_VISIBILITY_RANGE_PX) -> no offscreen stomp SFX
+    const farRes = stepMonstersAndBosses({
+      map: eastMap,
+      monsters: [wrecker],
+      enemyProjectiles: [],
+      telegraphs: [],
+      templates,
+      playerCenterX: 16,
+      playerCenterY: 16,
+      playerDef: 5,
+      dt: 0.05,
+      nextEntityId,
+    });
+    expect(farRes.monsterMoveSounds).toEqual([]);
+
+    // Nearby chase -> immediately emits big-wrecker-move on first step and spams again after interval
+    const playerX = wrecker.x + wrecker.width / 2 - 90;
+    const playerY = wrecker.y + wrecker.height / 2;
+    expect(Math.hypot(90, 0)).toBeLessThanOrEqual(BOSS_HUD_VISIBILITY_RANGE_PX);
+
+    let currNextId = farRes.nextEntityId;
+    const emittedMoveSteps: number[] = [];
+    const totalSteps = Math.ceil((THE_BIG_WRECKER_MOVE_SFX_INTERVAL_SECONDS * 2.2) / 0.05);
+    for (let i = 0; i < totalSteps; i += 1) {
+      const res = stepMonstersAndBosses({
+        map: eastMap,
+        monsters: [wrecker],
+        enemyProjectiles: [],
+        telegraphs: [],
+        templates,
+        playerCenterX: playerX,
+        playerCenterY: playerY,
+        playerDef: 5,
+        dt: 0.05,
+        nextEntityId: currNextId,
+      });
+      currNextId = res.nextEntityId;
+      if (res.monsterMoveSounds.includes("big-wrecker-move")) {
+        emittedMoveSteps.push(i);
+      }
+    }
+    expect(emittedMoveSteps.length).toBeGreaterThanOrEqual(2);
+    expect(emittedMoveSteps[0]).toBe(0);
+
+    // Normal melee attack when player is right next to Big Wrecker emits slime's enemy-attack SFX
+    wrecker.attackCooldown = 0;
+    const meleeRes = stepMonstersAndBosses({
+      map: eastMap,
+      monsters: [wrecker],
+      enemyProjectiles: [],
+      telegraphs: [],
+      templates,
+      playerCenterX: wrecker.x + wrecker.width / 2 + 12,
+      playerCenterY: wrecker.y + wrecker.height / 2,
+      playerDef: 5,
+      dt: 0.05,
+      nextEntityId: currNextId,
+    });
+    expect(meleeRes.playerHitOccurred).toBe(true);
+    expect(meleeRes.playerHitSounds).toEqual(["enemy-attack"]);
   });
 
   it("executes The Big Wrecker leap-slam with red warning telegraph and summons Slime backup below 50% HP", () => {

@@ -237,6 +237,7 @@ export interface VisualEffect {
     | "explosion"
     | "fireball-explosion"
     | "boss-explosion"
+    | "slime-slam-explosion"
     | "roots"
     | "dash"
     | "water-wake"
@@ -1793,16 +1794,20 @@ export function stepWorldSimulation(
   state.nextEntityId = aiResult.nextEntityId;
   state.slashSoundIndex = aiResult.nextSlashSoundIndex;
 
+  if (aiResult.monsterMoveSounds.length > 0) {
+    sounds.push(...aiResult.monsterMoveSounds);
+  }
+
   for (const slam of aiResult.slamDetonations) {
     sounds.push("hit");
     pushEffect(state, {
-      kind: "explosion",
+      kind: "slime-slam-explosion",
       x: slam.x,
       y: slam.y,
       radius: slam.radius,
-      color: "#ef4444",
-      ttl: 0.35,
-      maxTtl: 0.35,
+      color: "#4ade80",
+      ttl: 0.48,
+      maxTtl: 0.48,
     });
   }
 
