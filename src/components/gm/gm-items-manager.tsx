@@ -3,12 +3,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  ImageIcon,
   LockIcon,
   PackageIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
   Trash2Icon,
+  UploadIcon,
 } from "lucide-react";
 import {
   createGmItemAction,
@@ -43,6 +45,7 @@ import {
   GmPaginationBar,
   GmTag,
 } from "@/components/gm/gm-ui";
+import { useIsTouchDevice } from "@/components/layout/use-landscape-enforcement";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,15 +66,22 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { GamePanel, GameSlotFrame } from "@/components/ui/tiny-swords";
-import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
-import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import { isValidSpriteKey } from "@/lib/game/assets/manifest";
+import { resolveItemSpriteSrc } from "@/lib/game/assets/sprite-loader";
 import { cn } from "@/lib/utils";
 import {
   buildGmItemsHref,
-  GM_ITEM_SPRITE_OPTIONS,
   GM_NPC_LABELS,
   type GmShopFilter,
 } from "@/lib/validations/gm";
+import {
+  isAcceptedItemSpriteFile,
+  isValidItemIconValue,
+  isValidItemSpriteImageSource,
+  MAX_ITEM_SPRITE_DATA_URL_LENGTH,
+  MAX_ITEM_SPRITE_RAW_FILE_BYTES,
+  validateItemSpriteImagePixels,
+} from "@/lib/validations/item-sprite";
 import {
   buildPaginationWindow,
   ITEM_TYPE_LABELS,
@@ -113,6 +123,8 @@ interface ItemFormState {
   type: ItemType;
   lore: string;
   iconKey: string;
+  uploadedFileName: string | null;
+  spriteDimensions: { width: number; height: number } | null;
   buyPrice: string;
   sellPrice: string;
   atkBonus: string;
@@ -130,7 +142,9 @@ function createInitialItemForm(editingItem: GmItemRow | null): ItemFormState {
       name: "",
       type: "POTION",
       lore: "",
-      iconKey: "item-hp-potion",
+      iconKey: "",
+      uploadedFileName: null,
+      spriteDimensions: null,
       buyPrice: "25",
       sellPrice: "10",
       atkBonus: "0",
@@ -142,14 +156,20 @@ function createInitialItemForm(editingItem: GmItemRow | null): ItemFormState {
     };
   }
 
+  const safeIconKey = isValidItemIconValue(editingItem.iconKey)
+    ? editingItem.iconKey
+    : "item-rusty-sword";
+
   return {
     slug: editingItem.slug,
     name: editingItem.name,
     type: editingItem.type,
     lore: editingItem.lore,
-    iconKey: isValidSpriteKey(editingItem.iconKey)
-      ? editingItem.iconKey
-      : "item-rusty-sword",
+    iconKey: safeIconKey,
+    uploadedFileName: isValidItemSpriteImageSource(safeIconKey)
+      ? "Current uploaded sprite"
+      : null,
+    spriteDimensions: null,
     buyPrice: String(editingItem.buyPrice),
     sellPrice: String(editingItem.sellPrice),
     atkBonus: String(editingItem.atkBonus),
@@ -160,6 +180,13 @@ function createInitialItemForm(editingItem: GmItemRow | null): ItemFormState {
     shopNpcCode: editingItem.shopNpcCode === "orin" ? "orin" : "bloomer",
   };
 }
+
+const TRANSPARENCY_CHECKERBOARD_STYLE: React.CSSProperties = {
+  backgroundImage:
+    "linear-gradient(45deg, rgba(138, 96, 48, 0.16) 25%, transparent 25%), linear-gradient(-45deg, rgba(138, 96, 48, 0.16) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(138, 96, 48, 0.16) 75%), linear-gradient(-45deg, transparent 75%, rgba(138, 96, 48, 0.16) 75%)",
+  backgroundSize: "12px 12px",
+  backgroundPosition: "0 0, 0 6px, 6px -6px, -6px 0",
+};
 
 function ItemEditorDialog({
   open,
@@ -177,10 +204,100 @@ function ItemEditorDialog({
   );
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isValidatingSprite, setIsValidatingSprite] = React.useState(false);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const validationRequestIdRef = React.useRef(0);
+  const isTouchDevice = useIsTouchDevice();
+
+  const processSpriteFile = (file: File) => {
+    setError(null);
+
+    if (!isAcceptedItemSpriteFile(file)) {
+      setError("Please select a PNG or WebP image with a transparent background.");
+      return;
+    }
+
+    if (file.size > MAX_ITEM_SPRITE_RAW_FILE_BYTES) {
+      setError("Sprite file is too large. Please choose an image under 2 MB.");
+      return;
+    }
+
+    const requestId = ++validationRequestIdRef.current;
+    setIsValidatingSprite(true);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      if (!result || result.length > MAX_ITEM_SPRITE_DATA_URL_LENGTH) {
+        if (validationRequestIdRef.current === requestId) {
+          setIsValidatingSprite(false);
+          setError("Encoded sprite image exceeds the 2 MB storage limit.");
+        }
+        return;
+      }
+
+      void validateItemSpriteImagePixels(result).then((validation) => {
+        if (validationRequestIdRef.current !== requestId) {
+          return;
+        }
+        setIsValidatingSprite(false);
+        if (!validation.ok) {
+          setError(validation.error);
+          return;
+        }
+
+        setForm((prev) => ({
+          ...prev,
+          iconKey: result,
+          uploadedFileName: file.name,
+          spriteDimensions: {
+            width: validation.width,
+            height: validation.height,
+          },
+        }));
+      });
+    };
+    reader.onerror = () => {
+      if (validationRequestIdRef.current === requestId) {
+        setIsValidatingSprite(false);
+        setError("Could not read the selected sprite image file.");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Reset value so picking the same edited file again still triggers onChange.
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    processSpriteFile(file);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) {
+      return;
+    }
+    processSpriteFile(file);
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+
+    if (!isValidItemIconValue(form.iconKey)) {
+      setError(
+        "Please upload a square, transparent-background PNG or WebP sprite image.",
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -215,6 +332,9 @@ function ItemEditorDialog({
     }
   };
 
+  const hasSpritePreview = isValidItemIconValue(form.iconKey);
+  const isBuiltInSprite = hasSpritePreview && isValidSpriteKey(form.iconKey);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -224,7 +344,7 @@ function ItemEditorDialog({
         <GamePanel
           variant="banner"
           scale="sm"
-          className="ts-mobile-frame w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+          className="ts-mobile-frame w-full min-w-0 drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
           style={GM_BANNER_MODAL_STYLE}
         >
           <div className="space-y-4">
@@ -236,7 +356,7 @@ function ItemEditorDialog({
                   ? `Edit Item: ${editingItem.name}`
                   : "Create New Item"
               }
-              description="Update buy/sell prices, combat stats, Lore, and shop availability for Bloomer / Orin."
+              description="Update buy/sell prices, combat stats, Lore, sprite image, and shop availability for Bloomer / Orin."
             />
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -246,7 +366,7 @@ function ItemEditorDialog({
                 </div>
               )}
 
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="gm-item-slug"
@@ -318,38 +438,132 @@ function ItemEditorDialog({
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
 
-                <div className="space-y-1.5">
+              {/* Square & Transparent Item Sprite Input */}
+              <div className={cn(GM_PARCHMENT_INSET_CLASS, "space-y-3 p-3.5")}>
+                <input
+                  ref={fileInputRef}
+                  id="gm-item-sprite-file"
+                  type="file"
+                  accept="image/png,image/webp"
+                  onChange={handleFileChange}
+                  tabIndex={-1}
+                  className="sr-only"
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label
-                    htmlFor="gm-item-icon"
-                    className={GM_PARCHMENT_LABEL_CLASS}
+                    htmlFor="gm-item-sprite-file"
+                    className="text-sm font-bold text-[#2d1b0e]"
                   >
-                    Sprite Icon
+                    Item Sprite
                   </Label>
-                  <Select
-                    value={form.iconKey}
-                    onValueChange={(value) =>
-                      setForm((prev) => ({ ...prev, iconKey: value }))
+                  <GmActionButton
+                    type="button"
+                    size="xs"
+                    variant="blue"
+                    className="max-md:min-h-9 max-md:px-2.5"
+                    disabled={isValidatingSprite}
+                    icon={
+                      <UploadIcon aria-hidden="true" className="size-3.5" />
                     }
+                    onClick={() => fileInputRef.current?.click()}
                   >
-                    <SelectTrigger
-                      id="gm-item-icon"
-                      className={GM_PARCHMENT_SELECT_TRIGGER_CLASS}
+                    {isValidatingSprite
+                      ? "Checking..."
+                      : hasSpritePreview
+                        ? "Change Sprite"
+                        : "Upload Sprite"}
+                  </GmActionButton>
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <GameSlotFrame
+                    variant="banner"
+                    size="lg"
+                    style={TRANSPARENCY_CHECKERBOARD_STYLE}
+                    className="size-20 shrink-0 self-start rounded-lg border-2 border-[#6e4a22] p-1.5 shadow-inner sm:self-center"
+                  >
+                    {hasSpritePreview ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={resolveItemSpriteSrc(form.iconKey)}
+                        alt={form.name ? `${form.name} sprite preview` : "Item sprite preview"}
+                        width={56}
+                        height={56}
+                        className="pixel-art size-14 object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-1 text-center text-[10px] font-medium text-[#6a4c28]">
+                        <ImageIcon aria-hidden="true" className="size-5 opacity-70" />
+                        <span>Empty</span>
+                      </div>
+                    )}
+                  </GameSlotFrame>
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="text-xs font-medium text-[#4f3416]">
+                      Square (1:1) PNG or WebP with transparent background · max
+                      2 MB
+                    </p>
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDragging(true);
+                      }}
+                      onDragLeave={() => setIsDragging(false)}
+                      onDrop={handleDrop}
+                      className={cn(
+                        "ts-cursor-pointer flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-dashed px-3 py-2.5 transition-colors",
+                        isDragging
+                          ? "border-[#1f568d] bg-[#d5e8f8]/70"
+                          : "border-[#8a6030]/65 bg-[#fff8e6]/80 hover:border-[#1f568d]/75",
+                      )}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className={GM_PARCHMENT_SELECT_CONTENT_CLASS}>
-                      {GM_ITEM_SPRITE_OPTIONS.map((option) => (
-                        <SelectItem
-                          key={option.key}
-                          value={option.key}
-                          className={GM_PARCHMENT_SELECT_ITEM_CLASS}
-                        >
-                          {option.label} ({option.key})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <span className="min-w-0 flex-1 text-xs text-[#4f3416] sm:truncate">
+                        {hasSpritePreview
+                          ? isTouchDevice
+                            ? "Tap to replace sprite, or tap Choose Image"
+                            : "Drop a new square PNG/WebP to replace, or click Choose Image"
+                          : isTouchDevice
+                            ? "Tap to browse or upload a square transparent sprite"
+                            : "Drag & drop a square transparent sprite here, or click to browse..."}
+                      </span>
+                      <GmActionButton
+                        type="button"
+                        variant="blue"
+                        size="xs"
+                        className="max-md:min-h-9 max-md:px-2.5"
+                        disabled={isValidatingSprite}
+                        icon={
+                          <UploadIcon aria-hidden="true" className="size-3" />
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          fileInputRef.current?.click();
+                        }}
+                      >
+                        {hasSpritePreview ? "Replace" : "Choose Image"}
+                      </GmActionButton>
+                    </div>
+
+                    {form.uploadedFileName && (
+                      <p className="truncate text-xs font-medium text-[#1b5a2e]">
+                        Selected: <strong>{form.uploadedFileName}</strong>
+                        {form.spriteDimensions
+                          ? ` (${form.spriteDimensions.width}×${form.spriteDimensions.height}px)`
+                          : ""}
+                      </p>
+                    )}
+                    {!form.uploadedFileName && isBuiltInSprite && (
+                      <p className="text-xs text-[#5c3d1c]">
+                        Using built-in sprite ({form.iconKey}). Upload a square
+                        transparent PNG or WebP to replace it.
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -576,7 +790,7 @@ function ItemEditorDialog({
                   type="submit"
                   variant="blue"
                   size="sm"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isValidatingSprite}
                 >
                   {isSubmitting
                     ? "Saving..."
@@ -693,10 +907,9 @@ export function GmItemsManager({
     }
   };
 
-  const confirmDeleteSpriteKey: SpriteKey =
-    confirmDeleteItem && isValidSpriteKey(confirmDeleteItem.iconKey)
-      ? confirmDeleteItem.iconKey
-      : "item-rusty-sword";
+  const confirmDeleteSpriteSrc = confirmDeleteItem
+    ? resolveItemSpriteSrc(confirmDeleteItem.iconKey)
+    : resolveItemSpriteSrc("item-rusty-sword");
 
   const pageNumbers = buildPaginationWindow(page, totalPages);
 
@@ -901,10 +1114,6 @@ export function GmItemsManager({
                 </TableRow>
               ) : (
                 items.map((item) => {
-                  const spriteKey: SpriteKey = isValidSpriteKey(item.iconKey)
-                    ? item.iconKey
-                    : "item-rusty-sword";
-
                   const statParts: string[] = [];
                   if (item.atkBonus > 0) statParts.push(`ATK +${item.atkBonus}`);
                   if (item.defBonus > 0) statParts.push(`DEF +${item.defBonus}`);
@@ -932,7 +1141,7 @@ export function GmItemsManager({
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={getSpriteSrc(spriteKey)}
+                              src={resolveItemSpriteSrc(item.iconKey)}
                               alt={item.name}
                               width={28}
                               height={28}
@@ -1124,7 +1333,7 @@ export function GmItemsManager({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={getSpriteSrc(confirmDeleteSpriteKey)}
+                  src={confirmDeleteSpriteSrc}
                   alt={confirmDeleteItem.name}
                   width={28}
                   height={28}

@@ -12,6 +12,7 @@ import {
   getSpriteSrc,
   pixelMatrixToDataUrl,
   pixelMatrixToSvg,
+  resolveItemSpriteSrc,
   SPRITE_MATRICES,
 } from "@/lib/game/assets/sprite-loader";
 import { SEED_ITEMS, SEED_MONSTERS } from "@/lib/game/seed-catalog";
@@ -129,6 +130,17 @@ describe("game asset manifest and procedural pixel sprites", () => {
         "item-hp-potion": { externalOverride: true },
       }),
     ).toBe("/assets/sprites/item-hp-potion.png");
+
+    const customSquarePng =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    expect(resolveItemSpriteSrc("item-hp-potion")).toBe(dataUrl);
+    expect(resolveItemSpriteSrc(customSquarePng)).toBe(customSquarePng);
+    expect(resolveItemSpriteSrc("/assets/sprites/custom-item.png")).toBe(
+      "/assets/sprites/custom-item.png",
+    );
+    expect(resolveItemSpriteSrc("invalid-sprite-value", "item-hp-potion")).toBe(
+      dataUrl,
+    );
   });
 
   it("draws sprites with imageSmoothingEnabled = false and falls back cleanly on external image error", async () => {

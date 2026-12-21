@@ -108,6 +108,101 @@ describe("gm validations and searchParams helpers", () => {
     expect(deleteGmItemSchema.safeParse({ id: "" }).success).toBe(false);
   });
 
+  it("accepts square transparent PNG data URLs on GM item and rejects empty, non-square, or opaque images", () => {
+    // 1x1 transparent RGBA PNG
+    const validSquarePng =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const validCustom = createGmItemSchema.safeParse({
+      slug: "moon-vial",
+      name: "Moon Vial",
+      type: "POTION",
+      lore: "A custom potion with uploaded sprite.",
+      iconKey: validSquarePng,
+      buyPrice: 30,
+      sellPrice: 15,
+      atkBonus: 0,
+      defBonus: 0,
+      hpRestore: 60,
+      manaRestore: 0,
+      isShopAvailable: false,
+      shopNpcCode: null,
+    });
+    expect(validCustom.success).toBe(true);
+
+    const emptyIcon = createGmItemSchema.safeParse({
+      slug: "moon-vial",
+      name: "Moon Vial",
+      type: "POTION",
+      lore: "A custom potion without a sprite.",
+      iconKey: "",
+      buyPrice: 30,
+      sellPrice: 15,
+      atkBonus: 0,
+      defBonus: 0,
+      hpRestore: 60,
+      manaRestore: 0,
+      isShopAvailable: false,
+      shopNpcCode: null,
+    });
+    expect(emptyIcon.success).toBe(false);
+
+    // 2x1 RGBA PNG (non-square)
+    const nonSquarePngBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    const nonSquare = createGmItemSchema.safeParse({
+      slug: "moon-vial",
+      name: "Moon Vial",
+      type: "POTION",
+      lore: "A custom potion with non-square sprite.",
+      iconKey: `data:image/png;base64,${nonSquarePngBytes.toString("base64")}`,
+      buyPrice: 30,
+      sellPrice: 15,
+      atkBonus: 0,
+      defBonus: 0,
+      hpRestore: 60,
+      manaRestore: 0,
+      isShopAvailable: false,
+      shopNpcCode: null,
+    });
+    expect(nonSquare.success).toBe(false);
+    if (!nonSquare.success) {
+      expect(formatFirstGmValidationError(nonSquare.error)).toContain("square");
+    }
+
+    // 2x2 opaque RGB PNG (colorType = 2, no tRNS)
+    const opaquePngBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+      0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    const opaque = updateGmItemSchema.safeParse({
+      id: "item-1",
+      name: "Moon Vial",
+      type: "POTION",
+      lore: "A custom potion with opaque background.",
+      iconKey: `data:image/png;base64,${opaquePngBytes.toString("base64")}`,
+      buyPrice: 30,
+      sellPrice: 15,
+      atkBonus: 0,
+      defBonus: 0,
+      hpRestore: 60,
+      manaRestore: 0,
+      isShopAvailable: false,
+      shopNpcCode: null,
+    });
+    expect(opaque.success).toBe(false);
+    if (!opaque.success) {
+      expect(formatFirstGmValidationError(opaque.error)).toContain(
+        "transparent",
+      );
+    }
+  });
+
   it("validates quest updates and SIDE quest creation while blocking MQ prefix", () => {
     const validUpdate = updateGmQuestSchema.safeParse({
       id: "quest-1",

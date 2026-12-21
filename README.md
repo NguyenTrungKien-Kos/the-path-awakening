@@ -33,7 +33,7 @@
 | Xác thực & Phân quyền | **Better Auth `~1.7.0`** | Email/Password + GitHub OAuth, RBAC `PLAYER`/`GAME_MASTER` |
 | Validation | **Zod `^4.6.7`** (`z.email()`, `z.flattenError()`) | Validate Server Actions & URL `searchParams` |
 | Game Engine | **HTML5 `<canvas>` 2D**, **LDtk JSON parser**, **Web Audio API (`AudioBuffer` + `jsfxr`)** | Mô phỏng chiến đấu, AI quái/Boss, 3 chiêu thức/Pathway, 5 BGM bản đồ + Boss Battle BGM & Touch Controls |
-| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 68 file test (400 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
+| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 70 file test (407 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
 
 ---
 
@@ -69,7 +69,7 @@ Yêu cầu môi trường: **Node.js 24** và kết nối tới PostgreSQL (Neon
 npm run lint
 npm run typecheck
 
-# Chạy toàn bộ Unit Test & Component Test (68 files / 400 tests)
+# Chạy toàn bộ Unit Test & Component Test (70 files / 407 tests)
 npx vitest run
 
 # Chạy bộ E2E Playwright (12 kịch bản trên 5 file spec: Desktop, Mobile Portrait & Mobile Landscape)
@@ -89,7 +89,7 @@ npm run build
 - ✅ **CRUD cho ≥ 2 thực thể chính + Zod 4:** Quản lý `SaveSlot` (kèm `SaveDeletionLog`), và hệ thống GM CRUD cho `Item`, `Quest`, `NpcDialogue`, `Monster`, `CutsceneSlide`, `PathwayProfile`/`PathwaySkill`
 - ✅ **Tìm kiếm / Lọc / Phân trang qua URL `searchParams`:** Trang công khai `/codex` và các trang quản trị `/gm/*`
 - ✅ **Trực quan hóa dữ liệu:** 3 biểu đồ SVG có nhãn Accessibility tại `/gm` (phân bố 3 Pathway, phễu hoàn thành `MQ1`→`MQ7`, phân bố cấp độ & trạng thái Save)
-- ✅ **Kiểm thử & CI:** 400 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main`
+- ✅ **Kiểm thử & CI:** 407 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main`
 - ✅ **Hệ thống chiến đấu, Âm thanh & Mobile:** 3 chiêu thức/Pathway (`[K]`/`[U]`/`[I]`) chỉnh sửa trực tiếp qua `/gm/pathways`, hiệu ứng Slime khổng lồ rơi nổ cho Boss **The Big Wrecker**, nhạc nền riêng cho cả 5 bản đồ & Boss Battle BGM đồng bộ theo banner máu 2 Boss, bộ SFX UI/chiến đấu đã cắt khoảng lặng dùng Web Audio `AudioBuffer`, cùng giao diện **Mobile Portrait & Landscape** (`MobileTouchControls`, `LandscapeGate`)
 - ✅ **Tài liệu quy trình:** `AGENTS.md`, `AI_LOG.md`, `.github/pull_request_template.md`, `docs/ASSET_REPLACEMENT_GUIDE.md`
 

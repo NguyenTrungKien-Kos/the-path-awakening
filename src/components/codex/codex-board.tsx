@@ -20,7 +20,10 @@ import {
   GameSlotFrame,
 } from "@/components/ui/tiny-swords";
 import { isValidSpriteKey, type SpriteKey } from "@/lib/game/assets/manifest";
-import { getSpriteSrc } from "@/lib/game/assets/sprite-loader";
+import {
+  getSpriteSrc,
+  resolveItemSpriteSrc,
+} from "@/lib/game/assets/sprite-loader";
 import type { UiSoundKey } from "@/lib/game/audio/sound-engine";
 import type {
   CodexItemRecord,
@@ -174,7 +177,7 @@ function MonsterDetailCard({ monster }: { monster: CodexMonsterRecord }) {
 }
 
 function ItemDetailCard({ item }: { item: CodexItemRecord }) {
-  const spriteKey = resolveSprite(item.iconKey, "item-rusty-sword");
+  const spriteSrc = resolveItemSpriteSrc(item.iconKey, "item-rusty-sword");
   const statEntries: Array<{
     label: string;
     value: string;
@@ -225,7 +228,7 @@ function ItemDetailCard({ item }: { item: CodexItemRecord }) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={getSpriteSrc(spriteKey)}
+              src={spriteSrc}
               alt={`Illustration of ${item.name}`}
               width={56}
               height={56}
@@ -728,11 +731,9 @@ export function CodexBoard({
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
-                                src={getSpriteSrc(
-                                  resolveSprite(
-                                    item.iconKey,
-                                    "item-rusty-sword",
-                                  ),
+                                src={resolveItemSpriteSrc(
+                                  item.iconKey,
+                                  "item-rusty-sword",
                                 )}
                                 alt={item.name}
                                 width={32}
