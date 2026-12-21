@@ -106,7 +106,7 @@ export const AUDIO_MANIFEST: Readonly<
   },
   "skill-flamus-1": {
     key: "skill-flamus-1",
-    externalPath: "/assets/audio/skill-flamus-1.mp3",
+    externalPath: "/assets/audio/skill-flamus-1.wav",
     externalOverride: true,
   },
   "skill-flamus-2": {
@@ -126,7 +126,7 @@ export const AUDIO_MANIFEST: Readonly<
   },
   "skill-aquamus-1": {
     key: "skill-aquamus-1",
-    externalPath: "/assets/audio/skill-aquamus-1.mp3",
+    externalPath: "/assets/audio/skill-aquamus-1.wav",
     externalOverride: true,
   },
   "skill-aquamus-2": {
@@ -146,12 +146,12 @@ export const AUDIO_MANIFEST: Readonly<
   },
   "skill-bloomus-1": {
     key: "skill-bloomus-1",
-    externalPath: "/assets/audio/skill-bloomus-1.mp3",
+    externalPath: "/assets/audio/skill-bloomus-1.wav",
     externalOverride: true,
   },
   "skill-bloomus-2": {
     key: "skill-bloomus-2",
-    externalPath: "/assets/audio/skill-bloomus-2.mp3",
+    externalPath: "/assets/audio/skill-bloomus-2.wav",
     externalOverride: true,
   },
   "skill-bloomus-3": {

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AUDIO_MANIFEST,
@@ -65,7 +67,7 @@ describe("jsfxr sound engine", () => {
 
     expect(AUDIO_MANIFEST["skill-aquamus-1"].externalOverride).toBe(true);
     expect(AUDIO_MANIFEST["skill-aquamus-1"].externalPath).toBe(
-      "/assets/audio/skill-aquamus-1.mp3",
+      "/assets/audio/skill-aquamus-1.wav",
     );
     expect(JSFXR_PRESETS["skill-aquamus-1"].length).toBeGreaterThan(0);
 
@@ -83,7 +85,7 @@ describe("jsfxr sound engine", () => {
 
     expect(AUDIO_MANIFEST["skill-flamus-1"].externalOverride).toBe(true);
     expect(AUDIO_MANIFEST["skill-flamus-1"].externalPath).toBe(
-      "/assets/audio/skill-flamus-1.mp3",
+      "/assets/audio/skill-flamus-1.wav",
     );
     expect(JSFXR_PRESETS["skill-flamus-1"].length).toBeGreaterThan(0);
 
@@ -101,13 +103,13 @@ describe("jsfxr sound engine", () => {
 
     expect(AUDIO_MANIFEST["skill-bloomus-1"].externalOverride).toBe(true);
     expect(AUDIO_MANIFEST["skill-bloomus-1"].externalPath).toBe(
-      "/assets/audio/skill-bloomus-1.mp3",
+      "/assets/audio/skill-bloomus-1.wav",
     );
     expect(JSFXR_PRESETS["skill-bloomus-1"].length).toBeGreaterThan(0);
 
     expect(AUDIO_MANIFEST["skill-bloomus-2"].externalOverride).toBe(true);
     expect(AUDIO_MANIFEST["skill-bloomus-2"].externalPath).toBe(
-      "/assets/audio/skill-bloomus-2.mp3",
+      "/assets/audio/skill-bloomus-2.wav",
     );
     expect(JSFXR_PRESETS["skill-bloomus-2"].length).toBeGreaterThan(0);
 
@@ -382,7 +384,7 @@ describe("jsfxr sound engine", () => {
     expect(sfxInstances).toHaveLength(1);
   });
 
-  it("plays the external MP3 override for skill-aquamus-1 SFX unless muted", () => {
+  it("plays the external WAV override for skill-aquamus-1 SFX unless muted", () => {
     const sfxInstances: Array<{
       src: string;
       volume: number;
@@ -405,7 +407,7 @@ describe("jsfxr sound engine", () => {
     const engine = createSoundEngine(false);
     engine.playSfx("skill-aquamus-1");
     expect(sfxInstances).toHaveLength(1);
-    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-aquamus-1.mp3");
+    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-aquamus-1.wav");
     expect(sfxInstances[0]?.play).toHaveBeenCalledTimes(1);
 
     engine.setMuted(true);
@@ -444,7 +446,7 @@ describe("jsfxr sound engine", () => {
     expect(sfxInstances).toHaveLength(1);
   });
 
-  it("plays the external MP3 override for skill-flamus-1 SFX unless muted", () => {
+  it("plays the external WAV override for skill-flamus-1 SFX unless muted", () => {
     const sfxInstances: Array<{
       src: string;
       volume: number;
@@ -467,7 +469,7 @@ describe("jsfxr sound engine", () => {
     const engine = createSoundEngine(false);
     engine.playSfx("skill-flamus-1");
     expect(sfxInstances).toHaveLength(1);
-    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-flamus-1.mp3");
+    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-flamus-1.wav");
     expect(sfxInstances[0]?.play).toHaveBeenCalledTimes(1);
 
     engine.setMuted(true);
@@ -537,7 +539,7 @@ describe("jsfxr sound engine", () => {
     expect(sfxInstances).toHaveLength(1);
   });
 
-  it("plays the external MP3 override for skill-bloomus-1 SFX unless muted", () => {
+  it("plays the external WAV override for skill-bloomus-1 SFX unless muted", () => {
     const sfxInstances: Array<{
       src: string;
       volume: number;
@@ -560,7 +562,7 @@ describe("jsfxr sound engine", () => {
     const engine = createSoundEngine(false);
     engine.playSfx("skill-bloomus-1");
     expect(sfxInstances).toHaveLength(1);
-    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-bloomus-1.mp3");
+    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-bloomus-1.wav");
     expect(sfxInstances[0]?.play).toHaveBeenCalledTimes(1);
 
     engine.setMuted(true);
@@ -568,7 +570,7 @@ describe("jsfxr sound engine", () => {
     expect(sfxInstances).toHaveLength(1);
   });
 
-  it("plays the external MP3 override for skill-bloomus-2 SFX unless muted", () => {
+  it("plays the external WAV override for skill-bloomus-2 SFX unless muted", () => {
     const sfxInstances: Array<{
       src: string;
       volume: number;
@@ -591,7 +593,7 @@ describe("jsfxr sound engine", () => {
     const engine = createSoundEngine(false);
     engine.playSfx("skill-bloomus-2");
     expect(sfxInstances).toHaveLength(1);
-    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-bloomus-2.mp3");
+    expect(sfxInstances[0]?.src).toBe("/assets/audio/skill-bloomus-2.wav");
     expect(sfxInstances[0]?.play).toHaveBeenCalledTimes(1);
 
     engine.setMuted(true);
@@ -1544,6 +1546,55 @@ describe("jsfxr sound engine", () => {
         delete (document as { visibilityState?: DocumentVisibilityState })
           .visibilityState;
       }
+    }
+  });
+
+  it("ships trimmed 48kHz stereo WAV files with immediate onset for Flamus 1, Aquamus 1, and Bloomus 1 & 2", () => {
+    const trimmedKeys: SoundEffectKey[] = [
+      "skill-flamus-1",
+      "skill-aquamus-1",
+      "skill-bloomus-1",
+      "skill-bloomus-2",
+    ];
+
+    for (const key of trimmedKeys) {
+      const publicPath = AUDIO_MANIFEST[key].externalPath;
+      const diskPath = path.join(process.cwd(), "public", publicPath.replace(/^\//, ""));
+      expect(fs.existsSync(diskPath)).toBe(true);
+
+      const buf = fs.readFileSync(diskPath);
+      expect(buf.subarray(0, 4).toString("ascii")).toBe("RIFF");
+      expect(buf.subarray(8, 12).toString("ascii")).toBe("WAVE");
+      const channels = buf.readUInt16LE(22);
+      const sampleRate = buf.readUInt32LE(24);
+      const bitsPerSample = buf.readUInt16LE(34);
+      expect(channels).toBe(2);
+      expect(sampleRate).toBe(48000);
+      expect(bitsPerSample).toBe(16);
+
+      // Find the data chunk and verify audible onset within the first 10ms (480 stereo frames)
+      let offset = 12;
+      let dataOffset = -1;
+      let dataSize = 0;
+      while (offset + 8 <= buf.length) {
+        const chunkId = buf.subarray(offset, offset + 4).toString("ascii");
+        const chunkSize = buf.readUInt32LE(offset + 4);
+        if (chunkId === "data") {
+          dataOffset = offset + 8;
+          dataSize = chunkSize;
+          break;
+        }
+        offset += 8 + chunkSize;
+      }
+      expect(dataOffset).toBeGreaterThan(0);
+
+      const windowBytes = Math.min(dataSize, 480 * channels * 2);
+      let maxAbs = 0;
+      for (let i = dataOffset; i < dataOffset + windowBytes; i += 2) {
+        const sample = Math.abs(buf.readInt16LE(i)) / 32768;
+        if (sample > maxAbs) maxAbs = sample;
+      }
+      expect(maxAbs).toBeGreaterThanOrEqual(0.005);
     }
   });
 });
