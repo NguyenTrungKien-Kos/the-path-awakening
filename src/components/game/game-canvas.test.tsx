@@ -233,24 +233,24 @@ describe("resolveInteractPromptAnchor", () => {
     });
 
     const east = world.mapsById.east_late_night;
-    const herb = east.questObjects.find((o) => o.objectCode === "forest-herb")!;
+    const cat = east.questObjects.find((o) => o.objectCode === "luna-cat")!;
     expect(
       resolveInteractPromptAnchor(
         east,
         {
           kind: "quest-object",
-          objectKey: buildQuestObjectKey(east.id, herb.objectCode, herb.x, herb.y),
-          objectCode: herb.objectCode,
-          questCode: herb.questCode,
-          label: herb.label,
+          objectKey: buildQuestObjectKey(east.id, cat.objectCode, cat.x, cat.y),
+          objectCode: cat.objectCode,
+          questCode: cat.questCode,
+          label: cat.label,
           mapId: east.id,
           distancePx: 8,
         },
         "FLAMUS",
       ),
     ).toEqual({
-      x: herb.x + herb.width / 2,
-      y: herb.y - 10,
+      x: cat.x + cat.width / 2,
+      y: cat.y - 10,
     });
 
     const south = world.mapsById.south_late_night;

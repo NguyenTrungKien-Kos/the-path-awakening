@@ -941,6 +941,12 @@ export function GmQuestsManager({ quests, q, type }: GmQuestsManagerProps) {
                     >
                       {quest.objectiveType} ×{quest.targetCount}
                     </dd>
+                    {(quest.targetSlug || quest.targetMap) && (
+                      <p className={cn("mt-0.5 truncate text-[11px]", t.mutedTextClass)}>
+                        {quest.targetSlug ?? "—"}
+                        {quest.targetMap ? ` · ${formatMapDisplayName(quest.targetMap)}` : ""}
+                      </p>
+                    )}
                   </div>
 
                   <div className={cn(t.insetClass, "px-2.5 py-2")}>

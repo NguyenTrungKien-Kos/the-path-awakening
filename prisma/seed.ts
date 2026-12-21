@@ -221,6 +221,25 @@ async function seedQuests() {
         rewardItemsJson,
       },
     });
+
+    if (quest.code === "MQ2" || quest.code === "MQ3" || quest.code === "MQ4") {
+      await prisma.saveQuest.updateMany({
+        where: {
+          quest: { code: quest.code },
+          status: "READY_TO_TURN_IN",
+          progress: { lt: quest.targetCount },
+        },
+        data: { status: "IN_PROGRESS" },
+      });
+      await prisma.saveQuest.updateMany({
+        where: {
+          quest: { code: quest.code },
+          status: "COMPLETED",
+          progress: { lt: quest.targetCount },
+        },
+        data: { progress: quest.targetCount },
+      });
+    }
   }
 }
 

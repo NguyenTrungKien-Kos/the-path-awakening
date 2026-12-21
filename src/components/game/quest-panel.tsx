@@ -130,6 +130,11 @@ function QuestCard({
             >
               {quest.summary}
             </p>
+            {!compact && quest.description && quest.description !== quest.summary && (
+              <p className="text-[11px] leading-relaxed text-[#6b4822]">
+                {quest.description}
+              </p>
+            )}
           </div>
 
           <GameRibbonTitle

@@ -198,9 +198,43 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
     expect(completeRes.unlockedQuestCodes).toContain("MQ2");
   });
 
-  it("completes MQ2 by consuming 4 forest-herbs and granting Bloomer potions", async () => {
+  it("grants 1 forest-herb per green-slime kill during MQ2 and completes MQ2 by consuming 50 forest-herbs", async () => {
     requireUserMock.mockResolvedValue({ id: "user-1", role: "PLAYER" });
     requireOwnedSaveSlotMock.mockResolvedValue({ ...BASE_SAVE, level: 2 });
+
+    const txSlimeKill = {
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ1: { status: "COMPLETED", progress: 1 },
+            MQ2: { status: "IN_PROGRESS", progress: 0 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      item: {
+        findUnique: vi.fn().mockResolvedValue({ id: "item-herb" }),
+      },
+      saveInventory: {
+        upsert: vi.fn().mockResolvedValue({ id: "inv-herb" }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txSlimeKill) => unknown) => cb(txSlimeKill),
+    );
+
+    const slimeRes = await reportQuestProgressAction({
+      saveSlotId: "save-1",
+      eventKind: "KILL",
+      targetSlug: "green-slime",
+      mapId: "east_late_night",
+    });
+    expect(slimeRes).toEqual({
+      ok: true,
+      saveSlotId: "save-1",
+      updatedQuests: [{ code: "MQ2", progress: 1, status: "IN_PROGRESS" }],
+      grantedItem: { itemSlug: "forest-herb", quantity: 1 },
+    });
 
     const txComplete = {
       saveSlot: {
@@ -211,13 +245,13 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
         findMany: vi.fn().mockResolvedValue(
           makeSaveQuestRows({
             MQ1: { status: "COMPLETED", progress: 1 },
-            MQ2: { status: "READY_TO_TURN_IN", progress: 4 },
+            MQ2: { status: "READY_TO_TURN_IN", progress: 50 },
           }),
         ),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       saveInventory: {
-        findFirst: vi.fn().mockResolvedValue({ id: "inv-herb", quantity: 4 }),
+        findFirst: vi.fn().mockResolvedValue({ id: "inv-herb", quantity: 50 }),
         deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
         upsert: vi.fn().mockResolvedValue({ id: "inv-potion" }),
       },
@@ -249,17 +283,48 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
     expect(res.unlockedQuestCodes).toContain("MQ3");
   });
 
-  it("grants phantomite-crystal on MQ3 progress and lets Orin inspect it in MQ4", async () => {
+  it("grants phantomite-crystal ONLY on the 50th corrupted-goblin kill in MQ3 and lets Orin inspect it in MQ4", async () => {
     requireUserMock.mockResolvedValue({ id: "user-1", role: "PLAYER" });
     requireOwnedSaveSlotMock.mockResolvedValue({ ...BASE_SAVE, level: 4 });
 
-    const txCollectCrystal = {
+    // 49th kill: no crystal yet
+    const txKill49 = {
       saveQuest: {
         findMany: vi.fn().mockResolvedValue(
           makeSaveQuestRows({
             MQ1: { status: "COMPLETED", progress: 1 },
-            MQ2: { status: "COMPLETED", progress: 4 },
-            MQ3: { status: "IN_PROGRESS", progress: 0 },
+            MQ2: { status: "COMPLETED", progress: 50 },
+            MQ3: { status: "IN_PROGRESS", progress: 48 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txKill49) => unknown) => cb(txKill49),
+    );
+
+    const kill49Res = await reportQuestProgressAction({
+      saveSlotId: "save-1",
+      eventKind: "KILL",
+      targetSlug: "corrupted-goblin",
+      mapId: "west_late_night",
+    });
+    expect(kill49Res).toEqual({
+      ok: true,
+      saveSlotId: "save-1",
+      updatedQuests: [{ code: "MQ3", progress: 49, status: "IN_PROGRESS" }],
+      grantedItem: null,
+    });
+
+    // 50th kill: grants phantomite-crystal and becomes READY_TO_TURN_IN
+    const txKill50 = {
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ1: { status: "COMPLETED", progress: 1 },
+            MQ2: { status: "COMPLETED", progress: 50 },
+            MQ3: { status: "IN_PROGRESS", progress: 49 },
           }),
         ),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -272,21 +337,20 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
       },
     };
     transactionMock.mockImplementationOnce(
-      async (cb: (client: typeof txCollectCrystal) => unknown) =>
-        cb(txCollectCrystal),
+      async (cb: (client: typeof txKill50) => unknown) => cb(txKill50),
     );
 
     const progressRes = await reportQuestProgressAction({
       saveSlotId: "save-1",
-      eventKind: "COLLECT",
-      targetSlug: "phantomite-crystal",
+      eventKind: "KILL",
+      targetSlug: "corrupted-goblin",
       mapId: "west_late_night",
     });
     expect(progressRes).toEqual({
       ok: true,
       saveSlotId: "save-1",
       updatedQuests: [
-        { code: "MQ3", progress: 1, status: "READY_TO_TURN_IN" },
+        { code: "MQ3", progress: 50, status: "READY_TO_TURN_IN" },
       ],
       grantedItem: { itemSlug: "phantomite-crystal", quantity: 1 },
     });
@@ -297,8 +361,8 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
         findMany: vi.fn().mockResolvedValue(
           makeSaveQuestRows({
             MQ1: { status: "COMPLETED", progress: 1 },
-            MQ2: { status: "COMPLETED", progress: 4 },
-            MQ3: { status: "COMPLETED", progress: 1 },
+            MQ2: { status: "COMPLETED", progress: 50 },
+            MQ3: { status: "COMPLETED", progress: 50 },
             MQ4: { status: "IN_PROGRESS", progress: 0 },
           }),
         ),
@@ -321,6 +385,85 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
       alreadyDelivered: false,
       message: "Orin received the Phantomite Crystal to study its purification.",
     });
+  });
+
+  it("grants 1 iron-wood per green-slime kill during MQ4 and consumes 100 iron-wood on turn-in", async () => {
+    requireUserMock.mockResolvedValue({ id: "user-1", role: "PLAYER" });
+    requireOwnedSaveSlotMock.mockResolvedValue({ ...BASE_SAVE, level: 6 });
+
+    const txSlimeKill = {
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ1: { status: "COMPLETED", progress: 1 },
+            MQ2: { status: "COMPLETED", progress: 50 },
+            MQ3: { status: "COMPLETED", progress: 50 },
+            MQ4: { status: "IN_PROGRESS", progress: 0 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      item: {
+        findUnique: vi.fn().mockResolvedValue({ id: "item-ironwood" }),
+      },
+      saveInventory: {
+        upsert: vi.fn().mockResolvedValue({ id: "inv-ironwood" }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txSlimeKill) => unknown) => cb(txSlimeKill),
+    );
+
+    const slimeRes = await reportQuestProgressAction({
+      saveSlotId: "save-1",
+      eventKind: "KILL",
+      targetSlug: "green-slime",
+      mapId: "east_late_night",
+    });
+    expect(slimeRes).toEqual({
+      ok: true,
+      saveSlotId: "save-1",
+      updatedQuests: [{ code: "MQ4", progress: 1, status: "IN_PROGRESS" }],
+      grantedItem: { itemSlug: "iron-wood", quantity: 1 },
+    });
+
+    const txComplete = {
+      saveSlot: {
+        findFirst: vi.fn().mockResolvedValue({ ...BASE_SAVE, level: 6, coin: 130 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      saveQuest: {
+        findMany: vi.fn().mockResolvedValue(
+          makeSaveQuestRows({
+            MQ1: { status: "COMPLETED", progress: 1 },
+            MQ2: { status: "COMPLETED", progress: 50 },
+            MQ3: { status: "COMPLETED", progress: 50 },
+            MQ4: { status: "READY_TO_TURN_IN", progress: 100 },
+          }),
+        ),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      saveInventory: {
+        findFirst: vi.fn().mockResolvedValue({ id: "inv-ironwood", quantity: 100 }),
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    transactionMock.mockImplementationOnce(
+      async (cb: (client: typeof txComplete) => unknown) => cb(txComplete),
+    );
+
+    const res = await completeQuestAction({
+      saveSlotId: "save-1",
+      questCode: "MQ4",
+      npcCode: "elder",
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(txComplete.saveInventory.deleteMany).toHaveBeenCalledWith({
+      where: { id: "inv-ironwood", saveSlotId: "save-1" },
+    });
+    expect(res.unlockedQuestCodes).toContain("MQ5");
   });
 
   it("handles MQ6 Sacred Water scooping, Pathway Blade forging with infusedPathway, and MQ7 Lv.15/Lv.20 server checks", async () => {

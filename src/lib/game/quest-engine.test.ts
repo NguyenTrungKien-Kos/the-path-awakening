@@ -98,29 +98,52 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.unlockedQuestCodes).toContain("MQ2");
   });
 
-  it("progresses MQ2 forest-herb collection and grants Bloomer potion rewards", () => {
+  it("progresses MQ2 by defeating 50 Green Slimes (1 herb each, only in MQ2) and grants Bloomer potion rewards", () => {
     let quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
       MQ2: { status: "IN_PROGRESS", progress: 0 },
     });
 
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 50; i += 1) {
       const grant = getGrantedItemFromQuestEvent(quests, {
-        kind: "INTERACT",
-        targetSlug: "forest-herb",
+        kind: "KILL",
+        targetSlug: "green-slime",
         mapId: "east_late_night",
       });
       expect(grant).toEqual({ itemSlug: "forest-herb", quantity: 1 });
       quests = applyQuestProgressEvent(quests, {
-        kind: "INTERACT",
-        targetSlug: "forest-herb",
+        kind: "KILL",
+        targetSlug: "green-slime",
         mapId: "east_late_night",
       }).nextQuests;
     }
 
     const mq2Ready = quests.find((q) => q.code === "MQ2")!;
     expect(mq2Ready.status).toBe("READY_TO_TURN_IN");
-    expect(mq2Ready.progress).toBe(4);
+    expect(mq2Ready.progress).toBe(50);
+
+    // Extra slime kills after MQ2 is READY_TO_TURN_IN or when only SQ2 is active do NOT grant forest-herb
+    expect(
+      getGrantedItemFromQuestEvent(quests, {
+        kind: "KILL",
+        targetSlug: "green-slime",
+        mapId: "east_late_night",
+      }),
+    ).toBeNull();
+    expect(
+      getGrantedItemFromQuestEvent(
+        buildTestQuests({
+          MQ1: { status: "COMPLETED", progress: 1 },
+          MQ2: { status: "COMPLETED", progress: 50 },
+          SQ2: { status: "IN_PROGRESS", progress: 0 },
+        }),
+        {
+          kind: "KILL",
+          targetSlug: "green-slime",
+          mapId: "east_late_night",
+        },
+      ),
+    ).toBeNull();
 
     const turnIn = resolveQuestTurnIn(
       mq2Ready,
@@ -131,7 +154,7 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.ok).toBe(true);
     if (!turnIn.ok) return;
 
-    expect(turnIn.consumedItems).toEqual([{ itemSlug: "forest-herb", quantity: 4 }]);
+    expect(turnIn.consumedItems).toEqual([{ itemSlug: "forest-herb", quantity: 50 }]);
     expect(turnIn.rewardItems).toEqual([
       { itemSlug: "hp-potion", quantity: 2 },
       { itemSlug: "mana-potion", quantity: 2 },
@@ -140,26 +163,50 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.unlockedQuestCodes).toContain("MQ3");
   });
 
-  it("completes MQ3 without consuming phantomite-crystal so MQ4 can use it", () => {
-    const quests = buildTestQuests({
+  it("defeats 50 Corrupted Goblins in MQ3, grants phantomite-crystal ONLY on the 50th kill, and preserves it on turn-in", () => {
+    let quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
-      MQ2: { status: "COMPLETED", progress: 4 },
+      MQ2: { status: "COMPLETED", progress: 50 },
       MQ3: { status: "IN_PROGRESS", progress: 0 },
     });
 
+    for (let i = 1; i <= 49; i += 1) {
+      const grant = getGrantedItemFromQuestEvent(quests, {
+        kind: "KILL",
+        targetSlug: "corrupted-goblin",
+        mapId: "west_late_night",
+      });
+      expect(grant).toBeNull();
+      quests = applyQuestProgressEvent(quests, {
+        kind: "KILL",
+        targetSlug: "corrupted-goblin",
+        mapId: "west_late_night",
+      }).nextQuests;
+      expect(quests.find((q) => q.code === "MQ3")?.status).toBe("IN_PROGRESS");
+    }
+
+    // 50th Corrupted Goblin kill grants phantomite-crystal and marks READY_TO_TURN_IN
+    const fiftiethGrant = getGrantedItemFromQuestEvent(quests, {
+      kind: "KILL",
+      targetSlug: "corrupted-goblin",
+      mapId: "west_late_night",
+    });
+    expect(fiftiethGrant).toEqual({ itemSlug: "phantomite-crystal", quantity: 1 });
+
     const progressed = applyQuestProgressEvent(quests, {
-      kind: "COLLECT",
-      targetSlug: "phantomite-crystal",
+      kind: "KILL",
+      targetSlug: "corrupted-goblin",
       mapId: "west_late_night",
     });
     const mq3Ready = progressed.nextQuests.find((q) => q.code === "MQ3")!;
+    expect(mq3Ready.progress).toBe(50);
     expect(mq3Ready.status).toBe("READY_TO_TURN_IN");
 
     expect(getTurnInConsumedItems("MQ3")).toEqual([]);
     const turnIn = resolveQuestTurnIn(
       mq3Ready,
       progressed.nextQuests,
-      makePlayer({ level: 3 }),
+      makePlayer({ level: 4 }),
       "gareth",
     );
     expect(turnIn.ok).toBe(true);
@@ -169,43 +216,60 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     expect(turnIn.unlockedQuestCodes).toContain("MQ4");
   });
 
-  it("progresses MQ4 iron-wood collection and unlocks MQ5 on Elder turn-in", () => {
-    const quests = buildTestQuests({
+  it("defeats 100 Green Slimes in MQ4 (1 iron-wood each, only in MQ4) and unlocks MQ5 on Elder turn-in", () => {
+    let quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
-      MQ2: { status: "COMPLETED", progress: 4 },
-      MQ3: { status: "COMPLETED", progress: 1 },
+      MQ2: { status: "COMPLETED", progress: 50 },
+      MQ3: { status: "COMPLETED", progress: 50 },
       MQ4: { status: "IN_PROGRESS", progress: 0 },
     });
 
-    const progressed = applyQuestProgressEvent(quests, {
-      kind: "COLLECT",
-      targetSlug: "iron-wood",
-      mapId: "east_late_night",
-      amount: 5,
-    });
-    const mq4Ready = progressed.nextQuests.find((q) => q.code === "MQ4")!;
+    for (let i = 0; i < 100; i += 1) {
+      const grant = getGrantedItemFromQuestEvent(quests, {
+        kind: "KILL",
+        targetSlug: "green-slime",
+        mapId: "east_late_night",
+      });
+      expect(grant).toEqual({ itemSlug: "iron-wood", quantity: 1 });
+      quests = applyQuestProgressEvent(quests, {
+        kind: "KILL",
+        targetSlug: "green-slime",
+        mapId: "east_late_night",
+      }).nextQuests;
+    }
+
+    const mq4Ready = quests.find((q) => q.code === "MQ4")!;
     expect(mq4Ready.status).toBe("READY_TO_TURN_IN");
-    expect(mq4Ready.progress).toBe(5);
+    expect(mq4Ready.progress).toBe(100);
+
+    // No iron-wood granted after MQ4 is READY_TO_TURN_IN
+    expect(
+      getGrantedItemFromQuestEvent(quests, {
+        kind: "KILL",
+        targetSlug: "green-slime",
+        mapId: "east_late_night",
+      }),
+    ).toBeNull();
 
     const turnIn = resolveQuestTurnIn(
       mq4Ready,
-      progressed.nextQuests,
-      makePlayer({ level: 5 }),
+      quests,
+      makePlayer({ level: 6 }),
       "elder",
     );
     expect(turnIn.ok).toBe(true);
     if (!turnIn.ok) return;
     expect(turnIn.nextPlayer.coin).toBe(90);
-    expect(turnIn.consumedItems).toEqual([{ itemSlug: "iron-wood", quantity: 5 }]);
+    expect(turnIn.consumedItems).toEqual([{ itemSlug: "iron-wood", quantity: 100 }]);
     expect(turnIn.unlockedQuestCodes).toContain("MQ5");
   });
 
   it("defeats The Big Wrecker in MQ5, rewards knights-blade & guardian-plate, and unlocks MQ6", () => {
     const quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
-      MQ2: { status: "COMPLETED", progress: 4 },
-      MQ3: { status: "COMPLETED", progress: 1 },
-      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ2: { status: "COMPLETED", progress: 50 },
+      MQ3: { status: "COMPLETED", progress: 50 },
+      MQ4: { status: "COMPLETED", progress: 100 },
       MQ5: { status: "IN_PROGRESS", progress: 0 },
     });
 
@@ -244,9 +308,9 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
 
     const quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
-      MQ2: { status: "COMPLETED", progress: 4 },
-      MQ3: { status: "COMPLETED", progress: 1 },
-      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ2: { status: "COMPLETED", progress: 50 },
+      MQ3: { status: "COMPLETED", progress: 50 },
+      MQ4: { status: "COMPLETED", progress: 100 },
       MQ5: { status: "COMPLETED", progress: 1 },
       MQ6: { status: "IN_PROGRESS", progress: 0 },
     });
@@ -294,9 +358,9 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
   it("purifies world, grants Guardian title on MQ7 Warlordz defeat, and unlocks new region at Lv.20", () => {
     const quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
-      MQ2: { status: "COMPLETED", progress: 4 },
-      MQ3: { status: "COMPLETED", progress: 1 },
-      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ2: { status: "COMPLETED", progress: 50 },
+      MQ3: { status: "COMPLETED", progress: 50 },
+      MQ4: { status: "COMPLETED", progress: 100 },
       MQ5: { status: "COMPLETED", progress: 1 },
       MQ6: { status: "COMPLETED", progress: 1 },
       MQ7: { status: "IN_PROGRESS", progress: 0 },
@@ -368,9 +432,9 @@ describe("Quest Engine (MQ1 - MQ4 progression)", () => {
     // Completing MQ6 at Lv.14 where +1450 EXP levels up to 15+ unlocks MQ7 immediately
     const mq6Quests = buildTestQuests({
       MQ1: { status: "COMPLETED", progress: 1 },
-      MQ2: { status: "COMPLETED", progress: 4 },
-      MQ3: { status: "COMPLETED", progress: 1 },
-      MQ4: { status: "COMPLETED", progress: 5 },
+      MQ2: { status: "COMPLETED", progress: 50 },
+      MQ3: { status: "COMPLETED", progress: 50 },
+      MQ4: { status: "COMPLETED", progress: 100 },
       MQ5: { status: "COMPLETED", progress: 1 },
       MQ6: { status: "READY_TO_TURN_IN", progress: 1 },
       MQ7: { status: "LOCKED", progress: 0 },

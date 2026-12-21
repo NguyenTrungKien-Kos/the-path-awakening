@@ -104,6 +104,29 @@ describe("world seed catalog integrity", () => {
       }
     }
 
+    const mq2 = SEED_QUESTS.find((q) => q.code === "MQ2");
+    expect(mq2?.objectiveType).toBe("KILL");
+    expect(mq2?.targetSlug).toBe("green-slime");
+    expect(mq2?.targetCount).toBe(50);
+
+    const mq3 = SEED_QUESTS.find((q) => q.code === "MQ3");
+    expect(mq3?.objectiveType).toBe("KILL");
+    expect(mq3?.targetSlug).toBe("corrupted-goblin");
+    expect(mq3?.targetCount).toBe(50);
+
+    const mq4 = SEED_QUESTS.find((q) => q.code === "MQ4");
+    expect(mq4?.objectiveType).toBe("KILL");
+    expect(mq4?.targetSlug).toBe("green-slime");
+    expect(mq4?.targetCount).toBe(100);
+
+    const greenSlime = SEED_MONSTERS.find((m) => m.slug === "green-slime");
+    expect(greenSlime?.dropItemSlug).toBeNull();
+    expect(greenSlime?.dropChance).toBe(0);
+
+    const corruptedGoblin = SEED_MONSTERS.find((m) => m.slug === "corrupted-goblin");
+    expect(corruptedGoblin?.dropItemSlug).toBeNull();
+    expect(corruptedGoblin?.dropChance).toBe(0);
+
     const mq7 = SEED_QUESTS.find((q) => q.code === "MQ7");
     expect(mq7?.minLevel).toBe(15);
     expect(mq7?.rewardTitle).toBe("Guardian of Shivering Candle");
