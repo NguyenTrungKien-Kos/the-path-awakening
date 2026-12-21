@@ -30,6 +30,7 @@ import {
 import type { SpriteKey } from "@/lib/game/assets/manifest";
 import { createSpriteLoader, type SpriteLoader } from "@/lib/game/assets/sprite-loader";
 import {
+  BOSS_BGM_TRACK_ID,
   createSoundEngine,
   DEFAULT_BGM_VOLUME,
   type SoundEffectKey,
@@ -1316,6 +1317,24 @@ function getTargetIdentity(target: NearbyInteractionTarget | null): string {
 }
 
 /**
+ * Resolves the BGM track ID that should be playing: `"boss_battle"` whenever
+ * the Boss HP banner is visible for any living Boss, otherwise the current map BGM.
+ */
+export function resolveDesiredBgmTrackId(
+  sim: Pick<WorldSimulationState, "currentMapId" | "monsters" | "player"> | null,
+  fallbackMapId: string,
+): string {
+  if (!sim) return fallbackMapId;
+  if (
+    sim.player.hp > 0 &&
+    findActiveBoss(sim.monsters, sim.player.x, sim.player.y) !== null
+  ) {
+    return BOSS_BGM_TRACK_ID;
+  }
+  return sim.currentMapId;
+}
+
+/**
  * Interactive 2D HTML5 Canvas engine rendering the LDtk pixel world,
  * keyboard controls (WASD, Space, J, K, U, I, E), jsfxr sound effects, dark fog atmosphere,
  * Elder guiding arrow, and grayscale death state.
@@ -1346,6 +1365,7 @@ export function GameCanvas({
   const simulationRef = useRef<WorldSimulationState | null>(null);
   const spriteLoaderRef = useRef<SpriteLoader | null>(null);
   const soundEngineRef = useRef<SoundEngine | null>(null);
+  const lastDesiredBgmTrackRef = useRef<string | null>(null);
   const keysHeldRef = useRef<Set<string>>(new Set());
   const pendingActionRef = useRef<PendingActionState>({
     dashPressed: false,
@@ -1475,9 +1495,12 @@ export function GameCanvas({
     if (engine) {
       engine.setMuted(externalMuted);
       if (!externalMuted) {
-        engine.startBgm(
-          simulationRef.current?.currentMapId ?? initialMapRef.current,
+        const nextTrack = resolveDesiredBgmTrackId(
+          simulationRef.current,
+          initialMapRef.current,
         );
+        lastDesiredBgmTrackRef.current = nextTrack;
+        engine.startBgm(nextTrack);
       }
     }
   }, [externalMuted]);
@@ -1517,9 +1540,10 @@ export function GameCanvas({
     if (syncPatch.isWorldPurified !== undefined) {
       sim.player.isWorldPurified = syncPatch.isWorldPurified;
     }
+    let mapChanged = false;
     if (syncPatch.currentMap !== undefined && sim.world.mapsById[syncPatch.currentMap]) {
       const nextMap = sim.world.mapsById[syncPatch.currentMap];
-      const mapChanged = sim.currentMapId !== syncPatch.currentMap;
+      mapChanged = sim.currentMapId !== syncPatch.currentMap;
       sim.currentMapId = syncPatch.currentMap;
       if (mapChanged) {
         if (syncPatch.posX === undefined) {
@@ -1540,11 +1564,15 @@ export function GameCanvas({
           }
         }
         respawnMonstersForCurrentMap(sim);
-        soundEngineRef.current?.startBgm(sim.currentMapId);
       }
     }
     if (syncPatch.posX !== undefined) sim.player.x = syncPatch.posX;
     if (syncPatch.posY !== undefined) sim.player.y = syncPatch.posY;
+    if (mapChanged) {
+      const nextTrack = resolveDesiredBgmTrackId(sim, sim.currentMapId);
+      lastDesiredBgmTrackRef.current = nextTrack;
+      soundEngineRef.current?.startBgm(nextTrack);
+    }
   }, [syncPatch]);
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -1713,9 +1741,12 @@ export function GameCanvas({
       if (!soundEngine.isMuted()) {
         soundEngine.unlock();
         soundEngine.preloadSfx();
-        soundEngine.startBgm(
-          simulationRef.current?.currentMapId ?? initialMapRef.current,
+        const nextTrack = resolveDesiredBgmTrackId(
+          simulationRef.current,
+          initialMapRef.current,
         );
+        lastDesiredBgmTrackRef.current = nextTrack;
+        soundEngine.startBgm(nextTrack);
       }
 
       keysHeldRef.current.add(code);
@@ -1740,9 +1771,12 @@ export function GameCanvas({
       soundEngine.unlock();
       if (!soundEngine.isMuted()) {
         soundEngine.preloadSfx();
-        soundEngine.startBgm(
-          simulationRef.current?.currentMapId ?? initialMapRef.current,
+        const nextTrack = resolveDesiredBgmTrackId(
+          simulationRef.current,
+          initialMapRef.current,
         );
+        lastDesiredBgmTrackRef.current = nextTrack;
+        soundEngine.startBgm(nextTrack);
       }
     };
 
@@ -1788,7 +1822,9 @@ export function GameCanvas({
         );
 
         simulationRef.current = sim;
-        soundEngine.startBgm(sim.currentMapId);
+        const initialTrack = resolveDesiredBgmTrackId(sim, sim.currentMapId);
+        lastDesiredBgmTrackRef.current = initialTrack;
+        soundEngine.startBgm(initialTrack);
         syncHudFromSim(sim);
         setIsLoading(false);
 
@@ -1808,6 +1844,7 @@ export function GameCanvas({
           if (cancelled) return;
           const dt = (now - lastTimestamp) / 1000;
           lastTimestamp = now;
+          let mapChangedInStep = false;
 
           if (!pausedRef.current) {
             const input = consumeSimulationInput(
@@ -1818,7 +1855,7 @@ export function GameCanvas({
 
             const stepResult = stepWorldSimulation(sim, input, dt);
             if (stepResult.mapChangedTo) {
-              soundEngine.startBgm(stepResult.mapChangedTo);
+              mapChangedInStep = true;
             }
             for (const sound of stepResult.sounds) {
               if (LOOPING_SKILL_SOUNDS.has(sound)) continue;
@@ -1834,6 +1871,18 @@ export function GameCanvas({
             keysHeldRef.current.clear();
             clearPendingActions(pendingActionRef.current);
             clearVirtualInputState(externalVirtualInputRef.current?.current);
+          }
+
+          const desiredBgmTrack = resolveDesiredBgmTrackId(
+            sim,
+            initialMapRef.current,
+          );
+          if (
+            mapChangedInStep ||
+            desiredBgmTrack !== lastDesiredBgmTrackRef.current
+          ) {
+            lastDesiredBgmTrackRef.current = desiredBgmTrack;
+            soundEngine.startBgm(desiredBgmTrack);
           }
 
           const canPlayBuffLoops = !pausedRef.current && sim.player.hp > 0;
@@ -1948,9 +1997,12 @@ export function GameCanvas({
     if (!engine) return;
     const nextMuted = engine.toggleMute();
     if (!nextMuted) {
-      engine.startBgm(
-        simulationRef.current?.currentMapId ?? initialMapRef.current,
+      const nextTrack = resolveDesiredBgmTrackId(
+        simulationRef.current,
+        initialMapRef.current,
       );
+      lastDesiredBgmTrackRef.current = nextTrack;
+      engine.startBgm(nextTrack);
     }
     setIsMuted(nextMuted);
   };

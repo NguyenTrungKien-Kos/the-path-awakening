@@ -209,9 +209,11 @@ export const DEFAULT_SFX_VOLUME = 0.45;
  */
 export const MAX_CACHED_BGM_BUFFERS = 2;
 
+export const BOSS_BGM_TRACK_ID = "boss_battle";
+
 /**
- * Per-map external background music tracks (looped while on the map,
- * and restarted from the beginning whenever re-entering the map).
+ * Per-map and encounter external background music tracks (looped while active,
+ * and restarted from the beginning whenever re-entering the map or Boss banner range).
  */
 export const MAP_BGM_TRACKS: Readonly<Record<string, `/assets/audio/${string}`>> = {
   [MAP_IDS.SHIVERING_CANDLE]: "/assets/audio/village-bgm.mp3",
@@ -219,6 +221,7 @@ export const MAP_BGM_TRACKS: Readonly<Record<string, `/assets/audio/${string}`>>
   [MAP_IDS.SOUTH_LATE_NIGHT]: "/assets/audio/south-woods-bgm.mp3",
   [MAP_IDS.WEST_LATE_NIGHT]: "/assets/audio/west-woods-bgm.mp3",
   [MAP_IDS.ANCIENT_TEMPLE]: "/assets/audio/ancient-temple-bgm.mp3",
+  [BOSS_BGM_TRACK_ID]: "/assets/audio/boss-battle-bgm.mp3",
 };
 
 export interface JsfxrToneParams {

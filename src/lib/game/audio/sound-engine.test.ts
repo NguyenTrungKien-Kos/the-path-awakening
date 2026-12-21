@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AUDIO_MANIFEST,
+  BOSS_BGM_TRACK_ID,
   createSoundEngine,
   DASH_SOUND_KEYS,
   DEFAULT_BGM_VOLUME,
@@ -149,6 +150,14 @@ describe("jsfxr sound engine", () => {
     expect(MAP_BGM_TRACKS[MAP_IDS.ANCIENT_TEMPLE]).toBe(
       "/assets/audio/ancient-temple-bgm.mp3",
     );
+    expect(MAP_BGM_TRACKS[BOSS_BGM_TRACK_ID]).toBe(
+      "/assets/audio/boss-battle-bgm.mp3",
+    );
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), "public/assets/audio/boss-battle-bgm.mp3"),
+      ),
+    ).toBe(true);
   });
 
   it("handles mute toggle and headless playback safely without AudioContext", () => {
@@ -355,8 +364,39 @@ describe("jsfxr sound engine", () => {
     expect(templeTrack2.volume).toBe(0.4);
     expect(templeTrack2.play).toHaveBeenCalledTimes(1);
 
-    engine.dispose();
+    // Enter boss battle -> stops temple track, loops boss-battle-bgm from 0
+    engine.startBgm(BOSS_BGM_TRACK_ID);
     expect(templeTrack2.pause).toHaveBeenCalledTimes(1);
+    expect(templeTrack2.currentTime).toBe(0);
+    expect(instances).toHaveLength(12);
+    const bossTrack1 = instances[11]!;
+    expect(bossTrack1.src).toBe("/assets/audio/boss-battle-bgm.mp3");
+    expect(bossTrack1.loop).toBe(true);
+    expect(bossTrack1.currentTime).toBe(0);
+    expect(bossTrack1.volume).toBe(0.4);
+    expect(bossTrack1.play).toHaveBeenCalledTimes(1);
+
+    // Leave boss banner region -> stops boss music, resets to 0, resumes map BGM
+    bossTrack1.currentTime = 48;
+    engine.startBgm(MAP_IDS.ANCIENT_TEMPLE);
+    expect(bossTrack1.pause).toHaveBeenCalledTimes(1);
+    expect(bossTrack1.currentTime).toBe(0);
+    expect(instances).toHaveLength(13);
+    const templeTrack3 = instances[12]!;
+
+    // Re-enter boss banner region -> restarts boss-battle-bgm fresh from 0
+    engine.startBgm(BOSS_BGM_TRACK_ID);
+    expect(templeTrack3.pause).toHaveBeenCalledTimes(1);
+    expect(templeTrack3.currentTime).toBe(0);
+    expect(instances).toHaveLength(14);
+    const bossTrack2 = instances[13]!;
+    expect(bossTrack2.src).toBe("/assets/audio/boss-battle-bgm.mp3");
+    expect(bossTrack2.loop).toBe(true);
+    expect(bossTrack2.currentTime).toBe(0);
+    expect(bossTrack2.play).toHaveBeenCalledTimes(1);
+
+    engine.dispose();
+    expect(bossTrack2.pause).toHaveBeenCalledTimes(1);
   });
 
   it("plays the external MP3 override for enemy-attack SFX unless muted", () => {

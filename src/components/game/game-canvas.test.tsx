@@ -17,6 +17,7 @@ import {
   getMapDarknessConfig,
   isWorldPointNearInteractTarget,
   QUEST_ARROW_ICON_PATH,
+  resolveDesiredBgmTrackId,
   resolveInteractPromptAnchor,
   SHIVERING_CANDLE_DARKNESS_ALPHA,
   SOUTH_LATE_NIGHT_DARKNESS_ALPHA,
@@ -25,6 +26,7 @@ import {
   type VirtualInputState,
   WEST_LATE_NIGHT_DARKNESS_ALPHA,
 } from "@/components/game/game-canvas";
+import { BOSS_BGM_TRACK_ID } from "@/lib/game/audio/sound-engine";
 import {
   buildQuestObjectKey,
   type InteractableQuestSummary,
@@ -519,6 +521,7 @@ function createMockCanvas2dContext(): CanvasRenderingContext2D {
     fill: vi.fn(),
     stroke: vi.fn(),
     setLineDash: vi.fn(),
+    createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
     drawImage: vi.fn(),
     fillText: vi.fn(),
     measureText: vi.fn(() => ({ width: 32 })),
@@ -1046,5 +1049,85 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     expect(
       lastSim.monsters.some((m: { slug: string; isBoss: boolean }) => m.slug === "the-big-wrecker" && m.isBoss),
     ).toBe(true);
+  });
+
+  it("switches BGM to boss_battle when either Boss HP banner appears, restores map BGM on exit, and restarts from 0 on re-entry", async () => {
+    for (const scenario of [
+      { mapId: "east_late_night", bossSlug: "the-big-wrecker" },
+      { mapId: "ancient_temple", bossSlug: "warlordz" },
+    ] as const) {
+      startBgmMock.mockReset();
+      const player = makePlayer({
+        currentMap: scenario.mapId,
+        posX: 0,
+        posY: 0,
+      });
+
+      const { unmount } = render(
+        <GameCanvas initialPlayer={player} hideBuiltInHud />,
+      );
+
+      await waitFor(() => {
+        expect(startBgmMock).toHaveBeenCalledWith(scenario.mapId);
+      });
+
+      act(() => {
+        flushAnimationFrame(100);
+      });
+
+      const sim = stepSimulationSpy.mock.calls.at(-1)?.[0];
+      expect(sim).toBeDefined();
+      const boss = sim.monsters.find(
+        (m: { slug: string; isBoss: boolean }) =>
+          m.slug === scenario.bossSlug && m.isBoss,
+      );
+      expect(boss).toBeDefined();
+      if (!boss) return;
+
+      // Pure helper reflects map BGM when far away, boss_battle when near Boss
+      expect(resolveDesiredBgmTrackId(sim, scenario.mapId)).toBe(scenario.mapId);
+
+      // Move player inside Boss HP banner range -> starts boss_battle BGM
+      sim.player.x = boss.x + 32;
+      sim.player.y = boss.y;
+      expect(resolveDesiredBgmTrackId(sim, scenario.mapId)).toBe(
+        BOSS_BGM_TRACK_ID,
+      );
+
+      act(() => {
+        flushAnimationFrame(116);
+      });
+      expect(startBgmMock.mock.calls.at(-1)?.[0]).toBe(BOSS_BGM_TRACK_ID);
+
+      // Pressing movement/combat keys during boss fight keeps boss_battle BGM active
+      startBgmMock.mockClear();
+      fireEvent.keyDown(window, { code: "KeyJ" });
+      expect(startBgmMock).toHaveBeenCalledWith(BOSS_BGM_TRACK_ID);
+
+      // Leave Boss banner region (while boss is still full HP) -> reverts to map BGM
+      sim.player.x = 16;
+      sim.player.y = 16;
+      act(() => {
+        flushAnimationFrame(132);
+      });
+      expect(startBgmMock.mock.calls.at(-1)?.[0]).toBe(scenario.mapId);
+
+      // Return to Boss banner region -> starts boss_battle BGM again from the beginning
+      sim.player.x = boss.x + 32;
+      sim.player.y = boss.y;
+      act(() => {
+        flushAnimationFrame(148);
+      });
+      expect(startBgmMock.mock.calls.at(-1)?.[0]).toBe(BOSS_BGM_TRACK_ID);
+
+      // Defeating the Boss removes banner -> reverts to map BGM
+      boss.hp = 0;
+      act(() => {
+        flushAnimationFrame(164);
+      });
+      expect(startBgmMock.mock.calls.at(-1)?.[0]).toBe(scenario.mapId);
+
+      unmount();
+    }
   });
 });
