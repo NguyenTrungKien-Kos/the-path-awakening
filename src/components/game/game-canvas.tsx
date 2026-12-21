@@ -52,10 +52,12 @@ import {
 } from "@/lib/game/engine/monster-ai";
 import {
   computeMonsterLaunchOffsetPx,
+  drawGiantSlimeMeteorFall,
   drawMonsterBurnIndicator,
   drawPlayerSkillForegroundEffects,
   drawPlayerSkillGroundAuras,
   drawSkillProjectile,
+  drawSlimeSlamExplosionEffect,
   drawSpecialSkillVisualEffect,
 } from "@/lib/game/engine/skill-renderer";
 import {
@@ -977,6 +979,20 @@ function renderWorldFrame(
     ctx.beginPath();
     ctx.arc(telegraph.x, telegraph.y, Math.max(2, telegraph.radius * progress), 0, Math.PI * 2);
     ctx.fill();
+
+    // Growing shadow of the giant slime falling from above
+    ctx.fillStyle = `rgba(5, 46, 22, ${0.18 + progress * 0.42})`;
+    ctx.beginPath();
+    ctx.ellipse(
+      telegraph.x,
+      telegraph.y + 4,
+      Math.max(8, telegraph.radius * (0.24 + progress * 0.56)),
+      Math.max(4, telegraph.radius * (0.11 + progress * 0.24)),
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
     ctx.restore();
   }
 
@@ -1112,9 +1128,13 @@ function renderWorldFrame(
     ctx.restore();
   }
 
-  // 9. Visual Effects
+  // 9. Visual Effects & Falling Giant Slime Telegraphs
   for (const effect of sim.effects) {
     if (drawSpecialSkillVisualEffect(ctx, effect)) {
+      continue;
+    }
+    if (effect.kind === "slime-slam-explosion") {
+      drawSlimeSlamExplosionEffect(ctx, effect, animatedSprites.drawBossExplosion);
       continue;
     }
     const progress = Math.max(0, Math.min(1, effect.ttl / effect.maxTtl));
@@ -1176,6 +1196,20 @@ function renderWorldFrame(
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  for (const telegraph of sim.telegraphs) {
+    if (telegraph.kind !== "slam-warning") continue;
+    const progress = 1 - Math.max(0, Math.min(1, telegraph.remaining / telegraph.duration));
+    drawGiantSlimeMeteorFall(
+      ctx,
+      telegraph.x,
+      telegraph.y,
+      telegraph.radius,
+      progress,
+      sim.elapsedTime,
+      animatedSprites.drawFallingGiantSlime,
+    );
   }
 
   // 9.5 Overhead Tiles (Archway crowns & tall pillar caps rendered above actors)

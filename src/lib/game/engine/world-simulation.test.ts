@@ -646,6 +646,44 @@ describe("2D world simulation engine", () => {
     goblinSim.player.y = goblin.y + goblin.height / 2;
     const goblinStep3 = stepWorldSimulation(goblinSim, IDLE_INPUT, 0.016);
     expect(goblinStep3.sounds).toContain("slash-3");
+
+    // Big Wrecker emits big-wrecker-move on movement, enemy-attack on melee, and slime-slam-explosion on circular slam
+    const wreckerSim = createWorldSimulation(
+      world,
+      makeBasePlayer({ currentMap: "east_late_night", baseDef: 1 }),
+    );
+    const wrecker = wreckerSim.monsters.find((m) => m.slug === "the-big-wrecker");
+    expect(wrecker).toBeDefined();
+    if (!wrecker) return;
+
+    wreckerSim.monsters = [wrecker];
+    wrecker.specialCooldown = 10;
+    wrecker.attackCooldown = 0;
+    wreckerSim.player.x = wrecker.x + wrecker.width / 2 - 80;
+    wreckerSim.player.y = wrecker.y + wrecker.height / 2;
+
+    const wreckerMoveStep = stepWorldSimulation(wreckerSim, IDLE_INPUT, 0.05);
+    expect(wreckerMoveStep.sounds).toContain("big-wrecker-move");
+
+    wrecker.attackCooldown = 0;
+    wreckerSim.player.x = wrecker.x + wrecker.width / 2 + 8;
+    wreckerSim.player.y = wrecker.y + wrecker.height / 2;
+    const wreckerMeleeStep = stepWorldSimulation(wreckerSim, IDLE_INPUT, 0.016);
+    expect(wreckerMeleeStep.sounds).toContain("enemy-attack");
+
+    wrecker.specialCooldown = 0;
+    wreckerSim.player.x = wrecker.x + wrecker.width / 2 + 40;
+    wreckerSim.player.y = wrecker.y + wrecker.height / 2;
+    let sawSlimeSlamExplosion = false;
+    for (let i = 0; i < 30; i += 1) {
+      const step = stepWorldSimulation(wreckerSim, IDLE_INPUT, 0.05);
+      if (wreckerSim.effects.some((e) => e.kind === "slime-slam-explosion")) {
+        sawSlimeSlamExplosion = true;
+        expect(step.sounds).toContain("hit");
+        break;
+      }
+    }
+    expect(sawSlimeSlamExplosion).toBe(true);
   });
 
   it("spawns west_late_night monsters away from East entry and supports seamless Village <-> West <-> Ancient Temple portal travel", () => {

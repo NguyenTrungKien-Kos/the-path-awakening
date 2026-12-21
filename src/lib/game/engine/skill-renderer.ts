@@ -508,3 +508,171 @@ export function drawMonsterBurnIndicator(
   ctx.fill();
   ctx.restore();
 }
+
+/**
+ * Draws the giant green slime falling from the sky onto a `slam-warning` telegraph circle,
+ * using the animated slime sprite sheet with a procedural pixel-art fallback.
+ */
+export function drawGiantSlimeMeteorFall(
+  ctx: CanvasRenderingContext2D,
+  targetX: number,
+  targetY: number,
+  radius: number,
+  progress: number,
+  elapsedTime: number,
+  drawSpriteSlime?: (
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    destSize: number,
+    progress: number,
+    elapsedTime: number,
+  ) => boolean,
+): void {
+  const clamped = Math.max(0, Math.min(1, progress));
+  const fallEase = Math.pow(clamped, 1.85);
+  const startY = targetY - 165;
+  const slimeY = startY + (targetY - startY) * fallEase;
+  const giantSize = Math.max(66, radius * 1.48);
+
+  // Vertical wind & slime trail streaks above the falling giant slime
+  ctx.save();
+  for (let i = -2; i <= 2; i += 1) {
+    const streakX = targetX + i * (giantSize * 0.14);
+    const streakLen = 18 + Math.abs(i % 2) * 10 + fallEase * 14;
+    ctx.strokeStyle =
+      i % 2 === 0 ? "rgba(134, 239, 172, 0.55)" : "rgba(74, 222, 128, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(streakX, slimeY - giantSize * 0.35);
+    ctx.lineTo(streakX, slimeY - giantSize * 0.35 - streakLen);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const drewSprite = drawSpriteSlime?.(
+    ctx,
+    targetX,
+    slimeY,
+    giantSize,
+    clamped,
+    elapsedTime,
+  );
+  if (drewSprite) {
+    return;
+  }
+
+  // Procedural giant slime fallback
+  const bodyRx = giantSize * 0.38 * (0.9 + fallEase * 0.18);
+  const bodyRy = giantSize * 0.32 * (1.12 - fallEase * 0.16);
+  ctx.save();
+  ctx.fillStyle = "#14532d";
+  ctx.beginPath();
+  ctx.ellipse(targetX, slimeY - bodyRy * 0.3, bodyRx + 2, bodyRy + 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#22c55e";
+  ctx.beginPath();
+  ctx.ellipse(targetX, slimeY - bodyRy * 0.3, bodyRx, bodyRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#86efac";
+  ctx.beginPath();
+  ctx.ellipse(
+    targetX - bodyRx * 0.25,
+    slimeY - bodyRy * 0.58,
+    bodyRx * 0.38,
+    bodyRy * 0.22,
+    -0.2,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(targetX - 7, slimeY - bodyRy * 0.25, 4, 4);
+  ctx.fillRect(targetX + 3, slimeY - bodyRy * 0.25, 4, 4);
+  ctx.restore();
+}
+
+/**
+ * Draws the giant slime impact explosion for The Big Wrecker's circular telegraph slam:
+ * combines the animated explosion clip with a toxic slime shockwave & radial splatter droplets.
+ */
+export function drawSlimeSlamExplosionEffect(
+  ctx: CanvasRenderingContext2D,
+  effect: VisualEffect,
+  drawBossExplosion?: (
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    destSize: number,
+    progress: number,
+  ) => boolean,
+): void {
+  const progress = Math.max(0, Math.min(1, effect.ttl / effect.maxTtl));
+  const expansion = 1 - progress;
+
+  ctx.save();
+  // Toxic slime blast ground splash & expanding shockwave
+  ctx.globalAlpha = progress * 0.85;
+  ctx.fillStyle = "rgba(74, 222, 128, 0.32)";
+  ctx.beginPath();
+  ctx.arc(effect.x, effect.y, effect.radius * (0.45 + expansion * 0.65), 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#22c55e";
+  ctx.lineWidth = 3 * progress + 1;
+  ctx.beginPath();
+  ctx.arc(effect.x, effect.y, effect.radius * (0.5 + expansion * 0.6), 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (progress > 0.65) {
+    ctx.fillStyle = "rgba(254, 240, 138, 0.72)";
+    ctx.beginPath();
+    ctx.arc(effect.x, effect.y, effect.radius * 0.45 * progress, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const drewExplosion = drawBossExplosion?.(
+    ctx,
+    effect.x,
+    effect.y,
+    effect.radius * 2.1,
+    expansion,
+  );
+  if (!drewExplosion) {
+    ctx.save();
+    ctx.globalAlpha = progress;
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(
+      effect.x,
+      effect.y,
+      effect.radius * (0.35 + expansion * 0.85),
+      0,
+      Math.PI * 2,
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Radial green slime splatter droplets bursting outward on impact
+  ctx.save();
+  ctx.globalAlpha = progress;
+  for (let i = 0; i < 10; i += 1) {
+    const angle = (i / 10) * Math.PI * 2 + 0.25;
+    const radialDist = effect.radius * (0.2 + expansion * (0.85 + (i % 3) * 0.14));
+    const arcLift = Math.sin(expansion * Math.PI) * (10 + (i % 2) * 6);
+    const dropX = effect.x + Math.cos(angle) * radialDist;
+    const dropY = effect.y + Math.sin(angle) * radialDist - arcLift;
+    const dropR = (3.4 - expansion * 1.8) * (i % 2 === 0 ? 1.15 : 0.85);
+    ctx.fillStyle = i % 2 === 0 ? "#4ade80" : "#bbf7d0";
+    ctx.beginPath();
+    ctx.arc(dropX, dropY, Math.max(1.2, dropR), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}

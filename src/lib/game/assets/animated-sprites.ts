@@ -534,6 +534,14 @@ export interface AnimatedSpriteRenderer {
     destSize: number,
     progress: number,
   ) => boolean;
+  drawFallingGiantSlime: (
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    destSize: number,
+    progress: number,
+    elapsedTime: number,
+  ) => boolean;
 }
 
 /**
@@ -764,11 +772,64 @@ export function createAnimatedSpriteRenderer(): AnimatedSpriteRenderer {
     return true;
   }
 
+  function drawFallingGiantSlime(
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    destSize: number,
+    progress: number,
+    elapsedTime: number,
+  ): boolean {
+    const sheetSet = ANIMATED_MONSTER_SHEETS["monster-green-slime"];
+    if (!sheetSet) return false;
+
+    const clip = sheetSet.clips.attack;
+    const img = imageCache.get(clip.path) ?? imageCache.get(sheetSet.clips.idle.path);
+    const activeClip = imageCache.get(clip.path) ? clip : sheetSet.clips.idle;
+    if (!img) return false;
+
+    const clamped = Math.min(1, Math.max(0, progress));
+    const fallEase = Math.pow(clamped, 1.85);
+    const scaleX = 0.88 + fallEase * 0.22;
+    const scaleY = 1.14 - fallEase * 0.2;
+    const drawW = destSize * scaleX;
+    const drawH = destSize * scaleY;
+    const frameIndex =
+      Math.floor(Math.max(0, elapsedTime) * activeClip.fps) % activeClip.frameCount;
+
+    if (
+      typeof ctx.beginPath === "function" &&
+      typeof ctx.ellipse === "function" &&
+      typeof ctx.fill === "function"
+    ) {
+      ctx.save();
+      ctx.fillStyle = "rgba(74, 222, 128, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(centerX, centerY, drawW * 0.42, drawH * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawCroppedFrame(
+      ctx,
+      img,
+      activeClip,
+      frameIndex,
+      Math.floor(centerX - drawW / 2),
+      Math.floor(centerY - drawH * 0.62),
+      drawW,
+      drawH,
+      1,
+    );
+    return true;
+  }
+
   return {
     preloadAll,
     drawAnimatedPlayer,
     drawAnimatedMonster,
     drawMonsterDeathEffect,
     drawBossExplosion,
+    drawFallingGiantSlime,
   };
 }

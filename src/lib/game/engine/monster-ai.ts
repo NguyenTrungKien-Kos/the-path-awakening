@@ -18,6 +18,7 @@ export const BOSS_HUD_VISIBILITY_RANGE_PX = 240;
 export const THE_BIG_WRECKER_SLAM_WINDUP_SECONDS = 0.95;
 export const THE_BIG_WRECKER_SLAM_COOLDOWN_SECONDS = 4.2;
 export const THE_BIG_WRECKER_SLAM_RADIUS_PX = 50;
+export const THE_BIG_WRECKER_MOVE_SFX_INTERVAL_SECONDS = 0.42;
 export const WARLORDZ_DASH_WINDUP_SECONDS = 0.55;
 export const WARLORDZ_DASH_DURATION_SECONDS = 0.36;
 export const WARLORDZ_DASH_SPEED = 320;
@@ -100,6 +101,7 @@ export interface MonsterInstance {
   dashDirY: number;
   dashHitApplied: boolean;
   minionsSummoned: boolean;
+  moveSfxTimer: number;
 }
 
 export interface EnemyProjectile {
@@ -290,6 +292,7 @@ export function createMonsterInstance(
     dashDirY: 0,
     dashHitApplied: false,
     minionsSummoned: false,
+    moveSfxTimer: 0,
   };
 }
 
@@ -457,11 +460,17 @@ export interface MonsterAiStepResult {
   playerHitKnockbackY: number;
   playerHitOccurred: boolean;
   playerHitSounds: SoundEffectKey[];
+  monsterMoveSounds: SoundEffectKey[];
   slamDetonations: Array<{ x: number; y: number; radius: number }>;
   dashCastPositions: Array<{ x: number; y: number }>;
 }
 
-const CUSTOM_BEAST_ATTACK_SLUGS = new Set(["snake", "spider", "green-slime"]);
+const CUSTOM_BEAST_ATTACK_SLUGS = new Set([
+  "snake",
+  "spider",
+  "green-slime",
+  "the-big-wrecker",
+]);
 
 /**
  * Resolves the attack SFX key emitted when a creature strikes the player.
@@ -581,6 +590,7 @@ export function stepMonstersAndBosses(
   let playerHitKnockbackY = 0;
   let playerHitOccurred = false;
   const playerHitSoundSet = new Set<SoundEffectKey>();
+  const monsterMoveSounds: SoundEffectKey[] = [];
   const slamDetonations: Array<{ x: number; y: number; radius: number }> = [];
   const dashCastPositions: Array<{ x: number; y: number }> = [];
 
@@ -593,6 +603,7 @@ export function stepMonstersAndBosses(
     monster.attackAnimTimer = Math.max(0, monster.attackAnimTimer - dt);
     monster.specialCooldown = Math.max(0, monster.specialCooldown - dt);
     monster.hitFlashTimer = Math.max(0, monster.hitFlashTimer - dt);
+    monster.moveSfxTimer = Math.max(0, monster.moveSfxTimer - dt);
     monster.isMoving = false;
 
     if (monster.slowTimer > 0) {
@@ -937,6 +948,24 @@ export function stepMonstersAndBosses(
     }
   }
 
+  for (const monster of monsters) {
+    if (
+      monster.hp > 0 &&
+      monster.slug === "the-big-wrecker" &&
+      monster.isMoving &&
+      monster.moveSfxTimer <= 0
+    ) {
+      const distToPlayer = Math.hypot(
+        playerCenterX - (monster.x + monster.width / 2),
+        playerCenterY - (monster.y + monster.height / 2),
+      );
+      if (distToPlayer <= BOSS_HUD_VISIBILITY_RANGE_PX) {
+        monsterMoveSounds.push("big-wrecker-move");
+        monster.moveSfxTimer = THE_BIG_WRECKER_MOVE_SFX_INTERVAL_SECONDS;
+      }
+    }
+  }
+
   if (spawnedExtras.length > 0) {
     monsters.push(...spawnedExtras);
   }
@@ -998,6 +1027,7 @@ export function stepMonstersAndBosses(
     playerHitKnockbackY,
     playerHitOccurred,
     playerHitSounds: Array.from(playerHitSoundSet),
+    monsterMoveSounds,
     slamDetonations,
     dashCastPositions,
   };

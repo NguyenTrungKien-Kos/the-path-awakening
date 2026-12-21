@@ -17,6 +17,10 @@ import {
 } from "@/lib/game/assets/animated-sprites";
 import type { MonsterInstance } from "@/lib/game/engine/monster-ai";
 import {
+  drawGiantSlimeMeteorFall,
+  drawSlimeSlamExplosionEffect,
+} from "@/lib/game/engine/skill-renderer";
+import {
   createEmptyActiveBuffs,
   PLAYER_SWING_DURATION_SECONDS,
   type PlayerSimulationState,
@@ -81,6 +85,7 @@ function makeSampleGoblin(
     dashDirY: 0,
     dashHitApplied: false,
     minionsSummoned: false,
+    moveSfxTimer: 0,
     ...overrides,
   };
 }
@@ -267,8 +272,12 @@ describe("animated monster sprite sheets", () => {
       const fakeCtx = {
         imageSmoothingEnabled: true,
         globalAlpha: 1,
+        fillStyle: "",
         save: vi.fn(),
         restore: vi.fn(),
+        beginPath: vi.fn(),
+        ellipse: vi.fn(),
+        fill: vi.fn(),
         scale,
         translate,
         drawImage,
@@ -401,7 +410,17 @@ describe("animated monster sprite sheets", () => {
 
       const drewExplosion = renderer.drawBossExplosion(fakeCtx, 120, 120, 80, 0.4);
       expect(drewExplosion).toBe(true);
-      expect(drawImage).toHaveBeenCalledTimes(10);
+
+      const drewFallingSlime = renderer.drawFallingGiantSlime(
+        fakeCtx,
+        140,
+        100,
+        74,
+        0.5,
+        0.2,
+      );
+      expect(drewFallingSlime).toBe(true);
+      expect(drawImage).toHaveBeenCalledTimes(11);
     } finally {
       globalThis.Image = originalImage;
     }
@@ -545,5 +564,59 @@ describe("animated monster sprite sheets", () => {
       0,
     );
     expect(drawSpriteFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders giant falling slime meteor and toxic slime slam explosion for Big Wrecker circular telegraph", () => {
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      arc: vi.fn(),
+      ellipse: vi.fn(),
+      fill: vi.fn(),
+      fillRect: vi.fn(),
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    const drawSpriteSlime = vi.fn<
+      (
+        ctx: CanvasRenderingContext2D,
+        centerX: number,
+        centerY: number,
+        destSize: number,
+        progress: number,
+        elapsedTime: number,
+      ) => boolean
+    >(() => true);
+    drawGiantSlimeMeteorFall(mockCtx, 300, 260, 50, 0.4, 1.2, drawSpriteSlime);
+    expect(drawSpriteSlime).toHaveBeenCalledTimes(1);
+    const firstCall = drawSpriteSlime.mock.calls[0];
+    expect(firstCall?.[1]).toBe(300);
+    expect(firstCall?.[2]).toBeLessThan(260);
+    expect(firstCall?.[3]).toBeGreaterThanOrEqual(66);
+
+    const drawBossExplosion = vi.fn(() => true);
+    drawSlimeSlamExplosionEffect(
+      mockCtx,
+      {
+        id: 77,
+        kind: "slime-slam-explosion",
+        x: 300,
+        y: 260,
+        radius: 50,
+        color: "#4ade80",
+        ttl: 0.36,
+        maxTtl: 0.48,
+      },
+      drawBossExplosion,
+    );
+    expect(drawBossExplosion).toHaveBeenCalledTimes(1);
+    expect(mockCtx.arc).toHaveBeenCalled();
   });
 });
