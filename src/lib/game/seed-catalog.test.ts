@@ -106,7 +106,7 @@ describe("world seed catalog integrity", () => {
 
     const mq2 = SEED_QUESTS.find((q) => q.code === "MQ2");
     expect(mq2?.objectiveType).toBe("KILL");
-    expect(mq2?.targetSlug).toBe("green-slime");
+    expect(mq2?.targetSlug).toBe("green-slime,spider");
     expect(mq2?.targetCount).toBe(50);
 
     const mq3 = SEED_QUESTS.find((q) => q.code === "MQ3");
@@ -116,8 +116,12 @@ describe("world seed catalog integrity", () => {
 
     const mq4 = SEED_QUESTS.find((q) => q.code === "MQ4");
     expect(mq4?.objectiveType).toBe("KILL");
-    expect(mq4?.targetSlug).toBe("green-slime");
+    expect(mq4?.targetSlug).toBe("green-slime,spider");
     expect(mq4?.targetCount).toBe(100);
+
+    const spider = SEED_MONSTERS.find((m) => m.slug === "spider");
+    expect(spider?.dropItemSlug).toBeNull();
+    expect(spider?.dropChance).toBe(0);
 
     const greenSlime = SEED_MONSTERS.find((m) => m.slug === "green-slime");
     expect(greenSlime?.dropItemSlug).toBeNull();

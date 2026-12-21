@@ -120,7 +120,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Take the crystal to Blacksmith Orin to study, and defeat 100 Green Slimes in the East Late-Night Woods to collect 100 Ironwood for our village walls!",
+    text: "Take the crystal to Blacksmith Orin to study, and defeat 100 Green Slimes or Spiders in the East Late-Night Woods to collect 100 Ironwood for our village walls!",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -129,7 +129,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Did you show the crystal to Orin and defeat 100 Green Slimes in the eastern woods to get 100 Ironwood?",
+    text: "Did you show the crystal to Orin and defeat 100 Green Slimes or Spiders in the eastern woods to get 100 Ironwood?",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -290,7 +290,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "If they reach our water wells, the whole village will get sick. Go to the East Late-Night Woods and defeat 50 Green Slimes — each one drops 1 Nightwood Herb so I can make the cure!",
+    text: "If they reach our water wells, the whole village will get sick. Go to the East Late-Night Woods and defeat 50 Green Slimes or Spiders — each one drops 1 Nightwood Herb so I can make the cure!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -299,7 +299,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "I need 50 Nightwood Herbs to finish the cure. Defeat 50 Green Slimes in the East Late-Night Woods!",
+    text: "I need 50 Nightwood Herbs to finish the cure. Defeat 50 Green Slimes or Spiders in the East Late-Night Woods!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -469,7 +469,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Leave this sample with me so I can figure out how to clean it. While I work on that, defeat the eastern Slimes and get 100 Ironwood for the Elder!",
+    text: "Leave this sample with me so I can figure out how to clean it. While I work on that, defeat the eastern Slimes and Spiders and get 100 Ironwood for the Elder!",
   },
   {
     npcCode: NPC_CODES.ORIN,

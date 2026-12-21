@@ -225,7 +225,11 @@ function doesQuestMatchEvent(
     return true;
   }
 
-  if (quest.targetSlug !== event.targetSlug) {
+  const acceptedSlugs = quest.targetSlug
+    .split(",")
+    .map((slug) => slug.trim())
+    .filter(Boolean);
+  if (!acceptedSlugs.includes(event.targetSlug)) {
     return false;
   }
 
@@ -311,9 +315,9 @@ export function getTurnInConsumedItems(
 
 /**
  * Returns whether an `INTERACT`, `COLLECT`, or `KILL` quest event should also grant an item into `SaveInventory`.
- * - `MQ2`: 1 `forest-herb` per slain `green-slime` in `east_late_night` (only while `MQ2` is `IN_PROGRESS`).
+ * - `MQ2`: 1 `forest-herb` per slain `green-slime` or `spider` in `east_late_night` (only while `MQ2` is `IN_PROGRESS`).
  * - `MQ3`: 1 `phantomite-crystal` when defeating the 50th `corrupted-goblin` in `west_late_night`.
- * - `MQ4`: 1 `iron-wood` per slain `green-slime` in `east_late_night` (only while `MQ4` is `IN_PROGRESS`).
+ * - `MQ4`: 1 `iron-wood` per slain `green-slime` or `spider` in `east_late_night` (only while `MQ4` is `IN_PROGRESS`).
  */
 export function getGrantedItemFromQuestEvent(
   quests: readonly QuestStateSnapshot[],

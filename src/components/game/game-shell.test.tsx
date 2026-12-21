@@ -1311,4 +1311,75 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     fireEvent.click(herbSlot);
     expect(screen.getByText("Nightwood Herb")).toBeInTheDocument();
   });
+
+  it("reports KILL for spider defeats during MQ4 and syncs granted Ironwood into inventory", async () => {
+    reportQuestProgressActionMock.mockReset();
+    reportQuestProgressActionMock.mockResolvedValue({
+      ok: true,
+      updatedQuests: [
+        { code: "MQ4", progress: 1, status: "IN_PROGRESS" },
+      ],
+      grantedItem: { itemSlug: "iron-wood", quantity: 1 },
+    });
+
+    render(
+      <GameShell
+        initialSave={{ ...BASE_SAVE, currentMap: "east_late_night" }}
+        initialInventory={[]}
+        initialQuests={[
+          {
+            saveQuestId: "sq-mq4",
+            code: "MQ4",
+            sortOrder: 4,
+            type: "MAIN",
+            title: "Fortify Shivering Candle",
+            summary: "Defeat 100 Green Slimes or Spiders.",
+            description: "Defeat 100 Green Slimes or Spiders.",
+            giverNpcCode: "elder",
+            turnInNpcCode: "elder",
+            minLevel: 6,
+            targetCount: 100,
+            targetMap: "east_late_night",
+            rewardCoin: 90,
+            rewardExp: 580,
+            rewardTitle: null,
+            status: "IN_PROGRESS",
+            progress: 0,
+          },
+        ]}
+        shopItems={[]}
+        monsters={[]}
+        dialogues={[]}
+      />,
+    );
+
+    await act(async () => {
+      await latestCanvasProps?.onMonstersDefeated?.([
+        {
+          slug: "spider",
+          name: "Spider",
+          category: "WILD_BEAST",
+          isBoss: false,
+          expReward: 32,
+          droppedItemSlug: null,
+        },
+      ]);
+    });
+
+    expect(reportQuestProgressActionMock).toHaveBeenCalledTimes(1);
+    expect(reportQuestProgressActionMock).toHaveBeenCalledWith({
+      saveSlotId: "save-1",
+      eventKind: "KILL",
+      targetSlug: "spider",
+      mapId: "east_late_night",
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Equipment and Inventory" }),
+    );
+    const ironWoodSlot = screen.getByRole("button", { name: "Select Ironwood" });
+    expect(ironWoodSlot).toBeInTheDocument();
+    fireEvent.click(ironWoodSlot);
+    expect(screen.getByText("Ironwood")).toBeInTheDocument();
+  });
 });

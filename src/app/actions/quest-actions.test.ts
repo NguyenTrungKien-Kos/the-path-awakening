@@ -223,13 +223,13 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
       async (cb: (client: typeof txSlimeKill) => unknown) => cb(txSlimeKill),
     );
 
-    const slimeRes = await reportQuestProgressAction({
+    const spiderRes = await reportQuestProgressAction({
       saveSlotId: "save-1",
       eventKind: "KILL",
-      targetSlug: "green-slime",
+      targetSlug: "spider",
       mapId: "east_late_night",
     });
-    expect(slimeRes).toEqual({
+    expect(spiderRes).toEqual({
       ok: true,
       saveSlotId: "save-1",
       updatedQuests: [{ code: "MQ2", progress: 1, status: "IN_PROGRESS" }],
@@ -414,13 +414,13 @@ describe("quest-actions (MQ1 - MQ4 Server Actions)", () => {
       async (cb: (client: typeof txSlimeKill) => unknown) => cb(txSlimeKill),
     );
 
-    const slimeRes = await reportQuestProgressAction({
+    const spiderRes = await reportQuestProgressAction({
       saveSlotId: "save-1",
       eventKind: "KILL",
-      targetSlug: "green-slime",
+      targetSlug: "spider",
       mapId: "east_late_night",
     });
-    expect(slimeRes).toEqual({
+    expect(spiderRes).toEqual({
       ok: true,
       saveSlotId: "save-1",
       updatedQuests: [{ code: "MQ4", progress: 1, status: "IN_PROGRESS" }],
