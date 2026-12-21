@@ -452,31 +452,12 @@ function ItemEditorDialog({
                   className="sr-only"
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label
-                    htmlFor="gm-item-sprite-file"
-                    className="text-sm font-bold text-[#2d1b0e]"
-                  >
-                    Item Sprite
-                  </Label>
-                  <GmActionButton
-                    type="button"
-                    size="xs"
-                    variant="blue"
-                    className="max-md:min-h-9 max-md:px-2.5"
-                    disabled={isValidatingSprite}
-                    icon={
-                      <UploadIcon aria-hidden="true" className="size-3.5" />
-                    }
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {isValidatingSprite
-                      ? "Checking..."
-                      : hasSpritePreview
-                        ? "Change Sprite"
-                        : "Upload Sprite"}
-                  </GmActionButton>
-                </div>
+                <Label
+                  htmlFor="gm-item-sprite-file"
+                  className="block text-sm font-bold text-[#2d1b0e]"
+                >
+                  Item Sprite
+                </Label>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <GameSlotFrame
@@ -525,8 +506,8 @@ function ItemEditorDialog({
                       <span className="min-w-0 flex-1 text-xs text-[#4f3416] sm:truncate">
                         {hasSpritePreview
                           ? isTouchDevice
-                            ? "Tap to replace sprite, or tap Choose Image"
-                            : "Drop a new square PNG/WebP to replace, or click Choose Image"
+                            ? "Tap to replace sprite, or tap Replace"
+                            : "Drop a new square PNG/WebP to replace, or click Replace"
                           : isTouchDevice
                             ? "Tap to browse or upload a square transparent sprite"
                             : "Drag & drop a square transparent sprite here, or click to browse..."}
@@ -545,7 +526,11 @@ function ItemEditorDialog({
                           fileInputRef.current?.click();
                         }}
                       >
-                        {hasSpritePreview ? "Replace" : "Choose Image"}
+                        {isValidatingSprite
+                          ? "Checking..."
+                          : hasSpritePreview
+                            ? "Replace"
+                            : "Choose Image"}
                       </GmActionButton>
                     </div>
 

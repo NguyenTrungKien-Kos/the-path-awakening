@@ -109,6 +109,9 @@ describe("GmItemsManager custom sprite upload", () => {
       await user.click(screen.getByRole("button", { name: /Add New Item/i }));
 
       expect(screen.queryByLabelText(/Sprite Icon/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Upload Sprite|Change Sprite/i }),
+      ).not.toBeInTheDocument();
       expect(screen.getByLabelText(/Item Sprite/i)).toBeInTheDocument();
 
       await user.type(screen.getByLabelText(/Item Slug/i), "moonlight-elixir");
@@ -133,7 +136,7 @@ describe("GmItemsManager custom sprite upload", () => {
       const clickSpy = vi
         .spyOn(fileInput!, "click")
         .mockImplementation(() => {});
-      await user.click(screen.getByRole("button", { name: /^Upload Sprite$/i }));
+      await user.click(screen.getByRole("button", { name: /^Choose Image$/i }));
       expect(clickSpy).toHaveBeenCalledTimes(1);
       clickSpy.mockRestore();
 
@@ -286,7 +289,7 @@ describe("GmItemsManager custom sprite upload", () => {
         screen.getByText("Tap to browse or upload a square transparent sprite"),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /^Upload Sprite$/i }).className,
+        screen.getByRole("button", { name: /^Choose Image$/i }).className,
       ).toContain("max-md:min-h-9");
 
       await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
@@ -294,10 +297,16 @@ describe("GmItemsManager custom sprite upload", () => {
       // Edit existing built-in item without replacing sprite
       await user.click(screen.getByRole("button", { name: /^Edit$/i }));
       expect(
+        screen.queryByRole("button", { name: /Change Sprite/i }),
+      ).not.toBeInTheDocument();
+      expect(
         screen.getByText(/Using built-in sprite \(item-hp-potion\)/i),
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Tap to replace sprite, or tap Choose Image"),
+        screen.getByText("Tap to replace sprite, or tap Replace"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^Replace$/i }),
       ).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: /^Save Changes$/i }));
