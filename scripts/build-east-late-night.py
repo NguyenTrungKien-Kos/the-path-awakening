@@ -581,7 +581,7 @@ def build_east_late_night_level() -> dict:
 
     # Monster zones: NO monsters in cols 0..45 so player explores the quiet woods first!
     # Every zone keeps open walkable space to the left & around for fair combat/tests.
-    # Existing packs are preserved intact; new monsters are scattered across trails & clearings (40 regular + 1 boss).
+    # Existing packs are preserved intact; new monsters are scattered across trails & clearings (80 regular + 1 boss).
     monster_zones = [
         ("spider", 3, 56, False, 50 * GRID, 12 * GRID),
         ("spider", 3, 56, False, 88 * GRID, 30 * GRID),
@@ -601,6 +601,27 @@ def build_east_late_night_level() -> dict:
         ("spider", 1, 44, False, 228 * GRID, 21 * GRID),
         ("green-slime", 1, 44, False, 232 * GRID, 30 * GRID),
         ("spider", 2, 48, False, 244 * GRID, 20 * GRID),
+        ("spider", 2, 48, False, 57 * GRID, 31 * GRID),
+        ("green-slime", 2, 48, False, 112 * GRID, 11 * GRID),
+        ("spider", 2, 48, False, 193 * GRID, 31 * GRID),
+        ("green-slime", 2, 48, False, 64 * GRID, 11 * GRID),
+        ("spider", 2, 48, False, 158 * GRID, 31 * GRID),
+        ("green-slime", 2, 48, False, 119 * GRID, 31 * GRID),
+        ("spider", 2, 48, False, 235 * GRID, 10 * GRID),
+        ("green-slime", 2, 48, False, 209 * GRID, 10 * GRID),
+        ("spider", 2, 48, False, 141 * GRID, 11 * GRID),
+        ("green-slime", 2, 48, False, 70 * GRID, 31 * GRID),
+        ("spider", 2, 48, False, 220 * GRID, 31 * GRID),
+        ("green-slime", 2, 48, False, 248 * GRID, 31 * GRID),
+        ("spider", 2, 48, False, 46 * GRID, 29 * GRID),
+        ("green-slime", 2, 48, False, 143 * GRID, 31 * GRID),
+        ("spider", 2, 48, False, 178 * GRID, 10 * GRID),
+        ("green-slime", 1, 44, False, 81 * GRID, 11 * GRID),
+        ("spider", 2, 48, False, 189 * GRID, 10 * GRID),
+        ("spider", 2, 48, False, 248 * GRID, 10 * GRID),
+        ("spider", 2, 48, False, 213 * GRID, 20 * GRID),
+        ("spider", 2, 48, False, 163 * GRID, 22 * GRID),
+        ("spider", 1, 44, False, 102 * GRID, 13 * GRID),
         ("the-big-wrecker", 1, 64, True, 274 * GRID, 20 * GRID),
     ]
 

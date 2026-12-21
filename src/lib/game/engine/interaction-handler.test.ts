@@ -9,6 +9,7 @@ import {
   resolveNpcInteractionPlan,
   resolveQuestArrowNpcCode,
   resolveWorldObjectInteraction,
+  shouldHideEastLateNightMonsters,
   shouldShowNpcQuestArrow,
 } from "@/lib/game/engine/interaction-handler";
 import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
@@ -443,5 +444,33 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
     if (torchTarget?.kind === "eternal-torch") {
       expect(torchTarget.torchId).toBe("temple-gate-torch");
     }
+  });
+
+  it("hides east_late_night monsters and boss whenever MQ1 is present and not yet COMPLETED", () => {
+    expect(shouldHideEastLateNightMonsters(undefined)).toBe(false);
+    expect(shouldHideEastLateNightMonsters([])).toBe(false);
+    expect(
+      shouldHideEastLateNightMonsters([{ code: "SQ1", status: "IN_PROGRESS" }]),
+    ).toBe(false);
+
+    expect(
+      shouldHideEastLateNightMonsters(makeQuests({ MQ1: { status: "LOCKED" } })),
+    ).toBe(true);
+    expect(
+      shouldHideEastLateNightMonsters(makeQuests({ MQ1: { status: "AVAILABLE" } })),
+    ).toBe(true);
+    expect(
+      shouldHideEastLateNightMonsters(makeQuests({ MQ1: { status: "IN_PROGRESS" } })),
+    ).toBe(true);
+    expect(
+      shouldHideEastLateNightMonsters(
+        makeQuests({ MQ1: { status: "READY_TO_TURN_IN", progress: 1 } }),
+      ),
+    ).toBe(true);
+    expect(
+      shouldHideEastLateNightMonsters(
+        makeQuests({ MQ1: { status: "COMPLETED", progress: 1 } }),
+      ),
+    ).toBe(false);
   });
 });

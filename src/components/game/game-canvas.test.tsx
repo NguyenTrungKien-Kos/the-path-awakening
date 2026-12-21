@@ -972,4 +972,78 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     unmount();
     expect(onUiSoundReady).toHaveBeenLastCalledWith(null);
   });
+
+  it("removes all east_late_night monsters and boss during MQ1 and spawns them back after MQ1 is COMPLETED", async () => {
+    const eastPlayer = makePlayer({
+      pathway: "FLAMUS",
+      currentMap: "east_late_night",
+      posX: 48,
+      posY: 320,
+    });
+    const mq1Base: InteractableQuestSummary = {
+      code: "MQ1",
+      type: "MAIN",
+      giverNpcCode: "luna",
+      turnInNpcCode: "luna",
+      minLevel: 1,
+      status: "IN_PROGRESS",
+      progress: 0,
+      targetCount: 1,
+    };
+
+    const { rerender } = render(
+      <GameCanvas
+        initialPlayer={eastPlayer}
+        quests={[mq1Base]}
+        hideBuiltInHud
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("2D Shivering Candle Map Viewport").className,
+      ).not.toContain("hidden");
+    });
+
+    // IN_PROGRESS -> east_late_night has zero monsters and zero boss
+    act(() => {
+      flushAnimationFrame(100);
+    });
+    let lastSim = stepSimulationSpy.mock.calls.at(-1)?.[0];
+    expect(lastSim.monsters).toHaveLength(0);
+    expect(lastSim.suppressEastMonsters).toBe(true);
+
+    // READY_TO_TURN_IN (found cat, not yet turned in) -> still zero monsters and zero boss
+    rerender(
+      <GameCanvas
+        initialPlayer={eastPlayer}
+        quests={[{ ...mq1Base, status: "READY_TO_TURN_IN", progress: 1 }]}
+        hideBuiltInHud
+      />,
+    );
+    act(() => {
+      flushAnimationFrame(116);
+    });
+    lastSim = stepSimulationSpy.mock.calls.at(-1)?.[0];
+    expect(lastSim.monsters).toHaveLength(0);
+    expect(lastSim.suppressEastMonsters).toBe(true);
+
+    // COMPLETED (turned in to Luna) -> spawns all 80 regular + 1 Boss + 2 escorts = 83 monsters
+    rerender(
+      <GameCanvas
+        initialPlayer={eastPlayer}
+        quests={[{ ...mq1Base, status: "COMPLETED", progress: 1 }]}
+        hideBuiltInHud
+      />,
+    );
+    act(() => {
+      flushAnimationFrame(132);
+    });
+    lastSim = stepSimulationSpy.mock.calls.at(-1)?.[0];
+    expect(lastSim.suppressEastMonsters).toBe(false);
+    expect(lastSim.monsters).toHaveLength(83);
+    expect(
+      lastSim.monsters.some((m: { slug: string; isBoss: boolean }) => m.slug === "the-big-wrecker" && m.isBoss),
+    ).toBe(true);
+  });
 });
