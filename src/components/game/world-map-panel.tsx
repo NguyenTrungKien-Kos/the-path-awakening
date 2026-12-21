@@ -43,7 +43,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "Shivering Candle",
     subtitle: "Center • Safe Village",
     description:
-      "The last flickering candle amid the night woods. Home to the Village Elder, Luna, Healer Bloomer, Guard Gareth, and Blacksmith Orin.",
+      "The last safe village in the dark woods. Home to the Village Elder, Luna, Healer Bloomer, Guard Gareth, and Blacksmith Orin.",
     dangerLevel: "Safe",
     accentClass: "border-amber-300/60 bg-amber-950/50",
   },
@@ -52,7 +52,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "East Late-Night Woods",
     subtitle: "Eastern Forest",
     description:
-      "Lair of Spiders, Green Slimes, and the Boss The Big Wrecker.",
+      "Home to Spiders, Green Slimes, and Boss The Big Wrecker.",
     dangerLevel: "Lv.1 – Lv.9",
     accentClass: "border-emerald-400/50 bg-emerald-950/45",
   },
@@ -61,7 +61,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "West Late-Night Woods",
     subtitle: "Western Forest",
     description:
-      "A perilous road overrun by patrolling Corrupted Goblins, leading to the gateway of the Ancient Temple.",
+      "A dangerous forest road full of Corrupted Goblins, leading straight to the Ancient Temple.",
     dangerLevel: "Lv.4 – Lv.12",
     accentClass: "border-amber-400/50 bg-amber-950/45",
   },
@@ -70,7 +70,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "South Late-Night Woods",
     subtitle: "Southern Forest",
     description:
-      "Dense woodland guarded by Snakes and home to the Sacred Aquamus Spring used to purify Phantomite Crystals.",
+      "A quiet woodland guarded by Snakes, hiding the Sacred Aquamus Spring used to clean Phantomite Crystals.",
     dangerLevel: "Lv.8 – Lv.14",
     accentClass: "border-sky-400/50 bg-sky-950/45",
   },
@@ -79,7 +79,7 @@ const EXPLORED_REGIONS: Readonly<Record<string, ExploredRegionMeta>> = {
     name: "Ancient Temple",
     subtitle: "Far Western Ruins",
     description:
-      "An ancient sanctum housing the Eternal Torch, Goblin Stalkers, and the throne room of final boss Warlordz Lv.20.",
+      "An old temple holding the Eternal Torch, Goblin Stalkers, and the final boss Warlordz Lv.20.",
     dangerLevel: "Lv.15 – Lv.20",
     accentClass: "border-purple-400/50 bg-purple-950/45",
   },
@@ -245,8 +245,8 @@ export function WorldMapPanel({
                 </div>
               </div>
               <DialogDescription className="text-sm text-[#e5d5b5] [@media(max-height:500px)]:hidden">
-                Shivering Candle sits at the heart of the explored frontier. Lands
-                beyond its borders remain shrouded in uncharted night.
+                Shivering Candle sits in the middle of the map. Lands outside
+                these borders are not open yet.
               </DialogDescription>
             </DialogHeader>
 

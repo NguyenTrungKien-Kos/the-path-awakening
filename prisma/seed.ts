@@ -273,23 +273,41 @@ async function seedDialogues() {
 }
 
 async function seedCutsceneSlides() {
-  const existingCount = await prisma.cutsceneSlide.count();
-  if (existingCount > 0) {
+  const existingSlides = await prisma.cutsceneSlide.findMany({
+    select: { id: true, artworkKey: true, stepOrder: true },
+  });
+
+  if (existingSlides.length === 0) {
+    await prisma.cutsceneSlide.createMany({
+      data: INTRO_CUTSCENE_SLIDES.map((slide) => ({
+        stepOrder: slide.stepNumber,
+        artworkKey: slide.artworkKey,
+        externalImagePath: slide.externalImagePath,
+        useExternalImage: slide.useExternalImage,
+        title: slide.title,
+        narration: slide.narration,
+        caption: slide.caption,
+      })),
+      skipDuplicates: true,
+    });
     return;
   }
 
-  await prisma.cutsceneSlide.createMany({
-    data: INTRO_CUTSCENE_SLIDES.map((slide) => ({
-      stepOrder: slide.stepNumber,
-      artworkKey: slide.artworkKey,
-      externalImagePath: slide.externalImagePath,
-      useExternalImage: slide.useExternalImage,
-      title: slide.title,
-      narration: slide.narration,
-      caption: slide.caption,
-    })),
-    skipDuplicates: true,
-  });
+  for (const slide of INTRO_CUTSCENE_SLIDES) {
+    const match = existingSlides.find(
+      (row) => row.artworkKey === slide.artworkKey && row.stepOrder === slide.stepNumber,
+    );
+    if (match) {
+      await prisma.cutsceneSlide.update({
+        where: { id: match.id },
+        data: {
+          title: slide.title,
+          narration: slide.narration,
+          caption: slide.caption,
+        },
+      });
+    }
+  }
 }
 
 async function seedPathwayProfiles() {
@@ -297,7 +315,10 @@ async function seedPathwayProfiles() {
   for (const profile of defaultProfiles) {
     const record = await prisma.pathwayProfile.upsert({
       where: { pathway: profile.pathway },
-      update: {},
+      update: {
+        subtitle: profile.subtitle,
+        lore: profile.lore,
+      },
       create: {
         pathway: profile.pathway,
         title: profile.title,
@@ -315,7 +336,9 @@ async function seedPathwayProfiles() {
             slotNumber: skill.slotNumber,
           },
         },
-        update: {},
+        update: {
+          description: skill.description,
+        },
         create: {
           pathwayProfileId: record.id,
           pathway: skill.pathway,

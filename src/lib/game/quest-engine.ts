@@ -590,8 +590,8 @@ export function resolveQuestTurnIn(
   let newRegionMessage: string | null = null;
   if (quest.code === "MQ7") {
     newRegionMessage = newRegionUnlocked
-      ? `Congratulations! You reached Level ${NEW_REGION_UNLOCK_LEVEL}+ and defeated Warlordz — the new region beyond Shivering Candle is now unlocked!`
-      : `The Eternal Torch now blazes with crimson Flamus fire! Train to Level ${NEW_REGION_UNLOCK_LEVEL} to unlock the new region.`;
+      ? `Awesome! You reached Level ${NEW_REGION_UNLOCK_LEVEL}+ and defeated Warlordz — the next region beyond Shivering Candle is now open!`
+      : `The Eternal Torch is burning red with Flamus fire again! Reach Level ${NEW_REGION_UNLOCK_LEVEL} to unlock the next region.`;
   }
 
   return {

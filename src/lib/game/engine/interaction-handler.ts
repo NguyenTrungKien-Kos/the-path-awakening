@@ -445,7 +445,7 @@ export function resolveWorldObjectInteraction(
       mapId: target.mapId,
       consumeObjectNode: false,
       feedbackMessage:
-        "The Eternal Torch burns with eerie Phantomite violet fire! Only by defeating Warlordz (MQ7) can it be purified.",
+        "The Eternal Torch is burning with purple Phantomite fire! Defeat Warlordz (MQ7) to turn it red again.",
     };
   }
 
@@ -460,7 +460,7 @@ export function resolveWorldObjectInteraction(
         mapId: target.mapId,
         consumeObjectNode: true,
         feedbackMessage:
-          "Found Luna's Cat! Strange green slime clings to its fur — report back to Luna.",
+          "Found Luna's Cat! Sticky green slime is on its fur — go back and tell Luna.",
       };
     }
     return {
@@ -469,7 +469,7 @@ export function resolveWorldObjectInteraction(
       targetSlug: "luna-cat",
       mapId: target.mapId,
       consumeObjectNode: false,
-      feedbackMessage: "The cat is trembling in the woods. Accept MQ1 from Luna first.",
+      feedbackMessage: "The cat looks scared in the woods. Talk to Luna to accept MQ1 first.",
     };
   }
 
@@ -493,7 +493,7 @@ export function resolveWorldObjectInteraction(
         mapId: target.mapId,
         consumeObjectNode: false,
         feedbackMessage:
-          "Filled the Sacred Aquamus Spring Flask! Return to Orin's forge to purify the crystal.",
+          "Filled the Sacred Spring Flask! Go back to Orin's forge to clean the crystal.",
       };
     }
     return {
@@ -502,7 +502,7 @@ export function resolveWorldObjectInteraction(
       targetSlug: "sacred-spring",
       mapId: target.mapId,
       consumeObjectNode: false,
-      feedbackMessage: "The Sacred Aquamus Spring glows with pure azure light.",
+      feedbackMessage: "The Sacred Aquamus Spring shines with clean blue water.",
     };
   }
 

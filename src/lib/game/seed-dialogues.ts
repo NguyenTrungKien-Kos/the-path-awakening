@@ -21,7 +21,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Welcome to Shivering Candle, the last flickering hearth on the edge of the Late-Night Woods.",
+    text: "Welcome to Shivering Candle, the last safe village on the edge of the dark woods.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -30,7 +30,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Darkness stirs once more. Yet I sense within you a dormant Pathway Spark of the ancient gods.",
+    text: "Monsters are getting wilder out there, but I can feel a sleeping Pathway Spark inside you from the old gods.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -39,7 +39,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Listen to the call within your soul and awaken your Pathway: Flamus, Aquamus, or Bloomus.",
+    text: "Listen to your heart and wake up one of the three Pathways: Flamus (Fire), Aquamus (Water), or Bloomus (Nature).",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -48,7 +48,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "The blazing fire of Flamus has awakened! First Flame will incinerate every dark force standing in your path.",
+    text: "You awakened the fire of Flamus! Your fiery attacks will burn right through the monsters in the dark.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -57,7 +57,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "For now, seek out young Luna in the village square—she is desperately searching for her lost cat.",
+    text: "To start, go talk to Luna in the village — she is looking everywhere for her lost cat.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -66,7 +66,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "The deep currents of Aquamus have chosen you! High Flow will pierce through ranks of foes and hurl them back.",
+    text: "You awakened the water of Aquamus! Your flowing waves will slice through groups of enemies and push them back.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -75,7 +75,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Test your newfound power by helping young Luna find her cat near the eastern forest edge.",
+    text: "Try out your new skills by helping Luna find her lost cat in the eastern woods.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -84,7 +84,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "The undying sprout of Bloomus has taken root! Seed Grow will ensnare and weaken the monsters of the night.",
+    text: "You awakened the nature power of Bloomus! Your healing light and thorns will keep you strong in battle.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -93,7 +93,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Begin your journey by speaking with young Luna near the village square.",
+    text: "Start your adventure by talking to Luna right here in the village.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -102,7 +102,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "This violet shard... just as I feared, it is a Phantomite Crystal born from the fallen gods.",
+    text: "This purple shard... just as I thought, it is a Phantomite Crystal made by the fallen gods.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -111,7 +111,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "If we cleanse it and infuse a pure Pathway before forging it onto your blade, your strength will surge.",
+    text: "If we wash it clean, fill it with your Pathway power, and forge it onto a sword, you will get much stronger.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -120,7 +120,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Bring the crystal to Blacksmith Orin to study, and defeat 100 Green Slimes in the East Late-Night Woods to collect 100 Ironwood for reinforcing our walls!",
+    text: "Take the crystal to Blacksmith Orin to study, and defeat 100 Green Slimes in the East Late-Night Woods to collect 100 Ironwood for our village walls!",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -129,7 +129,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Have you delivered the crystal to Orin and defeated 100 Green Slimes in the eastern woods to gather 100 Ironwood?",
+    text: "Did you show the crystal to Orin and defeat 100 Green Slimes in the eastern woods to get 100 Ironwood?",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -138,7 +138,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Well done! Shivering Candle's barricades stand far stronger now. Seek out Gareth at the gate—he brings urgent news.",
+    text: "Great job! Our village walls are much stronger now. Go talk to Guard Gareth at the gate — he has urgent news.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -147,7 +147,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Your Pathway Blade is ready, yet Warlordz's aura inside the Ancient Temple is overwhelming.",
+    text: "Your Pathway Blade is ready, but Warlordz inside the Ancient Temple is still too strong for you.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -156,7 +156,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Train further in the woods and temple ruins until you reach at least Level 15, then return to me!",
+    text: "Train in the woods and temple ruins until you reach at least Level 15, then come back to me!",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -165,7 +165,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "You have proven your strength and wield the forged Pathway Blade. The decisive hour has arrived.",
+    text: "You are strong enough now, and you hold the Pathway Blade. It is time for the final fight.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -174,7 +174,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "Venture deep into the Ancient Temple to the west, defeat Warlordz Lv.20, and restore the crimson flame of the Eternal Torch!",
+    text: "Go deep into the Ancient Temple to the west, defeat Warlordz Lv.20, and bring back the red flame of the Eternal Torch!",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -183,7 +183,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "The flame of Flamus burns bright once more atop the Ancient Temple! You have truly saved this land.",
+    text: "The red flame of Flamus is burning bright in the Ancient Temple again! You saved our village.",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -192,7 +192,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "From this day forth, every soul in our village honors you with the noble title: Guardian of Shivering Candle!",
+    text: "From today on, everyone in Shivering Candle honors you as the Guardian of Shivering Candle!",
   },
   {
     npcCode: NPC_CODES.ELDER,
@@ -201,7 +201,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Village Elder",
     portraitKey: "portrait-elder",
-    text: "The Goblin Stalkers inside the Ancient Temple are cunning. Defeat 8 of them to clear the way and sharpen your skills.",
+    text: "The Goblin Stalkers inside the Ancient Temple are quick and dangerous. Defeat 8 of them to clear the path and sharpen your skills.",
   },
 
   // ========================
@@ -214,7 +214,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Luna",
     portraitKey: "portrait-luna",
-    text: "Thank you so much! Shivering Candle feels so much warmer and safer with you watching over us.",
+    text: "Thank you so much! Shivering Candle feels a lot safer with you around.",
   },
   {
     npcCode: NPC_CODES.LUNA,
@@ -223,7 +223,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Luna",
     portraitKey: "portrait-luna",
-    text: "Sniff... Please help me! My little tabby cat just bolted straight into the eastern woods!",
+    text: "Please help me! My little tabby cat got scared and ran straight into the eastern woods!",
   },
   {
     npcCode: NPC_CODES.LUNA,
@@ -232,7 +232,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Luna",
     portraitKey: "portrait-luna",
-    text: "Shadow Wolves prowl out there. Please find my cat in the East Late-Night Woods and bring word back to me!",
+    text: "There are dangerous monsters out there. Please find my cat in the East Late-Night Woods and let me know!",
   },
   {
     npcCode: NPC_CODES.LUNA,
@@ -241,7 +241,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Luna",
     portraitKey: "portrait-luna",
-    text: "Have you spotted my cat in the East Late-Night Woods yet?",
+    text: "Have you found my cat in the East Late-Night Woods yet?",
   },
   {
     npcCode: NPC_CODES.LUNA,
@@ -250,7 +250,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Luna",
     portraitKey: "portrait-luna",
-    text: "He's back! Oh thank goodness... wait, what is this strange green slime stuck to his fur?",
+    text: "My cat is safe! Wait... what is this sticky green slime on his fur?",
   },
   {
     npcCode: NPC_CODES.LUNA,
@@ -259,7 +259,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Luna",
     portraitKey: "portrait-luna",
-    text: "It smells sour and is making his fur fall out in patches. Hurry and show this sample to Healer Bloomer!",
+    text: "It smells sour and is making his fur fall out. Please hurry and show this to Healer Bloomer!",
   },
 
   // ========================
@@ -272,7 +272,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "I always keep fresh healing and mana draughts in stock. Check your pack before venturing past the gates!",
+    text: "I always keep fresh HP and Mana potions ready. Check your bag before heading outside the village!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -281,7 +281,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "That green ooze on Luna's cat is toxic mucus from the Green Slimes!",
+    text: "That green ooze on Luna's cat is poison from the Green Slimes!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -290,7 +290,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "If they reach our wells, disaster will follow. Head into the East Late-Night Woods and defeat 50 Green Slimes—each slain Slime yields 1 Nightwood Herb so I can brew the antidote!",
+    text: "If they reach our water wells, the whole village will get sick. Go to the East Late-Night Woods and defeat 50 Green Slimes — each one drops 1 Nightwood Herb so I can make the cure!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -299,7 +299,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "I need 50 Nightwood Herbs to finish brewing the antidote. Defeat 50 Green Slimes in the East Late-Night Woods!",
+    text: "I need 50 Nightwood Herbs to finish the cure. Defeat 50 Green Slimes in the East Late-Night Woods!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -308,7 +308,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "Splendid! Luna's cat is already recovering. Take these restorative potions and antidote for your travels.",
+    text: "Awesome! Luna's cat is already feeling better. Take these potions and antidote with you.",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -317,7 +317,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "Oh, Guard Gareth just sprinted back from the western gate looking shaken. He is looking for someone awakened to a Pathway!",
+    text: "By the way, Guard Gareth just ran back from the western gate. He is looking for someone who awakened a Pathway!",
   },
   {
     npcCode: NPC_CODES.BLOOMER,
@@ -326,7 +326,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Bloomer",
     portraitKey: "portrait-bloomer",
-    text: "The Green Slimes are multiplying rapidly. If you are heading east, please eliminate 6 of them for me!",
+    text: "Green Slimes are breeding too fast in the east. If you're heading that way, please defeat 6 of them for me!",
   },
 
   // ========================
@@ -339,7 +339,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Keep a firm grip on your hilt, friend. The Late-Night Woods are never truly calm after dusk.",
+    text: "Keep your sword ready. The Late-Night Woods are dangerous after dark.",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -348,7 +348,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Trouble in the west! Swarms of Corrupted Goblins have overrun the West Late-Night Woods on the road to the Ancient Temple.",
+    text: "We have trouble in the west! Lots of Corrupted Goblins have taken over the West Late-Night Woods.",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -357,7 +357,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Dark Phantomite energy has driven them into a frenzy, and their vanguard carries a cursed violet shard.",
+    text: "Dark Phantomite magic made them go crazy, and their leader is carrying a cursed purple crystal.",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -366,7 +366,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Head into the West Late-Night Woods, defeat 50 Corrupted Goblins, and bring back the Phantomite Crystal dropped by the 50th goblin!",
+    text: "Head into the West Late-Night Woods, defeat 50 Corrupted Goblins, and bring back the Phantomite Crystal from the 50th goblin!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -375,7 +375,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Keep pushing back the Corrupted Goblins in the West Late-Night Woods. Defeat all 50 to claim their Phantomite Crystal!",
+    text: "Keep fighting the Corrupted Goblins in the West Late-Night Woods. Beat all 50 to get their Phantomite Crystal!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -384,7 +384,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "So this cursed violet crystal drove them berserk! Take it straight to the Village Elder at once!",
+    text: "So this purple crystal is what made them go wild! Take it straight to the Village Elder right away!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -393,7 +393,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Scouts spotted a towering monstrosity—The Big Wrecker—leading a Slime horde from the eastern forest edge!",
+    text: "My scouts saw a giant slime boss — The Big Wrecker — leading a pack of Slimes at the far end of the eastern woods!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -402,7 +402,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "When it leaps, a red warning ring appears before it slams the ground. Dodge the shockwave and bring it down!",
+    text: "When it jumps, a red warning circle appears before it slams down. Dodge the red circle and take it down!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -411,7 +411,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "The Big Wrecker lurks deep in the eastern woods. Stock up on potions from Bloomer if you need them!",
+    text: "The Big Wrecker is deep in the eastern woods. Buy potions from Bloomer first if you need them!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -420,7 +420,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Unbelievable! That colossal brute finally fell! Accept this Knight's Blade and Guardian Plate with pride.",
+    text: "You actually beat that giant monster! Take this Knight's Blade and Guardian Plate — you earned them.",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -429,7 +429,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Blacksmith Orin sent word that he has figured out how to use that crystal to empower your Knight's Blade!",
+    text: "Blacksmith Orin sent word that he figured out how to fuse that crystal onto your Knight's Blade!",
   },
   {
     npcCode: NPC_CODES.GARETH,
@@ -438,7 +438,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Gareth",
     portraitKey: "portrait-gareth",
-    text: "Spiders have been ambushing travelers on the eastern fringe. Cull 5 of them and I'll make the coin worth your while!",
+    text: "Spiders have been attacking travelers near the eastern road. Defeat 5 of them and I'll pay you well!",
   },
 
   // ========================
@@ -451,7 +451,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "My forge never cools. If you have Coin to spare, browse my latest blades and armor!",
+    text: "My forge is always hot. If you have extra Coin, check out my swords and armor!",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -460,7 +460,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Oh, so this is the Phantomite Crystal the Elder spoke of? The dark taint inside is thick indeed.",
+    text: "So this is the Phantomite Crystal the Elder talked about? It's packed with dark energy.",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -469,7 +469,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Leave this sample with me so I can study how to purify it. Meanwhile, defeat the eastern Slimes and gather 100 Ironwood for the Elder!",
+    text: "Leave this sample with me so I can figure out how to clean it. While I work on that, defeat the eastern Slimes and get 100 Ironwood for the Elder!",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -478,7 +478,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "I found the answer! Only water from the Sacred Aquamus Spring in the southern woods can cleanse Phantomite's corruption.",
+    text: "I found the answer! Only pure water from the Sacred Aquamus Spring in the southern woods can wash away Phantomite's dark magic.",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -487,7 +487,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Take this Empty Glass Flask south, fight past the Snakes, fill it at the Sacred Spring, and hurry back!",
+    text: "Take this Empty Glass Flask south, get past the Snakes, fill it at the Sacred Spring, and hurry back!",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -496,7 +496,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "The Sacred Spring lies in the South Late-Night Woods. Interact with the spring while carrying the empty flask.",
+    text: "The Sacred Spring is at the bottom of the South Late-Night Woods. Walk up to the glowing river with your empty flask and interact with it.",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -505,7 +505,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Hiss... Look at that! Every trace of violet miasma vanished, leaving a flawless Purified Crystal!",
+    text: "Look at that! All the purple taint washed right off, leaving a crystal-clear Purified Crystal!",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -514,7 +514,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 2,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Now channel your Pathway Spark into the crystal as I weld it onto the Knight's Blade... Done! The Pathway Blade is born!",
+    text: "Now send your Pathway Spark into the crystal while I weld it onto your Knight's Blade... Done! You now have the Pathway Blade!",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -523,7 +523,7 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 3,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "Return to the Village Elder and prepare to enter the Ancient Temple against Warlordz!",
+    text: "Go back to the Village Elder and get ready to enter the Ancient Temple against Warlordz!",
   },
   {
     npcCode: NPC_CODES.ORIN,
@@ -532,6 +532,6 @@ export const SEED_DIALOGUES: readonly SeedDialogueInput[] = [
     stepOrder: 1,
     speaker: "Orin",
     portraitKey: "portrait-orin",
-    text: "I need to clear 6 Corrupted Goblins in the western woods so I can salvage iron ore from the ruins. Do that and I'll pay well.",
+    text: "I need to clear 6 Corrupted Goblins in the western woods so I can safely grab scrap iron. Help me out and I'll pay you.",
   },
 ];

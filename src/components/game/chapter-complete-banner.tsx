@@ -94,8 +94,8 @@ export function ChapterCompleteBanner({
                 <span>Congratulations, {characterName}!</span>
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-[#4f3416] [@media(max-height:500px)]:text-xs [@media(max-height:500px)]:leading-snug">
-                You have completed all 7 main quests in Shivering Candle and
-                awakened your strength at Level {level}.
+                You finished all 7 main quests in Shivering Candle and reached
+                Level {level}.
               </DialogDescription>
             </DialogHeader>
 
@@ -108,17 +108,17 @@ export function ChapterCompleteBanner({
                       className="size-4 text-[var(--color-flamus)]"
                     />
                     <span className="text-sm font-bold text-[#221409]">
-                      The Eternal Torch blazes once more with the fire of Flamus!
+                      The Eternal Torch is burning bright with the red fire of Flamus again!
                     </span>
                   </div>
                   <p className="text-xs leading-relaxed text-[#4f3416] sm:text-sm">
-                    Warlordz Lv.20 has fallen within the Ancient Temple. The
-                    villagers honor you with the title{" "}
+                    Warlordz Lv.20 is defeated inside the Ancient Temple. Everyone
+                    in the village now honors you with the title{" "}
                     <strong className="text-[#7c3e10]">
                       {title ?? "Guardian of Shivering Candle"}
                     </strong>
-                    . The gate to the new region beyond Shivering Candle is now
-                    ready to open (concluding the current chapter).
+                    . The gate to the next region beyond Shivering Candle is ready
+                    to open (end of the current chapter).
                   </p>
                 </div>
               </GamePanel>
