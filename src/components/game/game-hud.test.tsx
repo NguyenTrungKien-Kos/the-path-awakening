@@ -274,7 +274,7 @@ describe("GameHud", () => {
     expect(onBeforeExit).not.toHaveBeenCalled();
   });
 
-  it("renders red notification dots on the top-right corner of Quest, Inventory, and Map icons without a dot on Codex", () => {
+  it("does not render red notification dots on Quest, Inventory, Map, or Codex icons", () => {
     render(
       <GameHud
         characterName="Kael"
@@ -286,9 +286,6 @@ describe("GameHud", () => {
         maxMana={60}
         coin={10}
         currentMapId="shivering_candle"
-        hasQuestNotification={true}
-        hasInventoryNotification={true}
-        hasMapNotification={true}
         isMuted={false}
         onOpenQuest={vi.fn()}
         onOpenInventory={vi.fn()}
@@ -299,22 +296,18 @@ describe("GameHud", () => {
     );
 
     expect(
-      screen.getByRole("status", { name: "New quest notification" }),
-    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+      screen.queryByRole("status", { name: "New quest notification" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("status", { name: "New inventory notification" }),
-    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+      screen.queryByRole("status", { name: "New inventory notification" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("status", { name: "New world map notification" }),
-    ).toHaveClass("bg-red-500", "-top-0.5", "-right-0.5");
+      screen.queryByRole("status", { name: "New world map notification" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("status", { name: /bestiary|codex/i }),
     ).not.toBeInTheDocument();
-
-    const questBtnWrapper = screen
-      .getByRole("button", { name: /Open Quest Log/i })
-      .parentElement;
-    expect(questBtnWrapper?.querySelector(".bg-amber-400")).toBeNull();
+    expect(document.querySelector(".bg-red-500")).toBeNull();
   });
 
   it("does not render music volume slider, mobile volume toggle, or touch controls toggle button", () => {
