@@ -8,6 +8,7 @@ import {
   isQuestObjectHidden,
   resolveNpcInteractionPlan,
   resolveQuestArrowNpcCode,
+  resolveUnlockedMapIds,
   resolveWorldObjectInteraction,
   shouldHideEastLateNightMonsters,
   shouldShowNpcQuestArrow,
@@ -459,5 +460,75 @@ describe("interaction-handler ([E] NPCs, QuestObjects, SQ1-SQ4)", () => {
         makeQuests({ MQ1: { status: "COMPLETED", progress: 1 } }),
       ),
     ).toBe(false);
+  });
+
+  it("progressively unlocks maps only when a quest targeting that map has started (IN_PROGRESS/READY_TO_TURN_IN/COMPLETED)", () => {
+    expect(resolveUnlockedMapIds(undefined)).toBeNull();
+    expect(resolveUnlockedMapIds([])).toBeNull();
+
+    // New player: MQ1 AVAILABLE (not accepted yet) and SQ1 AVAILABLE -> only shivering_candle is unlocked
+    const initialSet = resolveUnlockedMapIds(
+      makeQuests({
+        MQ1: { status: "AVAILABLE" },
+        SQ1: { status: "AVAILABLE" },
+      }),
+    );
+    expect(Array.from(initialSet ?? [])).toEqual(["shivering_candle"]);
+
+    // Accepting MQ1 -> unlocks east_late_night
+    const afterAcceptMq1 = resolveUnlockedMapIds(
+      makeQuests({
+        MQ1: { status: "IN_PROGRESS" },
+        SQ1: { status: "AVAILABLE" },
+      }),
+    );
+    expect(afterAcceptMq1?.has("shivering_candle")).toBe(true);
+    expect(afterAcceptMq1?.has("east_late_night")).toBe(true);
+    expect(afterAcceptMq1?.has("west_late_night")).toBe(false);
+    expect(afterAcceptMq1?.has("south_late_night")).toBe(false);
+    expect(afterAcceptMq1?.has("ancient_temple")).toBe(false);
+
+    // Completing MQ1 & MQ2, accepting MQ3 -> keeps east_late_night and unlocks west_late_night
+    const afterAcceptMq3 = resolveUnlockedMapIds(
+      makeQuests({
+        MQ1: { status: "COMPLETED", progress: 1 },
+        MQ2: { status: "COMPLETED", progress: 50 },
+        MQ3: { status: "IN_PROGRESS" },
+      }),
+    );
+    expect(afterAcceptMq3?.has("east_late_night")).toBe(true);
+    expect(afterAcceptMq3?.has("west_late_night")).toBe(true);
+    expect(afterAcceptMq3?.has("south_late_night")).toBe(false);
+    expect(afterAcceptMq3?.has("ancient_temple")).toBe(false);
+
+    // Accepting MQ6 -> unlocks south_late_night
+    const afterAcceptMq6 = resolveUnlockedMapIds(
+      makeQuests({
+        MQ1: { status: "COMPLETED", progress: 1 },
+        MQ3: { status: "COMPLETED", progress: 50 },
+        MQ6: { status: "IN_PROGRESS" },
+      }),
+    );
+    expect(afterAcceptMq6?.has("south_late_night")).toBe(true);
+    expect(afterAcceptMq6?.has("ancient_temple")).toBe(false);
+
+    // Accepting SQ4 or MQ7 -> unlocks ancient_temple; also respects explicit targetMap on custom quests
+    const customQuests: InteractableQuestSummary[] = [
+      ...makeQuests({ SQ4: { status: "IN_PROGRESS" } }),
+      {
+        code: "SQ_CUSTOM",
+        type: "SIDE",
+        giverNpcCode: "orin",
+        turnInNpcCode: "orin",
+        minLevel: 1,
+        targetMap: "south_late_night",
+        status: "READY_TO_TURN_IN",
+        progress: 1,
+        targetCount: 1,
+      },
+    ];
+    const afterAcceptSq4 = resolveUnlockedMapIds(customQuests);
+    expect(afterAcceptSq4?.has("ancient_temple")).toBe(true);
+    expect(afterAcceptSq4?.has("south_late_night")).toBe(true);
   });
 });
