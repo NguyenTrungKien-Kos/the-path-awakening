@@ -181,7 +181,7 @@ export default function GmPlayersPage({
         ribbonColor="black"
         icon={<UsersIcon className="size-5" />}
         title="Players & Deleted Save Logs"
-        description="Search, filter, and paginate accounts, monitor active Save Slot progress, and inspect full snapshots of deleted saves."
+        description="Search, filter, and paginate accounts, manage active Save Slots or player accounts, and inspect full snapshots of deleted saves."
       />
 
       <Suspense

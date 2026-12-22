@@ -6,15 +6,19 @@ import { DeletedSaveModal } from "@/components/gm/deleted-save-modal";
 import { GmPlayersManager } from "@/components/gm/gm-players-manager";
 import { GM_BANNER_MODAL_STYLE } from "@/components/gm/gm-ui";
 
+const routerRefreshMock = vi.fn();
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: vi.fn(),
-    refresh: vi.fn(),
+    refresh: routerRefreshMock,
   }),
 }));
 
 const gmSetTestLevelActionMock = vi.fn();
 const gmTeleportMapActionMock = vi.fn();
+const gmDeletePlayerSaveActionMock = vi.fn();
+const gmDeletePlayerAccountActionMock = vi.fn();
 
 vi.mock("@/app/actions/gm-ingame-actions", () => ({
   gmSetTestLevelAction: (...args: unknown[]) =>
@@ -22,10 +26,20 @@ vi.mock("@/app/actions/gm-ingame-actions", () => ({
   gmTeleportMapAction: (...args: unknown[]) => gmTeleportMapActionMock(...args),
 }));
 
+vi.mock("@/app/actions/gm-player-actions", () => ({
+  gmDeletePlayerSaveAction: (...args: unknown[]) =>
+    gmDeletePlayerSaveActionMock(...args),
+  gmDeletePlayerAccountAction: (...args: unknown[]) =>
+    gmDeletePlayerAccountActionMock(...args),
+}));
+
 describe("DeletedSaveModal and GmIngameBar", () => {
   beforeEach(() => {
+    routerRefreshMock.mockReset();
     gmSetTestLevelActionMock.mockReset();
     gmTeleportMapActionMock.mockReset();
+    gmDeletePlayerSaveActionMock.mockReset();
+    gmDeletePlayerAccountActionMock.mockReset();
   });
 
   it("renders full snapshotJson details inside DeletedSaveModal", () => {
@@ -364,5 +378,156 @@ describe("DeletedSaveModal and GmIngameBar", () => {
       "Pathway & Coin",
       "Deleted At",
     ]);
+  });
+
+  it("allows GM to delete a specific player Save Slot via Tiny Swords confirmation modal", async () => {
+    const user = userEvent.setup();
+    gmDeletePlayerSaveActionMock.mockResolvedValueOnce({
+      ok: true,
+      saveSlotId: "save-1",
+      message:
+        "Deleted Save I (Aldric) of player@pathawakening.demo and recorded snapshot in SaveDeletionLog.",
+    });
+
+    render(
+      <GmPlayersManager
+        players={[
+          {
+            id: "user-1",
+            name: "Player One",
+            email: "player@pathawakening.demo",
+            role: "PLAYER",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            deletionCount: 0,
+            saveSlots: [
+              {
+                id: "save-1",
+                slotNumber: 1,
+                characterName: "Aldric",
+                pathway: "AQUAMUS",
+                level: 10,
+                coin: 250,
+                currentMap: "shivering_candle",
+                isWorldPurified: false,
+              },
+            ],
+          },
+        ]}
+        deletionLogs={[]}
+        q=""
+        role="ALL"
+        page={1}
+        totalPlayerPages={1}
+        totalPlayerCount={1}
+        logPage={1}
+        totalLogPages={1}
+        totalLogCount={0}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Delete Save I (Aldric) for player@pathawakening.demo",
+      }),
+    );
+
+    expect(
+      screen.getByText("Delete Player Save Slot"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/A full character snapshot will be recorded in SaveDeletionLog/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Delete Save Slot" }));
+
+    await waitFor(() => {
+      expect(gmDeletePlayerSaveActionMock).toHaveBeenCalledWith({
+        saveSlotId: "save-1",
+      });
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Deleted Save I (Aldric)",
+      );
+      expect(routerRefreshMock).toHaveBeenCalled();
+    });
+  });
+
+  it("requires email confirmation to delete a PLAYER account and disables deletion for GAME_MASTER accounts", async () => {
+    const user = userEvent.setup();
+    gmDeletePlayerAccountActionMock.mockResolvedValueOnce({
+      ok: true,
+      userId: "user-1",
+      message: "Deleted player account player@pathawakening.demo.",
+    });
+
+    render(
+      <GmPlayersManager
+        players={[
+          {
+            id: "gm-1",
+            name: "Grand Master",
+            email: "gm@pathawakening.demo",
+            role: "GAME_MASTER",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            deletionCount: 0,
+            saveSlots: [],
+          },
+          {
+            id: "user-1",
+            name: "Player One",
+            email: "player@pathawakening.demo",
+            role: "PLAYER",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            deletionCount: 1,
+            saveSlots: [],
+          },
+        ]}
+        deletionLogs={[]}
+        q=""
+        role="ALL"
+        page={1}
+        totalPlayerPages={1}
+        totalPlayerCount={2}
+        logPage={1}
+        totalLogPages={1}
+        totalLogCount={0}
+      />,
+    );
+
+    const gmDeleteBtn = screen.getByRole("button", {
+      name: "Delete account gm@pathawakening.demo",
+    });
+    expect(gmDeleteBtn).toBeDisabled();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Delete account player@pathawakening.demo",
+      }),
+    );
+
+    expect(
+      screen.getByText("Delete Player Account"),
+    ).toBeInTheDocument();
+
+    const confirmSubmitBtn = screen.getByRole("button", {
+      name: "Delete Account",
+    });
+    expect(confirmSubmitBtn).toBeDisabled();
+
+    const emailInput = screen.getByPlaceholderText("player@pathawakening.demo");
+    await user.type(emailInput, "player@pathawakening.demo");
+    expect(confirmSubmitBtn).toBeEnabled();
+
+    await user.click(confirmSubmitBtn);
+
+    await waitFor(() => {
+      expect(gmDeletePlayerAccountActionMock).toHaveBeenCalledWith({
+        userId: "user-1",
+        confirmEmail: "player@pathawakening.demo",
+      });
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Deleted player account player@pathawakening.demo.",
+      );
+      expect(routerRefreshMock).toHaveBeenCalled();
+    });
   });
 });

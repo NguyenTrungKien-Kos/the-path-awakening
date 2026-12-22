@@ -983,3 +983,20 @@ export type UpdateGmPathwayProfileInput = z.input<
 export type UpdateGmPathwaySkillInput = z.input<
   typeof updateGmPathwaySkillSchema
 >;
+
+export const gmDeletePlayerSaveSchema = z.object({
+  saveSlotId: z.string().trim().min(1, { error: "Missing Save Slot ID." }),
+});
+
+export const gmDeletePlayerAccountSchema = z.object({
+  userId: z.string().trim().min(1, { error: "Missing player account ID." }),
+  confirmEmail: z
+    .string()
+    .trim()
+    .pipe(z.email({ error: "Please enter a valid confirmation email." })),
+});
+
+export type GmDeletePlayerSaveInput = z.input<typeof gmDeletePlayerSaveSchema>;
+export type GmDeletePlayerAccountInput = z.input<
+  typeof gmDeletePlayerAccountSchema
+>;
