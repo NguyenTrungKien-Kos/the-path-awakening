@@ -238,6 +238,10 @@ describe("MobileTouchControls", () => {
       expect(arcPositions[i].bottom).toBeGreaterThan(arcPositions[i - 1].bottom);
       expect(arcPositions[i].right).toBeLessThan(arcPositions[i - 1].right);
     }
+
+    for (const pcBadge of ["J", "SP", "K", "U", "I"]) {
+      expect(screen.queryByText(pcBadge)).toBeNull();
+    }
   });
 
   it("omits the circular Interact (E) button on mobile and renders only combat & movement controls", () => {
