@@ -78,7 +78,7 @@ export default function GmDialoguesPage({
       <GmPageHeader
         ribbonColor="purple"
         icon={<MessageSquareTextIcon className="size-5" />}
-        title="NPC Dialogue Manager (Visual Novel)"
+        title="NPC Dialogue Manager"
         description={
           <>
             Filter across the 5 NPCs in Shivering Candle (

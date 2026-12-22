@@ -2,7 +2,7 @@
 
 import { FlameIcon, ScrollTextIcon, TrendingUpIcon } from "lucide-react";
 import { useGmTheme } from "@/components/gm/gm-theme";
-import { getGmThemeClasses, GmTag } from "@/components/gm/gm-ui";
+import { getGmThemeClasses } from "@/components/gm/gm-ui";
 import { GamePanel } from "@/components/ui/tiny-swords";
 import { cn } from "@/lib/utils";
 
@@ -106,11 +106,8 @@ function PathwayDistributionChart({
                 isLight ? "text-[#b5481a]" : "text-[#ff9966]",
               )}
             />
-            <span>3 Pathway Spark Distribution</span>
+            <span>Pathways Distribution</span>
           </h3>
-          <GmTag tone="gold" className="font-mono">
-            {awakenedTotal} awakened
-          </GmTag>
         </div>
         <p className={cn("text-xs", t.mutedTextClass)}>
           Share of players choosing Flamus, Aquamus, and Bloomus across active
@@ -286,9 +283,6 @@ function QuestCompletionFunnelChart({
             />
             <span>7 Main Quest Completion Funnel</span>
           </h3>
-          <GmTag tone="gold" className="font-mono">
-            MQ1 → MQ7
-          </GmTag>
         </div>
         <p className={cn("text-xs", t.mutedTextClass)}>
           Number of Saves that completed each main quest out of {activeSaveCount}{" "}
@@ -309,12 +303,7 @@ function QuestCompletionFunnelChart({
             const barWidth =
               quest.completedCount > 0 ? Math.max(8, ratio * trackWidth) : 0;
             const percent = computePercent(quest.completedCount, activeSaveCount);
-            const barColor =
-              quest.code === "MQ7"
-                ? PATHWAY_CHART_COLORS.bloomus
-                : quest.code === "MQ5" || quest.code === "MQ6"
-                  ? PATHWAY_CHART_COLORS.aquamus
-                  : PATHWAY_CHART_COLORS.flamus;
+            const barColor = PATHWAY_CHART_COLORS.bloomus;
 
             return (
               <g key={quest.code}>
@@ -435,18 +424,9 @@ function LevelAndSaveStatusChart({
             />
             <span>Character Level Distribution &amp; Save Status</span>
           </h3>
-          <div className="flex flex-wrap gap-2">
-            <GmTag tone="blue" className="font-mono">
-              Active Saves: {activeSaveCount}
-            </GmTag>
-            <GmTag tone="red" className="font-mono">
-              Deleted Saves: {deletedSaveCount}
-            </GmTag>
-          </div>
         </div>
         <p className={cn("text-xs", t.mutedTextClass)}>
-          Level distribution of active characters (Lv.15 unlocks MQ7, Lv.20+
-          unlocks the new region) compared against deleted saves.
+          Level distribution of active characters.
         </p>
       </div>
 
@@ -489,12 +469,7 @@ function LevelAndSaveStatusChart({
                   ? Math.max(10, (bucket.count / maxBucket) * maxBarHeight)
                   : 4;
               const y = chartBaseY - barHeight;
-              const fill =
-                index >= 4
-                  ? PATHWAY_CHART_COLORS.bloomus
-                  : index === 3
-                    ? PATHWAY_CHART_COLORS.flamus
-                    : PATHWAY_CHART_COLORS.aquamus;
+              const fill = PATHWAY_CHART_COLORS.flamus;
 
               return (
                 <g key={bucket.bucket}>
