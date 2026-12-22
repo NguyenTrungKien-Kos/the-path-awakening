@@ -109,6 +109,21 @@ import { cn } from "@/lib/utils";
 
 export const MISSION_COMPLETE_RIBBON_DURATION_MS = 5000;
 
+type MissionRibbonKind = "mission-complete" | "ready-turn-in";
+
+const MISSION_RIBBON_CONFIG: Readonly<
+  Record<MissionRibbonKind, { label: string; testId: string }>
+> = {
+  "mission-complete": {
+    label: "Mission Complete",
+    testId: "mission-complete-ribbon",
+  },
+  "ready-turn-in": {
+    label: "Ready for turn-in mission",
+    testId: "ready-turn-in-ribbon",
+  },
+};
+
 const QUEST_PREREQUISITE_BY_CODE: Readonly<Record<string, string | null>> =
   Object.fromEntries(
     SEED_QUESTS.map((q) => [q.code, q.prerequisiteQuestCode]),
@@ -314,8 +329,8 @@ export function GameShell({
     [],
   );
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
-  const [showMissionCompleteRibbon, setShowMissionCompleteRibbon] =
-    React.useState(false);
+  const [missionRibbonKind, setMissionRibbonKind] =
+    React.useState<MissionRibbonKind | null>(null);
   const missionRibbonTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -354,15 +369,15 @@ export function GameShell({
     },
     [],
   );
-  const triggerMissionCompleteRibbon = React.useCallback(() => {
+  const triggerMissionRibbon = React.useCallback((kind: MissionRibbonKind) => {
     if (missionRibbonTimerRef.current !== null) {
       clearTimeout(missionRibbonTimerRef.current);
       missionRibbonTimerRef.current = null;
     }
-    setShowMissionCompleteRibbon(true);
+    setMissionRibbonKind(kind);
     missionRibbonTimerRef.current = setTimeout(() => {
       missionRibbonTimerRef.current = null;
-      setShowMissionCompleteRibbon(false);
+      setMissionRibbonKind(null);
     }, MISSION_COMPLETE_RIBBON_DURATION_MS);
   }, []);
 
@@ -377,6 +392,11 @@ export function GameShell({
   const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
   const isTouchDevice = useIsTouchDevice();
   const touchControlsEnabled = isTouchDevice;
+
+  const questsRef = React.useRef(quests);
+  React.useEffect(() => {
+    questsRef.current = quests;
+  }, [quests]);
 
   const chapterBannerShownRef = React.useRef(
     isNewRegionUnlocked(initialSave.level, initialSave.isWorldPurified),
@@ -730,14 +750,25 @@ export function GameShell({
       grantedItem: { itemSlug: string; quantity: number } | null,
     ) => {
       if (updatedQuests.length > 0) {
-        setQuests((prev) =>
-          prev.map((q) => {
-            const match = updatedQuests.find((u) => u.code === q.code);
-            return match
-              ? { ...q, progress: match.progress, status: match.status }
-              : q;
-          }),
-        );
+        const becameReadyToTurnIn = updatedQuests.some((u) => {
+          if (u.status !== "READY_TO_TURN_IN") return false;
+          const prevQuest = questsRef.current.find((q) => q.code === u.code);
+          return (
+            prevQuest !== undefined && prevQuest.status !== "READY_TO_TURN_IN"
+          );
+        });
+        const nextQuests = questsRef.current.map((q) => {
+          const match = updatedQuests.find((u) => u.code === q.code);
+          return match
+            ? { ...q, progress: match.progress, status: match.status }
+            : q;
+        });
+        questsRef.current = nextQuests;
+        setQuests(nextQuests);
+
+        if (becameReadyToTurnIn) {
+          triggerMissionRibbon("ready-turn-in");
+        }
       }
 
       if (grantedItem) {
@@ -754,7 +785,7 @@ export function GameShell({
         });
       }
     },
-    [],
+    [triggerMissionRibbon],
   );
 
   const handleInteractTarget = React.useCallback(
@@ -1028,7 +1059,7 @@ export function GameShell({
           ...getEquippedCombatBonuses(nextInventory),
         });
 
-        triggerMissionCompleteRibbon();
+        triggerMissionRibbon("mission-complete");
         playUiSound("mission-complete");
 
         if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
@@ -1050,7 +1081,7 @@ export function GameShell({
     playUiSound,
     pushCanvasPatch,
     quests,
-    triggerMissionCompleteRibbon,
+    triggerMissionRibbon,
   ]);
 
   const handlePathwayAwakened = (pathway: ActivePathway) => {
@@ -1477,13 +1508,13 @@ export function GameShell({
         </div>
       )}
 
-      {/* Top-Center Mission Complete Ribbon (5s toast at Boss HP bar position) */}
-      {showMissionCompleteRibbon && !isDead && (
+      {/* Top-Center Mission Status Ribbon (5s toast at Boss HP bar position) */}
+      {missionRibbonKind && !isDead && (
         <div
           role="status"
           aria-live="polite"
-          aria-label="Mission Complete"
-          data-testid="mission-complete-ribbon"
+          aria-label={MISSION_RIBBON_CONFIG[missionRibbonKind].label}
+          data-testid={MISSION_RIBBON_CONFIG[missionRibbonKind].testId}
           className={cn(
             "ts-hud-boss-position pointer-events-none absolute top-2.5 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center",
             activeBoss && "mt-20 sm:mt-24 [@media(max-height:500px)]:mt-12",
@@ -1496,7 +1527,7 @@ export function GameShell({
               as="div"
               className="whitespace-nowrap drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)]"
             >
-              Mission Complete
+              {MISSION_RIBBON_CONFIG[missionRibbonKind].label}
             </GameRibbonTitle>
           </div>
         </div>
