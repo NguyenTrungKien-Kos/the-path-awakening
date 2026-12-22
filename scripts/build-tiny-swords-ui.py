@@ -204,6 +204,24 @@ def build_buttons(manifest: dict[str, object]) -> None:
                 "height": prs_crop.height,
             }
 
+    green_square_palette: dict[tuple[int, int, int], tuple[int, int, int]] = {
+        (65, 145, 157): (56, 158, 86),
+        (78, 163, 156): (84, 196, 108),
+        (74, 105, 130): (38, 114, 66),
+        (66, 80, 98): (28, 84, 52),
+        (242, 234, 219): (236, 246, 224),
+        (189, 162, 145): (168, 184, 154),
+        (152, 119, 113): (132, 148, 122),
+    }
+    for state in ("regular", "pressed"):
+        src_im = Image.open(OUT_ROOT / f"buttons/small-blue-square-{state}.png").convert("RGBA")
+        green_im = recolor_fill(src_im, green_square_palette)
+        save_png(green_im, f"buttons/small-green-square-{state}.png")
+        buttons_meta[f"small-green-square-{state}"] = {
+            "width": green_im.width,
+            "height": green_im.height,
+        }
+
     for color in ("blue", "red"):
         cap_color = color.capitalize()
         for shape in ("round", "square"):

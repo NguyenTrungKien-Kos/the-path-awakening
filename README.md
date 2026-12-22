@@ -90,7 +90,7 @@ npm run build
 - ✅ **Tìm kiếm / Lọc / Phân trang qua URL `searchParams`:** Trang công khai `/codex` và các trang quản trị `/gm/*`
 - ✅ **Trực quan hóa dữ liệu:** 3 biểu đồ SVG có nhãn Accessibility tại `/gm` (phân bố 3 Pathway, phễu hoàn thành `MQ1`→`MQ7`, phân bố cấp độ & trạng thái Save)
 - ✅ **Kiểm thử & CI:** 410 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main`
-- ✅ **Hệ thống chiến đấu, Âm thanh & Mobile:** 3 chiêu thức/Pathway (`[K]`/`[U]`/`[I]`) chỉnh sửa trực tiếp qua `/gm/pathways`, hiệu ứng Slime khổng lồ rơi nổ cho Boss **The Big Wrecker**, nhạc nền riêng cho cả 5 bản đồ & Boss Battle BGM đồng bộ theo banner máu 2 Boss, ribbon **Mission Complete** (5s) kèm nhạc chúc mừng hoàn thành nhiệm vụ / phá đảo Shivering Candle, bộ SFX UI/chiến đấu đã cắt khoảng lặng dùng Web Audio `AudioBuffer`, cùng giao diện **Mobile Portrait & Landscape** (`MobileTouchControls`, `LandscapeGate`)
+- ✅ **Hệ thống chiến đấu, Âm thanh & Mobile:** 3 chiêu thức/Pathway (`[K]`/`[U]`/`[I]`) chỉnh sửa trực tiếp qua `/gm/pathways` (hiển thị trên PC bằng bảng gỗ Tiny Swords `wood-table` cùng 3 nút vuông đỏ/xanh lá/xanh biển theo Pathway), hiệu ứng Slime khổng lồ rơi nổ cho Boss **The Big Wrecker**, nhạc nền riêng cho cả 5 bản đồ & Boss Battle BGM đồng bộ theo banner máu 2 Boss, ribbon **Mission Complete** (5s) kèm nhạc chúc mừng hoàn thành nhiệm vụ / phá đảo Shivering Candle, bộ SFX UI/chiến đấu đã cắt khoảng lặng dùng Web Audio `AudioBuffer`, cùng giao diện **Mobile Portrait & Landscape** (`MobileTouchControls`, `LandscapeGate`)
 - ✅ **Tài liệu quy trình:** `AGENTS.md`, `AI_LOG.md`, `.github/pull_request_template.md`, `docs/ASSET_REPLACEMENT_GUIDE.md`
 
 ---

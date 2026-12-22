@@ -7,6 +7,7 @@ export type GamePanelVariant =
 export type GameSlotVariant = "banner" | "wood-table";
 
 export type GameButtonVariant = "blue" | "red";
+export type GameSmallSquareColor = "blue" | "red" | "green";
 export type GameButtonSize = "big" | "small" | "tiny";
 export type GameButtonShape = "square" | "round";
 
@@ -132,6 +133,14 @@ export function getSmallButtonSprite(
 ): string {
   const state = pressed ? "pressed" : "regular";
   return `${ASSET_BASE}/buttons/small-${variant}-${shape}-${state}.png`;
+}
+
+export function getSmallSquareButtonSprite(
+  color: GameSmallSquareColor,
+  pressed: boolean,
+): string {
+  const state = pressed ? "pressed" : "regular";
+  return `${ASSET_BASE}/buttons/small-${color}-square-${state}.png`;
 }
 
 export function getTinyButtonSprite(
