@@ -108,19 +108,16 @@ const SKILL_SLOT_CONFIGS = [
     slot: 1 as const,
     key: "skill" as const,
     label: "Pathway Skill (K)",
-    badge: "K",
   },
   {
     slot: 2 as const,
     key: "skill2" as const,
     label: "Pathway Skill 2 (U)",
-    badge: "U",
   },
   {
     slot: 3 as const,
     key: "skill3" as const,
     label: "Pathway Skill 3 (I)",
-    badge: "I",
   },
 ] as const;
 
@@ -461,9 +458,6 @@ function MobileTouchControlsOverlay({
           )}
         >
           <WindIcon aria-hidden="true" className="size-5" />
-          <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-sky-200">
-            SP
-          </span>
         </button>
 
         {/* Arc Slots 2–4: Skill 1 (K), Skill 2 (U), Skill 3 (I) — 44x44px */}
@@ -505,9 +499,6 @@ function MobileTouchControlsOverlay({
                   {cdRemaining.toFixed(1)}
                 </span>
               )}
-              <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-amber-200">
-                {item.badge}
-              </span>
             </button>
           );
         })}
@@ -532,9 +523,6 @@ function MobileTouchControlsOverlay({
           )}
         >
           <SwordIcon aria-hidden="true" className="size-8" />
-          <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1.5 text-[9px] font-bold text-rose-200">
-            J
-          </span>
         </button>
       </div>
     </div>
