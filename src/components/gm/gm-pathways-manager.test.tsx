@@ -7,7 +7,6 @@ import { getDefaultPathwayProfilesList } from "@/lib/game/pathway-catalog";
 const refreshMock = vi.fn();
 const updateProfileActionMock = vi.fn();
 const updateSkillActionMock = vi.fn();
-const resetPathwaysActionMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -20,8 +19,6 @@ vi.mock("@/app/actions/gm-pathway-actions", () => ({
     updateProfileActionMock(...args),
   updateGmPathwaySkillAction: (...args: unknown[]) =>
     updateSkillActionMock(...args),
-  resetGmPathwaysAction: (...args: unknown[]) =>
-    resetPathwaysActionMock(...args),
 }));
 
 describe("GmPathwaysManager", () => {
@@ -29,7 +26,6 @@ describe("GmPathwaysManager", () => {
     refreshMock.mockReset();
     updateProfileActionMock.mockReset();
     updateSkillActionMock.mockReset();
-    resetPathwaysActionMock.mockReset();
   });
 
   it("displays all 3 pathways and 9 skills, lets GM edit a skill, and shows feedback banner", async () => {
@@ -87,36 +83,6 @@ describe("GmPathwaysManager", () => {
     expect(refreshMock).toHaveBeenCalled();
   });
 
-  it("opens restore defaults confirm dialog and invokes resetGmPathwaysAction", async () => {
-    resetPathwaysActionMock.mockResolvedValueOnce({
-      ok: true,
-      message: "Restored all 3 Pathways and 9 skills to default balance.",
-    });
-
-    render(
-      <GmThemeProvider serverTheme="light">
-        <GmPathwaysManager profiles={getDefaultPathwayProfilesList()} />
-      </GmThemeProvider>,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Restore Defaults" }),
-    );
-    const confirmButtons = screen.getAllByRole("button", {
-      name: "Restore Defaults",
-    });
-    const dialogConfirm = confirmButtons[confirmButtons.length - 1]!;
-
-    await act(async () => {
-      fireEvent.click(dialogConfirm);
-    });
-
-    expect(resetPathwaysActionMock).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Restored all 3 Pathways and 9 skills to default balance.",
-    );
-  });
-
   it("renders read-only fallback with migration alert and disabled controls when dbReady is false", () => {
     render(
       <GmThemeProvider serverTheme="light">
@@ -132,8 +98,8 @@ describe("GmPathwaysManager", () => {
     );
     expect(screen.getByText("Crimson Energy Slash")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Restore Defaults" }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /Restore Defaults/i }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
         name: /Edit Flamus Skill 1 Crimson Energy Slash/i,
@@ -141,7 +107,7 @@ describe("GmPathwaysManager", () => {
     ).toBeDisabled();
   });
 
-  it("hides duplicate pathway enum tags behind ribbons, aligns Restore Defaults right, and keeps modal close button top-right", () => {
+  it("hides duplicate pathway enum tags behind ribbons, omits Restore Defaults, and keeps modal close button top-right", () => {
     render(
       <GmThemeProvider serverTheme="light">
         <GmPathwaysManager profiles={getDefaultPathwayProfilesList()} />
@@ -151,9 +117,9 @@ describe("GmPathwaysManager", () => {
     expect(screen.queryByText("FLAMUS")).not.toBeInTheDocument();
     expect(screen.queryByText("AQUAMUS")).not.toBeInTheDocument();
     expect(screen.queryByText("BLOOMUS")).not.toBeInTheDocument();
-
-    const restoreBtn = screen.getByRole("button", { name: "Restore Defaults" });
-    expect(restoreBtn).toHaveClass("ml-auto");
+    expect(
+      screen.queryByRole("button", { name: /Restore Defaults/i }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {

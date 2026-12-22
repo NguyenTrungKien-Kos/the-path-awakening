@@ -9,7 +9,6 @@ import {
   ImageIcon,
   PencilIcon,
   PlusIcon,
-  RotateCcwIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
@@ -17,7 +16,6 @@ import {
   createGmCutsceneSlideAction,
   deleteGmCutsceneSlideAction,
   moveGmCutsceneSlideAction,
-  resetGmCutsceneSlidesAction,
   updateGmCutsceneSlideAction,
 } from "@/app/actions/gm-cutscene-actions";
 import { CutsceneArtwork } from "@/components/game/cutscene-artwork";
@@ -515,10 +513,8 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
     null,
   );
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const [isResetting, setIsResetting] = React.useState(false);
-  const [confirmAction, setConfirmAction] = React.useState<
-    { kind: "delete"; slide: CutsceneSlide } | { kind: "reset" } | null
-  >(null);
+  const [confirmDeleteSlide, setConfirmDeleteSlide] =
+    React.useState<CutsceneSlide | null>(null);
   const [feedback, setFeedback] = React.useState<{
     kind: "success" | "error";
     text: string;
@@ -553,37 +549,19 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
       });
       return;
     }
-    setConfirmAction({ kind: "delete", slide });
+    setConfirmDeleteSlide(slide);
   };
 
-  const handleConfirmAction = async () => {
-    if (!confirmAction) {
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteSlide) {
       return;
     }
 
-    if (confirmAction.kind === "delete") {
-      const targetSlide = confirmAction.slide;
-      setBusyId(targetSlide.id);
-      setFeedback(null);
-      try {
-        const res = await deleteGmCutsceneSlideAction({ id: targetSlide.id });
-        if (!res.ok) {
-          setFeedback({ kind: "error", text: res.error });
-          return;
-        }
-        setFeedback({ kind: "success", text: res.message });
-        router.refresh();
-      } finally {
-        setBusyId(null);
-        setConfirmAction(null);
-      }
-      return;
-    }
-
-    setIsResetting(true);
+    const targetSlide = confirmDeleteSlide;
+    setBusyId(targetSlide.id);
     setFeedback(null);
     try {
-      const res = await resetGmCutsceneSlidesAction();
+      const res = await deleteGmCutsceneSlideAction({ id: targetSlide.id });
       if (!res.ok) {
         setFeedback({ kind: "error", text: res.error });
         return;
@@ -591,8 +569,8 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
       setFeedback({ kind: "success", text: res.message });
       router.refresh();
     } finally {
-      setIsResetting(false);
-      setConfirmAction(null);
+      setBusyId(null);
+      setConfirmDeleteSlide(null);
     }
   };
 
@@ -616,17 +594,6 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
-            <GmActionButton
-              type="button"
-              variant="red"
-              size="sm"
-              disabled={isResetting || busyId !== null}
-              icon={<RotateCcwIcon aria-hidden="true" className="size-3.5" />}
-              onClick={() => setConfirmAction({ kind: "reset" })}
-            >
-              {isResetting ? "Restoring..." : "Restore Defaults"}
-            </GmActionButton>
-
             <GmActionButton
               type="button"
               variant="blue"
@@ -705,7 +672,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         variant="blue"
                         size="xs"
                         className="max-md:min-h-9 max-md:px-2.5"
-                        disabled={isFirst || isBusy || isResetting}
+                        disabled={isFirst || isBusy}
                         aria-label={`Move Slide #${slide.stepNumber} up`}
                         icon={
                           <ArrowUpIcon aria-hidden="true" className="size-3" />
@@ -719,7 +686,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         variant="blue"
                         size="xs"
                         className="max-md:min-h-9 max-md:px-2.5"
-                        disabled={isLast || isBusy || isResetting}
+                        disabled={isLast || isBusy}
                         aria-label={`Move Slide #${slide.stepNumber} down`}
                         icon={
                           <ArrowDownIcon
@@ -739,7 +706,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         variant="blue"
                         size="xs"
                         className="max-md:min-h-9 max-md:px-2.5"
-                        disabled={isBusy || isResetting}
+                        disabled={isBusy}
                         icon={
                           <PencilIcon aria-hidden="true" className="size-3" />
                         }
@@ -756,7 +723,7 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
                         variant="red"
                         size="xs"
                         className="max-md:min-h-9 max-md:px-2.5"
-                        disabled={slides.length <= 1 || isBusy || isResetting}
+                        disabled={slides.length <= 1 || isBusy}
                         title={
                           slides.length <= 1
                             ? "At least 1 slide is required"
@@ -787,64 +754,43 @@ export function GmCutsceneManager({ slides }: GmCutsceneManagerProps) {
       />
 
       <GmConfirmDialog
-        open={Boolean(confirmAction)}
+        open={Boolean(confirmDeleteSlide)}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen && busyId === null && !isResetting) {
-            setConfirmAction(null);
+          if (!nextOpen && busyId === null) {
+            setConfirmDeleteSlide(null);
           }
         }}
-        title={
-          confirmAction?.kind === "reset"
-            ? "Restore Default Slides"
-            : "Delete Cutscene Slide"
-        }
+        title="Delete Cutscene Slide"
         ribbonColor="red"
-        icon={
-          confirmAction?.kind === "reset" ? (
-            <RotateCcwIcon aria-hidden="true" className="size-4" />
-          ) : (
-            <Trash2Icon aria-hidden="true" className="size-4" />
-          )
-        }
+        icon={<Trash2Icon aria-hidden="true" className="size-4" />}
         description={
-          confirmAction?.kind === "delete" ? (
+          confirmDeleteSlide ? (
             <>
               Confirm deleting{" "}
               <strong className="font-mono text-[#2d1b0e]">
-                Slide #{confirmAction.slide.stepNumber}
+                Slide #{confirmDeleteSlide.stepNumber}
               </strong>
-              : &ldquo;{confirmAction.slide.title}&rdquo;?
+              : &ldquo;{confirmDeleteSlide.title}&rdquo;?
             </>
-          ) : confirmAction?.kind === "reset" ? (
-            "Restore the original 6 Intro Cutscene slides? Custom slides and uploaded images will be replaced."
           ) : null
         }
         details={
-          confirmAction?.kind === "delete" ? (
+          confirmDeleteSlide ? (
             <div className="space-y-1">
               <p className="line-clamp-2 text-[#3a230c]">
-                {confirmAction.slide.narration}
+                {confirmDeleteSlide.narration}
               </p>
               <p className="font-medium text-[#691616]">
                 This slide will be permanently removed. This action cannot be
                 undone.
               </p>
             </div>
-          ) : confirmAction?.kind === "reset" ? (
-            <p className="font-medium text-[#691616]">
-              All custom slides and uploaded artwork will be overwritten with
-              the 6 default prologue slides.
-            </p>
           ) : null
         }
-        confirmLabel={
-          confirmAction?.kind === "reset" ? "Restore Defaults" : "Delete Slide"
-        }
-        pendingLabel={
-          confirmAction?.kind === "reset" ? "Restoring..." : "Deleting..."
-        }
-        isPending={busyId !== null || isResetting}
-        onConfirm={handleConfirmAction}
+        confirmLabel="Delete Slide"
+        pendingLabel="Deleting..."
+        isPending={busyId !== null}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
