@@ -33,6 +33,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+debug.log
 
 # env files (can opt-in for committing if needed)
 .env*
@@ -50,3 +51,14 @@ DeBai_DoAn_PHY10615_new.pdf
 work-with-AI.md
 mobile-deployment.md
 docs/Rubric_BaoCao_DoAn_PHY10615.pdf
+docs/BaoCao_DoAn_PHY10615_Nhom4_ThePathAwakening_VN.docx
+docs/BaoCao_DoAn_PHY10615_Nhom4_ThePathAwakening_VN.pdf
+docs/Report_Project_PHY10615_Group4_ThePathAwakening_EN.docx
+docs/Report_Project_PHY10615_Group4_ThePathAwakening_EN.pdf
+docs/slides/
+docs/*Slide*
+docs/*slide*
+*.pptx
+*.mp4
+*.mov
+*.webm

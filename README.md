@@ -33,7 +33,7 @@
 | Xác thực & Phân quyền | **Better Auth `~1.7.0`** | Email/Password + GitHub OAuth, RBAC `PLAYER`/`GAME_MASTER` |
 | Validation | **Zod `^4.6.7`** (`z.email()`, `z.flattenError()`) | Validate Server Actions & URL `searchParams` |
 | Game Engine | **HTML5 `<canvas>` 2D**, **LDtk JSON parser**, **Web Audio API (`AudioBuffer` + `jsfxr`)** | Mô phỏng chiến đấu, AI quái/Boss, 3 chiêu thức/Pathway, 5 BGM bản đồ + Boss Battle BGM, SFX UI/kỹ năng & Touch Controls vòng cung |
-| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 72 file test (426 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
+| Kiểm thử | **Vitest `^5.1.2`**, **React Testing Library `^16.3.3`**, **Playwright `^1.65.1`** | 72 file test (427 unit/component tests) + 5 spec E2E (12 kịch bản Desktop & Mobile) |
 
 ---
 
@@ -69,7 +69,7 @@ Yêu cầu môi trường: **Node.js 24** và kết nối tới PostgreSQL (Neon
 npm run lint
 npm run typecheck
 
-# Chạy toàn bộ Unit Test & Component Test (72 files / 426 tests)
+# Chạy toàn bộ Unit Test & Component Test (72 files / 427 tests)
 npx vitest run
 
 # Chạy bộ E2E Playwright (12 kịch bản trên 5 file spec: Desktop, Mobile Portrait & Mobile Landscape)
@@ -89,7 +89,7 @@ npm run build
 - ✅ **CRUD cho ≥ 2 thực thể chính + Zod 4:** Quản lý `SaveSlot` (kèm `SaveDeletionLog`), và hệ thống GM CRUD cho `Item` (kèm upload sprite PNG/WebP vuông trong suốt tại `/gm/items`), `Quest`, `NpcDialogue`, `Monster`, `CutsceneSlide` (upload ảnh tại `/gm/cutscene`), `PathwayProfile`/`PathwaySkill` (`/gm/pathways`) cùng quản trị xóa `SaveSlot` (ghi `SaveDeletionLog`) và tài khoản `PLAYER` trên `/gm/players`
 - ✅ **Tìm kiếm / Lọc / Phân trang qua URL `searchParams`:** Trang công khai `/codex` và các trang quản trị `/gm/*`
 - ✅ **Trực quan hóa dữ liệu:** 3 biểu đồ SVG có nhãn Accessibility tại `/gm` (`Pathways Distribution`, `7 Main Quest Completion Funnel`, `Character Level Distribution & Save Status`)
-- ✅ **Kiểm thử & CI:** 426 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main` và `scripts/vercel-build.mjs` (xử lý `PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1`, chạy `prisma migrate deploy` trên production)
+- ✅ **Kiểm thử & CI:** 427 unit/component tests (`Vitest`), 12 test E2E (`Playwright` — Desktop & Mobile), workflow `.github/workflows/ci.yml` trên `main` và `scripts/vercel-build.mjs` (xử lý `PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1`, chạy `prisma migrate deploy` trên production)
 - ✅ **Hệ thống chiến đấu, Âm thanh & Mobile:** 3 chiêu thức/Pathway (`[K]`/`[U]`/`[I]`) chỉnh sửa trực tiếp qua `/gm/pathways` (hiển thị trên PC bằng bảng gỗ Tiny Swords `wood-table` cùng 3 nút vuông đỏ/xanh lá/xanh biển theo Pathway), mở khóa cổng qua bản đồ mới dần theo tiến trình nhận nhiệm vụ (`MQ`/`SQ`), hiệu ứng Slime khổng lồ rơi nổ cho Boss **The Big Wrecker**, nhạc nền riêng cho cả 5 bản đồ & Boss Battle BGM đồng bộ theo banner máu 2 Boss, ribbon **Ready for turn-in mission** (5s, không âm thanh) khi đạt đủ điều kiện trả nhiệm vụ, ribbon **Mission Complete** (5s) kèm nhạc chúc mừng hoàn thành nhiệm vụ / phá đảo Shivering Candle, bộ SFX UI/chiến đấu đã cắt khoảng lặng dùng Web Audio `AudioBuffer`, cùng giao diện **Mobile Portrait & Landscape** (`MobileTouchControls` vòng cung kiểu Tốc Chiến tối giản không keycap badges, `TAP` tương tác trực tiếp trên canvas, và `LandscapeGate` thống nhất với nút `Back to login`)
 - ✅ **Tài liệu quy trình:** `AGENTS.md`, `AI_LOG.md`, `.github/pull_request_template.md`, `docs/ASSET_REPLACEMENT_GUIDE.md`
 

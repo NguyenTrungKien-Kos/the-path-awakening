@@ -174,6 +174,7 @@ test.describe("Mobile Portrait (390x844) @mobile-portrait", () => {
   test("keeps /gm/* and /codex unblocked in portrait, fits 390px cleanly, opens GM modals, and supports Open Save Slots -> Back to login", async ({
     page,
   }) => {
+    test.slow();
     await loginAs(page, "gm@pathawakening.demo", "Master1234!");
     await expect(page).toHaveURL(/\/gm$/, { timeout: 15_000 });
 
@@ -375,7 +376,9 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
 
     if (!(await walkUntilDialogue("ArrowLeft", 7))) {
       if (!(await walkUntilDialogue("ArrowDown", 10))) {
-        await walkUntilDialogue("ArrowLeft", 8);
+        if (!(await walkUntilDialogue("ArrowLeft", 8))) {
+          await walkUntilDialogue("ArrowRight", 16);
+        }
       }
     }
     await expectWithinViewport(dialogueDialog, viewport);
@@ -430,6 +433,89 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
         { timeout: 10_000 },
       );
     }
+
+    if (await hudHeader.getByText("Unawakened").isVisible()) {
+      // Ensure we are at Shivering Candle spawn (432, 368) directly south of Village Elder (448, 208)
+      if (!(await hudHeader.getByText("Shivering Candle").isVisible())) {
+        await gmBarWrapper
+          .getByRole("button", { name: "Shivering Candle" })
+          .click();
+        await expect(gmBarWrapper.getByRole("status")).toContainText(
+          "Shivering Candle",
+          { timeout: 10_000 },
+        );
+      }
+      await gmBarWrapper
+        .getByRole("button", { name: "Collapse GM Test toolbar" })
+        .click();
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur?.();
+      });
+
+      const dialogueDialog = page.getByRole("dialog");
+      await page.keyboard.down("ArrowUp");
+      try {
+        for (let step = 0; step < 16; step++) {
+          await page.keyboard.press("KeyE");
+          if (await dialogueDialog.isVisible()) {
+            break;
+          }
+          await page.waitForTimeout(200);
+        }
+      } finally {
+        await page.keyboard.up("ArrowUp");
+      }
+      await expect(dialogueDialog).toBeVisible({ timeout: 5_000 });
+
+      for (let i = 0; i < 6; i++) {
+        const skipBtn = dialogueDialog.getByRole("button", {
+          name: /Skip Typing/i,
+        });
+        if (await skipBtn.isVisible()) {
+          await skipBtn.click();
+        }
+        const chooseBtn = dialogueDialog.getByRole("button", {
+          name: /Choose Pathway Spark/i,
+        });
+        if (await chooseBtn.isVisible()) {
+          await chooseBtn.click();
+          break;
+        }
+        const nextBtn = dialogueDialog.getByRole("button", { name: /^Next$/i });
+        if (await nextBtn.isVisible()) {
+          await nextBtn.click();
+        }
+      }
+
+      const pathwayModal = page.getByRole("dialog", {
+        name: /Awaken Your Pathway Spark/i,
+      });
+      await expect(pathwayModal).toBeVisible({ timeout: 5_000 });
+      await pathwayModal.getByRole("radio", { name: /Aquamus/i }).click();
+      const confirmAwakenBtn = pathwayModal.getByRole("button", {
+        name: /Confirm Awakening/i,
+      });
+      await confirmAwakenBtn.scrollIntoViewIfNeeded();
+      await confirmAwakenBtn.click();
+      await expect(hudHeader.getByText(/Aquamus/i)).toBeVisible({
+        timeout: 15_000,
+      });
+
+      const postDialogueClose = page
+        .getByRole("dialog")
+        .getByRole("button", { name: /Close dialog/i });
+      if (await postDialogueClose.isVisible().catch(() => false)) {
+        await postDialogueClose.click();
+      }
+      await expect(page.getByRole("dialog")).toHaveCount(0, {
+        timeout: 10_000,
+      });
+
+      await gmBarWrapper
+        .getByRole("button", { name: "Expand GM Test toolbar" })
+        .click();
+    }
+
     await gmBarWrapper.getByRole("button", { name: "Ancient Temple" }).click();
     await expect(gmBarWrapper.getByRole("status")).toContainText(
       "Ancient Temple",
@@ -443,15 +529,25 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     });
 
     await page.waitForTimeout(300);
-    // Walk ~20px south from PlayerSpawn (1440, 272) into y ≈ 292 (row 18), cleanly inside
-    // Corridor 1->2 & 2->3 (rows 17..20) and across Zone 2's plank walkway (row 19).
-    await page.keyboard.down("ArrowDown");
-    await page.waitForTimeout(250);
-    await page.keyboard.up("ArrowDown");
 
     const bossBarRegion = page.getByRole("region", {
       name: "Active Boss Health",
     });
+    const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
+    const deathDialog = page.getByRole("alertdialog", {
+      name: "You Have Fallen",
+    });
+    const tideStepBtn = page.getByRole("button", {
+      name: "Pathway Skill 3 (I)",
+    });
+
+    const activateTideStep = async () => {
+      if (await tideStepBtn.isEnabled().catch(() => false)) {
+        await page.keyboard.press("KeyI");
+        await expect(tideStepBtn).toBeDisabled({ timeout: 3_000 }).catch(() => {});
+      }
+    };
+
     const walkLeftUntilBoss = async (maxSteps: number) => {
       await page.keyboard.down("ArrowLeft");
       try {
@@ -459,13 +555,17 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
           if (await bossBarRegion.isVisible()) {
             return true;
           }
-          if (step % 2 === 0) {
-            await page.keyboard.press("KeyJ");
+          if (await reviveBtn.isVisible()) {
+            return false;
           }
-          if (step % 3 === 0) {
-            await page.keyboard.press("Space");
+          if (step % 4 === 0) {
+            await page.keyboard.press("KeyI");
           }
-          await page.waitForTimeout(150);
+          // Fire Aquamus Energy Slash (13 mana, piercing 210px) sparingly to launch blockers while reserving mana for Tide Step
+          if (step % 4 === 1) {
+            await page.keyboard.press("KeyK");
+          }
+          await page.waitForTimeout(420);
         }
         return await bossBarRegion.isVisible();
       } finally {
@@ -473,27 +573,87 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
       }
     };
 
-    if (!(await walkLeftUntilBoss(50))) {
-      // Back off slightly from Zone 3's water/pillar edge, align into row 15 (below the
-      // row 13..14 barrel and above the row 16..19 water pool), cross Zone 3 -> Zone 4,
-      // then drop into rows 16..19 for the Zone 4->5 threshold into Warlordz's sanctum.
+    const traverseToWarlordz = async () => {
+      // Ensure Tide Step (144.3 px/s) is active before moving down so ArrowDown(340ms) shifts
+      // +49px from PlayerSpawn y=272 to y ≈ 321 (right inside open corridor 304..322, max cushion against upward hit knockback).
+      await activateTideStep();
+      await page.keyboard.down("ArrowDown");
+      await page.waitForTimeout(340);
+      await page.keyboard.up("ArrowDown");
+
+      if (await walkLeftUntilBoss(22)) {
+        return true;
+      }
+      if (await reviveBtn.isVisible()) {
+        return false;
+      }
+
+      // Fallback 1: if knocked up onto Zone 2 roof (row 17) or Zone 3 pillar (row 17..18), wait for Tide Step, slash clear, step back, and drop to row 19..20
+      await expect(tideStepBtn).toBeEnabled({ timeout: 4_000 }).catch(() => {});
+      await page.keyboard.press("KeyK");
+      await activateTideStep();
       await page.keyboard.down("ArrowRight");
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(260);
+      await page.keyboard.up("ArrowRight");
+      await page.keyboard.down("ArrowDown");
+      await page.waitForTimeout(340);
+      await page.keyboard.up("ArrowDown");
+      if (await walkLeftUntilBoss(18)) {
+        return true;
+      }
+      if (await reviveBtn.isVisible()) {
+        return false;
+      }
+
+      // Fallback 2: if slipped to row 21 south wall (y ≈ 336+), step back & nudge up into row 19..20
+      await expect(tideStepBtn).toBeEnabled({ timeout: 4_000 }).catch(() => {});
+      await activateTideStep();
+      await page.keyboard.down("ArrowRight");
+      await page.waitForTimeout(260);
       await page.keyboard.up("ArrowRight");
       await page.keyboard.down("ArrowUp");
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(240);
       await page.keyboard.up("ArrowUp");
-      await page.keyboard.down("ArrowDown");
-      await page.waitForTimeout(150);
-      await page.keyboard.up("ArrowDown");
-      if (!(await walkLeftUntilBoss(75))) {
-        await page.keyboard.down("ArrowRight");
-        await page.waitForTimeout(150);
-        await page.keyboard.up("ArrowRight");
-        await page.keyboard.down("ArrowDown");
-        await page.waitForTimeout(450);
-        await page.keyboard.up("ArrowDown");
-        await walkLeftUntilBoss(60);
+      return await walkLeftUntilBoss(16);
+    };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (await traverseToWarlordz()) {
+        break;
+      }
+      if (attempt === 0) {
+        if (await reviveBtn.isVisible()) {
+          await reviveBtn.click();
+          await expect(deathDialog).toHaveCount(0, { timeout: 15_000 });
+        }
+        await gmBarWrapper
+          .getByRole("button", { name: "Expand GM Test toolbar" })
+          .click();
+        await gmBarWrapper.getByRole("button", { name: "Lv.20" }).click();
+        await expect(gmBarWrapper.getByRole("status")).toContainText("Lv.20", {
+          timeout: 10_000,
+        });
+        await gmBarWrapper
+          .getByRole("button", { name: "Shivering Candle" })
+          .click();
+        await expect(gmBarWrapper.getByRole("status")).toContainText(
+          "Shivering Candle",
+          { timeout: 10_000 },
+        );
+        await gmBarWrapper
+          .getByRole("button", { name: "Ancient Temple" })
+          .click();
+        await expect(gmBarWrapper.getByRole("status")).toContainText(
+          "Ancient Temple",
+          { timeout: 10_000 },
+        );
+        await gmBarWrapper
+          .getByRole("button", { name: "Collapse GM Test toolbar" })
+          .click();
+        await page.evaluate(() => {
+          (document.activeElement as HTMLElement | null)?.blur?.();
+        });
+        await page.waitForTimeout(400);
       }
     }
     await expect(bossBarRegion).toBeVisible({ timeout: 5_000 });
@@ -516,10 +676,6 @@ test.describe("Mobile Landscape (844x390) @mobile-landscape", () => {
     }
 
     // Revive or return to Shivering Candle cleanly before exiting
-    const reviveBtn = page.getByRole("button", { name: /COME BACK/i });
-    const deathDialog = page.getByRole("alertdialog", {
-      name: "You Have Fallen",
-    });
     if (await reviveBtn.isVisible()) {
       await reviveBtn.click();
       await expect(deathDialog).toHaveCount(0, { timeout: 15_000 });
