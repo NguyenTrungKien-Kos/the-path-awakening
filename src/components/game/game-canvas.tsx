@@ -44,6 +44,7 @@ import {
   isQuestObjectHidden,
   type NearbyInteractionTarget,
   resolveQuestArrowNpcCode,
+  resolveUnlockedMapIds,
   shouldHideEastLateNightMonsters,
   shouldShowNpcQuestArrow,
 } from "@/lib/game/engine/interaction-handler";
@@ -67,6 +68,7 @@ import {
   type InitialSimulationPlayer,
   respawnMonstersForCurrentMap,
   setEastMonstersSuppressed,
+  setUnlockedMapIds,
   type SimulationInput,
   stepWorldSimulation,
   type WorldSimulationState,
@@ -1439,6 +1441,7 @@ export function GameCanvas({
     questsRef.current = quests;
     if (simulationRef.current) {
       setEastMonstersSuppressed(simulationRef.current, suppressEastMonsters);
+      setUnlockedMapIds(simulationRef.current, resolveUnlockedMapIds(quests));
     }
   }, [quests, suppressEastMonsters]);
 
@@ -1819,6 +1822,7 @@ export function GameCanvas({
             suppressEastMonsters: shouldHideEastLateNightMonsters(
               questsRef.current,
             ),
+            unlockedMapIds: resolveUnlockedMapIds(questsRef.current),
           },
         );
 

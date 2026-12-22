@@ -278,6 +278,7 @@ export interface WorldSimulationState {
   monsterTemplates: Readonly<Record<string, MonsterTemplate>>;
   pathwayCatalog: PathwayCatalogMap;
   suppressEastMonsters: boolean;
+  unlockedMapIds: ReadonlySet<string> | null;
   player: PlayerSimulationState;
   monsters: MonsterInstance[];
   pendingMonsterRespawns: PendingMonsterRespawn[];
@@ -294,6 +295,7 @@ export interface WorldSimulationState {
 
 export interface CreateWorldSimulationOptions {
   suppressEastMonsters?: boolean;
+  unlockedMapIds?: ReadonlySet<string> | readonly string[] | null;
 }
 
 export interface SimulationStepResult {
@@ -376,6 +378,44 @@ function clearActiveMapMonsters(state: WorldSimulationState): void {
   state.telegraphs = [];
 }
 
+function normalizeUnlockedMapIds(
+  unlockedMapIds?: ReadonlySet<string> | readonly string[] | null,
+): ReadonlySet<string> | null {
+  if (!unlockedMapIds) {
+    return null;
+  }
+  const set = new Set<string>(unlockedMapIds);
+  set.add(MAP_IDS.SHIVERING_CANDLE);
+  return set;
+}
+
+/**
+ * Returns whether the player is permitted to travel to `targetMapId` via a MapPortal.
+ * `shivering_candle` is always open, and `null` disables quest-gating (used in standalone tests).
+ */
+export function isMapUnlockedForSimulation(
+  state: Pick<WorldSimulationState, "unlockedMapIds">,
+  targetMapId: string,
+): boolean {
+  if (state.unlockedMapIds === null) {
+    return true;
+  }
+  if (targetMapId === MAP_IDS.SHIVERING_CANDLE) {
+    return true;
+  }
+  return state.unlockedMapIds.has(targetMapId);
+}
+
+/**
+ * Updates the set of quest-unlocked maps in an active simulation.
+ */
+export function setUnlockedMapIds(
+  state: WorldSimulationState,
+  unlockedMapIds?: ReadonlySet<string> | readonly string[] | null,
+): void {
+  state.unlockedMapIds = normalizeUnlockedMapIds(unlockedMapIds);
+}
+
 /**
  * Initializes the 2D simulation state from persisted SaveSlot fields and parsed LDtk world maps.
  */
@@ -394,6 +434,7 @@ export function createWorldSimulation(
   );
   const monsterTemplates = buildMonsterTemplateLookup(monsterDefinitions);
   const suppressEastMonsters = Boolean(options?.suppressEastMonsters);
+  const unlockedMapIds = normalizeUnlockedMapIds(options?.unlockedMapIds);
   const initialSpawn =
     suppressEastMonsters && spawn.map.id === MAP_IDS.EAST_LATE_NIGHT
       ? { monsters: [], nextEntityId: 1 }
@@ -405,6 +446,7 @@ export function createWorldSimulation(
     monsterTemplates,
     pathwayCatalog,
     suppressEastMonsters,
+    unlockedMapIds,
     player: {
       characterName: initialPlayer.characterName,
       pathway: initialPlayer.pathway,
@@ -1898,7 +1940,7 @@ export function stepWorldSimulation(
       player.width,
       player.height,
     );
-    if (portal) {
+    if (portal && isMapUnlockedForSimulation(state, portal.targetMap)) {
       const dest = resolvePortalDestination(state.world, portal);
       if (dest) {
         state.currentMapId = dest.targetMap.id;

@@ -2,6 +2,16 @@ import type { PathwayType, QuestStatus } from "@/generated/prisma/enums";
 import type { VnDialogueStep } from "@/components/game/vn-dialogue-modal";
 import type { ParsedGameMap } from "@/lib/game/maps/ldtk-types";
 import { MQ7_MIN_LEVEL } from "@/lib/game/mechanics";
+import { MAP_IDS, SEED_QUESTS } from "@/lib/game/seed-catalog";
+
+const SEED_QUEST_TARGET_MAP_BY_CODE: Readonly<Record<string, string | null>> =
+  Object.fromEntries(SEED_QUESTS.map((q) => [q.code, q.targetMap]));
+
+const MAP_UNLOCKED_QUEST_STATUSES: ReadonlySet<QuestStatus> = new Set([
+  "IN_PROGRESS",
+  "READY_TO_TURN_IN",
+  "COMPLETED",
+]);
 
 export type NearbyInteractionTarget =
   | {
@@ -34,6 +44,7 @@ export interface InteractableQuestSummary {
   giverNpcCode: string;
   turnInNpcCode: string;
   minLevel: number;
+  targetMap?: string | null;
   status: QuestStatus;
   progress: number;
   targetCount: number;
@@ -87,6 +98,35 @@ export function shouldHideEastLateNightMonsters(
     return false;
   }
   return mq1.status !== "COMPLETED";
+}
+
+/**
+ * Resolves the set of map IDs the player is currently allowed to enter via portals.
+ * `shivering_candle` is always open; each additional map unlocks once the player
+ * starts (`IN_PROGRESS`, `READY_TO_TURN_IN`, or `COMPLETED`) any quest targeting it.
+ * Returns `null` when `quests` is omitted or empty so standalone simulation tests
+ * remain unrestricted unless quest state is provided.
+ */
+export function resolveUnlockedMapIds(
+  quests?: readonly Pick<InteractableQuestSummary, "code" | "status" | "targetMap">[],
+): ReadonlySet<string> | null {
+  if (!quests || quests.length === 0) {
+    return null;
+  }
+  const unlocked = new Set<string>([MAP_IDS.SHIVERING_CANDLE]);
+  for (const quest of quests) {
+    if (!MAP_UNLOCKED_QUEST_STATUSES.has(quest.status)) {
+      continue;
+    }
+    const targetMap =
+      quest.targetMap !== undefined
+        ? quest.targetMap
+        : (SEED_QUEST_TARGET_MAP_BY_CODE[quest.code] ?? null);
+    if (targetMap) {
+      unlocked.add(targetMap);
+    }
+  }
+  return unlocked;
 }
 
 /**

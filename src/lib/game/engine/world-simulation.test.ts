@@ -5,9 +5,11 @@ import {
   createWorldSimulation,
   type InitialSimulationPlayer,
   isMapMonstersSuppressed,
+  isMapUnlockedForSimulation,
   MONSTER_RESPAWN_SECONDS,
   respawnMonstersForCurrentMap,
   setEastMonstersSuppressed,
+  setUnlockedMapIds,
   type SimulationInput,
   spawnCoinDrop,
   stepWorldSimulation,
@@ -1008,5 +1010,80 @@ describe("2D world simulation engine", () => {
     expect(sim.pendingMonsterRespawns).toHaveLength(0);
     expect(sim.enemyProjectiles).toHaveLength(0);
     expect(sim.telegraphs).toHaveLength(0);
+  });
+
+  it("blocks portal traversal silently for locked maps until unlocked by quests, while always allowing return to shivering_candle", () => {
+    const world = loadWorld();
+    const sim = createWorldSimulation(
+      world,
+      makeBasePlayer({ currentMap: "shivering_candle" }),
+      undefined,
+      DEFAULT_PATHWAY_CATALOG,
+      { unlockedMapIds: ["shivering_candle"] },
+    );
+
+    expect(isMapUnlockedForSimulation(sim, "shivering_candle")).toBe(true);
+    expect(isMapUnlockedForSimulation(sim, "east_late_night")).toBe(false);
+
+    // Stepping into East, West, and South portals while locked does not teleport and shows no notification/effects
+    for (const targetMap of ["east_late_night", "west_late_night", "south_late_night"] as const) {
+      const portal = world.mapsById.shivering_candle.portals.find(
+        (p) => p.targetMap === targetMap,
+      );
+      expect(portal).toBeDefined();
+      if (!portal) continue;
+
+      sim.player.x = portal.x;
+      sim.player.y = portal.y;
+      const step = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+      expect(step.mapChangedTo).toBeNull();
+      expect(step.sounds).toEqual([]);
+      expect(sim.effects).toHaveLength(0);
+      expect(sim.currentMapId).toBe("shivering_candle");
+      expect(sim.player.portalCooldown).toBe(0);
+    }
+
+    // Unlocking east_late_night allows east portal and returning to shivering_candle, while west stays blocked
+    setUnlockedMapIds(sim, ["shivering_candle", "east_late_night"]);
+    const eastPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "east_late_night",
+    )!;
+    sim.player.x = eastPortal.x;
+    sim.player.y = eastPortal.y;
+    const enterEast = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(enterEast.mapChangedTo).toBe("east_late_night");
+    expect(sim.currentMapId).toBe("east_late_night");
+
+    const backVillagePortal = world.mapsById.east_late_night.portals.find(
+      (p) => p.targetMap === "shivering_candle",
+    )!;
+    sim.player.portalCooldown = 0;
+    sim.player.x = backVillagePortal.x;
+    sim.player.y = backVillagePortal.y;
+    const backVillage = stepWorldSimulation(sim, IDLE_INPUT, 0.016);
+    expect(backVillage.mapChangedTo).toBe("shivering_candle");
+
+    // In west_late_night (unlocked), ancient_temple portal stays blocked until ancient_temple is unlocked
+    setUnlockedMapIds(sim, ["shivering_candle", "west_late_night"]);
+    const westPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "west_late_night",
+    )!;
+    sim.player.portalCooldown = 0;
+    sim.player.x = westPortal.x;
+    sim.player.y = westPortal.y;
+    expect(stepWorldSimulation(sim, IDLE_INPUT, 0.016).mapChangedTo).toBe("west_late_night");
+
+    const templePortal = world.mapsById.west_late_night.portals.find(
+      (p) => p.targetMap === "ancient_temple",
+    )!;
+    sim.player.portalCooldown = 0;
+    sim.player.x = templePortal.x;
+    sim.player.y = templePortal.y;
+    expect(stepWorldSimulation(sim, IDLE_INPUT, 0.016).mapChangedTo).toBeNull();
+    expect(sim.currentMapId).toBe("west_late_night");
+
+    setUnlockedMapIds(sim, ["shivering_candle", "west_late_night", "ancient_temple"]);
+    expect(stepWorldSimulation(sim, IDLE_INPUT, 0.016).mapChangedTo).toBe("ancient_temple");
+    expect(sim.currentMapId).toBe("ancient_temple");
   });
 });

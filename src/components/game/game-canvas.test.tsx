@@ -1130,4 +1130,63 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
       unmount();
     }
   });
+
+  it("prevents silent portal travel to locked maps until a quest targeting that map becomes IN_PROGRESS", async () => {
+    const world = loadWorld();
+    const eastPortal = world.mapsById.shivering_candle.portals.find(
+      (p) => p.targetMap === "east_late_night",
+    )!;
+    const villagePlayer = makePlayer({
+      currentMap: "shivering_candle",
+      posX: eastPortal.x,
+      posY: eastPortal.y,
+    });
+    const mq1Base: InteractableQuestSummary = {
+      code: "MQ1",
+      type: "MAIN",
+      giverNpcCode: "luna",
+      turnInNpcCode: "luna",
+      minLevel: 1,
+      targetMap: "east_late_night",
+      status: "AVAILABLE",
+      progress: 0,
+      targetCount: 1,
+    };
+
+    const { rerender } = render(
+      <GameCanvas
+        initialPlayer={villagePlayer}
+        quests={[mq1Base]}
+        hideBuiltInHud
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("2D Shivering Candle Map Viewport").className,
+      ).not.toContain("hidden");
+    });
+
+    // While MQ1 is only AVAILABLE (not started), portal does not teleport to east_late_night
+    act(() => {
+      flushAnimationFrame(100);
+    });
+    let sim = stepSimulationSpy.mock.calls.at(-1)?.[0];
+    expect(sim.currentMapId).toBe("shivering_candle");
+
+    // Accepting MQ1 (IN_PROGRESS) immediately unlocks east_late_night portal
+    rerender(
+      <GameCanvas
+        initialPlayer={villagePlayer}
+        quests={[{ ...mq1Base, status: "IN_PROGRESS" }]}
+        hideBuiltInHud
+      />,
+    );
+
+    act(() => {
+      flushAnimationFrame(116);
+    });
+    sim = stepSimulationSpy.mock.calls.at(-1)?.[0];
+    expect(sim.currentMapId).toBe("east_late_night");
+  });
 });
