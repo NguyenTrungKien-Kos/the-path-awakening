@@ -1385,4 +1385,408 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     fireEvent.click(ironWoodSlot);
     expect(screen.getByText("Ironwood")).toBeInTheDocument();
   });
+
+  it("shows small Mission Complete ribbon at boss bar position for 5s and plays mission-complete music on MQ and SQ completion", async () => {
+    vi.useFakeTimers();
+    try {
+      const uiSoundSpy = vi.fn();
+      completeQuestActionMock.mockResolvedValue({
+        ok: true,
+        saveSlotId: "save-1",
+        questCode: "MQ1",
+        level: 2,
+        exp: 40,
+        hp: 150,
+        maxHp: 150,
+        mana: 100,
+        maxMana: 100,
+        baseAtk: 20,
+        baseDef: 10,
+        coin: 75,
+        title: null,
+        isWorldPurified: false,
+        levelsGained: 0,
+        unlockedQuestCodes: [],
+        rewardItems: [],
+        forgedWeapon: null,
+        newRegionUnlocked: false,
+        newRegionMessage: null,
+      });
+
+      const { rerender } = render(
+        <GameShell
+          initialSave={{ ...BASE_SAVE, level: 2, currentMap: "shivering_candle" }}
+          initialInventory={[]}
+          initialQuests={[
+            {
+              saveQuestId: "sq-mq1",
+              code: "MQ1",
+              sortOrder: 1,
+              type: "MAIN",
+              title: "Luna's Lost Cat",
+              summary: "Find Luna's cat.",
+              description: "Find Luna's cat.",
+              giverNpcCode: "luna",
+              turnInNpcCode: "luna",
+              minLevel: 1,
+              targetCount: 1,
+              targetMap: "east_late_night",
+              rewardCoin: 25,
+              rewardExp: 140,
+              rewardTitle: null,
+              status: "READY_TO_TURN_IN",
+              progress: 1,
+            },
+            {
+              saveQuestId: "sq-sq1",
+              code: "SQ1",
+              sortOrder: 8,
+              type: "SIDE",
+              title: "Spider Silk",
+              summary: "Defeat 10 Spiders.",
+              description: "Defeat 10 Spiders.",
+              giverNpcCode: "gareth",
+              turnInNpcCode: "gareth",
+              minLevel: 3,
+              targetCount: 10,
+              targetMap: "east_late_night",
+              rewardCoin: 30,
+              rewardExp: 100,
+              rewardTitle: null,
+              status: "READY_TO_TURN_IN",
+              progress: 10,
+            },
+          ]}
+          shopItems={[]}
+          monsters={[]}
+          dialogues={[
+            {
+              npcCode: "luna",
+              npcName: "Luna",
+              contextKey: "mq1_complete",
+              stepOrder: 1,
+              speaker: "Luna",
+              portraitKey: "portrait-luna",
+              text: "Thank you!",
+            },
+            {
+              npcCode: "gareth",
+              npcName: "Guard Gareth",
+              contextKey: "sq1_complete",
+              stepOrder: 1,
+              speaker: "Guard Gareth",
+              portraitKey: "portrait-gareth",
+              text: "Great work!",
+            },
+          ]}
+        />,
+      );
+
+      act(() => {
+        latestCanvasProps?.onUiSoundReady?.(uiSoundSpy);
+      });
+
+      // 1) Complete Main Quest (MQ1)
+      act(() => {
+        latestCanvasProps?.onInteractTarget?.({
+          kind: "npc",
+          npcCode: "luna",
+          displayName: "Luna",
+          distancePx: 10,
+        });
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Complete MQ1/i }));
+        await Promise.resolve();
+      });
+
+      const ribbonWrapper = screen.getByTestId("mission-complete-ribbon");
+      expect(ribbonWrapper).toBeInTheDocument();
+      expect(ribbonWrapper).toHaveClass("ts-hud-boss-position");
+      const ribbonTitle = screen
+        .getByText("Mission Complete")
+        .closest("[data-slot='game-ribbon-title']");
+      expect(ribbonTitle).toHaveAttribute("data-size", "small");
+      expect(ribbonTitle).toHaveAttribute("data-color", "yellow");
+      expect(uiSoundSpy).toHaveBeenCalledWith("mission-complete");
+      expect(
+        uiSoundSpy.mock.calls.filter((call) => call[0] === "mission-complete"),
+      ).toHaveLength(1);
+
+      // Still visible at 4999ms, vanishes at 5000ms
+      act(() => {
+        vi.advanceTimersByTime(4999);
+      });
+      expect(screen.getByTestId("mission-complete-ribbon")).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(
+        screen.queryByTestId("mission-complete-ribbon"),
+      ).not.toBeInTheDocument();
+
+      // 2) Complete Side Quest (SQ1)
+      uiSoundSpy.mockClear();
+      completeQuestActionMock.mockResolvedValueOnce({
+        ok: true,
+        saveSlotId: "save-1",
+        questCode: "SQ1",
+        level: 3,
+        exp: 40,
+        hp: 165,
+        maxHp: 165,
+        mana: 105,
+        maxMana: 105,
+        baseAtk: 22,
+        baseDef: 12,
+        coin: 105,
+        title: null,
+        isWorldPurified: false,
+        levelsGained: 1,
+        unlockedQuestCodes: [],
+        rewardItems: [],
+        forgedWeapon: null,
+        newRegionUnlocked: false,
+        newRegionMessage: null,
+      });
+
+      act(() => {
+        latestCanvasProps?.onInteractTarget?.({
+          kind: "npc",
+          npcCode: "gareth",
+          displayName: "Guard Gareth",
+          distancePx: 10,
+        });
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Complete SQ1/i }));
+        await Promise.resolve();
+      });
+
+      expect(screen.getByTestId("mission-complete-ribbon")).toBeInTheDocument();
+      expect(uiSoundSpy).toHaveBeenCalledWith("mission-complete");
+      expect(
+        uiSoundSpy.mock.calls.filter((call) => call[0] === "mission-complete"),
+      ).toHaveLength(1);
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(
+        screen.queryByTestId("mission-complete-ribbon"),
+      ).not.toBeInTheDocument();
+      void rerender;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("plays mission-complete once when MQ7 completes alongside opening Shivering Candle panel, and once when ChapterCompleteBanner later opens at Lv.20", async () => {
+    vi.useFakeTimers();
+    try {
+      const uiSoundSpy = vi.fn();
+      completeQuestActionMock.mockResolvedValueOnce({
+        ok: true,
+        saveSlotId: "save-1",
+        questCode: "MQ7",
+        level: 20,
+        exp: 0,
+        hp: 400,
+        maxHp: 400,
+        mana: 220,
+        maxMana: 220,
+        baseAtk: 70,
+        baseDef: 45,
+        coin: 900,
+        title: "Guardian of Shivering Candle",
+        isWorldPurified: true,
+        levelsGained: 0,
+        unlockedQuestCodes: [],
+        rewardItems: [],
+        forgedWeapon: null,
+        newRegionUnlocked: true,
+        newRegionMessage: "Shivering Candle purified!",
+      });
+
+      const mq7Props = {
+        initialSave: {
+          ...BASE_SAVE,
+          level: 20,
+          currentMap: "shivering_candle",
+          isWorldPurified: false,
+        },
+        initialInventory: [],
+        initialQuests: [
+          {
+            saveQuestId: "sq-mq7",
+            code: "MQ7",
+            sortOrder: 7,
+            type: "MAIN" as const,
+            title: "Warlordz of the Ancient Temple",
+            summary: "Defeat Warlordz.",
+            description: "Defeat Warlordz.",
+            giverNpcCode: "elder",
+            turnInNpcCode: "elder",
+            minLevel: 15,
+            targetCount: 1,
+            targetMap: "ancient_temple",
+            rewardCoin: 400,
+            rewardExp: 1200,
+            rewardTitle: "Guardian of Shivering Candle",
+            status: "READY_TO_TURN_IN" as const,
+            progress: 1,
+          },
+        ],
+        shopItems: [],
+        monsters: [],
+        dialogues: [
+          {
+            npcCode: "elder",
+            npcName: "Village Elder",
+            contextKey: "mq7_complete",
+            stepOrder: 1,
+            speaker: "Village Elder",
+            portraitKey: "portrait-elder",
+            text: "Shivering Candle is saved!",
+          },
+        ],
+      };
+
+      const { unmount } = render(<GameShell {...mq7Props} />);
+
+      act(() => {
+        latestCanvasProps?.onUiSoundReady?.(uiSoundSpy);
+      });
+
+      act(() => {
+        latestCanvasProps?.onInteractTarget?.({
+          kind: "npc",
+          npcCode: "elder",
+          displayName: "Village Elder",
+          distancePx: 10,
+        });
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Complete MQ7/i }));
+        await Promise.resolve();
+      });
+
+      // Shivering Candle victory panel opens and music plays exactly once (not twice)
+      expect(
+        screen.getByText(/CHAPTER I COMPLETE — SHIVERING CANDLE/i),
+      ).toBeInTheDocument();
+      expect(
+        uiSoundSpy.mock.calls.filter((call) => call[0] === "mission-complete"),
+      ).toHaveLength(1);
+
+      unmount();
+
+      // Case 2: MQ7 finished at Lv.18 -> plays once on turn-in, then once again when Lv.20 opens ChapterCompleteBanner
+      const uiSoundSpyDeferred = vi.fn();
+      completeQuestActionMock.mockResolvedValueOnce({
+        ok: true,
+        saveSlotId: "save-1",
+        questCode: "MQ7",
+        level: 18,
+        exp: 0,
+        hp: 360,
+        maxHp: 360,
+        mana: 200,
+        maxMana: 200,
+        baseAtk: 60,
+        baseDef: 40,
+        coin: 900,
+        title: "Guardian of Shivering Candle",
+        isWorldPurified: true,
+        levelsGained: 0,
+        unlockedQuestCodes: [],
+        rewardItems: [],
+        forgedWeapon: null,
+        newRegionUnlocked: false,
+        newRegionMessage: "Reach Level 20.",
+      });
+
+      render(
+        <GameShell
+          {...mq7Props}
+          initialSave={{
+            ...BASE_SAVE,
+            level: 18,
+            currentMap: "shivering_candle",
+            isWorldPurified: false,
+          }}
+        />,
+      );
+
+      act(() => {
+        latestCanvasProps?.onUiSoundReady?.(uiSoundSpyDeferred);
+      });
+
+      act(() => {
+        latestCanvasProps?.onInteractTarget?.({
+          kind: "npc",
+          npcCode: "elder",
+          displayName: "Village Elder",
+          distancePx: 10,
+        });
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Skip Typing/i }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Complete MQ7/i }));
+        await Promise.resolve();
+      });
+
+      expect(
+        screen.queryByText(/CHAPTER I COMPLETE — SHIVERING CANDLE/i),
+      ).not.toBeInTheDocument();
+      expect(
+        uiSoundSpyDeferred.mock.calls.filter(
+          (call) => call[0] === "mission-complete",
+        ),
+      ).toHaveLength(1);
+
+      uiSoundSpyDeferred.mockClear();
+      act(() => {
+        latestCanvasProps?.onHudUpdate?.({
+          characterName: "Kaelen",
+          pathway: "FLAMUS",
+          level: 20,
+          exp: 0,
+          hp: 400,
+          maxHp: 400,
+          mana: 220,
+          maxMana: 220,
+          coin: 900,
+          currentMapId: "shivering_candle",
+          posX: 128,
+          posY: 160,
+          skillCooldowns: [0, 0, 0],
+          skillMaxCooldowns: [0, 0, 0],
+          activeBuffs: {
+            whirlpool: 0,
+            regen: 0,
+            flameCloak: 0,
+            waterGlide: 0,
+            thornBarrage: 0,
+          },
+          activeBoss: null,
+        });
+      });
+
+      expect(
+        screen.getByText(/CHAPTER I COMPLETE — SHIVERING CANDLE/i),
+      ).toBeInTheDocument();
+      expect(
+        uiSoundSpyDeferred.mock.calls.filter(
+          (call) => call[0] === "mission-complete",
+        ),
+      ).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

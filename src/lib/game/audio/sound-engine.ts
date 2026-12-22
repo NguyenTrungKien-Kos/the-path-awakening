@@ -30,7 +30,8 @@ export type SoundEffectKey =
   | "level-up"
   | "hit"
   | "enemy-attack"
-  | "death";
+  | "death"
+  | "mission-complete";
 
 export interface AudioManifestEntry {
   key: SoundEffectKey | "bgm";
@@ -49,6 +50,12 @@ export type DashSoundKey = (typeof DASH_SOUND_KEYS)[number];
 export const UI_SOUND_KEYS = ["ui-interact", "ui-confirm", "ui-close"] as const;
 
 export type UiSoundKey = (typeof UI_SOUND_KEYS)[number];
+
+export type GameUiSoundKey = UiSoundKey | "mission-complete";
+
+const DEFERRED_SINGLE_INSTANCE_SFX_KEYS: ReadonlySet<SoundEffectKey> = new Set([
+  "mission-complete",
+]);
 
 function getNextSoundVariant<T extends string>(
   variants: readonly T[],
@@ -192,6 +199,11 @@ export const AUDIO_MANIFEST: Readonly<
     externalOverride: true,
   },
   death: { key: "death", externalPath: "/assets/audio/death.wav", externalOverride: false },
+  "mission-complete": {
+    key: "mission-complete",
+    externalPath: "/assets/audio/mission-complete.mp3",
+    externalOverride: true,
+  },
   bgm: { key: "bgm", externalPath: "/assets/audio/bgm.ogg", externalOverride: false },
 };
 
@@ -344,6 +356,12 @@ export const JSFXR_PRESETS: Readonly<Record<SoundEffectKey, readonly JsfxrTonePa
   death: [
     { waveform: "sawtooth", startFreq: 260, endFreq: 110, durationSec: 0.42, volume: 0.16 },
     { waveform: "triangle", startFreq: 196, endFreq: 82, durationSec: 0.55, volume: 0.14, attackSec: 0.12 },
+  ],
+  "mission-complete": [
+    { waveform: "triangle", startFreq: 523.25, endFreq: 523.25, durationSec: 0.12, volume: 0.12 },
+    { waveform: "triangle", startFreq: 659.25, endFreq: 659.25, durationSec: 0.12, volume: 0.12, attackSec: 0.1 },
+    { waveform: "triangle", startFreq: 783.99, endFreq: 783.99, durationSec: 0.14, volume: 0.12, attackSec: 0.2 },
+    { waveform: "triangle", startFreq: 1046.5, endFreq: 1046.5, durationSec: 0.3, volume: 0.14, attackSec: 0.32 },
   ],
 };
 
@@ -542,6 +560,11 @@ export function createSoundEngine(
     SoundEffectKey,
     { bufferSource?: AudioBufferSourceNode; htmlAudio?: HTMLAudioElement }
   >();
+  const singleInstanceSfxLoadTokens = new Map<SoundEffectKey, number>();
+  const playingSingleInstanceSfx = new Map<
+    SoundEffectKey,
+    { bufferSource?: AudioBufferSourceNode; htmlAudio?: HTMLAudioElement }
+  >();
   let bgmRequestToken = 0;
   let bgmLoadingMapId: string | null = null;
   let bgmStep = 0;
@@ -685,7 +708,7 @@ export function createSoundEngine(
         }
       }
       sfxGainNode = audioCtx.createGain();
-      sfxGainNode.gain.value = DEFAULT_SFX_VOLUME;
+      sfxGainNode.gain.value = muted ? 0 : DEFAULT_SFX_VOLUME;
       sfxGainNode.connect(audioCtx.destination);
       sfxGainNodeCtx = audioCtx;
     }
@@ -762,16 +785,66 @@ export function createSoundEngine(
     }
   }
 
+  function stopSingleInstanceSfx(key: SoundEffectKey): void {
+    const active = playingSingleInstanceSfx.get(key);
+    if (!active) return;
+    playingSingleInstanceSfx.delete(key);
+    if (active.bufferSource) {
+      try {
+        active.bufferSource.stop();
+      } catch {
+        // Ignore stop errors if source already ended.
+      }
+      try {
+        active.bufferSource.disconnect();
+      } catch {
+        // Ignore disconnect errors.
+      }
+    }
+    if (active.htmlAudio) {
+      active.htmlAudio.pause();
+      active.htmlAudio.currentTime = 0;
+    }
+  }
+
+  function stopAllSingleInstanceSfx(): void {
+    for (const key of Array.from(playingSingleInstanceSfx.keys())) {
+      stopSingleInstanceSfx(key);
+    }
+    for (const key of Array.from(singleInstanceSfxLoadTokens.keys())) {
+      singleInstanceSfxLoadTokens.set(
+        key,
+        (singleInstanceSfxLoadTokens.get(key) ?? 0) + 1,
+      );
+    }
+  }
+
   function playWebAudioSfxBuffer(
     audioCtx: AudioContext,
     buffer: AudioBuffer,
+    key?: SoundEffectKey,
   ): void {
+    const isSingleInstance =
+      key !== undefined && DEFERRED_SINGLE_INSTANCE_SFX_KEYS.has(key);
+    if (isSingleInstance && key) {
+      stopSingleInstanceSfx(key);
+    }
     const gainNode = ensureSfxGainNode(audioCtx);
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     source.loop = false;
     source.connect(gainNode);
+    if (isSingleInstance && key) {
+      playingSingleInstanceSfx.set(key, { bufferSource: source });
+    }
     source.onended = () => {
+      if (
+        isSingleInstance &&
+        key &&
+        playingSingleInstanceSfx.get(key)?.bufferSource === source
+      ) {
+        playingSingleInstanceSfx.delete(key);
+      }
       try {
         source.disconnect();
       } catch {
@@ -826,14 +899,37 @@ export function createSoundEngine(
     if (!entry.externalOverride || typeof Audio === "undefined") {
       return false;
     }
+    const sfxKey = entry.key === "bgm" ? null : entry.key;
+    const isSingleInstance =
+      sfxKey !== null && DEFERRED_SINGLE_INSTANCE_SFX_KEYS.has(sfxKey);
     try {
+      if (isSingleInstance && sfxKey) {
+        stopSingleInstanceSfx(sfxKey);
+      }
       const audio = new Audio(entry.externalPath);
       audio.volume = DEFAULT_SFX_VOLUME;
-      void audio.play().catch(() => {
+      if (isSingleInstance && sfxKey) {
+        playingSingleInstanceSfx.set(sfxKey, { htmlAudio: audio });
+        if (typeof audio.addEventListener === "function") {
+          audio.addEventListener("ended", () => {
+            if (playingSingleInstanceSfx.get(sfxKey)?.htmlAudio === audio) {
+              playingSingleInstanceSfx.delete(sfxKey);
+            }
+          });
+        }
+      }
+      safePlayAudio(audio, () => {
+        if (
+          isSingleInstance &&
+          sfxKey &&
+          playingSingleInstanceSfx.get(sfxKey)?.htmlAudio === audio
+        ) {
+          playingSingleInstanceSfx.delete(sfxKey);
+        }
         if (disposed || muted || pausedByVisibility) return;
         const audioCtx = ensureContext();
-        if (audioCtx && entry.key !== "bgm") {
-          for (const tone of JSFXR_PRESETS[entry.key]) {
+        if (audioCtx && sfxKey) {
+          for (const tone of JSFXR_PRESETS[sfxKey]) {
             playTone(audioCtx, tone);
           }
         }
@@ -848,6 +944,42 @@ export function createSoundEngine(
     if (muted || disposed || pausedByVisibility) return;
     const entry = AUDIO_MANIFEST[key];
     const audioCtx = ensureContext();
+    const isDeferredSingleInstance = DEFERRED_SINGLE_INSTANCE_SFX_KEYS.has(key);
+
+    if (isDeferredSingleInstance) {
+      const token = (singleInstanceSfxLoadTokens.get(key) ?? 0) + 1;
+      singleInstanceSfxLoadTokens.set(key, token);
+      stopSingleInstanceSfx(key);
+
+      if (entry.externalOverride) {
+        if (canUseWebAudioBuffers(audioCtx)) {
+          const cachedBuffer = sfxBufferCache.get(key);
+          if (cachedBuffer) {
+            playWebAudioSfxBuffer(audioCtx, cachedBuffer, key);
+            return;
+          }
+          void loadSfxBuffer(audioCtx, key, entry.externalPath).then((decoded) => {
+            if (
+              disposed ||
+              muted ||
+              pausedByVisibility ||
+              singleInstanceSfxLoadTokens.get(key) !== token
+            ) {
+              return;
+            }
+            if (decoded) {
+              safeResumeContext(audioCtx);
+              playWebAudioSfxBuffer(audioCtx, decoded, key);
+              return;
+            }
+            tryPlayExternalHtmlSfx(entry);
+          });
+          return;
+        }
+
+        if (tryPlayExternalHtmlSfx(entry)) return;
+      }
+    }
 
     if (entry.externalOverride) {
       if (canUseWebAudioBuffers(audioCtx)) {
@@ -1251,11 +1383,15 @@ export function createSoundEngine(
       if (bgmGainNode) {
         bgmGainNode.gain.value = 0;
       }
+      if (sfxGainNode) {
+        sfxGainNode.gain.value = 0;
+      }
       stopWebAudioBgmSource();
       if (bgmAudioEl) {
         bgmAudioEl.pause();
       }
       stopAllLoopingSfx(false);
+      stopAllSingleInstanceSfx();
     } else if (!pausedByVisibility) {
       if (bgmActive) {
         if (bgmGainNode) {
@@ -1271,6 +1407,9 @@ export function createSoundEngine(
         ) {
           beginActiveTrack();
         }
+      }
+      if (sfxGainNode) {
+        sfxGainNode.gain.value = DEFAULT_SFX_VOLUME;
       }
       resumeDesiredLoopingSfx();
     }
@@ -1305,6 +1444,11 @@ export function createSoundEngine(
         active.htmlAudio.pause();
       }
     }
+    for (const active of playingSingleInstanceSfx.values()) {
+      if (active.htmlAudio && !active.htmlAudio.paused) {
+        active.htmlAudio.pause();
+      }
+    }
     if (ctx) {
       safeSuspendContext(ctx);
     }
@@ -1331,6 +1475,12 @@ export function createSoundEngine(
         bgmLoadingMapId !== currentBgmMapId
       ) {
         beginActiveTrack();
+      }
+    }
+    for (const active of playingSingleInstanceSfx.values()) {
+      if (active.htmlAudio && active.htmlAudio.paused && !active.htmlAudio.ended) {
+        active.htmlAudio.volume = DEFAULT_SFX_VOLUME;
+        safePlayAudio(active.htmlAudio);
       }
     }
     resumeDesiredLoopingSfx();
@@ -1386,6 +1536,7 @@ export function createSoundEngine(
     detachContextStateListener();
     stopBgm();
     stopAllLoopingSfx(true);
+    stopAllSingleInstanceSfx();
     if (bgmGainNode) {
       try {
         bgmGainNode.disconnect();

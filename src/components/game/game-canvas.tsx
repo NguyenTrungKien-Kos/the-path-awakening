@@ -33,9 +33,9 @@ import {
   BOSS_BGM_TRACK_ID,
   createSoundEngine,
   DEFAULT_BGM_VOLUME,
+  type GameUiSoundKey,
   type SoundEffectKey,
   type SoundEngine,
-  type UiSoundKey,
 } from "@/lib/game/audio/sound-engine";
 import {
   buildQuestObjectKey,
@@ -264,7 +264,7 @@ export interface GameCanvasProps {
   onInteractNpc?: (npc: NearbyNpcInfo) => void;
   onNearbyTargetChange?: (target: NearbyInteractionTarget | null) => void;
   onInteractTarget?: (target: NearbyInteractionTarget) => void;
-  onUiSoundReady?: (playUiSound: ((key: UiSoundKey) => void) | null) => void;
+  onUiSoundReady?: (playUiSound: ((key: GameUiSoundKey) => void) | null) => void;
 }
 
 const LIGHT_A_FRAMES = [
@@ -1709,6 +1709,7 @@ export function GameCanvas({
     onUiSoundReadyRef.current?.((key) => {
       if (soundEngine.isMuted()) return;
       soundEngine.unlock();
+      soundEngine.preloadSfx();
       soundEngine.playSfx(key);
     });
 

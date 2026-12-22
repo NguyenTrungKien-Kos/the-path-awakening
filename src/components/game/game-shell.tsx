@@ -82,7 +82,7 @@ import {
 import type { ItemType, PathwayType } from "@/generated/prisma/enums";
 import {
   DEFAULT_BGM_VOLUME,
-  type UiSoundKey,
+  type GameUiSoundKey,
   unlockWebAudio,
 } from "@/lib/game/audio/sound-engine";
 import {
@@ -105,6 +105,9 @@ import {
   getTurnInConsumedItems,
 } from "@/lib/game/quest-engine";
 import { SEED_ITEMS, SEED_QUESTS } from "@/lib/game/seed-catalog";
+import { cn } from "@/lib/utils";
+
+export const MISSION_COMPLETE_RIBBON_DURATION_MS = 5000;
 
 const QUEST_PREREQUISITE_BY_CODE: Readonly<Record<string, string | null>> =
   Object.fromEntries(
@@ -316,6 +319,11 @@ export function GameShell({
     map: false,
   });
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
+  const [showMissionCompleteRibbon, setShowMissionCompleteRibbon] =
+    React.useState(false);
+  const missionRibbonTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [isMuted, setIsMuted] = React.useState(false);
   const [isExiting, setIsExiting] = React.useState(false);
   const [activeBoss, setActiveBoss] =
@@ -341,16 +349,36 @@ export function GameShell({
   const virtualInputRef = React.useRef<VirtualInputState | null>(
     createEmptyVirtualInput(),
   );
-  const playUiSoundRef = React.useRef<((key: UiSoundKey) => void) | null>(null);
-  const playUiSound = React.useCallback((key: UiSoundKey) => {
+  const playUiSoundRef = React.useRef<((key: GameUiSoundKey) => void) | null>(null);
+  const playUiSound = React.useCallback((key: GameUiSoundKey) => {
     playUiSoundRef.current?.(key);
   }, []);
   const handleUiSoundReady = React.useCallback(
-    (playerFn: ((key: UiSoundKey) => void) | null) => {
+    (playerFn: ((key: GameUiSoundKey) => void) | null) => {
       playUiSoundRef.current = playerFn;
     },
     [],
   );
+  const triggerMissionCompleteRibbon = React.useCallback(() => {
+    if (missionRibbonTimerRef.current !== null) {
+      clearTimeout(missionRibbonTimerRef.current);
+      missionRibbonTimerRef.current = null;
+    }
+    setShowMissionCompleteRibbon(true);
+    missionRibbonTimerRef.current = setTimeout(() => {
+      missionRibbonTimerRef.current = null;
+      setShowMissionCompleteRibbon(false);
+    }, MISSION_COMPLETE_RIBBON_DURATION_MS);
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (missionRibbonTimerRef.current !== null) {
+        clearTimeout(missionRibbonTimerRef.current);
+        missionRibbonTimerRef.current = null;
+      }
+    };
+  }, []);
   const [isPortraitBlocked, setIsPortraitBlocked] = React.useState(false);
   const isTouchDevice = useIsTouchDevice();
   const touchControlsEnabled = isTouchDevice;
@@ -698,6 +726,7 @@ export function GameShell({
       ) {
         chapterBannerShownRef.current = true;
         setShowChapterComplete(true);
+        playUiSound("mission-complete");
         pushNotifications({ map: true });
       }
 
@@ -715,7 +744,13 @@ export function GameShell({
         scheduleAutoSave(AUTO_SAVE_DEBOUNCE_MS);
       }
     },
-    [flushAutoSave, player.isWorldPurified, pushNotifications, scheduleAutoSave],
+    [
+      flushAutoSave,
+      playUiSound,
+      player.isWorldPurified,
+      pushNotifications,
+      scheduleAutoSave,
+    ],
   );
 
   const openNpcDialogue = React.useCallback(
@@ -880,7 +915,7 @@ export function GameShell({
       playUiSound("ui-close");
     } else if (action.type === "OPEN_PATHWAY") {
       playUiSound("ui-interact");
-    } else {
+    } else if (action.type !== "COMPLETE_QUEST") {
       playUiSound("ui-confirm");
     }
     setActiveDialogue(null);
@@ -1079,6 +1114,9 @@ export function GameShell({
             : {}),
         });
 
+        triggerMissionCompleteRibbon();
+        playUiSound("mission-complete");
+
         if (res.newRegionUnlocked && !chapterBannerShownRef.current) {
           chapterBannerShownRef.current = true;
           setShowChapterComplete(true);
@@ -1100,6 +1138,7 @@ export function GameShell({
     pushCanvasPatch,
     pushNotifications,
     quests,
+    triggerMissionCompleteRibbon,
   ]);
 
   const handlePathwayAwakened = (pathway: ActivePathway) => {
@@ -1547,6 +1586,31 @@ export function GameShell({
               <span>Saving progress &amp; returning to Save Slots...</span>
             </div>
           </GamePanel>
+        </div>
+      )}
+
+      {/* Top-Center Mission Complete Ribbon (5s toast at Boss HP bar position) */}
+      {showMissionCompleteRibbon && !isDead && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label="Mission Complete"
+          data-testid="mission-complete-ribbon"
+          className={cn(
+            "ts-hud-boss-position pointer-events-none absolute top-2.5 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center",
+            activeBoss && "mt-20 sm:mt-24 [@media(max-height:500px)]:mt-12",
+          )}
+        >
+          <div className="ts-hud-boss-scale animate-in fade-in zoom-in-95 duration-200">
+            <GameRibbonTitle
+              color="yellow"
+              size="small"
+              as="div"
+              className="whitespace-nowrap drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)]"
+            >
+              Mission Complete
+            </GameRibbonTitle>
+          </div>
         </div>
       )}
 
