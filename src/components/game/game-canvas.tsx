@@ -246,6 +246,66 @@ export interface GameCanvasSyncPatch {
   isWorldPurified?: boolean;
 }
 
+function applySyncPatchToSimulation(
+  sim: WorldSimulationState,
+  patch: GameCanvasSyncPatch,
+): boolean {
+  if (patch.pathway !== undefined) sim.player.pathway = patch.pathway;
+  if (patch.level !== undefined) sim.player.level = patch.level;
+  if (patch.exp !== undefined) sim.player.exp = patch.exp;
+  if (patch.hp !== undefined) sim.player.hp = patch.hp;
+  if (patch.maxHp !== undefined) sim.player.maxHp = patch.maxHp;
+  if (patch.mana !== undefined) sim.player.mana = patch.mana;
+  if (patch.maxMana !== undefined) sim.player.maxMana = patch.maxMana;
+  if (patch.baseAtk !== undefined) sim.player.baseAtk = patch.baseAtk;
+  if (patch.baseDef !== undefined) sim.player.baseDef = patch.baseDef;
+  if (patch.weaponAtkBonus !== undefined) {
+    sim.player.weaponAtkBonus = patch.weaponAtkBonus;
+  }
+  if (patch.weaponDefBonus !== undefined) {
+    sim.player.weaponDefBonus = patch.weaponDefBonus;
+  }
+  if (patch.armorDefBonus !== undefined) {
+    sim.player.armorDefBonus = patch.armorDefBonus;
+  }
+  if (patch.weaponInfusedPathway !== undefined) {
+    sim.player.weaponInfusedPathway = patch.weaponInfusedPathway;
+  }
+  if (patch.coin !== undefined) sim.player.coin = patch.coin;
+  if (patch.isWorldPurified !== undefined) {
+    sim.player.isWorldPurified = patch.isWorldPurified;
+  }
+  let mapChanged = false;
+  if (patch.currentMap !== undefined && sim.world.mapsById[patch.currentMap]) {
+    const nextMap = sim.world.mapsById[patch.currentMap];
+    mapChanged = sim.currentMapId !== patch.currentMap;
+    sim.currentMapId = patch.currentMap;
+    if (mapChanged) {
+      if (patch.posX === undefined) {
+        sim.player.x = nextMap.playerSpawn.x;
+      }
+      if (patch.posY === undefined) {
+        sim.player.y = nextMap.playerSpawn.y;
+      }
+      if (
+        patch.currentMap === MAP_IDS.SHIVERING_CANDLE &&
+        sim.player.hp > 0
+      ) {
+        if (patch.hp === undefined) {
+          sim.player.hp = sim.player.maxHp;
+        }
+        if (patch.mana === undefined) {
+          sim.player.mana = sim.player.maxMana;
+        }
+      }
+      respawnMonstersForCurrentMap(sim);
+    }
+  }
+  if (patch.posX !== undefined) sim.player.x = patch.posX;
+  if (patch.posY !== undefined) sim.player.y = patch.posY;
+  return mapChanged;
+}
+
 export interface GameCanvasProps {
   initialPlayer: InitialSimulationPlayer;
   monsterDefinitions?: readonly MonsterTemplateInput[];
@@ -1395,6 +1455,8 @@ export function GameCanvas({
   const initialMutedRef = useRef(Boolean(externalMuted));
   const initialBgmVolumeRef = useRef(externalBgmVolume ?? DEFAULT_BGM_VOLUME);
   const initialMapRef = useRef(initialPlayer.currentMap);
+  const pendingSyncPatchesRef = useRef<GameCanvasSyncPatch[]>([]);
+  const lastAppliedSyncPatchVersionRef = useRef<number | null>(null);
   const hideBuiltInHudRef = useRef(hideBuiltInHud);
   const externalVirtualInputRef = useRef(virtualInputRef);
   const isTouchModeRef = useRef(isTouchMode);
@@ -1515,62 +1577,18 @@ export function GameCanvas({
 
   useEffect(() => {
     if (!syncPatch) return;
+    if (lastAppliedSyncPatchVersionRef.current === syncPatch.version) return;
     const sim = simulationRef.current;
-    if (!sim) return;
-
-    if (syncPatch.pathway !== undefined) sim.player.pathway = syncPatch.pathway;
-    if (syncPatch.level !== undefined) sim.player.level = syncPatch.level;
-    if (syncPatch.exp !== undefined) sim.player.exp = syncPatch.exp;
-    if (syncPatch.hp !== undefined) sim.player.hp = syncPatch.hp;
-    if (syncPatch.maxHp !== undefined) sim.player.maxHp = syncPatch.maxHp;
-    if (syncPatch.mana !== undefined) sim.player.mana = syncPatch.mana;
-    if (syncPatch.maxMana !== undefined) sim.player.maxMana = syncPatch.maxMana;
-    if (syncPatch.baseAtk !== undefined) sim.player.baseAtk = syncPatch.baseAtk;
-    if (syncPatch.baseDef !== undefined) sim.player.baseDef = syncPatch.baseDef;
-    if (syncPatch.weaponAtkBonus !== undefined) {
-      sim.player.weaponAtkBonus = syncPatch.weaponAtkBonus;
-    }
-    if (syncPatch.weaponDefBonus !== undefined) {
-      sim.player.weaponDefBonus = syncPatch.weaponDefBonus;
-    }
-    if (syncPatch.armorDefBonus !== undefined) {
-      sim.player.armorDefBonus = syncPatch.armorDefBonus;
-    }
-    if (syncPatch.weaponInfusedPathway !== undefined) {
-      sim.player.weaponInfusedPathway = syncPatch.weaponInfusedPathway;
-    }
-    if (syncPatch.coin !== undefined) sim.player.coin = syncPatch.coin;
-    if (syncPatch.isWorldPurified !== undefined) {
-      sim.player.isWorldPurified = syncPatch.isWorldPurified;
-    }
-    let mapChanged = false;
-    if (syncPatch.currentMap !== undefined && sim.world.mapsById[syncPatch.currentMap]) {
-      const nextMap = sim.world.mapsById[syncPatch.currentMap];
-      mapChanged = sim.currentMapId !== syncPatch.currentMap;
-      sim.currentMapId = syncPatch.currentMap;
-      if (mapChanged) {
-        if (syncPatch.posX === undefined) {
-          sim.player.x = nextMap.playerSpawn.x;
-        }
-        if (syncPatch.posY === undefined) {
-          sim.player.y = nextMap.playerSpawn.y;
-        }
-        if (
-          syncPatch.currentMap === MAP_IDS.SHIVERING_CANDLE &&
-          sim.player.hp > 0
-        ) {
-          if (syncPatch.hp === undefined) {
-            sim.player.hp = sim.player.maxHp;
-          }
-          if (syncPatch.mana === undefined) {
-            sim.player.mana = sim.player.maxMana;
-          }
-        }
-        respawnMonstersForCurrentMap(sim);
+    if (!sim) {
+      const queued = pendingSyncPatchesRef.current;
+      if (queued.at(-1)?.version !== syncPatch.version) {
+        queued.push(syncPatch);
       }
+      return;
     }
-    if (syncPatch.posX !== undefined) sim.player.x = syncPatch.posX;
-    if (syncPatch.posY !== undefined) sim.player.y = syncPatch.posY;
+
+    lastAppliedSyncPatchVersionRef.current = syncPatch.version;
+    const mapChanged = applySyncPatchToSimulation(sim, syncPatch);
     if (mapChanged) {
       const nextTrack = resolveDesiredBgmTrackId(sim, sim.currentMapId);
       lastDesiredBgmTrackRef.current = nextTrack;
@@ -1827,6 +1845,11 @@ export function GameCanvas({
         );
 
         simulationRef.current = sim;
+        const queuedPatches = pendingSyncPatchesRef.current.splice(0);
+        for (const patch of queuedPatches) {
+          applySyncPatchToSimulation(sim, patch);
+          lastAppliedSyncPatchVersionRef.current = patch.version;
+        }
         const initialTrack = resolveDesiredBgmTrackId(sim, sim.currentMapId);
         lastDesiredBgmTrackRef.current = initialTrack;
         soundEngine.startBgm(initialTrack);

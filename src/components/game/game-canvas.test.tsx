@@ -32,7 +32,8 @@ import {
   type InteractableQuestSummary,
 } from "@/lib/game/engine/interaction-handler";
 import type { InitialSimulationPlayer } from "@/lib/game/engine/world-simulation";
-import { parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+import { fetchWorldMaps, parseLdtkWorld } from "@/lib/game/maps/ldtk-loader";
+import type { ParsedWorldMaps } from "@/lib/game/maps/ldtk-types";
 import {
   clonePathwayCatalog,
   DEFAULT_PATHWAY_CATALOG,
@@ -1188,5 +1189,71 @@ describe("GameCanvas virtual input, pause reset, and tap-to-interact", () => {
     });
     sim = stepSimulationSpy.mock.calls.at(-1)?.[0];
     expect(sim.currentMapId).toBe("east_late_night");
+  });
+
+  it("queues syncPatch changes emitted before bootEngine finishes and applies them on boot", async () => {
+    const loadedWorld = loadWorld();
+    let resolveWorldMaps!: (value: ParsedWorldMaps) => void;
+    vi.mocked(fetchWorldMaps).mockImplementationOnce(
+      () =>
+        new Promise<ParsedWorldMaps>((resolve) => {
+          resolveWorldMaps = resolve;
+        }),
+    );
+
+    const deadPlayer = makePlayer({
+      hp: 0,
+      maxHp: 442,
+      currentMap: "ancient_temple",
+      posX: 400,
+      posY: 280,
+    });
+    const onHudUpdate = vi.fn();
+
+    const { rerender } = render(
+      <GameCanvas
+        initialPlayer={deadPlayer}
+        hideBuiltInHud
+        onHudUpdate={onHudUpdate}
+      />,
+    );
+
+    // Emit revive + teleport patches while world maps are still loading
+    rerender(
+      <GameCanvas
+        initialPlayer={deadPlayer}
+        hideBuiltInHud
+        onHudUpdate={onHudUpdate}
+        syncPatch={{
+          version: 1,
+          hp: 442,
+          mana: 212,
+          currentMap: "shivering_candle",
+          posX: 432,
+          posY: 368,
+        }}
+      />,
+    );
+
+    await act(async () => {
+      resolveWorldMaps(loadedWorld);
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("2D Shivering Candle Map Viewport").className,
+      ).not.toContain("hidden");
+    });
+
+    expect(onHudUpdate).toHaveBeenCalled();
+    const latestHud = onHudUpdate.mock.calls.at(-1)?.[0];
+    expect(latestHud).toEqual(
+      expect.objectContaining({
+        hp: 442,
+        currentMapId: "shivering_candle",
+        posX: 432,
+        posY: 368,
+      }),
+    );
   });
 });

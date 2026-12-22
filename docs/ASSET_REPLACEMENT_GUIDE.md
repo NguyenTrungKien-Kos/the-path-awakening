@@ -6,7 +6,7 @@ Hệ thống tài nguyên của **The Path Awakening** được tách khỏi log
 
 ## 1. Thay thế Sprite & Tileset (`src/lib/game/assets/manifest.ts`)
 
-Mặc định, các key chưa có file ảnh ngoài sẽ dùng **Procedural Pixel Sprite** nội bộ (`src/lib/game/assets/sprites-player-and-items.ts` và `sprites-world-and-enemies.ts`). Các quái vật & Boss (`monster-spider`, `monster-snake`, `monster-green-slime`, `monster-corrupted-goblin`, `monster-goblin-stalker`, `boss-warlordz`) hiện đã bật `externalOverride: true` và trỏ vào `public/assets/sprites/`.
+Mặc định, các key chưa có file ảnh ngoài sẽ dùng **Procedural Pixel Sprite** nội bộ (`src/lib/game/assets/sprites-player-and-items.ts` và `sprites-world-and-enemies.ts`). Hiện tại, 5 NPC (`npc-elder`, `npc-luna`, `npc-bloomer`, `npc-gareth`, `npc-orin`), 5 quái thường (`monster-spider`, `monster-snake`, `monster-green-slime`, `monster-corrupted-goblin`, `monster-goblin-stalker`) và Boss cuối (`boss-warlordz`) đã bật `externalOverride: true` và trỏ vào `public/assets/sprites/` (ngoài ra bản đồ và UI dùng thêm atlas trong `public/assets/maps/` và `public/assets/ui/tiny-swords/`).
 
 ### Cách thay sprite cho bất kỳ key nào:
 1. Chuẩn bị file ảnh `.png` nền trong suốt, giữ đúng kích thước gốc khai báo trong `ASSET_MANIFEST`:
@@ -49,11 +49,18 @@ Trình đọc bản đồ ở `src/lib/game/maps/ldtk-loader.ts` kiểm tra sche
 
 ## 3. Thay thế Âm thanh & Nhạc nền (`src/lib/game/audio/sound-engine.ts`)
 
-Mặc định, `sound-engine.ts` tổng hợp hiệu ứng âm thanh bằng Web Audio API (`JSFXR_PRESETS`) và nhạc nền tối giản.
+Hệ thống âm thanh sử dụng **Web Audio API** (`AudioBuffer` cache cho BGM/SFX ngoài và `JSFXR_PRESETS` tổng hợp làm fallback khi `externalOverride: false`).
 
-### Cách dùng file âm thanh thu sẵn:
-1. Chép file `.wav`, `.mp3` hoặc `.ogg` vào thư mục `public/assets/audio/` theo đúng tên trong `AUDIO_MANIFEST`:
-   - Hiệu ứng: `slash.wav`, `dash.wav`, `skill-flamus.wav`, `skill-aquamus.wav`, `skill-bloomus.wav`, `coin.wav`, `dialogue.wav`, `level-up.wav`, `hit.wav`, `death.wav`
-   - Nhạc nền: `bgm.ogg`
-2. Mở `src/lib/game/audio/sound-engine.ts` và đổi `externalOverride: true` cho các key muốn thay thế.
-3. Mở `npx vitest run src/lib/game/audio/sound-engine.test.ts` để xác nhận không lỗi manifest.
+### A. Nhạc nền theo từng bản đồ & Boss (`MAP_BGM_TRACKS`)
+Các file `.mp3` trong `public/assets/audio/` được ánh xạ trực tiếp qua `MAP_BGM_TRACKS`:
+- `shivering_candle`: `/assets/audio/village-bgm.mp3`
+- `east_late_night`: `/assets/audio/east-woods-bgm.mp3`
+- `south_late_night`: `/assets/audio/south-woods-bgm.mp3`
+- `west_late_night`: `/assets/audio/west-woods-bgm.mp3`
+- `ancient_temple`: `/assets/audio/ancient-temple-bgm.mp3`
+- `boss_battle` (khi hiện thanh máu Boss): `/assets/audio/boss-battle-bgm.mp3`
+
+### B. Hiệu ứng âm thanh SFX (`AUDIO_MANIFEST`)
+- Các nhóm đã bật `externalOverride: true` dùng file ngoài tại `public/assets/audio/`: `slash-1..3.wav`, `dash-1..4.wav`, `skill-flamus-1..3`, `skill-aquamus-1..3`, `skill-bloomus-1..3`, `enemy-attack.mp3`, `ui-interact.wav`, `ui-confirm.wav`, `ui-close.wav`, `mission-complete.mp3`.
+- Các key cơ bản (`coin`, `dialogue`, `level-up`, `hit`, `death`) mặc định dùng `JSFXR_PRESETS` (`externalOverride: false`); để thay thế, đặt file `.wav`/`.mp3`/`.ogg` tương ứng vào `public/assets/audio/` và đổi `externalOverride: true` trong `AUDIO_MANIFEST`.
+- Chạy `npx vitest run src/lib/game/audio/sound-engine.test.ts` để xác nhận không lỗi manifest.
