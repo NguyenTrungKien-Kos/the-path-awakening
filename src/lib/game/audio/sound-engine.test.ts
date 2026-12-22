@@ -120,6 +120,17 @@ describe("jsfxr sound engine", () => {
     );
     expect(JSFXR_PRESETS["skill-bloomus-3"].length).toBeGreaterThan(0);
 
+    expect(AUDIO_MANIFEST["mission-complete"].externalOverride).toBe(true);
+    expect(AUDIO_MANIFEST["mission-complete"].externalPath).toBe(
+      "/assets/audio/mission-complete.mp3",
+    );
+    expect(JSFXR_PRESETS["mission-complete"].length).toBeGreaterThan(0);
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), "public/assets/audio/mission-complete.mp3"),
+      ),
+    ).toBe(true);
+
     for (const uiKey of UI_SOUND_KEYS) {
       expect(AUDIO_MANIFEST[uiKey].externalOverride).toBe(true);
       expect(AUDIO_MANIFEST[uiKey].externalPath).toBe(
@@ -1636,5 +1647,94 @@ describe("jsfxr sound engine", () => {
       }
       expect(maxAbs).toBeGreaterThanOrEqual(0.005);
     }
+  });
+
+  it("plays mission-complete.mp3 once to completion via Web Audio even on cache miss, prevents overlap, and mutes cleanly", async () => {
+    const bufferSources: Array<{
+      loop: boolean;
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+      onended: (() => void) | null;
+    }> = [];
+    const gainNodes: Array<{ gain: { value: number }; connect: ReturnType<typeof vi.fn> }> = [];
+    const oscStarts: Array<unknown> = [];
+
+    class MockMissionAudioContext {
+      state = "running";
+      currentTime = 0;
+      sampleRate = 48000;
+      destination = {};
+      resume = vi.fn(() => Promise.resolve());
+      suspend = vi.fn(() => Promise.resolve());
+      close = vi.fn(() => Promise.resolve());
+      decodeAudioData = vi.fn(async () => ({ duration: 12.5 }));
+      createGain = vi.fn(() => {
+        const g = { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
+        gainNodes.push(g);
+        return g;
+      });
+      createBufferSource = vi.fn(() => {
+        const src = {
+          buffer: null as unknown,
+          loop: false,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          disconnect: vi.fn(),
+          onended: null as (() => void) | null,
+        };
+        bufferSources.push(src);
+        return src;
+      });
+      createOscillator = vi.fn(() => ({
+        type: "triangle",
+        frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+        connect: vi.fn(),
+        start: vi.fn(() => oscStarts.push(true)),
+        stop: vi.fn(),
+      }));
+      createBuffer = vi.fn(() => ({
+        duration: 1,
+        getChannelData: () => new Float32Array(48000),
+      }));
+    }
+
+    const fetchMock = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(16),
+      }),
+    );
+
+    vi.stubGlobal("AudioContext", MockMissionAudioContext);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const engine = createSoundEngine(false);
+
+    // Cache miss still fetches/decodes the real MP3 without firing short synth tones
+    engine.playSfx("mission-complete");
+    expect(oscStarts).toHaveLength(0);
+
+    await vi.waitFor(() => {
+      expect(bufferSources).toHaveLength(1);
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/assets/audio/mission-complete.mp3");
+    expect(bufferSources[0]?.loop).toBe(false);
+    expect(bufferSources[0]?.start).toHaveBeenCalledWith(0);
+
+    // Triggering again stops previous active playback so two tracks don't overlap
+    engine.playSfx("mission-complete");
+    expect(bufferSources[0]?.stop).toHaveBeenCalledTimes(1);
+    expect(bufferSources).toHaveLength(2);
+    expect(bufferSources[1]?.loop).toBe(false);
+
+    // Muting silences sfxGainNode immediately; unmuting restores DEFAULT_SFX_VOLUME
+    engine.setMuted(true);
+    expect(gainNodes.some((g) => g.gain.value === 0)).toBe(true);
+    engine.setMuted(false);
+    expect(gainNodes.some((g) => g.gain.value === DEFAULT_SFX_VOLUME)).toBe(true);
+
+    engine.dispose();
   });
 });
