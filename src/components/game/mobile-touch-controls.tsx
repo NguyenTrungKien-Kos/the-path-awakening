@@ -85,6 +85,45 @@ export function computeJoystickDirection(
 
 type ActionButtonKey = "attack" | "skill" | "skill2" | "skill3" | "dash";
 
+interface ArcPositionStyle {
+  right: string;
+  bottom: string;
+}
+
+/**
+ * Wild Rift-inspired quarter-circle arc around the bottom-right Attack button (`72px`),
+ * ordered from bottom-left to top-right: Dash -> Skill 1 (K) -> Skill 2 (U) -> Skill 3 (I).
+ */
+const ARC_BUTTON_POSITIONS: Readonly<
+  Record<Exclude<ActionButtonKey, "attack">, ArcPositionStyle>
+> = {
+  dash: { right: "102px", bottom: "8px" },
+  skill: { right: "90px", bottom: "58px" },
+  skill2: { right: "53px", bottom: "93px" },
+  skill3: { right: "2px", bottom: "101px" },
+};
+
+const SKILL_SLOT_CONFIGS = [
+  {
+    slot: 1 as const,
+    key: "skill" as const,
+    label: "Pathway Skill (K)",
+    badge: "K",
+  },
+  {
+    slot: 2 as const,
+    key: "skill2" as const,
+    label: "Pathway Skill 2 (U)",
+    badge: "U",
+  },
+  {
+    slot: 3 as const,
+    key: "skill3" as const,
+    label: "Pathway Skill 3 (I)",
+    badge: "I",
+  },
+] as const;
+
 export interface MobileTouchControlsProps {
   virtualInputRef: RefObject<VirtualInputState | null>;
   pathway: PathwayType;
@@ -393,130 +432,110 @@ function MobileTouchControlsOverlay({
         </div>
       </div>
 
-      {/* Right Cluster: Arc of 3 Pathway Skills (K, U, I) above Dash (Space) + Attack (J) */}
+      {/* Right Cluster: Wild Rift-style arc — Dash (SP), Skill 1 (K), 2 (U), 3 (I) curving around Attack (J) */}
       <div
+        data-testid="mobile-action-arc"
         style={{
           right: "max(0.75rem, env(safe-area-inset-right, 0px))",
           bottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))",
         }}
-        className="pointer-events-auto fixed flex flex-col items-end gap-2"
+        className="pointer-events-none fixed size-[148px]"
       >
-        {/* Top Skill Row: K (1), U (2), I (3) */}
-        <div className="flex items-end gap-2">
-          {(
-            [
-              {
-                slot: 1 as const,
-                key: "skill" as const,
-                label: "Pathway Skill (K)",
-                badge: "K",
-              },
-              {
-                slot: 2 as const,
-                key: "skill2" as const,
-                label: "Pathway Skill 2 (U)",
-                badge: "U",
-              },
-              {
-                slot: 3 as const,
-                key: "skill3" as const,
-                label: "Pathway Skill 3 (I)",
-                badge: "I",
-              },
-            ] as const
-          ).map((item) => {
-            const unavailable = isSkillUnavailableBySlot[item.slot];
-            const cdRemaining = skillCooldowns[item.slot - 1] ?? 0;
-            const iconNode = isActivePathway(pathway)
-              ? renderPathwaySlotIcon(pathway, item.slot, "size-5")
-              : renderPathwaySlotIcon("FLAMUS", item.slot, "size-5 text-stone-400");
+        {/* Arc Slot 1 (bottom-left): Dash (Space) — 44x44px */}
+        <button
+          type="button"
+          aria-label="Dash (Space)"
+          aria-disabled={isDashUnavailable}
+          style={ARC_BUTTON_POSITIONS.dash}
+          onContextMenu={(event) => event.preventDefault()}
+          onPointerDown={(event) => handleActionPointerDown("dash", event)}
+          onPointerUp={(event) => handleActionPointerRelease("dash", event)}
+          onPointerCancel={(event) => handleActionPointerRelease("dash", event)}
+          onLostPointerCapture={(event) =>
+            handleActionPointerRelease("dash", event)
+          }
+          className={cn(
+            "touch-game-control pointer-events-auto absolute flex size-[44px] items-center justify-center rounded-full border-2 border-sky-300/60 bg-[#0e1726]/80 text-sky-100 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
+            pressedAction.dash && "scale-95 border-sky-200",
+            isDashUnavailable && "opacity-45",
+          )}
+        >
+          <WindIcon aria-hidden="true" className="size-5" />
+          <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-sky-200">
+            SP
+          </span>
+        </button>
 
-            return (
-              <button
-                key={item.key}
-                type="button"
-                aria-label={item.label}
-                aria-disabled={unavailable}
-                onContextMenu={(event) => event.preventDefault()}
-                onPointerDown={(event) => handleActionPointerDown(item.key, event)}
-                onPointerUp={(event) => handleActionPointerRelease(item.key, event)}
-                onPointerCancel={(event) =>
-                  handleActionPointerRelease(item.key, event)
-                }
-                onLostPointerCapture={(event) =>
-                  handleActionPointerRelease(item.key, event)
-                }
-                className={cn(
-                  "touch-game-control relative flex size-[48px] items-center justify-center rounded-full border-2 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
-                  accent.border,
-                  accent.bg,
-                  accent.text,
-                  pressedAction[item.key] && "scale-95 brightness-125",
-                  unavailable && "opacity-45",
-                )}
-              >
-                {iconNode}
-                {cdRemaining > 0 && (
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 font-mono text-[11px] font-bold text-white">
-                    {cdRemaining.toFixed(1)}
-                  </span>
-                )}
-                <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-amber-200">
-                  {item.badge}
+        {/* Arc Slots 2–4: Skill 1 (K), Skill 2 (U), Skill 3 (I) — 44x44px */}
+        {SKILL_SLOT_CONFIGS.map((item) => {
+          const unavailable = isSkillUnavailableBySlot[item.slot];
+          const cdRemaining = skillCooldowns[item.slot - 1] ?? 0;
+          const iconNode = isActivePathway(pathway)
+            ? renderPathwaySlotIcon(pathway, item.slot, "size-5")
+            : renderPathwaySlotIcon("FLAMUS", item.slot, "size-5 text-stone-400");
+
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-label={item.label}
+              aria-disabled={unavailable}
+              style={ARC_BUTTON_POSITIONS[item.key]}
+              onContextMenu={(event) => event.preventDefault()}
+              onPointerDown={(event) => handleActionPointerDown(item.key, event)}
+              onPointerUp={(event) => handleActionPointerRelease(item.key, event)}
+              onPointerCancel={(event) =>
+                handleActionPointerRelease(item.key, event)
+              }
+              onLostPointerCapture={(event) =>
+                handleActionPointerRelease(item.key, event)
+              }
+              className={cn(
+                "touch-game-control pointer-events-auto absolute flex size-[44px] items-center justify-center rounded-full border-2 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
+                accent.border,
+                accent.bg,
+                accent.text,
+                pressedAction[item.key] && "scale-95 brightness-125",
+                unavailable && "opacity-45",
+              )}
+            >
+              {iconNode}
+              {cdRemaining > 0 && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 font-mono text-[11px] font-bold text-white">
+                  {cdRemaining.toFixed(1)}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              )}
+              <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-amber-200">
+                {item.badge}
+              </span>
+            </button>
+          );
+        })}
 
-        {/* Bottom Primary Row: Dash (Space) + Attack (J) */}
-        <div className="flex items-end gap-2.5">
-          {/* Dash (Space) — 50x50px */}
-          <button
-            type="button"
-            aria-label="Dash (Space)"
-            aria-disabled={isDashUnavailable}
-            onContextMenu={(event) => event.preventDefault()}
-            onPointerDown={(event) => handleActionPointerDown("dash", event)}
-            onPointerUp={(event) => handleActionPointerRelease("dash", event)}
-            onPointerCancel={(event) => handleActionPointerRelease("dash", event)}
-            onLostPointerCapture={(event) =>
-              handleActionPointerRelease("dash", event)
-            }
-            className={cn(
-              "touch-game-control relative flex size-[50px] items-center justify-center rounded-full border-2 border-sky-300/60 bg-[#0e1726]/80 text-sky-100 shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-[2px] transition-transform",
-              pressedAction.dash && "scale-95 border-sky-200",
-              isDashUnavailable && "opacity-45",
-            )}
-          >
-            <WindIcon aria-hidden="true" className="size-5" />
-            <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1 text-[9px] font-bold text-sky-200">
-              SP
-            </span>
-          </button>
-
-          {/* Attack (J) — 64x64px */}
-          <button
-            type="button"
-            aria-label="Attack (J)"
-            onContextMenu={(event) => event.preventDefault()}
-            onPointerDown={(event) => handleActionPointerDown("attack", event)}
-            onPointerUp={(event) => handleActionPointerRelease("attack", event)}
-            onPointerCancel={(event) => handleActionPointerRelease("attack", event)}
-            onLostPointerCapture={(event) =>
-              handleActionPointerRelease("attack", event)
-            }
-            className={cn(
-              "touch-game-control relative flex size-16 items-center justify-center rounded-full border-2 border-rose-300/75 bg-[#2a1216]/85 text-rose-100 shadow-[0_6px_18px_rgba(0,0,0,0.6)] backdrop-blur-[2px] transition-transform",
-              pressedAction.attack && "scale-95 border-rose-200 bg-rose-900/80",
-            )}
-          >
-            <SwordIcon aria-hidden="true" className="size-7" />
-            <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1.5 text-[9px] font-bold text-rose-200">
-              J
-            </span>
-          </button>
-        </div>
+        {/* Primary Anchor (bottom-right): Attack (J) — 72x72px */}
+        <button
+          type="button"
+          aria-label="Attack (J)"
+          style={{ right: "0px", bottom: "0px" }}
+          onContextMenu={(event) => event.preventDefault()}
+          onPointerDown={(event) => handleActionPointerDown("attack", event)}
+          onPointerUp={(event) => handleActionPointerRelease("attack", event)}
+          onPointerCancel={(event) =>
+            handleActionPointerRelease("attack", event)
+          }
+          onLostPointerCapture={(event) =>
+            handleActionPointerRelease("attack", event)
+          }
+          className={cn(
+            "touch-game-control pointer-events-auto absolute flex size-[72px] items-center justify-center rounded-full border-2 border-rose-300/75 bg-[#2a1216]/85 text-rose-100 shadow-[0_6px_18px_rgba(0,0,0,0.6)] backdrop-blur-[2px] transition-transform",
+            pressedAction.attack && "scale-95 border-rose-200 bg-rose-900/80",
+          )}
+        >
+          <SwordIcon aria-hidden="true" className="size-8" />
+          <span className="absolute -bottom-1 rounded bg-[#0b0c14]/95 px-1.5 text-[9px] font-bold text-rose-200">
+            J
+          </span>
+        </button>
       </div>
     </div>
   );

@@ -196,6 +196,50 @@ describe("MobileTouchControls", () => {
     expect(onUnlockAudio).toHaveBeenCalled();
   });
 
+  it("arranges Dash, Skill 1, 2, 3 in a smaller quarter-circle arc around the larger Attack button", () => {
+    const virtualInputRef: { current: VirtualInputState | null } = {
+      current: createEmptyVirtualInput(),
+    };
+
+    render(
+      <MobileTouchControls
+        virtualInputRef={virtualInputRef}
+        pathway="FLAMUS"
+        mana={80}
+      />,
+    );
+
+    const arcContainer = screen.getByTestId("mobile-action-arc");
+    expect(arcContainer.className).toContain("size-[148px]");
+
+    const attackBtn = screen.getByRole("button", { name: "Attack (J)" });
+    const dashBtn = screen.getByRole("button", { name: "Dash (Space)" });
+    const skill1Btn = screen.getByRole("button", { name: "Pathway Skill (K)" });
+    const skill2Btn = screen.getByRole("button", { name: "Pathway Skill 2 (U)" });
+    const skill3Btn = screen.getByRole("button", { name: "Pathway Skill 3 (I)" });
+
+    expect(attackBtn.className).toContain("size-[72px]");
+    expect(attackBtn.style.right).toBe("0px");
+    expect(attackBtn.style.bottom).toBe("0px");
+
+    for (const btn of [dashBtn, skill1Btn, skill2Btn, skill3Btn]) {
+      expect(btn.className).toContain("size-[44px]");
+      expect(arcContainer).toContainElement(btn);
+    }
+
+    // Arc progresses from bottom-left (Dash) up-right to top (Skill 3)
+    const arcPositions = [dashBtn, skill1Btn, skill2Btn, skill3Btn].map(
+      (btn) => ({
+        right: parseFloat(btn.style.right),
+        bottom: parseFloat(btn.style.bottom),
+      }),
+    );
+    for (let i = 1; i < arcPositions.length; i += 1) {
+      expect(arcPositions[i].bottom).toBeGreaterThan(arcPositions[i - 1].bottom);
+      expect(arcPositions[i].right).toBeLessThan(arcPositions[i - 1].right);
+    }
+  });
+
   it("omits the circular Interact (E) button on mobile and renders only combat & movement controls", () => {
     const virtualInputRef: { current: VirtualInputState | null } = {
       current: createEmptyVirtualInput(),
