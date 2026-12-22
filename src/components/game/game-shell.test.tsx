@@ -1575,6 +1575,133 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     }
   });
 
+  it("shows Ready for turn-in mission ribbon silently at boss bar position for 5s when a quest becomes READY_TO_TURN_IN", async () => {
+    vi.useFakeTimers();
+    try {
+      const uiSoundSpy = vi.fn();
+
+      render(
+        <GameShell
+          initialSave={{
+            ...BASE_SAVE,
+            level: 4,
+            currentMap: "east_late_night",
+          }}
+          initialInventory={[]}
+          initialQuests={[
+            {
+              saveQuestId: "sq-sq2",
+              code: "SQ2",
+              sortOrder: 9,
+              type: "SIDE",
+              title: "Clear the Slime Swamp",
+              summary: "Defeat 6 Green Slimes.",
+              description: "Defeat 6 Green Slimes.",
+              giverNpcCode: "bloomer",
+              turnInNpcCode: "bloomer",
+              minLevel: 2,
+              targetCount: 6,
+              targetMap: "east_late_night",
+              rewardCoin: 40,
+              rewardExp: 100,
+              rewardTitle: null,
+              status: "IN_PROGRESS",
+              progress: 4,
+            },
+          ]}
+          shopItems={[]}
+          monsters={[]}
+          dialogues={[]}
+        />,
+      );
+
+      act(() => {
+        latestCanvasProps?.onUiSoundReady?.(uiSoundSpy);
+      });
+
+      // Partial progress (5/6 IN_PROGRESS) should NOT show the ribbon
+      reportQuestProgressActionMock.mockResolvedValueOnce({
+        ok: true,
+        updatedQuests: [
+          {
+            code: "SQ2",
+            progress: 5,
+            status: "IN_PROGRESS",
+          },
+        ],
+        grantedItem: null,
+      });
+
+      await act(async () => {
+        await latestCanvasProps?.onMonstersDefeated?.([
+          {
+            slug: "green-slime",
+            name: "Green Slime",
+            category: "SLIME",
+            isBoss: false,
+            expReward: 25,
+            droppedItemSlug: null,
+          },
+        ]);
+      });
+
+      expect(
+        screen.queryByTestId("ready-turn-in-ribbon"),
+      ).not.toBeInTheDocument();
+
+      // Completing objective (6/6 READY_TO_TURN_IN) shows the ribbon silently for 5s
+      reportQuestProgressActionMock.mockResolvedValueOnce({
+        ok: true,
+        updatedQuests: [
+          {
+            code: "SQ2",
+            progress: 6,
+            status: "READY_TO_TURN_IN",
+          },
+        ],
+        grantedItem: null,
+      });
+
+      await act(async () => {
+        await latestCanvasProps?.onMonstersDefeated?.([
+          {
+            slug: "green-slime",
+            name: "Green Slime",
+            category: "SLIME",
+            isBoss: false,
+            expReward: 25,
+            droppedItemSlug: null,
+          },
+        ]);
+      });
+
+      const ribbonWrapper = screen.getByTestId("ready-turn-in-ribbon");
+      expect(ribbonWrapper).toBeInTheDocument();
+      expect(ribbonWrapper).toHaveClass("ts-hud-boss-position");
+      const ribbonTitle = screen
+        .getByText("Ready for turn-in mission")
+        .closest("[data-slot='game-ribbon-title']");
+      expect(ribbonTitle).toHaveAttribute("data-size", "small");
+      expect(ribbonTitle).toHaveAttribute("data-color", "yellow");
+      expect(uiSoundSpy).not.toHaveBeenCalled();
+
+      // Still visible at 4999ms, vanishes at 5000ms
+      act(() => {
+        vi.advanceTimersByTime(4999);
+      });
+      expect(screen.getByTestId("ready-turn-in-ribbon")).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(
+        screen.queryByTestId("ready-turn-in-ribbon"),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("plays mission-complete once when MQ7 completes alongside opening Shivering Candle panel, and once when ChapterCompleteBanner later opens at Lv.20", async () => {
     vi.useFakeTimers();
     try {
