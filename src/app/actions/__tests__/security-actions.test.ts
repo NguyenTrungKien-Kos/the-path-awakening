@@ -57,6 +57,10 @@ const { mockHeaders, mockGetSession, mockRevalidatePath, mockPrisma } =
         findUnique: vi.fn(),
         update: vi.fn(),
       },
+      user: {
+        findUnique: vi.fn(),
+        deleteMany: vi.fn(),
+      },
     };
 
     return {
@@ -110,6 +114,10 @@ import {
   updateGmItemAction,
 } from "@/app/actions/gm-item-actions";
 import { updateGmMonsterAction } from "@/app/actions/gm-monster-actions";
+import {
+  gmDeletePlayerAccountAction,
+  gmDeletePlayerSaveAction,
+} from "@/app/actions/gm-player-actions";
 import {
   createSideQuestAction,
   deleteSideQuestAction,
@@ -717,6 +725,16 @@ describe("Server Actions Security Audit (IDOR, RBAC & Auth)", () => {
         }),
       ).rejects.toThrow(ForbiddenError);
 
+      await expect(
+        gmDeletePlayerSaveAction({ saveSlotId: "save-a" }),
+      ).rejects.toThrow(ForbiddenError);
+      await expect(
+        gmDeletePlayerAccountAction({
+          userId: "user-a",
+          confirmEmail: "a@example.com",
+        }),
+      ).rejects.toThrow(ForbiddenError);
+
       expect(mockPrisma.item.create).not.toHaveBeenCalled();
       expect(mockPrisma.item.update).not.toHaveBeenCalled();
       expect(mockPrisma.item.deleteMany).not.toHaveBeenCalled();
@@ -728,6 +746,8 @@ describe("Server Actions Security Audit (IDOR, RBAC & Auth)", () => {
       expect(mockPrisma.npcDialogue.deleteMany).not.toHaveBeenCalled();
       expect(mockPrisma.monster.update).not.toHaveBeenCalled();
       expect(mockPrisma.saveSlot.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.saveSlot.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user.deleteMany).not.toHaveBeenCalled();
     });
   });
 
