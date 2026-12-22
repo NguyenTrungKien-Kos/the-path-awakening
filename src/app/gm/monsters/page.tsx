@@ -82,17 +82,8 @@ export default function GmMonstersPage({
       <GmPageHeader
         ribbonColor="red"
         icon={<SkullIcon className="size-5" />}
-        title="Monster & Bestiary Manager"
-        description={
-          <>
-            Balance HP, ATK, DEF, speed, Coin drops, EXP, and update Lore shown
-            in the Bestiary and{" "}
-            <code className="rounded bg-[#2b1d12] px-1.5 py-0.5 font-mono text-xs text-[#ffe08a]">
-              /codex
-            </code>
-            .
-          </>
-        }
+        title="Monsters Manager"
+        description="Balance HP, ATK, DEF, speed, Coin drops, EXP, and update Lore of various monsters."
       />
 
       <Suspense

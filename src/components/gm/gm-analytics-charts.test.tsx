@@ -59,8 +59,17 @@ describe("GmAnalyticsCharts", () => {
     expect(screen.getByText("5 Save (50%)")).toBeInTheDocument();
     expect(screen.getByText("3 Save (30%)")).toBeInTheDocument();
     expect(screen.getByText("2 Save (20%)")).toBeInTheDocument();
-    expect(screen.getByText("Active Saves: 11")).toBeInTheDocument();
-    expect(screen.getByText("Deleted Saves: 3")).toBeInTheDocument();
+    expect(screen.getByText("Pathways Distribution")).toBeInTheDocument();
+    expect(
+      screen.queryByText("3 Pathway Spark Distribution"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("10 awakened")).not.toBeInTheDocument();
+    expect(screen.queryByText("MQ1 → MQ7")).not.toBeInTheDocument();
+    expect(screen.queryByText("Active Saves: 11")).not.toBeInTheDocument();
+    expect(screen.queryByText("Deleted Saves: 3")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Level distribution of active characters."),
+    ).toBeInTheDocument();
     expect(screen.getByText("MQ7")).toBeInTheDocument();
     expect(screen.getByText("Lv.20+")).toBeInTheDocument();
 
@@ -76,20 +85,28 @@ describe("GmAnalyticsCharts", () => {
     const funnelFills = Array.from(funnelSvg.querySelectorAll("rect")).map(
       (rect) => rect.getAttribute("fill"),
     );
-    expect(funnelFills).toContain("#ff8552");
-    expect(funnelFills).toContain("#4cc9f0");
     expect(funnelFills).toContain("#4ade80");
+    expect(funnelFills).not.toContain("#ff8552");
+    expect(funnelFills).not.toContain("#4cc9f0");
 
-    const levelSvg = screen.getByRole("img", {
+    const levelStatusWrapper = screen.getByRole("img", {
       name: /Character level distribution and active vs deleted save counts/i,
     });
-    const levelFills = Array.from(levelSvg.querySelectorAll("rect")).map(
+    const [levelSvg, saveStatusSvg] = Array.from(
+      levelStatusWrapper.querySelectorAll("svg"),
+    );
+    const levelBarsFills = Array.from(levelSvg.querySelectorAll("rect")).map(
       (rect) => rect.getAttribute("fill"),
     );
-    expect(levelFills).toContain("#4cc9f0");
-    expect(levelFills).toContain("#ff8552");
-    expect(levelFills).toContain("#4ade80");
-    expect(levelFills).toContain("#ff7070");
+    expect(levelBarsFills).toContain("#ff8552");
+    expect(levelBarsFills).not.toContain("#4cc9f0");
+    expect(levelBarsFills).not.toContain("#4ade80");
+
+    const saveStatusFills = Array.from(
+      saveStatusSvg.querySelectorAll("rect"),
+    ).map((rect) => rect.getAttribute("fill"));
+    expect(saveStatusFills).toContain("#4cc9f0");
+    expect(saveStatusFills).toContain("#ff7070");
   });
 
   it("renders special-paper panels when GM Dark mode is active", () => {

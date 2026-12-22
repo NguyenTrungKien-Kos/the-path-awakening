@@ -46,7 +46,7 @@ function bucketizeLevels(levels: readonly number[]): LevelBucketDatum[] {
   ];
 }
 
-async function GmDashboardContent() {
+export async function GmDashboardContent() {
   await requireGameMaster({ redirectTo: "/saves" });
 
   const [totalUsers, saveSlots, deletedSaveCount, mainQuests, completedCounts] =
@@ -174,7 +174,7 @@ async function GmDashboardContent() {
       ),
     },
     {
-      label: "Deleted Saves (Audit Log)",
+      label: "Deleted Saves",
       value: deletedSaveCount,
       icon: ArchiveIcon,
       iconClass: "text-[#8f2626]",
@@ -188,11 +188,10 @@ async function GmDashboardContent() {
       ),
     },
     {
-      label: "Ancient Temple Purified",
+      label: "Completed All Main Quests",
       value: purifiedCount,
       icon: SparklesIcon,
       iconClass: "text-[#1e6b3f]",
-      footer: <span>Completed MQ7 &amp; defeated Boss Warlordz</span>,
     },
   ];
 
@@ -211,7 +210,7 @@ async function GmDashboardContent() {
                 key={kpi.label}
                 variant="regular-paper"
                 scale="sm"
-                className="ts-mobile-frame flex h-full flex-col justify-between drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)]"
+                className="ts-mobile-frame flex h-full flex-col drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)]"
                 style={{
                   borderImageWidth: "12px 14px 12px 14px",
                   borderWidth: "12px 14px 12px 14px",
@@ -229,7 +228,11 @@ async function GmDashboardContent() {
                 <p className="mt-2 font-mono text-2xl font-bold text-[#241409] sm:text-3xl">
                   {kpi.value}
                 </p>
-                <p className="mt-1.5 text-xs text-[#593c1e]">{kpi.footer}</p>
+                {kpi.footer ? (
+                  <p className="mt-auto pt-1.5 text-xs text-[#593c1e]">
+                    {kpi.footer}
+                  </p>
+                ) : null}
               </GamePanel>
             );
           })}
@@ -238,7 +241,7 @@ async function GmDashboardContent() {
 
       <section aria-labelledby="gm-charts-heading" className="space-y-3">
         <GameRibbonTitle color="blue" size="small" as="h2" id="gm-charts-heading">
-          Data Visualization (Analytics)
+          Data Charts
         </GameRibbonTitle>
 
         <GmAnalyticsCharts data={analyticsData} />
@@ -270,7 +273,7 @@ export default function GmDashboardPage() {
         ribbonColor="purple"
         icon={<ShieldCheckIcon className="size-5" />}
         title="Game Master Control Center"
-        description="Monitor Pathway distribution, progression across the 7 main quests in Shivering Candle, character levels, and deleted save logs directly from PostgreSQL."
+        description="Monitor Pathway distribution, progression across the 7 main quests in Shivering Candle, character levels, and deleted save logs."
       />
 
       <Suspense fallback={<GmDashboardSkeleton />}>
