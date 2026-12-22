@@ -3,6 +3,7 @@ export {
   getBarFillSprite,
   getRibbonSprite,
   getSmallButtonSprite,
+  getSmallSquareButtonSprite,
   getTinyButtonSprite,
   NPC_AVATAR_MAP,
   resolveTinySwordsAvatar,
@@ -23,6 +24,7 @@ export {
   type GameRibbonColor,
   type GameRibbonSize,
   type GameSlotVariant,
+  type GameSmallSquareColor,
   type NineSliceAssetSpec,
   type ThreeSliceAssetSpec,
 } from "./assets";

@@ -136,6 +136,14 @@
       "width": 100,
       "height": 96
     },
+    "small-green-square-regular": {
+      "width": 100,
+      "height": 96
+    },
+    "small-green-square-pressed": {
+      "width": 100,
+      "height": 96
+    },
     "tiny-blue-round": {
       "width": 64,
       "height": 64

@@ -12,6 +12,11 @@ import {
 } from "lucide-react";
 import type { PathwayType } from "@/generated/prisma/enums";
 import {
+  GamePanel,
+  type GameSmallSquareColor,
+  getSmallSquareButtonSprite,
+} from "@/components/ui/tiny-swords";
+import {
   type ActivePathway,
   DEFAULT_PATHWAY_CATALOG,
   isActivePathway,
@@ -105,9 +110,22 @@ export function getPathwayAccentClasses(pathway: PathwayType): {
 }
 
 /**
+ * Maps each awakened Pathway to its Tiny Swords square button sprite color
+ * (`FLAMUS` -> red, `BLOOMUS` -> green, `AQUAMUS` -> blue).
+ */
+export function getPathwaySkillButtonColor(
+  pathway: ActivePathway,
+): GameSmallSquareColor {
+  if (pathway === "FLAMUS") return "red";
+  if (pathway === "BLOOMUS") return "green";
+  return "blue";
+}
+
+/**
  * Compact desktop bottom-center skill dock displaying the awakened Pathway's
- * 3 skills mapped to `[K]`, `[U]`, `[I]` with live cooldown overlays, mana cost,
- * and active buff timers.
+ * 3 skills mapped to `[K]`, `[U]`, `[I]` inside a Tiny Swords `WoodTable`
+ * frame with Pathway-colored square buttons (`red`, `green`, `blue`), live
+ * cooldown overlays, mana cost, and active buff timers.
  */
 export function PathwaySkillBar({
   pathway,
@@ -123,7 +141,7 @@ export function PathwaySkillBar({
   }
 
   const profile = pathwayCatalog[pathway];
-  const accent = getPathwayAccentClasses(pathway);
+  const buttonColor = getPathwaySkillButtonColor(pathway);
   const activeBadges: Array<{ label: string; remaining: number; icon: React.ReactNode }> = [];
   if (activeBuffs.flameCloak > 0) {
     activeBadges.push({
@@ -172,7 +190,7 @@ export function PathwaySkillBar({
           {activeBadges.map((buff) => (
             <span
               key={buff.label}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-200/40 bg-[#0b0c14]/88 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fff8ea] shadow"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300/45 bg-[#1b1109]/90 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#fff8ea] shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
             >
               {buff.icon}
               <span>
@@ -183,59 +201,82 @@ export function PathwaySkillBar({
         </div>
       )}
 
-      <div className="flex items-center gap-2 rounded-lg border border-amber-200/30 bg-[#0b0c14]/80 px-2.5 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.65)] backdrop-blur-[2px]">
-        {([1, 2, 3] as const).map((slot) => {
-          const skill = profile.skills[slot - 1];
-          const keyLabel = PATHWAY_SKILL_KEYS[slot];
-          const cdRemaining = skillCooldowns[slot - 1] ?? 0;
-          const cdMax = Math.max(0.01, skillMaxCooldowns[slot - 1] || skill.cooldownSeconds);
-          const cdPct = Math.max(0, Math.min(100, (cdRemaining / cdMax) * 100));
-          const notEnoughMana = mana < skill.manaCost;
-          const unavailable = cdRemaining > 0 || notEnoughMana;
+      <GamePanel
+        variant="wood-table"
+        scale="sm"
+        className="drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
+      >
+        <div className="flex items-center gap-2">
+          {([1, 2, 3] as const).map((slot) => {
+            const skill = profile.skills[slot - 1];
+            const keyLabel = PATHWAY_SKILL_KEYS[slot];
+            const cdRemaining = skillCooldowns[slot - 1] ?? 0;
+            const cdMax = Math.max(
+              0.01,
+              skillMaxCooldowns[slot - 1] || skill.cooldownSeconds,
+            );
+            const cdPct = Math.max(0, Math.min(100, (cdRemaining / cdMax) * 100));
+            const notEnoughMana = mana < skill.manaCost;
+            const isPressed = cdRemaining > 0;
+            const spriteSrc = getSmallSquareButtonSprite(buttonColor, isPressed);
 
-          return (
-            <div
-              key={slot}
-              data-testid={`pathway-skill-slot-${slot}`}
-              title={`${skill.name} [${keyLabel}] — ${skill.manaCost} MN · CD ${skill.cooldownSeconds}s`}
-              className={cn(
-                "relative flex size-11 flex-col items-center justify-center overflow-hidden rounded-md border-2 transition-opacity",
-                accent.border,
-                accent.bg,
-                accent.text,
-                unavailable && "opacity-60",
-              )}
-            >
-              {renderPathwaySlotIcon(pathway, slot, "size-5")}
-
-              {cdRemaining > 0 && (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 bg-black/65"
-                    style={{ height: `${cdPct.toFixed(0)}%` }}
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[11px] font-bold text-white drop-shadow-[0_1px_2px_#000]">
-                    {cdRemaining.toFixed(1)}
-                  </span>
-                </>
-              )}
-
-              <span
+            return (
+              <div
+                key={slot}
+                data-testid={`pathway-skill-slot-${slot}`}
+                data-color={buttonColor}
+                data-state={isPressed ? "pressed" : "regular"}
+                title={`${skill.name} [${keyLabel}] — ${skill.manaCost} MN · CD ${skill.cooldownSeconds}s`}
                 className={cn(
-                  "absolute top-0.5 left-0.5 rounded px-1 font-mono text-[9px] leading-tight font-bold",
-                  accent.badge,
+                  "ts-pixelated ts-text-shadow relative flex h-12 w-[50px] shrink-0 flex-col items-center justify-center bg-contain bg-center bg-no-repeat text-[#fff8ea] select-none transition-opacity",
+                  notEnoughMana && !isPressed && "opacity-60",
                 )}
+                style={{
+                  backgroundImage: `url(${spriteSrc})`,
+                }}
               >
-                {keyLabel}
-              </span>
-              <span className="absolute right-0.5 bottom-0.5 font-mono text-[8px] leading-none font-semibold text-sky-200 drop-shadow-[0_1px_1px_#000]">
-                {skill.manaCost}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+                <span
+                  className={cn(
+                    "inline-flex items-center justify-center",
+                    isPressed ? "translate-y-[1px]" : "-translate-y-[2px]",
+                  )}
+                >
+                  {renderPathwaySlotIcon(
+                    pathway,
+                    slot,
+                    "size-5 text-[#fff8ea] drop-shadow-[0_1px_2px_rgba(16,12,22,0.9)]",
+                  )}
+                </span>
+
+                {cdRemaining > 0 && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-[4px] bottom-[5px] overflow-hidden rounded-sm bg-black/60"
+                      style={{ height: `${(cdPct * 0.82).toFixed(0)}%` }}
+                    />
+                    <span className="ts-text-shadow pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] font-bold text-[#fff8ea]">
+                      {cdRemaining.toFixed(1)}
+                    </span>
+                  </>
+                )}
+
+                <span
+                  className={cn(
+                    "pointer-events-none absolute left-1.5 rounded bg-black/60 px-1 font-mono text-[9px] leading-tight font-bold text-[#fff8ea]",
+                    isPressed ? "top-2" : "top-1",
+                  )}
+                >
+                  {keyLabel}
+                </span>
+                <span className="pointer-events-none absolute right-1.5 bottom-1.5 font-mono text-[9px] leading-none font-bold text-sky-200 drop-shadow-[0_1px_1px_#000]">
+                  {skill.manaCost}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </GamePanel>
     </div>
   );
 }
