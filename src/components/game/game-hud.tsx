@@ -32,9 +32,6 @@ export interface GameHudProps {
   maxMana: number;
   coin: number;
   currentMapId: string;
-  hasQuestNotification?: boolean;
-  hasInventoryNotification?: boolean;
-  hasMapNotification?: boolean;
   isMuted: boolean;
   onOpenQuest: () => void;
   onOpenInventory: () => void;
@@ -75,16 +72,6 @@ function SpriteIcon({ src, className }: { src: string; className?: string }) {
   );
 }
 
-function HudNotificationDot({ label }: { label: string }) {
-  return (
-    <span
-      role="status"
-      aria-label={label}
-      className="pointer-events-none absolute -top-0.5 -right-0.5 z-10 size-2.5 rounded-full border border-[#1b1109] bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.9)]"
-    />
-  );
-}
-
 /**
  * In-game HUD placing a fixed-width SpecialPaper status frame (Character,
  * Pathway SmallRibbon, Coin Icon_03, HP & Mana GameStatBars) on the top-left
@@ -100,9 +87,6 @@ export function GameHud({
   maxMana,
   coin,
   currentMapId,
-  hasQuestNotification = false,
-  hasInventoryNotification = false,
-  hasMapNotification = false,
   isMuted,
   onOpenQuest,
   onOpenInventory,
@@ -214,56 +198,41 @@ export function GameHud({
               </span>
             </GameRibbonTitle>
 
-            <div className="relative inline-flex shrink-0">
-              <GameButton
-                type="button"
-                variant="blue"
-                size="small"
-                shape="square"
-                onClick={onOpenQuest}
-                aria-label="Open Quest Log"
-                title="Quest Log"
-                className={HUD_ACTION_BUTTON_CLASS}
-                icon={<ScrollTextIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
-              />
-              {hasQuestNotification ? (
-                <HudNotificationDot label="New quest notification" />
-              ) : null}
-            </div>
+            <GameButton
+              type="button"
+              variant="blue"
+              size="small"
+              shape="square"
+              onClick={onOpenQuest}
+              aria-label="Open Quest Log"
+              title="Quest Log"
+              className={HUD_ACTION_BUTTON_CLASS}
+              icon={<ScrollTextIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
+            />
 
-            <div className="relative inline-flex shrink-0">
-              <GameButton
-                type="button"
-                variant="blue"
-                size="small"
-                shape="square"
-                onClick={onOpenInventory}
-                aria-label="Open Equipment and Inventory"
-                title="Equipment & Inventory"
-                className={HUD_ACTION_BUTTON_CLASS}
-                icon={<BackpackIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
-              />
-              {hasInventoryNotification ? (
-                <HudNotificationDot label="New inventory notification" />
-              ) : null}
-            </div>
+            <GameButton
+              type="button"
+              variant="blue"
+              size="small"
+              shape="square"
+              onClick={onOpenInventory}
+              aria-label="Open Equipment and Inventory"
+              title="Equipment & Inventory"
+              className={HUD_ACTION_BUTTON_CLASS}
+              icon={<BackpackIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
+            />
 
-            <div className="relative inline-flex shrink-0">
-              <GameButton
-                type="button"
-                variant="blue"
-                size="small"
-                shape="square"
-                onClick={onOpenMap}
-                aria-label="Open World Map"
-                title="World Map"
-                className={HUD_ACTION_BUTTON_CLASS}
-                icon={<MapIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
-              />
-              {hasMapNotification ? (
-                <HudNotificationDot label="New world map notification" />
-              ) : null}
-            </div>
+            <GameButton
+              type="button"
+              variant="blue"
+              size="small"
+              shape="square"
+              onClick={onOpenMap}
+              aria-label="Open World Map"
+              title="World Map"
+              className={HUD_ACTION_BUTTON_CLASS}
+              icon={<MapIcon aria-hidden="true" className={HUD_ACTION_ICON_CLASS} />}
+            />
 
             <GameButton
               type="button"

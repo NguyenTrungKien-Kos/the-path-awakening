@@ -313,11 +313,6 @@ export function GameShell({
   const [collectedObjectKeys, setCollectedObjectKeys] = React.useState<string[]>(
     [],
   );
-  const [notifications, setNotifications] = React.useState({
-    quest: false,
-    inventory: false,
-    map: false,
-  });
   const [showChapterComplete, setShowChapterComplete] = React.useState(false);
   const [showMissionCompleteRibbon, setShowMissionCompleteRibbon] =
     React.useState(false);
@@ -383,11 +378,6 @@ export function GameShell({
   const isTouchDevice = useIsTouchDevice();
   const touchControlsEnabled = isTouchDevice;
 
-  const questsRef = React.useRef(quests);
-  React.useEffect(() => {
-    questsRef.current = quests;
-  }, [quests]);
-  const visitedMapsRef = React.useRef(new Set([initialSave.currentMap]));
   const chapterBannerShownRef = React.useRef(
     isNewRegionUnlocked(initialSave.level, initialSave.isWorldPurified),
   );
@@ -595,33 +585,6 @@ export function GameShell({
     [flushAutoSave],
   );
 
-  const pushNotifications = React.useCallback(
-    (
-      patch: Partial<
-        Record<"quest" | "inventory" | "map", boolean>
-      >,
-    ) => {
-      setNotifications((prev) => {
-        const nextQuest = patch.quest ?? prev.quest;
-        const nextInventory = patch.inventory ?? prev.inventory;
-        const nextMap = patch.map ?? prev.map;
-        if (
-          nextQuest === prev.quest &&
-          nextInventory === prev.inventory &&
-          nextMap === prev.map
-        ) {
-          return prev;
-        }
-        return {
-          quest: nextQuest,
-          inventory: nextInventory,
-          map: nextMap,
-        };
-      });
-    },
-    [],
-  );
-
   const handleHudUpdate = React.useCallback(
     (snapshot: GameHudSnapshot) => {
       const prev = latestPosRef.current;
@@ -681,21 +644,6 @@ export function GameShell({
       });
 
       // Unlock eligible SIDE quests / MQ7 in client UI immediately on level-up
-      const mq6Completed = questsRef.current.some(
-        (q) => q.code === "MQ6" && q.status === "COMPLETED",
-      );
-      const unlocksOnLevel = questsRef.current.some(
-        (q) =>
-          q.status === "LOCKED" &&
-          ((q.type === "SIDE" && snapshot.level >= q.minLevel) ||
-            (q.code === "MQ7" &&
-              mq6Completed &&
-              snapshot.level >= MQ7_MIN_LEVEL)),
-      );
-      if (unlocksOnLevel) {
-        pushNotifications({ quest: true });
-      }
-
       setQuests((prevQuests) => {
         const mq6Done = prevQuests.some(
           (q) => q.code === "MQ6" && q.status === "COMPLETED",
@@ -727,17 +675,12 @@ export function GameShell({
         chapterBannerShownRef.current = true;
         setShowChapterComplete(true);
         playUiSound("mission-complete");
-        pushNotifications({ map: true });
       }
 
       if (snapshot.currentMapId !== lastMapRef.current) {
         lastMapRef.current = snapshot.currentMapId;
         changeVersionRef.current += 1;
         setCollectedObjectKeys([]);
-        if (!visitedMapsRef.current.has(snapshot.currentMapId)) {
-          visitedMapsRef.current.add(snapshot.currentMapId);
-          pushNotifications({ map: true });
-        }
         void flushAutoSave();
       } else if (snapshotChanged) {
         changeVersionRef.current += 1;
@@ -748,7 +691,6 @@ export function GameShell({
       flushAutoSave,
       playUiSound,
       player.isWorldPurified,
-      pushNotifications,
       scheduleAutoSave,
     ],
   );
@@ -796,7 +738,6 @@ export function GameShell({
               : q;
           }),
         );
-        pushNotifications({ quest: true });
       }
 
       if (grantedItem) {
@@ -811,10 +752,9 @@ export function GameShell({
             grantedItem.quantity,
           );
         });
-        pushNotifications({ inventory: true });
       }
     },
-    [pushNotifications],
+    [],
   );
 
   const handleInteractTarget = React.useCallback(
@@ -848,18 +788,13 @@ export function GameShell({
         });
         if (res.ok) {
           syncQuestUpdatesFromServer(res.updatedQuests, res.grantedItem);
-        } else {
-          pushNotifications({ quest: true });
         }
-      } else {
-        pushNotifications({ quest: true });
       }
     },
     [
       initialSave.id,
       inventory,
       openNpcDialogue,
-      pushNotifications,
       quests,
       syncQuestUpdatesFromServer,
     ],
@@ -942,7 +877,6 @@ export function GameShell({
         });
         if (!res.ok) {
           setQuests(previousQuests);
-          pushNotifications({ quest: true });
           return;
         }
 
@@ -955,13 +889,8 @@ export function GameShell({
           const grantedSlug = res.grantedItemSlug;
           setInventory((prev) => applyInventoryItemDelta(prev, grantedSlug, 1));
         }
-        pushNotifications({
-          quest: true,
-          ...(res.grantedItemSlug ? { inventory: true } : {}),
-        });
       } catch {
         setQuests(previousQuests);
-        pushNotifications({ quest: true });
       }
       return;
     }
@@ -971,16 +900,12 @@ export function GameShell({
         saveSlotId: initialSave.id,
       });
       if (!res.ok) {
-        pushNotifications({ quest: true });
         return;
       }
       if (!res.alreadyDelivered) {
         setInventory((prev) =>
           applyInventoryItemDelta(prev, "phantomite-crystal", -1),
         );
-        pushNotifications({ quest: true, inventory: true });
-      } else {
-        pushNotifications({ quest: true });
       }
       return;
     }
@@ -1011,7 +936,6 @@ export function GameShell({
           if (nextLevel > previousLevel) {
             pushCanvasPatch({ level: previousLevel });
           }
-          pushNotifications({ quest: true });
           return;
         }
 
@@ -1104,16 +1028,6 @@ export function GameShell({
           ...getEquippedCombatBonuses(nextInventory),
         });
 
-        pushNotifications({
-          quest: true,
-          ...(res.rewardItems.length > 0 || res.forgedWeapon
-            ? { inventory: true }
-            : {}),
-          ...(res.newRegionMessage || res.newRegionUnlocked
-            ? { map: true }
-            : {}),
-        });
-
         triggerMissionCompleteRibbon();
         playUiSound("mission-complete");
 
@@ -1126,7 +1040,6 @@ export function GameShell({
         if (nextLevel > previousLevel) {
           pushCanvasPatch({ level: previousLevel });
         }
-        pushNotifications({ quest: true });
       }
     }
   }, [
@@ -1136,7 +1049,6 @@ export function GameShell({
     player,
     playUiSound,
     pushCanvasPatch,
-    pushNotifications,
     quests,
     triggerMissionCompleteRibbon,
   ]);
@@ -1151,7 +1063,6 @@ export function GameShell({
           : q,
       ),
     );
-    pushNotifications({ quest: true });
     pushCanvasPatch({ pathway });
 
     const awakenKey = `pathway_awaken_${pathway.toLowerCase()}`;
@@ -1215,7 +1126,6 @@ export function GameShell({
         },
       ];
     });
-    pushNotifications({ inventory: true });
   };
 
   const handleItemToggled = (result: {
@@ -1315,10 +1225,6 @@ export function GameShell({
       ...prev,
       currentMap: targetMap,
     }));
-    if (!visitedMapsRef.current.has(targetMap)) {
-      visitedMapsRef.current.add(targetMap);
-      pushNotifications({ map: true });
-    }
     pushCanvasPatch({
       currentMap: targetMap,
     });
@@ -1349,18 +1255,6 @@ export function GameShell({
       ...prev,
       ...stats,
     }));
-    const mq6Done = questsRef.current.some(
-      (q) => q.code === "MQ6" && q.status === "COMPLETED",
-    );
-    const unlocksQuest = questsRef.current.some(
-      (q) =>
-        q.status === "LOCKED" &&
-        ((q.type === "SIDE" && stats.level >= q.minLevel) ||
-          (q.code === "MQ7" && mq6Done && stats.level >= MQ7_MIN_LEVEL)),
-    );
-    if (unlocksQuest) {
-      pushNotifications({ quest: true });
-    }
     setQuests((prev) => {
       const mq6Completed = prev.some(
         (q) => q.code === "MQ6" && q.status === "COMPLETED",
@@ -1545,23 +1439,17 @@ export function GameShell({
           maxMana={player.maxMana}
           coin={player.coin}
           currentMapId={player.currentMap}
-          hasQuestNotification={notifications.quest}
-          hasInventoryNotification={notifications.inventory}
-          hasMapNotification={notifications.map}
           isMuted={isMuted}
           onOpenQuest={() => {
             playUiSound("ui-interact");
-            pushNotifications({ quest: false });
             setActivePanel("quest");
           }}
           onOpenInventory={() => {
             playUiSound("ui-interact");
-            pushNotifications({ inventory: false });
             setActivePanel("inventory");
           }}
           onOpenMap={() => {
             playUiSound("ui-interact");
-            pushNotifications({ map: false });
             setActivePanel("map");
           }}
           onOpenCodex={() => {

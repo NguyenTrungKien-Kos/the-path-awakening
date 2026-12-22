@@ -585,7 +585,7 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 
-  it("shows red notification dots on HUD icons for quest, inventory, and map updates, clears each when clicked, and opens World Codex without a notification dot", async () => {
+  it("never shows red notification dots on HUD icons after quest, inventory, or map updates and opens all 4 panels", async () => {
     reportQuestProgressActionMock.mockResolvedValue({
       ok: true,
       updatedQuests: [
@@ -632,16 +632,6 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
       />,
     );
 
-    expect(
-      screen.queryByRole("status", { name: "New quest notification" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("status", { name: "New inventory notification" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("status", { name: "New world map notification" }),
-    ).not.toBeInTheDocument();
-
     await act(async () => {
       await latestCanvasProps?.onMonstersDefeated?.([
         {
@@ -680,36 +670,37 @@ describe("GameShell Boss Bar, Controls & Auto-Save", () => {
     });
 
     expect(
-      screen.getByRole("status", { name: "New quest notification" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("status", { name: "New quest notification" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("status", { name: "New inventory notification" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("status", { name: "New inventory notification" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("status", { name: "New world map notification" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("status", { name: "New world map notification" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("status", { name: /bestiary|codex/i }),
     ).not.toBeInTheDocument();
+    expect(document.querySelector(".bg-red-500")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open Quest Log" }));
     expect(
-      screen.queryByRole("status", { name: "New quest notification" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: /Quest Log/i }),
+    ).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Open Equipment and Inventory" }),
     );
     expect(
-      screen.queryByRole("status", { name: "New inventory notification" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: /Equipment & Inventory/i }),
+    ).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: "Open World Map" }));
     expect(
-      screen.queryByRole("status", { name: "New world map notification" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: /World Map/i }),
+    ).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
     fireEvent.click(
