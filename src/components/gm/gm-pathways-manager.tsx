@@ -7,11 +7,9 @@ import {
   FlameIcon,
   LeafIcon,
   PencilIcon,
-  RotateCcwIcon,
   SparklesIcon,
 } from "lucide-react";
 import {
-  resetGmPathwaysAction,
   updateGmPathwayProfileAction,
   updateGmPathwaySkillAction,
 } from "@/app/actions/gm-pathway-actions";
@@ -26,7 +24,6 @@ import {
   GM_PARCHMENT_LABEL_CLASS,
   GM_PARCHMENT_TEXTAREA_CLASS,
   GmActionButton,
-  GmConfirmDialog,
   GmFeedbackBanner,
   GmModalHeader,
   GmTag,
@@ -807,8 +804,6 @@ export function GmPathwaysManager({
     React.useState<PathwayProfileSpec | null>(null);
   const [editingSkill, setEditingSkill] =
     React.useState<PathwaySkillSpec | null>(null);
-  const [confirmResetOpen, setConfirmResetOpen] = React.useState(false);
-  const [isResetting, setIsResetting] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     kind: "success" | "error";
     text: string;
@@ -822,23 +817,6 @@ export function GmPathwaysManager({
   const handleSaved = (message: string) => {
     setFeedback({ kind: "success", text: message });
     router.refresh();
-  };
-
-  const handleConfirmReset = async () => {
-    setIsResetting(true);
-    setFeedback(null);
-    try {
-      const res = await resetGmPathwaysAction();
-      if (!res.ok) {
-        setFeedback({ kind: "error", text: res.error });
-        return;
-      }
-      setFeedback({ kind: "success", text: res.message });
-      router.refresh();
-    } finally {
-      setIsResetting(false);
-      setConfirmResetOpen(false);
-    }
   };
 
   return (
@@ -865,18 +843,6 @@ export function GmPathwaysManager({
           <p className={t.toolbarMetaMonoClass}>
             {profiles.length} Pathways · {totalSkills} Skills ([K] · [U] · [I])
           </p>
-
-          <GmActionButton
-            type="button"
-            variant="red"
-            size="sm"
-            disabled={!dbReady || isResetting}
-            icon={<RotateCcwIcon aria-hidden="true" className="size-3.5" />}
-            onClick={() => setConfirmResetOpen(true)}
-            className="ml-auto"
-          >
-            {isResetting ? "Restoring..." : "Restore Defaults"}
-          </GmActionButton>
         </div>
       </GamePanel>
 
@@ -1097,19 +1063,6 @@ export function GmPathwaysManager({
           if (!nextOpen) setEditingSkill(null);
         }}
         onSaved={handleSaved}
-      />
-
-      <GmConfirmDialog
-        open={confirmResetOpen}
-        onOpenChange={(nextOpen) => {
-          if (!isResetting) setConfirmResetOpen(nextOpen);
-        }}
-        title="Restore Default Pathways"
-        description="Reset all 3 Pathways (Flamus, Aquamus, Bloomus) and all 9 skills back to their default stats, descriptions, cast times, cooldowns, and effects?"
-        confirmLabel="Restore Defaults"
-        pendingLabel="Restoring..."
-        isPending={isResetting}
-        onConfirm={handleConfirmReset}
       />
     </div>
   );

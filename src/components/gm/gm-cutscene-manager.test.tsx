@@ -9,7 +9,6 @@ const createSlideMock = vi.fn();
 const updateSlideMock = vi.fn();
 const deleteSlideMock = vi.fn();
 const moveSlideMock = vi.fn();
-const resetSlidesMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -22,7 +21,6 @@ vi.mock("@/app/actions/gm-cutscene-actions", () => ({
   updateGmCutsceneSlideAction: (...args: unknown[]) => updateSlideMock(...args),
   deleteGmCutsceneSlideAction: (...args: unknown[]) => deleteSlideMock(...args),
   moveGmCutsceneSlideAction: (...args: unknown[]) => moveSlideMock(...args),
-  resetGmCutsceneSlidesAction: (...args: unknown[]) => resetSlidesMock(...args),
 }));
 
 const SAMPLE_SLIDES: CutsceneSlide[] = [
@@ -55,7 +53,6 @@ describe("GmCutsceneManager", () => {
     updateSlideMock.mockReset();
     deleteSlideMock.mockReset();
     moveSlideMock.mockReset();
-    resetSlidesMock.mockReset();
   });
 
   it("renders slides, lets GM upload an image from device, and creates a new slide", async () => {
@@ -178,40 +175,15 @@ describe("GmCutsceneManager", () => {
     confirmSpy.mockRestore();
   });
 
-  it("opens Tiny Swords confirm modal for Restore Defaults", async () => {
-    const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, "confirm");
-    resetSlidesMock.mockResolvedValueOnce({
-      ok: true,
-      message: "Restored 6 default slides.",
-    });
-
+  it("does not render Restore Defaults button while keeping Add Slide action", () => {
     render(<GmCutsceneManager slides={SAMPLE_SLIDES} />);
 
-    await user.click(
-      screen.getByRole("button", { name: /^Restore Defaults$/i }),
-    );
-    expect(confirmSpy).not.toHaveBeenCalled();
-
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(/Restore Default Slides/i);
-
-    await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
-    expect(resetSlidesMock).not.toHaveBeenCalled();
-
-    await user.click(
-      screen.getByRole("button", { name: /^Restore Defaults$/i }),
-    );
-    const confirmButtons = screen.getAllByRole("button", {
-      name: /^Restore Defaults$/i,
-    });
-    await user.click(confirmButtons[confirmButtons.length - 1]!);
-
-    await waitFor(() => {
-      expect(resetSlidesMock).toHaveBeenCalledTimes(1);
-    });
-
-    confirmSpy.mockRestore();
+    expect(
+      screen.queryByRole("button", { name: /Restore Defaults/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Add Slide/i }),
+    ).toBeInTheDocument();
   });
 
   it("opens the file picker synchronously when clicking Upload even from Built-in Pixel Art mode", async () => {
